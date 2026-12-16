@@ -2,6 +2,7 @@
 # toasts.
 en:
   toolbarLabel: Formatting
+  editorLabel: Report text
   toolbarMore: More formatting
   toolbarMoreHint: More formatting that doesn't fit in the pane right now
   loading: Loading the report…

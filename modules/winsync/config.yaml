@@ -8,3 +8,11 @@ helloGraceMs: 1500
 # How long a window waits for the window showing a command's pane to say what came of a command it
 # forwarded there (a viewer command pressed in the main window while the viewer has its own window), ms.
 forwardTimeoutMs: 4000
+
+# How often a pane window checks whether it was moved or resized, ms (the browser has no move
+# event); a change is remembered so the pane opens there next time.
+placementPollMs: 1000
+
+# How much of a remembered window's top strip must lie on a present screen for the window to open
+# there, px each way; less (a screen unplugged since) and it opens at the default size instead.
+placementGrip: 48

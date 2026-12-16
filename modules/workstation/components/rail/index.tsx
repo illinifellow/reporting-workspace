@@ -8,7 +8,7 @@
  * close or show, own window or return); collapsed, the same actions open from the icon's
  * context menu. Below — Search (the command palette), Stats, the microphone (the voice pane), Sync
  * (the sync centre, with a badge only when something waits), Settings and the reader's avatar
- * (Profile settings). Every action goes through its command. A slim handle on the right edge,
+ * (the avatar menu of `modules/user/menu/config.yaml`). Every action goes through its command. A slim handle on the right edge,
  * shown while the pointer is over the side bar, toggles it on a click and, dragged, follows the
  * pointer between the two widths and snaps to the nearer one on release.
  */
@@ -27,6 +27,7 @@ import { CommandButton } from "@/modules/command/commandButton";
 import { useCommand } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { UserAvatar } from "@/modules/user/avatar";
+import { UserMenu } from "@/modules/user/menu";
 import { selectProfile, selectRole } from "@/modules/user/selectors";
 import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
 import { SyncCentre } from "@/modules/workstation/components/syncCentre";
@@ -163,6 +164,7 @@ const RailItem = ({
       {...onPress}
       onContextMenu={onContextMenu}
       data-surface={`rail.${id}`}
+      data-command={id}
     >
       <span className={styles.tile}>
         {Icon ? <Icon className={styles.icon} aria-hidden={"true"} /> : null}
@@ -195,7 +197,7 @@ const PaneActions = ({ status }: { status: PaneStatus }) => {
     <span className={styles.actions}>
       <CommandButton id={"dock.toggleCollapse"} args={args} size={"small"} />
       {status.closed ? (
-        <CommandButton id={`dock.focus.${status.pane}`} size={"small"} />
+        <CommandButton id={"dock.show"} args={args} size={"small"} />
       ) : (
         <CommandButton id={"dock.close"} args={args} size={"small"} />
       )}
@@ -267,7 +269,6 @@ export const Rail = () => {
         role: role ?? "",
       })
     : "";
-  const avatarHandlers = useDwellHint(avatarHint);
   const navRef = useRef<HTMLElement>(null);
   const drag = useRef<{
     startX: number;
@@ -435,28 +436,22 @@ export const Rail = () => {
           />
         </li>
       </ul>
-      <button
-        {...avatarHandlers}
-        type={"button"}
+      <UserMenu
         className={styles.avatarButton}
-        aria-label={avatarHint}
-        onClick={() =>
-          dispatch(
-            commandActions.INVOKE({
-              id: "settings.profile",
-              source: "pointer",
-            }),
-          )
+        label={avatarHint}
+        placement={"right-end"}
+        trigger={
+          <>
+            <UserAvatar className={styles.avatar} />
+            <span className={styles.text}>
+              <span className={`${styles.label} truncate`}>
+                {profile?.displayName}
+              </span>
+              <span className={`${styles.meta} truncate`}>{role}</span>
+            </span>
+          </>
         }
-      >
-        <UserAvatar className={styles.avatar} />
-        <span className={styles.text}>
-          <span className={`${styles.label} truncate`}>
-            {profile?.displayName}
-          </span>
-          <span className={`${styles.meta} truncate`}>{role}</span>
-        </span>
-      </button>
+      />
     </nav>
   );
 };

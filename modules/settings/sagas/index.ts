@@ -44,6 +44,7 @@ import {
   readSetting,
 } from "@/modules/storage";
 import { showTheme, toggleTheme } from "@/modules/theme";
+import { winsyncActions } from "@/modules/winsync/reducer";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { selectPoppedPanes } from "@/modules/workstation/selectors";
 import { worklistActions } from "@/modules/worklist/reducer";
@@ -196,6 +197,7 @@ function* runResetSaga(request: ResetRequest): SagaIterator {
       const popped: PaneId[] = yield select(selectPoppedPanes);
       for (const pane of popped)
         yield put(workstationActions.RETURN_PANE(pane));
+      yield put(winsyncActions.FORGET_PLACEMENTS());
       break;
     }
     case "shortcuts":

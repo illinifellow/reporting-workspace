@@ -11,6 +11,8 @@ export const WINSYNC_CONFIG = parseConfig(
     .object({
       helloGraceMs: z.number().int().positive(),
       forwardTimeoutMs: z.number().int().positive(),
+      placementPollMs: z.number().int().positive(),
+      placementGrip: z.number().int().positive(),
     })
     .strict(),
   rawWinsyncConfig,

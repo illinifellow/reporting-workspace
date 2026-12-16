@@ -76,8 +76,8 @@ describe("reset rows", () => {
     expect(
       screen
         .getByRole("button", { name: /Reset Compare and sync/ })
-        .closest("[data-state]"),
-    ).toHaveAttribute("data-state", "idle");
+        .closest("[data-alternative]"),
+    ).toHaveAttribute("data-alternative", "idle");
   });
 
   /** A changed setting says so and can go back to its default from its own row. */

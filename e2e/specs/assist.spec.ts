@@ -1,0 +1,60 @@
+/**
+ * @file The report's helpers: Generate conclusion writes the Conclusion section from the latest
+ * version, Review with AI lists remarks in Checks and Apply puts a remark's replacement into the
+ * text, and Download PDF hands over the report as a PDF file. The language model is replaced by
+ * the suite's deterministic stand-ins (`support/models.ts`).
+ *
+ * Breaks when the conclusion stops reaching the report or the server's history, a review remark
+ * cannot be applied, or the PDF download stops producing a PDF of the report.
+ */
+import fs from "node:fs";
+import { caseOwnedBy } from "@/e2e/config";
+import { expect, test } from "@/e2e/support/fixtures";
+import { CONCLUSION_TEXT, REVIEW_PROBLEM } from "@/e2e/support/models";
+
+/** The conclusion and the review write into one case, one after the other. */
+test.describe.configure({ mode: "default" });
+
+/** Generate conclusion replaces the Conclusion section and saves it as a version. */
+test("generates the conclusion", async ({ workspace, api }) => {
+  const row = await workspace.openCase(caseOwnedBy("assist"));
+  await workspace.reportButton("Generate conclusion").click();
+  await expect(workspace.editor).toContainText(CONCLUSION_TEXT);
+  await expect
+    .poll(async () =>
+      JSON.stringify((await api.caseDetail(row.id)).report.document),
+    )
+    .toContain(CONCLUSION_TEXT);
+});
+
+/** Review with AI puts a remark into Checks; Apply writes its replacement into the report. */
+test("applies a review remark", async ({ workspace, api }) => {
+  const row = await workspace.openCase(caseOwnedBy("assist"));
+  await workspace.reportButton("Review with AI").click();
+  const report = workspace.pane("report");
+  await expect(report).toContainText(REVIEW_PROBLEM);
+  await report
+    .getByRole("button", { name: "Apply", exact: true })
+    .first()
+    .click();
+  await expect(workspace.editor).toContainText("(reviewed)");
+  await expect
+    .poll(async () =>
+      JSON.stringify((await api.caseDetail(row.id)).report.document),
+    )
+    .toContain("(reviewed)");
+});
+
+/** Download PDF saves a PDF file of the open report. */
+test("downloads the report as a PDF", async ({ page, workspace }) => {
+  await workspace.openCase(caseOwnedBy("pdf"));
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    workspace.reportButton("Download PDF").click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+  const file = await download.path();
+  const bytes = fs.readFileSync(file);
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(bytes.length).toBeGreaterThan(2000);
+});

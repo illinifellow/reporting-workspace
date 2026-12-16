@@ -5,7 +5,7 @@
  * Impersonal: the entries, the trigger's accessible name and its hint come from the caller. An
  * entry is either a command (pressing it runs `onSelect` and closes the menu) or a choice (a row
  * showing the current value that opens a side sheet of options, the chosen one marked with an
- * accent check). A disabled entry stays listed and inert; with a hint, it stays focusable so the
+ * accent check), or a hairline between groups. A disabled entry stays listed and inert; with a hint, it stays focusable so the
  * hint can say why. The sheet hangs below the trigger, flips or shifts to stay on screen, never
  * grows taller than the room left and scrolls with the floating scrollbar.
  *
@@ -33,6 +33,7 @@ import {
   useInteractions,
   useMergeRefs,
   useRole,
+  type Placement,
 } from "@floating-ui/react";
 import classnames from "classnames";
 import {
@@ -169,6 +170,7 @@ interface EntryCommon {
 export interface CommandEntry extends EntryCommon {
   onSelect: () => void;
   choice?: undefined;
+  rule?: undefined;
 }
 
 /** One option of a {@link ChoiceEntry}. */
@@ -192,10 +194,20 @@ export interface EntryChoice {
 export interface ChoiceEntry extends EntryCommon {
   choice: EntryChoice;
   onSelect?: undefined;
+  rule?: undefined;
 }
 
 /** One entry of an {@link ActionMenu}. */
-export type MenuEntry = CommandEntry | ChoiceEntry;
+/** A hairline between two groups of entries. */
+export interface RuleEntry {
+  id: string;
+  rule: true;
+  choice?: undefined;
+  onSelect?: undefined;
+}
+
+/** One line of the sheet: an action, a choice or a hairline between groups. */
+export type MenuEntry = CommandEntry | ChoiceEntry | RuleEntry;
 
 /** What both trigger styles share. */
 interface ActionMenuCommon {
@@ -203,6 +215,10 @@ interface ActionMenuCommon {
   entries: MenuEntry[];
   /** Which edge of the trigger the sheet aligns to; `end` by default. */
   align?: "start" | "end";
+  /** Where the sheet hangs off the trigger; overrides `align` (a trigger at a screen edge). */
+  placement?: Placement;
+  /** Look of the trigger (`data-variant` of the button); `icon` by default. */
+  triggerVariant?: string;
   /** Extra class on the trigger. */
   className?: string;
   /** Hint while there are no entries (the trigger is inert then); `hint` when absent. */
@@ -403,19 +419,21 @@ const ActionMenuInTree = ({
   ariaLabel,
   trigger,
   align = "end",
+  placement,
+  triggerVariant = "icon",
   className,
   hint,
   emptyHint,
 }: ActionMenuProps) => {
   const [open, setOpen] = useState(false);
-  const empty = !entries.length;
+  const empty = !entries.some((entry) => !entry.rule);
   const hintHandlers = useDwellHint(empty ? (emptyHint ?? hint) : hint);
   const nodeId = useFloatingNodeId();
   const { refs, floatingStyles, context } = useFloating({
     nodeId,
     open,
     onOpenChange: setOpen,
-    placement: align === "start" ? "bottom-start" : "bottom-end",
+    placement: placement ?? (align === "start" ? "bottom-start" : "bottom-end"),
     whileElementsMounted: autoUpdate,
     middleware: [
       offset(SHEET_GAP),
@@ -450,12 +468,12 @@ const ActionMenuInTree = ({
     <FloatingNode id={nodeId}>
       <Button
         ref={refs.setReference}
-        variant={"icon"}
+        variant={triggerVariant}
         size={"small"}
         Icon={trigger ? undefined : LuEllipsisVertical}
         active={open}
         className={classnames(styles.trigger, className)}
-        aria-label={trigger ? undefined : ariaLabel}
+        aria-label={ariaLabel}
         aria-disabled={empty || undefined}
         {...hintHandlers}
         {...(empty ? keepPressHere : getReferenceProps(keepPressHere))}
@@ -472,7 +490,9 @@ const ActionMenuInTree = ({
               {...presence.exitProps}
             >
               {entries.map((entry) =>
-                entry.choice ? (
+                entry.rule ? (
+                  <MenuRule key={entry.id} />
+                ) : entry.choice ? (
                   <ChoiceRow key={entry.id} entry={entry} onDone={close} />
                 ) : (
                   <CommandRow key={entry.id} entry={entry} onDone={close} />

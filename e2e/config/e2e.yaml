@@ -1,0 +1,75 @@
+# End-to-end suite configuration, read through e2e/config/index.ts. Secrets never live here:
+# the sign-in passwords come from the environment variables named under `roles`.
+
+# The running workspace the suite drives. `E2E_BASE_URL` overrides it.
+baseUrl: https://localhost:3000
+
+# Where every run writes its report, traces, screenshots and logs: `<resultsDir>/<run stamp>/`.
+resultsDir: e2e-results
+
+# Parallel browsers: at most `maxWorkers`, one per `coresPerWorker` cores, and one fewer for every
+# `loadPerWorker` of the one-minute load above the core count (never below one).
+workers:
+  maxWorkers: 2
+  coresPerWorker: 4
+  loadPerWorker: 4
+
+# Timeouts, ms: one test, one web-first assertion, one navigation or action, and how long the
+# global setup waits for the sign-in page to answer before it gives up.
+timeouts:
+  test: 240000
+  expect: 30000
+  action: 30000
+  navigation: 120000
+  serverReady: 300000
+  # The first images of a study: the viewer decodes them in the browser.
+  viewer: 90000
+
+# Size of the browser window the workspace runs in.
+viewport: { width: 1600, height: 1000 }
+
+# Roles and the environment variable holding each password (`.env.example` lists them).
+roles:
+  radiologist: RW_PASSWORD_RADIOLOGIST
+  admin: RW_PASSWORD_ADMIN
+  tester: RW_PASSWORD_TESTER
+# The role most tests read as; it may reset the demo data.
+defaultRole: tester
+
+# The client address every sign-in is attributed to (the server limits sign-ins per address). Each
+# role, and each sign-in test, gets its own address from this prefix so one test's failures never
+# slow another one's sign-in.
+clientAddressPrefix: "198.18."
+
+# Chrome flags: a fake microphone that the workspace may use without asking.
+chromeArgs:
+  - --use-fake-ui-for-media-stream
+  - --use-fake-device-for-media-stream
+# Browser channel: the installed Google Chrome.
+channel: chrome
+
+# Cases each test owns, by patient name, so tests that change a case never meet in one case.
+# Names come from the demo seed that every demo reset restores.
+cases:
+  viewer: Cate Blanchett
+  keyImage: Hugh Jackman
+  report: Tom Cruise
+  history: Julia Roberts
+  conflict: Keanu Reeves
+  tabLock: Harrison Ford
+  sign: Arnold Schwarzenegger
+  autoNextFirst: Meryl Streep
+  validation: Natalie Portman
+  assist: Sandra Bullock
+  pdf: Denzel Washington
+  offline: Emma Stone
+  voice: Scarlett Johansson
+  worklist: Morgan Freeman
+
+# Console messages and failed requests a page may show without failing its test: substrings of
+# the message or of the request URL. Anything else fails the test.
+allowedConsole:
+  - "Download the React DevTools"
+  # Webpack's development notice on chunk cycles of the viewer bundle.
+  - "Circular dependency between chunks"
+allowedRequests: []

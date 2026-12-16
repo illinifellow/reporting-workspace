@@ -124,7 +124,7 @@ en:
     layout: Layout
     layoutDescription: Forgets where the panes are, their sizes and which ones are closed.
     popped: Detached panes
-    poppedDescription: Brings panes that are open in their own windows back to the workspace.
+    poppedDescription: Brings panes that are open in their own windows back to the workspace and forgets where their windows were.
     poppedNone: No pane is in its own window.
     shortcuts: All shortcuts
     shortcutsDescription: Puts every shortcut back to its default.
@@ -147,7 +147,7 @@ en:
     demoHeading: Demo
     demo: Reset demo data
     demoDescription: Puts every case, report and statistic back to where the demo started.
-    demoNotAllowed: Only an admin session can reset the demo data. Sign in with the admin password to do it.
+    demoNotAllowed: Only a tester or admin session can reset the demo data. Sign in with one of those passwords to do it.
     demoConfirmTitle: Reset the demo data?
     demoConfirmLead: Every case, report and statistic goes back to where the demo started. Your settings on this computer stay as they are.
     demoConfirmWarning: Reports written since the start of the demo, their versions and key images are deleted for good.

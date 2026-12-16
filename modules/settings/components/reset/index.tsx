@@ -1,14 +1,16 @@
 /**
  * @file The control of a settings reset row: a Reset button that spins while the reset runs, then
  * says "Done" or, on failure, comes back in the error colour and runs it again (the failure and the
- * retry said in its title and accessible name), every state about the button's own width, for `resetSettledMs` of the settings config
- * before the button comes back. All states share one cell sized to the widest, so the row never
- * moves; the states not shown are hidden from assistive technology too. A row with `confirm` asks its question first (`<confirm>Title`, `Lead`, `Warning`,
- * `Confirm`, `Cancel` of the section's copy).
+ * retry said in its title and accessible name) for `resetSettledMs` of the settings config before
+ * the button comes back. Every state sits in one {@link SizeReserve} slot sized to the widest, so
+ * the row never moves; the states not shown are hidden from assistive technology too. A row with
+ * `confirm` asks its question first (`<confirm>Title`, `Lead`, `Warning`, `Confirm`, `Cancel` of
+ * the section's copy).
  */
 import { useState } from "react";
 import { LuCheck } from "react-icons/lu";
 import Button, { COMPACT } from "@/components/button";
+import { SizeReserve } from "@/components/sizereserve";
 import Confirm from "@/components/confirm";
 import { useStrings } from "@/modules/i18n";
 import {
@@ -57,53 +59,50 @@ export const ResetControl = ({
   const [asking, setAsking] = useState(false);
   const run = () => dispatch(settingsActions.RESET(request));
   const text = (key: string) => String(copy[`${confirm}${key}`] ?? "");
-  const shown = state === "pending" ? "idle" : state;
+  const button = (pending: boolean) => (
+    <Button
+      variant={"secondary"}
+      size={COMPACT}
+      state={pending ? "loading" : null}
+      disabled={Boolean(blockedReason)}
+      title={blockedReason}
+      aria-label={`${strings.reset} ${label}`}
+      aria-describedby={describedById}
+      onClick={() => (confirm ? setAsking(true) : run())}
+    >
+      {pending ? strings.resetting : strings.reset}
+    </Button>
+  );
   return (
-    <span className={styles.reset} data-state={shown}>
-      <span
-        className={styles.cell}
-        data-cell={"idle"}
-        aria-hidden={shown !== "idle" || undefined}
-      >
-        <Button
-          variant={"secondary"}
-          size={COMPACT}
-          state={state === "pending" ? "loading" : null}
-          disabled={Boolean(blockedReason)}
-          title={blockedReason}
-          aria-label={`${strings.reset} ${label}`}
-          aria-describedby={describedById}
-          onClick={() => (confirm ? setAsking(true) : run())}
-        >
-          {state === "pending" ? strings.resetting : strings.reset}
-        </Button>
-      </span>
-      <span
-        className={styles.cell}
-        data-cell={"success"}
-        role={"status"}
-        aria-hidden={shown !== "success" || undefined}
-      >
-        <LuCheck className={styles.check} aria-hidden={"true"} />
-        {strings.done}
-      </span>
-      <span
-        className={styles.cell}
-        data-cell={"failure"}
-        role={"alert"}
-        aria-hidden={shown !== "failure" || undefined}
-      >
-        <Button
-          variant={"secondary"}
-          size={COMPACT}
-          className={styles.failed}
-          title={`${strings.failed} ${strings.retry}`}
-          aria-label={`${strings.failed} ${strings.retry}: ${label}`}
-          onClick={run}
-        >
-          {strings.reset}
-        </Button>
-      </span>
+    <>
+      <SizeReserve
+        className={styles.reset}
+        shown={state}
+        alternatives={{
+          idle: button(false),
+          pending: button(true),
+          success: (
+            <span className={styles.settled} role={"status"}>
+              <LuCheck className={styles.check} aria-hidden={"true"} />
+              {strings.done}
+            </span>
+          ),
+          failure: (
+            <span role={"alert"}>
+              <Button
+                variant={"secondary"}
+                size={COMPACT}
+                className={styles.failed}
+                title={`${strings.failed} ${strings.retry}`}
+                aria-label={`${strings.failed} ${strings.retry}: ${label}`}
+                onClick={run}
+              >
+                {strings.reset}
+              </Button>
+            </span>
+          ),
+        }}
+      />
       {confirm ? (
         <Confirm
           open={asking}
@@ -120,7 +119,7 @@ export const ResetControl = ({
           confirmLabel={text("Confirm")}
         />
       ) : null}
-    </span>
+    </>
   );
 };
 

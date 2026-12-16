@@ -9,7 +9,11 @@
  * (`keyImageButton.ts`, `viewTools.ts`). OHIF's toasts are routed to the platform (`uiNotificationService`'s
  * documented service implementation), so the workspace's status bar speaks for the viewer.
  */
-import { eventTarget, getEnabledElements } from "@cornerstonejs/core";
+import {
+  eventTarget,
+  getEnabledElement,
+  getEnabledElements,
+} from "@cornerstonejs/core";
 import { buildCaptureMeta } from "@/modules/ohifext/captureMeta";
 import {
   encodeWebp,
@@ -242,6 +246,17 @@ export const createInstanceHandle = ({
     renderingEngineId.startsWith(enginePrefix);
   const viewportOf = (viewportId: string) =>
     services.cornerstoneViewportService.getCornerstoneViewport(viewportId);
+  /**
+   * The active viewport of this instance's grid as Cornerstone holds it, looked up through its
+   * element, so a slice step moves this instance's image whatever other viewer runs on the page.
+   *
+   * @returns The viewport, or `null` when none is active or enabled.
+   */
+  const activeCornerstoneViewport = () => {
+    const viewportId = services.viewportGridService.getActiveViewportId();
+    const element = viewportId ? viewportOf(viewportId)?.element : null;
+    return element ? (getEnabledElement(element)?.viewport ?? null) : null;
+  };
   const onNewImage = (event: Event) => {
     const detail = (event as CustomEvent).detail as {
       viewportId: string;
@@ -342,9 +357,11 @@ export const createInstanceHandle = ({
       case "reset":
         commandsManager.runCommand("resetViewport");
         return;
-      case "slice":
-        commandsManager.runCommand("scroll", { direction: action.step });
+      case "slice": {
+        const viewport = activeCornerstoneViewport();
+        viewport?.scroll(action.step);
         return;
+      }
       case "series":
         commandsManager.runCommand("updateViewportDisplaySet", {
           direction: action.step,

@@ -29,7 +29,8 @@
     "hash-password": "node scripts/hash-password.mjs",
     "desktop": "COMMIT_HASH=$(git rev-parse --short HEAD) npx -y electron@34 .",
     "dev:desktop": "WORKSPACE_APP_URL=https://localhost:3000 yarn desktop",
-    "build:desktop": "node electron/set-target.js && npx -y electron-builder@26 --config electron-builder.yml"
+    "build:desktop": "node electron/set-target.js && npx -y electron-builder@26 --config electron-builder.yml",
+    "e2e": "playwright test -c e2e/config/playwright.config.ts"
   },
   "dependencies": {
     "@babel/runtime": "7.29.7",
@@ -183,6 +184,7 @@
     "zustand": "4.5.5"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@testing-library/dom": "10",
     "@testing-library/jest-dom": "6",
     "@testing-library/react": "16",

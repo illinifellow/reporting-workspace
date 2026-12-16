@@ -344,8 +344,10 @@
   .avatarButton {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--s2);
     width: 100%;
+    height: auto;
     margin-top: var(--s2);
     padding: 0;
     border: none;

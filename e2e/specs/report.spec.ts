@@ -1,0 +1,84 @@
+/**
+ * @file The report editor: the prefilled draft, saving as the reader types (each save a version on
+ * the server), the Latin-only filter, section headings and bold from the keyboard and the palette.
+ *
+ * Breaks when a case stops opening with its prefilled report, typed text stops reaching the server
+ * as a new version, letters outside Latin get into the report, or formatting stops changing the
+ * document's structure.
+ */
+import { caseOwnedBy } from "@/e2e/config";
+import { expect, test } from "@/e2e/support/fixtures";
+
+/** The case these tests write in. */
+const PATIENT = caseOwnedBy("report");
+
+/** The tests write into one case, one after the other. */
+test.describe.configure({ mode: "default" });
+
+test.describe("report editor", () => {
+  /** The report opens prefilled with its sections, marked as a prefilled draft. */
+  test("opens the prefilled report", async ({ workspace, api }) => {
+    const row = await workspace.openCase(PATIENT);
+    for (const section of ["Exam", "History", "Findings", "Conclusion"])
+      await expect(
+        workspace.editor.getByRole("heading", { name: section, exact: true }),
+      ).toBeVisible();
+    const versions = await api.versions(row.id);
+    expect(versions.at(-1)?.kind).toBe("prefill");
+  });
+
+  /** Typed text is saved without a Save button: a new version holds it and the case is a draft. */
+  test("saves typed text as a new version", async ({ workspace, api }) => {
+    const row = await workspace.openCase(PATIENT);
+    const before = (await api.versions(row.id)).length;
+    const marker = `Autosave check ${Date.now()}.`;
+    await workspace.typeAtEnd(` ${marker}`);
+    await workspace.waitForSaved();
+    await expect
+      .poll(async () => (await api.versions(row.id)).length)
+      .toBeGreaterThan(before);
+    const detail = await api.caseDetail(row.id);
+    expect(JSON.stringify(detail.report.document)).toContain(marker);
+    expect(detail.case.status).toBe("draft");
+  });
+
+  /** Letters outside Latin never enter the report; the strip says why. */
+  test("keeps the report in Latin characters", async ({ page, workspace }) => {
+    await workspace.openCase(PATIENT);
+    await workspace.typeAtEnd(" Latin");
+    await page.keyboard.type("жщЮ");
+    await expect(workspace.pane("report")).toContainText(
+      "Only English characters can be used in the report.",
+    );
+    await expect(workspace.editor).not.toContainText("ж");
+    await expect(workspace.editor).toContainText("Latin");
+  });
+
+  /** A paragraph becomes a section heading from the palette; a selected word becomes bold. */
+  test("formats headings and bold text", async ({ page, workspace, api }) => {
+    const row = await workspace.openCase(PATIENT);
+    const title = `Addendum ${Date.now() % 100000}`;
+    await workspace.typeAtEnd("");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(title);
+    await workspace.runCommand("Section heading");
+    await expect(
+      workspace.editor.getByRole("heading", { name: title }),
+    ).toBeVisible();
+    await workspace.editor.getByRole("heading", { name: title }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("emphasis");
+    await page.keyboard.press("Shift+Home");
+    await page.keyboard.press("ControlOrMeta+b");
+    await expect(
+      workspace.editor.locator("strong", { hasText: "emphasis" }),
+    ).toBeVisible();
+    await workspace.waitForSaved();
+    await expect
+      .poll(async () =>
+        JSON.stringify((await api.caseDetail(row.id)).report.document),
+      )
+      .toContain('"bold"');
+  });
+});

@@ -5,7 +5,8 @@
  * `debug` to stdout, `warn` and `error` to stderr. A line carries `time`, `level`, `msg` and the
  * structured fields given (`requestId`, `route`, `status`, `durationMs`, `code`…), plus a serialized
  * `error` when one is passed. In the browser only `warn` and `error` reach the console: the console
- * carries real problems, never chatter.
+ * carries real problems, never chatter. A browser `error` also carries the snapshot of what the client
+ * held, from the source the store registers ({@link setFailureSnapshot}).
  *
  * Fields are primitives by type, and callers pass identifiers and measurements only — never request
  * bodies, report text, passwords or patient data. `child` binds fields (a request id) to every line.
@@ -77,6 +78,40 @@ export const serializeError = (error: unknown, depth = 0): SerializedError => {
 /** Line sink: where one formatted line goes. Replaceable in tests. */
 export type LogSink = (level: LogLevel, line: string) => void;
 
+/** Builds what the client holds at the moment of a failure; see {@link setFailureSnapshot}. */
+export type FailureSnapshotSource = () => object;
+
+/** Source of the snapshot attached to browser failures; none until the store registers one. */
+let failureSnapshot: FailureSnapshotSource | null = null;
+
+/**
+ * Registers what a browser failure line carries besides its fields: the state the client held
+ * (each slice's view, request and error state, the open case), since a failure that never reached
+ * the server leaves nothing in the server's logs.
+ *
+ * @param source - Builds the snapshot on each failure, or `null` to stop attaching one.
+ */
+export const setFailureSnapshot = (
+  source: FailureSnapshotSource | null,
+): void => {
+  failureSnapshot = source;
+};
+
+/**
+ * The snapshot for one failure line; a snapshot that itself fails says so instead of hiding the
+ * failure it was meant to describe.
+ *
+ * @returns `{ snapshot }`, `{ snapshotError }` when the source threw, or nothing without a source.
+ */
+const takeFailureSnapshot = (): Record<string, unknown> | undefined => {
+  if (!failureSnapshot) return undefined;
+  try {
+    return { snapshot: failureSnapshot() };
+  } catch (error) {
+    return { snapshotError: serializeError(error) };
+  }
+};
+
 /** True when running in a browser. */
 const IS_BROWSER = typeof window !== "undefined";
 
@@ -137,7 +172,13 @@ export const createLogger = (boundFields: LogFields = {}): Logger => {
   ) => {
     const merged = { ...boundFields, ...fields };
     if (IS_BROWSER) {
-      if (level === "error") console.error(message, merged, error ?? "");
+      if (level === "error")
+        console.error(
+          message,
+          merged,
+          error ?? "",
+          takeFailureSnapshot() ?? "",
+        );
       if (level === "warn") console.warn(message, merged, error ?? "");
       return;
     }

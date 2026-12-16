@@ -3,10 +3,11 @@
  * origin joins — the main window and each pane popped out into its own browser window.
  *
  * Messages are small and typed: who is alive (`hello`, `ping`, `bye`), what a window asks of
- * another (`return`, `close`, `raise`) and mirrored store actions (`action`), which keep the
+ * another (`return`, `close`, `raise`), where a pane window now is (`bounds`) and mirrored store actions (`action`), which keep the
  * windows of one family in the same state.
  */
 import type { UnknownAction } from "@reduxjs/toolkit";
+import type { WindowBounds } from "@/modules/winsync/placement";
 import type { PaneId } from "@/modules/workstation/panes";
 
 /** Name of the family's channel. */
@@ -20,6 +21,7 @@ export type WinsyncMessage =
   | { kind: "return"; pane: PaneId }
   | { kind: "close"; pane: PaneId }
   | { kind: "raise"; pane: PaneId }
+  | { kind: "bounds"; pane: PaneId; bounds: WindowBounds }
   | { kind: "action"; action: UnknownAction };
 
 /** A joined channel. */

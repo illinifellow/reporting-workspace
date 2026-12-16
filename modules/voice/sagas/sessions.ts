@@ -7,14 +7,21 @@
  * switcher reads its log and makes it current.
  */
 import type { SagaIterator } from "redux-saga";
-import { call, put, select, takeLatest } from "redux-saga/effects";
+import { call, put, select, take, takeLatest } from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { apiRequest } from "@/modules/http";
 import { DEFAULT_LOCALE } from "@/modules/i18n";
 import { uuidv7 } from "@/modules/keyimage/uuid";
 import { logger } from "@/modules/logger";
+import { patientActions } from "@/modules/patient/reducer";
+import {
+  selectCaseInfo,
+  selectCaseInfoRequest,
+} from "@/modules/patient/selectors";
+import type { CaseInfo } from "@/modules/patient/types";
 import { toRequestError } from "@/modules/user/sagas";
+import type { RequestState } from "@/store/types";
 import { selectCases } from "@/modules/worklist/selectors";
 import type { WorklistCase } from "@/modules/worklist/types";
 import { reasonOf } from "@/modules/voice/codes";
@@ -49,6 +56,34 @@ export const isSessionRecent = (session: VoiceSession, at: string): boolean =>
   VOICE_CONFIG.sessionGapMinutes * 60_000;
 
 /**
+ * The patient's name from the case's details, waiting for their read when it is still running. A
+ * case opened by its address is opened before the worklist arrives, so the worklist alone cannot
+ * name it.
+ *
+ * @param caseId - The open case.
+ * @returns The name, or `undefined` when the details could not be read.
+ */
+export function* patientNameSaga(
+  caseId: string,
+): SagaIterator<string | undefined> {
+  const known: CaseInfo | undefined = yield select(selectCaseInfo(caseId));
+  if (known) return known.patient.displayName;
+  const request: RequestState = yield select(selectCaseInfoRequest(caseId));
+  if (request === "failure") return undefined;
+  const settled:
+    | ReturnType<typeof patientActions.GET_INFO_SUCCESS>
+    | ReturnType<typeof patientActions.GET_INFO_FAILURE> = yield take(
+    (action: { type: string; payload?: { caseId?: string } }) =>
+      (patientActions.GET_INFO_SUCCESS.match(action) ||
+        patientActions.GET_INFO_FAILURE.match(action)) &&
+      action.payload?.caseId === caseId,
+  );
+  return patientActions.GET_INFO_SUCCESS.match(settled)
+    ? settled.payload.info.patient.displayName
+    : undefined;
+}
+
+/**
  * A new session for a case.
  *
  * @param caseId - The open case, or `null`.
@@ -57,7 +92,9 @@ export const isSessionRecent = (session: VoiceSession, at: string): boolean =>
  */
 function* freshSessionSaga(caseId: string | null, at: string) {
   const cases: WorklistCase[] = yield select(selectCases);
-  const patient = cases.find((row) => row.id === caseId)?.patientName;
+  const patient =
+    cases.find((row) => row.id === caseId)?.patientName ??
+    (caseId ? yield call(patientNameSaga, caseId) : undefined);
   const session: VoiceSession = {
     id: uuidv7(),
     caseId,

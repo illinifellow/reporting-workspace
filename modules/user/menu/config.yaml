@@ -1,0 +1,16 @@
+# The menu behind the reader's avatar in the rail. Rows are commands: each shows the command's own
+# title, icon and shortcut, and is greyed out with the command's reason when it cannot run now.
+# A hairline is drawn between groups. Adding a row is one line here; no component changes.
+#
+# A row: `command` (an id from a module's `commands.ts`), `tone` (`default` or `danger`).
+groups:
+  - rows:
+      - { command: settings.profile }
+      - { command: settings.open }
+      - { command: stats.open }
+  - rows:
+      - { command: profile.toggleTheme }
+      - { command: commands.palette }
+      - { command: voice.help }
+  - rows:
+      - { command: profile.signOut, tone: danger }

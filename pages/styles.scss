@@ -401,7 +401,7 @@
      its rounded corners as lighter notches. */
   --openCaseColor: color-mix(
     in srgb,
-    var(--accentSoftColor) 7%,
+    var(--accentSoftColor) 4%,
     var(--cardColor)
   );
   --openCaseSheetColor: color-mix(in srgb, var(--openCaseColor) 94%, #000000);

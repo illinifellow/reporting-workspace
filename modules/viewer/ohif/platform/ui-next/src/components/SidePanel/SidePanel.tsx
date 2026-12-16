@@ -443,7 +443,8 @@ const SidePanel = ({
     return (
       <>
         <div className="bg-muted flex h-[40px] flex-shrink-0 select-none rounded-t p-2">
-          {tabs.length === 1 ? getOneTabComponent() : getTabGridComponent()}
+          {/* The right panel draws its tab icons even for one tab, as the reference header does. */}
+          {tabs.length === 1 && side !== 'right' ? getOneTabComponent() : getTabGridComponent()}
         </div>
         <Separator
           orientation="horizontal"

@@ -21,6 +21,7 @@ en:
     panePopped: "{paneKey} opened in its own window"
     paneReturned: "{paneKey} returned to the workspace"
     popupBlocked: "The browser blocked the new window. Allow pop-ups for this site and try again."
+    screensBlocked: "Pane windows will open on this screen. To have each open on the screen it was last on, allow window management in the site settings (the icon left of the address) and pop the pane out again."
     localDataReset: "{whatKey} reset"
     commandUnavailable: "{command}: {reason}"
     voicePlanFailed: We couldn't reach the assistant that understands longer commands. Please try again, or use the button.

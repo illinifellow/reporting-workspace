@@ -1113,11 +1113,11 @@
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
   .bg-bkg-med
-  > div:has([data-cy="panelSegmentation-btn"]),
+  > div:has([data-cy$="-btn"]),
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
   .bg-muted
-  > div:has([data-cy="panelSegmentation-btn"]) {
+  > div:has([data-cy$="-btn"]) {
   flex-grow: 0 !important;
   justify-content: flex-start !important;
 }
@@ -1399,13 +1399,13 @@
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableLeftPanel"]
   .mt-3.flex.flex-col.space-y-3 {
-  transform: translateX(9px) !important;
+  align-self: center !important;
   align-items: center !important;
 }
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
   .mt-3.flex.flex-col.space-y-3 {
-  transform: translateX(9px) !important;
+  align-self: center !important;
   align-items: center !important;
 }
 :where(.ohifViewer)
@@ -4875,9 +4875,9 @@
 :root[data-theme="milk"] {
   --viewerExamPriorTag: #5c5a56;
 }
-/* The measurement panel's header mirrors the series panel's: the collapse button at the panel's
-   inner (left) edge on the same inset and row height, the title after it, both on the left; the
-   collapse glyph sits on the row, not floating in its middle. */
+/* The measurement panel's header as the reference draws it: the collapse button at the panel's
+   inner (left) edge on the series panel's inset and row height, the panel's tab icons at the right
+   edge; the collapse glyph sits on the row, not floating in its middle. */
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
   .bg-muted.flex-shrink-0.h-\[40px\] {
@@ -4889,7 +4889,7 @@
         var(--viewerMarkGap)
     ) !important;
   align-items: center !important;
-  justify-content: flex-start !important;
+  justify-content: flex-end !important;
 }
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
@@ -4909,6 +4909,23 @@
   width: var(--viewerSidePaneCollapseInk) !important;
   height: var(--viewerControlHeight) !important;
   transform: translateY(-50%) !important;
+}
+/* The header's tab icons are bare glyphs in every state (no plate at rest, on hover or when active),
+   like every other icon button of the viewer. */
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .bg-muted.flex-shrink-0.h-\[40px\]
+  [data-cy$="-btn"],
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .bg-muted.flex-shrink-0.h-\[40px\]
+  [data-cy$="-btn"]
+  *,
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .bg-muted.flex-shrink-0.h-\[40px\]
+  [data-cy$="-btn"]:hover {
+  background: none !important;
 }
 /* An empty measurement list says so the way the workstation's empty states do: muted words on
    the panel's inset, in the app's face and size. */

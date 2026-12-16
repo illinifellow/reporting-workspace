@@ -2,7 +2,8 @@
  * Store factory: the root reducer and root saga from the module registry.
  *
  * One store per page load in the browser (and a fresh one per server render). A saga crash is logged
- * before the saga tree stops, since nothing in the tree is left to report it.
+ * before the saga tree stops, since nothing in the tree is left to report it. The store registers
+ * its snapshot with the logger, so every browser failure line says what the client held.
  */
 import {
   combineReducers,
@@ -11,8 +12,9 @@ import {
 } from "@reduxjs/toolkit";
 import createSagaMiddleware from "redux-saga";
 import { all } from "redux-saga/effects";
-import { logger } from "@/modules/logger";
+import { logger, setFailureSnapshot } from "@/modules/logger";
 import { ROOT_REDUCERS, STORE_MODULES } from "@/store/registry";
+import { buildStoreSnapshot } from "@/store/snapshot";
 import type { RootState } from "@/store/state";
 
 /** The root reducer: every module's slices. */
@@ -48,7 +50,7 @@ const logsStateChanges =
  * Creates a store with its saga runtime started.
  *
  * @param preloadedState - Optional initial state (tests).
- * @returns The store.
+ * @returns The store, registered as the source of the failure snapshot.
  */
 export const createStore = (preloadedState?: Partial<RootState>) => {
   const sagaMiddleware = createSagaMiddleware({
@@ -65,6 +67,7 @@ export const createStore = (preloadedState?: Partial<RootState>) => {
       ),
   });
   sagaMiddleware.run(rootSaga);
+  setFailureSnapshot(() => buildStoreSnapshot(store.getState()));
   return store;
 };
 

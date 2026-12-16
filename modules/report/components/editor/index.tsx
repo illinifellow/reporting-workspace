@@ -81,7 +81,7 @@ export const ReportEditor = ({
       editorProps: {
         attributes: {
           class: styles.document,
-          "aria-label": stringsRef.current.toolbarLabel,
+          "aria-label": stringsRef.current.editorLabel,
           spellcheck: "true",
         },
       },

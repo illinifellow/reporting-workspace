@@ -1,25 +1,14 @@
-/* Reset control: every state in one grid cell, the inactive ones hidden but sized, so the row keeps
-   its width whatever the state. */
+/* Reset control: its states (Reset, Resetting…, Done, Couldn't reset) share one reserved width, so the
+   row never moves while they swap; the contents end on the actions column's right edge. */
 .reset {
-  display: inline-grid;
-  justify-items: end;
-  align-items: center;
-
-  .cell {
-    grid-area: 1 / 1;
+  .settled {
     display: inline-flex;
+    justify-content: flex-end;
     align-items: center;
     gap: var(--s1);
-    visibility: hidden;
     white-space: nowrap;
     font-size: var(--textMeta);
     color: var(--secondaryTextColor);
-  }
-
-  &[data-state="idle"] .cell[data-cell="idle"],
-  &[data-state="success"] .cell[data-cell="success"],
-  &[data-state="failure"] .cell[data-cell="failure"] {
-    visibility: visible;
   }
 
   .check {

@@ -4,8 +4,10 @@
  * Every pane gets a descriptor while it exists (viewer and report only while a case is open;
  * the welcome screen stands in their place otherwise). A closed pane keeps its descriptor — it
  * stays mounted — but leaves the arrangement (`layoutPanelIds`), so its neighbours take its
- * place; shown again, it comes back where it was. A popped pane is `away` (folded to a strip,
- * its body a placeholder with Return). In a narrow window every pane but the focused one is held
+ * place; shown again, it comes back where it was. A pane popped out into its own window leaves the
+ * arrangement the same way (no strip, no placeholder on screen) and comes back where it was when
+ * it returns; its body here is only the placeholder, so its content runs in one window. In a
+ * narrow window every pane but the focused one is held
  * folded. The arrangement the dock announces is saved; what it reports minified is mirrored for
  * the side bar. Prior viewer panes exist while the page gives them a body and a case is open; one
  * entering the arrangement lands under the viewer pane before it.
@@ -116,8 +118,8 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
       [
         ...PANE_IDS,
         ...present.filter((pane) => priorPositionOf(pane) !== null),
-      ].filter((pane) => !closed.includes(pane)),
-    [closed, present],
+      ].filter((pane) => !closed.includes(pane) && !popped.includes(pane)),
+    [closed, popped, present],
   );
   const panels = useMemo<DockPanelDescriptor[]>(
     () =>
@@ -141,7 +143,6 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
           highlighted:
             screen === "workspace" &&
             (previewPane === pane || (focusHighlight && focused === pane)),
-          away: isPopped,
           folded: narrow && focused !== pane,
           content: (
             <div className={styles.surface} data-surface={`pane.${pane}`}>
