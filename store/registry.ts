@@ -9,6 +9,7 @@ import type { Reducer } from "@reduxjs/toolkit";
 import type { ForkEffect } from "redux-saga/effects";
 import { caseStore } from "@/modules/case/registry";
 import { commandStore } from "@/modules/command/registry";
+import { viewerStore } from "@/modules/ohifext/registry";
 import { keyImageStore } from "@/modules/keyimage/registry";
 import { reportStore } from "@/modules/report/registry";
 import { settingsStore } from "@/modules/settings/registry";
@@ -34,6 +35,7 @@ export const STORE_MODULES: readonly StoreModule[] = [
   userStore,
   workstationStore,
   caseStore,
+  viewerStore,
   commandStore,
   statusStore,
   settingsStore,
@@ -49,6 +51,7 @@ export const ROOT_REDUCERS = {
   ...userStore.reducers,
   ...workstationStore.reducers,
   ...caseStore.reducers,
+  ...viewerStore.reducers,
   ...commandStore.reducers,
   ...statusStore.reducers,
   ...settingsStore.reducers,

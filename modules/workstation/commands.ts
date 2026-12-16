@@ -29,11 +29,17 @@ import type {
   CommandDescriptor,
 } from "@/modules/command/types";
 import { workstationActions } from "@/modules/workstation/reducer";
-import { isPaneId, PANE_IDS, type PaneId } from "@/modules/workstation/panes";
+import {
+  isPaneId,
+  paneFamily,
+  PANE_IDS,
+  type BasePaneId,
+  type PaneId,
+} from "@/modules/workstation/panes";
 
 /** Optional pane argument. */
 const PANE_ARGS = z
-  .object({ pane: z.enum(["worklist", "viewer", "report", "voice"]) })
+  .object({ pane: z.string().refine(isPaneId, "Unknown pane") })
   .strict()
   .optional();
 
@@ -58,9 +64,9 @@ export const PANE_ICONS = {
 } as const;
 
 /** Panes that exist only while a case is open (the welcome screen stands in their place). */
-export const CASE_PANES: readonly PaneId[] = ["viewer", "report"];
+export const CASE_PANES: readonly BasePaneId[] = ["viewer", "report"];
 
-const focusCommand = (pane: PaneId): CommandDescriptor => ({
+const focusCommand = (pane: BasePaneId): CommandDescriptor => ({
   id: `dock.focus.${pane}`,
   area: "dock",
   icon: PANE_ICONS[pane],
@@ -87,15 +93,16 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
       const open = PANE_IDS.filter(
         (pane) => !context.closedPanes.includes(pane),
       );
-      return `pane.${open[(open.indexOf(context.focusedPane) + 1) % open.length]}`;
+      return `pane.${open[(open.indexOf(paneFamily(context.focusedPane)) + 1) % open.length]}`;
     },
     run: (_args, context) => {
       const open = PANE_IDS.filter(
         (pane) => !context.closedPanes.includes(pane),
       );
       const next =
-        open[(open.indexOf(context.focusedPane) + 1) % open.length] ??
-        context.focusedPane;
+        open[
+          (open.indexOf(paneFamily(context.focusedPane)) + 1) % open.length
+        ] ?? context.focusedPane;
       return workstationActions.FOCUS_PANE(next);
     },
   },

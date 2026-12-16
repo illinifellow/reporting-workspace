@@ -1,0 +1,29 @@
+# The workspace's OHIF extension (modules/ohifext). Read through modules/ohifext/config.ts.
+
+# Level labels drawn over each slice and used to name the level of a key image.
+levels:
+  # A label shows on a slice when its position lies within this distance of the slice plane, mm.
+  maxPlaneDistanceMm: 40
+  # Labels that land closer than this on screen keep only the one nearest the plane, px.
+  mergeDistancePx: 14
+  # A key image on an axial slice is named after the disc level within this distance, mm.
+  captureLevelMaxDistanceMm: 12
+  # A sagittal slice within this distance of the stack's middle is "midline", mm.
+  midlineToleranceMm: 4
+  # Label text: size in CSS px, and the inset of the text from its marker, px.
+  fontSizePx: 11
+  markerRadiusPx: 2.5
+  labelOffsetPx: 6
+
+# Key image capture.
+capture:
+  # WebP quality, 0..1.
+  quality: 0.92
+  # Longest time the off-screen render may take, ms.
+  renderTimeoutMs: 4000
+  # Longest wait for the reader's measurements after the image is drawn, ms.
+  annotationTimeoutMs: 800
+
+# How long the display sets of a newly loaded study may keep arriving before the viewer hangs
+# them, ms.
+hangingSettleMs: 250

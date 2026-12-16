@@ -7,10 +7,12 @@
  * place; shown again, it comes back where it was. A popped pane is `away` (folded to a strip,
  * its body a placeholder with Return). In a narrow window every pane but the focused one is held
  * folded. The arrangement the dock announces is saved; what it reports minified is mirrored for
- * the side bar.
+ * the side bar. Prior viewer panes exist while the page gives them a body and a case is open; one
+ * entering the arrangement lands under the viewer pane before it.
  */
 import { useCallback, useMemo, type ReactNode } from "react";
 import { DockRoot } from "@/modules/dock";
+import { findLeafContaining, type DockPlace } from "@/modules/dock/layoutModel";
 import type {
   DockPanelDescriptor,
   DockSource,
@@ -24,7 +26,13 @@ import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
 import { CASE_PANES } from "@/modules/workstation/commands";
 import { PoppedPane } from "@/modules/workstation/components/poppedPane";
 import { Welcome } from "@/modules/workstation/components/welcome";
-import { PANE_IDS, type PaneId } from "@/modules/workstation/panes";
+import {
+  PANE_IDS,
+  paneFamily,
+  priorPositionOf,
+  priorViewerPaneId,
+  type PaneId,
+} from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
 import {
   selectClosedPanes,
@@ -43,14 +51,31 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 /** Props of {@link WorkspaceDock}. */
 export interface WorkspaceDockProps {
-  /** The body of each pane, from the page. */
-  contents: Readonly<Record<PaneId, ReactNode>>;
+  /**
+   * The body of each pane, from the page: every configured pane, plus a prior viewer pane for each
+   * prior the open case shows in a viewer of its own.
+   */
+  contents: Readonly<Partial<Record<PaneId, ReactNode>>>;
   /** A short fact after a pane's name (header and strip), e.g. "6 unread". */
   titleFacts?: Readonly<Partial<Record<PaneId, string>>>;
 }
 
 /** Storage identity of the arrangement: one per reader once profiles exist. */
 const STORAGE_KEY = "workstation";
+
+/**
+ * Where an entering pane lands: a prior viewer under the viewer pane before it (the previous
+ * prior's, else the current study's); any other pane at the dock's default place.
+ */
+const placePane: DockPlace = (panelId, root) => {
+  const position = priorPositionOf(panelId as PaneId);
+  if (position === null) return undefined;
+  const above = findLeafContaining(
+    root,
+    position > 1 ? priorViewerPaneId(position - 1) : "viewer",
+  );
+  return above ? { leafId: above.id, position: "bottom" } : undefined;
+};
 
 /**
  * @param props - {@link WorkspaceDockProps}.
@@ -69,13 +94,24 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
   const hydrated = useAppSelector(selectShellHydrated);
   const command = useAppSelector(selectDockCommand);
   const reset = useAppSelector(selectLayoutReset);
-  const present = useMemo(
-    () => PANE_IDS.filter((pane) => openCaseId || !CASE_PANES.includes(pane)),
-    [openCaseId],
+  const present = useMemo<PaneId[]>(
+    () => [
+      ...PANE_IDS.filter((pane) => openCaseId || !CASE_PANES.includes(pane)),
+      ...(openCaseId
+        ? (Object.keys(contents) as PaneId[]).filter(
+            (pane) => priorPositionOf(pane) !== null,
+          )
+        : []),
+    ],
+    [openCaseId, contents],
   );
   const layoutPanelIds = useMemo(
-    () => PANE_IDS.filter((pane) => !closed.includes(pane)),
-    [closed],
+    () =>
+      [
+        ...PANE_IDS,
+        ...present.filter((pane) => priorPositionOf(pane) !== null),
+      ].filter((pane) => !closed.includes(pane)),
+    [closed, present],
   );
   const panels = useMemo<DockPanelDescriptor[]>(
     () =>
@@ -87,10 +123,10 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
         return {
           id: pane,
           title: [
-            { text: strings.panes[pane] },
+            { text: strings.panes[paneFamily(pane)] },
             ...(titleFacts?.[pane] ? [{ text: titleFacts[pane] }] : []),
           ],
-          hint: strings.paneHints[pane],
+          hint: strings.paneHints[paneFamily(pane)],
           chrome: config?.chrome ?? "pane",
           variant: config?.variant,
           min: config?.min,
@@ -168,6 +204,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
       onLayout={onLayout}
       onFold={onFold}
       onPanePress={onPanePress}
+      place={placePane}
       target={"worklist"}
       idleHint={(target) => <Welcome target={target} />}
     />

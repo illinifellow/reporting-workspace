@@ -9,8 +9,9 @@
 import { useRouter } from "next/router";
 import { useEffect, type ReactNode } from "react";
 import { ReportPane } from "@/modules/report";
+import { ViewerPane } from "@/modules/ohifext/viewerPane";
 import { PaneWindow } from "@/modules/winsync/paneWindow";
-import { isPaneId } from "@/modules/workstation/panes";
+import { isPaneId, paneFamily } from "@/modules/workstation/panes";
 import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
 import { Worklist } from "@/modules/worklist";
 import { worklistActions } from "@/modules/worklist/reducer";
@@ -42,7 +43,11 @@ const PanePage = () => {
   if (!pane) return null;
   return (
     <PaneWindow pane={pane}>
-      {BODIES[pane] ?? <PanePlaceholder pane={pane} />}
+      {paneFamily(pane) === "viewer" ? (
+        <ViewerPane pane={pane} />
+      ) : (
+        (BODIES[pane] ?? <PanePlaceholder pane={pane} />)
+      )}
     </PaneWindow>
   );
 };

@@ -5,7 +5,7 @@
 import { EmptyState } from "@/components/emptyState";
 import { useStrings } from "@/modules/i18n";
 import { PANE_ICONS } from "@/modules/workstation/commands";
-import type { PaneId } from "@/modules/workstation/panes";
+import { paneFamily, type PaneId } from "@/modules/workstation/panes";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 
 /**
@@ -16,9 +16,9 @@ export const PanePlaceholder = ({ pane }: { pane: PaneId }) => {
   const strings = useStrings(resolveWorkstationStrings);
   return (
     <EmptyState
-      icon={PANE_ICONS[pane]}
-      title={strings.placeholders[pane].title}
-      body={strings.placeholders[pane].body}
+      icon={PANE_ICONS[paneFamily(pane)]}
+      title={strings.placeholders[paneFamily(pane)].title}
+      body={strings.placeholders[paneFamily(pane)].body}
     />
   );
 };

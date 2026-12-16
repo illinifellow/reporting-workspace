@@ -1,0 +1,146 @@
+/**
+ * The seam between the OHIF side of the extension and the platform side.
+ *
+ * Each running OHIF instance is wrapped in a {@link ViewerInstanceHandle} built by the extension's
+ * adapter (`adapter.ts`, the only code that touches OHIF and Cornerstone) and listed in the
+ * instance registry (`instances.ts`). The `viewer` sagas see OHIF only through these plain types,
+ * so the store, the sagas and every other module stay free of OHIF imports.
+ */
+import type { KeyImageMeta } from "@/modules/keyimage/types";
+import type { LevelMap } from "@/modules/ohifext/levels";
+
+/** A series a viewer loaded, as the platform needs it. */
+export interface ViewerSeries {
+  studyInstanceUid: string;
+  seriesInstanceUid: string;
+  /** OHIF display set id (what a viewport shows). */
+  displaySetInstanceUid: string;
+  /** DICOM `SeriesDescription`, `""` when absent. */
+  description: string;
+  /** DICOM `SeriesNumber`, `0` when absent. */
+  seriesNumber: number;
+  modality: string;
+  /** Images in the series. */
+  imageCount: number;
+  /** Plane from the first image's `ImageOrientationPatient`. */
+  plane: KeyImageMeta["plane"];
+}
+
+/** What a viewer instance reports. */
+export type ViewerEvent =
+  | { kind: "seriesLoaded"; series: ViewerSeries[] }
+  | { kind: "viewportActivated"; viewportId: string }
+  | {
+      kind: "imageChanged";
+      viewportId: string;
+      seriesInstanceUid: string;
+      /** 0-based index of the shown image in its series. */
+      imageIndex: number;
+      imageCount: number;
+    }
+  | { kind: "error"; code: string; debug: string };
+
+/** Discrete viewer actions the platform's `viewer.*` commands run. */
+export type ViewerAction =
+  | { kind: "tool"; tool: ViewerTool }
+  | { kind: "reset" }
+  | { kind: "slice"; step: 1 | -1 }
+  | { kind: "series"; step: 1 | -1 }
+  | {
+      kind: "layoutNext";
+      /** The grids to cycle through (the bridge fills them from the settings' layouts). */
+      grids?: readonly { rows: number; columns: number }[];
+    }
+  | { kind: "maximize" };
+
+/** Mouse tools the toolbar switches between (primary button). */
+export type ViewerTool =
+  "stackScroll" | "windowLevel" | "zoom" | "pan" | "length" | "angle";
+
+/** What a hanging plan puts into the grid: one display set per viewport, row by row. */
+export interface HangingPlan {
+  rows: number;
+  columns: number;
+  displaySetInstanceUids: string[];
+}
+
+/** A captured frame: the WebP pixels and what the frame shows. */
+export interface CapturedFrame {
+  blob: Blob;
+  width: number;
+  height: number;
+  meta: KeyImageMeta;
+}
+
+/** One running OHIF instance, as the platform drives it. */
+export interface ViewerInstanceHandle {
+  instanceId: string;
+  /**
+   * Starts reporting the instance's events.
+   *
+   * @param emit - Receives every event, synchronously, as OHIF raises it.
+   * @returns Stops reporting.
+   */
+  listen: (emit: (event: ViewerEvent) => void) => () => void;
+  /**
+   * Runs a discrete action on the instance's active viewport.
+   *
+   * @param action - The action.
+   * @throws {Error} When OHIF rejects the command (the saga reports it).
+   */
+  run: (action: ViewerAction) => void;
+  /**
+   * Fills the grid as a hanging plan says.
+   *
+   * @param plan - Layout and display sets.
+   */
+  hang: (plan: HangingPlan) => void;
+  /**
+   * Gives the instance the level maps of its studies and whether the overlay shows.
+   *
+   * @param maps - Level maps by SeriesInstanceUID.
+   * @param visible - Whether the level labels are drawn.
+   */
+  setLevels: (
+    maps: Readonly<Record<string, LevelMap>>,
+    visible: boolean,
+  ) => void;
+  /**
+   * Renders a viewport's current image at its natural size, with the window and the reader's
+   * measurements, without the level overlay, corner text or cursor.
+   *
+   * @param viewportId - The viewport; absent means the active one.
+   * @param context - Which studies are priors, and the level maps for the level and side.
+   * @returns The frame.
+   * @throws {CaptureError} With a machine code when nothing can be captured.
+   */
+  capture: (
+    viewportId: string | undefined,
+    context: CaptureContext,
+  ) => Promise<CapturedFrame>;
+}
+
+/** What a capture needs from the platform. */
+export interface CaptureContext {
+  /** StudyInstanceUIDs of the case's priors. */
+  priorStudyUids: readonly string[];
+  /** Level maps by SeriesInstanceUID. */
+  levelMaps: Readonly<Record<string, LevelMap>>;
+}
+
+/** A capture that could not be made; `code` goes into `keyImage/CAPTURE_FAILED`. */
+export class CaptureError extends Error {
+  override name = "CaptureError";
+
+  /**
+   * @param code - Machine code: `NO_VIEWER`, `NO_VIEWPORT`, `NO_IMAGE`, `RENDER_FAILED`,
+   *   `ENCODE_FAILED`.
+   * @param message - What went wrong, for logs.
+   */
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}

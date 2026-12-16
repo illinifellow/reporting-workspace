@@ -1,0 +1,428 @@
+/**
+ * The OHIF bridge: the only path between the viewers and the rest of the workspace.
+ *
+ * - Case: `case/OPENED` reads the case's studies (`GET /api/cases/{id}`) and level maps
+ *   (`GET /api/cases/{id}/level-maps`) into the `viewer` slice; `case/CLOSED` clears them.
+ * - OHIF → Redux: every viewer instance listed in the registry (`instances.ts`) has its events
+ *   turned into `viewer/*` actions (series loaded, viewport activated, image changed, errors); an
+ *   error also reaches the status bar and the log.
+ * - Redux → OHIF: `viewer/RUN` runs on the named or the active viewer; the level maps and the
+ *   overlay switch are pushed to every viewer; a viewer's own study is hung by the reader's layout
+ *   and series order once its series have settled; focusing a viewer pane makes its viewer the
+ *   active one; `keyImage/CAPTURE_REQUESTED` captures the active (or the dragged) viewport and
+ *   answers `keyImage/CAPTURED` or `keyImage/CAPTURE_FAILED`.
+ */
+import type { UnknownAction } from "@reduxjs/toolkit";
+import {
+  buffers,
+  eventChannel,
+  type EventChannel,
+  type Task,
+} from "redux-saga";
+import {
+  type ForkEffect,
+  call,
+  cancel,
+  delay,
+  fork,
+  put,
+  select,
+  take,
+  takeEvery,
+  takeLatest,
+} from "redux-saga/effects";
+import { caseActions } from "@/modules/case/reducer";
+import { apiRequest } from "@/modules/http";
+import { keyImageActions } from "@/modules/keyimage/reducer";
+import { logger } from "@/modules/logger";
+import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
+import {
+  CaptureError,
+  type CapturedFrame,
+  type ViewerEvent,
+  type ViewerInstanceHandle,
+} from "@/modules/ohifext/handle";
+import { planHanging } from "@/modules/ohifext/hanging";
+import {
+  findInstance,
+  watchInstances,
+  type InstanceChange,
+} from "@/modules/ohifext/instances";
+import type { LevelMap } from "@/modules/ohifext/levels";
+import { gridOfPane, studiesOfPane } from "@/modules/ohifext/panes";
+import {
+  viewerActions,
+  type ViewerInstanceState,
+  type ViewerStudy,
+} from "@/modules/ohifext/reducer";
+import {
+  selectActiveInstanceId,
+  selectLevelMaps,
+  selectLevelsVisible,
+  selectPriorStudyUids,
+  selectViewerInstances,
+  selectViewerStudies,
+} from "@/modules/ohifext/selectors";
+import { SETTINGS_CONFIG, type Preferences } from "@/modules/settings/config";
+import { selectPreferences } from "@/modules/settings/selectors";
+import { statusActions } from "@/modules/status/reducer";
+import { toRequestError } from "@/modules/user/sagas";
+import { isPaneId, paneFamily, type PaneId } from "@/modules/workstation/panes";
+import { workstationActions } from "@/modules/workstation/reducer";
+
+/** A study as `GET /api/cases/{id}` returns it (the fields the viewer reads). */
+interface CaseStudyResponse {
+  studyInstanceUid: string;
+  studyDate: string;
+  description: string;
+}
+
+/** The part of `GET /api/cases/{id}` the viewer reads. */
+interface CaseDetailResponse {
+  target: CaseStudyResponse;
+  priors: CaseStudyResponse[];
+}
+
+/**
+ * The case's studies, target first.
+ *
+ * @param detail - The case detail.
+ * @returns Studies with their role.
+ */
+export const studiesOfCase = (detail: CaseDetailResponse): ViewerStudy[] => [
+  { ...pickStudy(detail.target), role: "target" },
+  ...detail.priors.map((study) => ({
+    ...pickStudy(study),
+    role: "prior" as const,
+  })),
+];
+
+const pickStudy = ({
+  studyInstanceUid,
+  studyDate,
+  description,
+}: CaseStudyResponse) => ({
+  studyInstanceUid,
+  studyDate,
+  description,
+});
+
+/**
+ * The action an instance event becomes.
+ *
+ * @param instanceId - The instance.
+ * @param event - Its event.
+ * @returns The `viewer/*` action.
+ */
+export const actionOfEvent = (
+  instanceId: string,
+  event: ViewerEvent,
+): UnknownAction => {
+  switch (event.kind) {
+    case "seriesLoaded":
+      return viewerActions.SERIES_LOADED({ instanceId, series: event.series });
+    case "viewportActivated":
+      return viewerActions.VIEWPORT_ACTIVATED({
+        instanceId,
+        viewportId: event.viewportId,
+      });
+    case "imageChanged":
+      return viewerActions.IMAGE_CHANGED({
+        instanceId,
+        viewportId: event.viewportId,
+        seriesInstanceUid: event.seriesInstanceUid,
+        imageIndex: event.imageIndex,
+        imageCount: event.imageCount,
+      });
+    case "error":
+      return viewerActions.ERROR({
+        instanceId,
+        code: event.code,
+        debug: event.debug,
+      });
+  }
+};
+
+/** Reads the open case's studies and level maps. */
+function* getCaseSaga(action: ReturnType<typeof caseActions.OPENED>) {
+  const caseId = action.payload.id;
+  yield put(viewerActions.GET_CASE({ caseId }));
+  try {
+    const [detail, maps]: [CaseDetailResponse, { levelMaps: LevelMap[] }] =
+      yield call(() =>
+        Promise.all([
+          apiRequest<CaseDetailResponse>(`/api/cases/${caseId}`),
+          apiRequest<{ levelMaps: LevelMap[] }>(
+            `/api/cases/${caseId}/level-maps`,
+          ),
+        ]),
+      );
+    yield put(
+      viewerActions.GET_CASE_SUCCESS({
+        caseId,
+        studies: studiesOfCase(detail),
+        levelMaps: maps.levelMaps,
+      }),
+    );
+  } catch (error) {
+    logger.error("viewer: case studies could not be read", { caseId }, error);
+    yield put(
+      viewerActions.GET_CASE_FAILURE({ caseId, error: toRequestError(error) }),
+    );
+    yield put(
+      statusActions.POST({
+        source: "viewer",
+        key: "viewerCaseFailed",
+        tone: "error",
+      }),
+    );
+  }
+}
+
+/**
+ * Turns an instance's events into a saga channel. Buffered: the instance reports what it already
+ * loaded while the channel is being made, before anyone takes from it.
+ *
+ * @param handle - The instance.
+ * @returns The channel; closing it stops listening.
+ */
+const eventsOf = (handle: ViewerInstanceHandle): EventChannel<ViewerEvent> =>
+  eventChannel((emit) => handle.listen(emit), buffers.expanding());
+
+/** Hung studies, `<instanceId>|<studyUid>`: a study is hung once per viewer instance. */
+const hung = new Set<string>();
+
+/**
+ * Hangs an instance's own study by the reader's layout and series order, once its series settled.
+ *
+ * @param instanceId - The instance (its pane id).
+ */
+function* hangSaga(instanceId: string) {
+  yield delay(OHIFEXT_CONFIG.hangingSettleMs);
+  const handle = findInstance(instanceId);
+  const studies: ViewerStudy[] = yield select(selectViewerStudies);
+  const preferences: Preferences = yield select(selectPreferences);
+  const instances: Record<string, ViewerInstanceState> = yield select(
+    selectViewerInstances,
+  );
+  if (!handle || !isPaneId(instanceId) || !instances[instanceId]) return;
+  const [ownStudy] = studiesOfPane(
+    instanceId,
+    studies,
+    preferences.viewer.multiviewer,
+  );
+  const key = `${instanceId}|${ownStudy}`;
+  const series = instances[instanceId].series.filter(
+    (entry) => entry.studyInstanceUid === ownStudy,
+  );
+  if (!ownStudy || hung.has(key) || !series.length) return;
+  hung.add(key);
+  handle.hang(
+    planHanging(
+      series,
+      gridOfPane(instanceId as PaneId, preferences.viewer),
+      preferences.viewer.seriesOrder,
+    ),
+  );
+}
+
+/** Pushes the level maps and the overlay switch to one instance, or all. */
+function* pushLevelsSaga(handle?: ViewerInstanceHandle) {
+  const maps: Record<string, LevelMap> = yield select(selectLevelMaps);
+  const visible: boolean = yield select(selectLevelsVisible);
+  const instances: Record<string, ViewerInstanceState> = yield select(
+    selectViewerInstances,
+  );
+  const targets = handle
+    ? [handle]
+    : Object.keys(instances).flatMap((id) => findInstance(id) ?? []);
+  targets.forEach((target) => target.setLevels(maps, visible));
+}
+
+/** Follows one instance until it stops. */
+function* instanceSaga(handle: ViewerInstanceHandle) {
+  const { instanceId } = handle;
+  yield put(viewerActions.INSTANCE_STARTED({ instanceId }));
+  yield call(pushLevelsSaga, handle);
+  const events: EventChannel<ViewerEvent> = yield call(eventsOf, handle);
+  let hanging: Task | null = null;
+  try {
+    while (true) {
+      const event: ViewerEvent = yield take(events);
+      yield put(actionOfEvent(instanceId, event));
+      if (event.kind === "seriesLoaded") {
+        if (hanging) yield cancel(hanging);
+        const next: Task = yield fork(hangSaga, instanceId);
+        hanging = next;
+      }
+    }
+  } finally {
+    events.close();
+  }
+}
+
+/** Follows the registry: one `instanceSaga` per running viewer. */
+function* registrySaga() {
+  const changes: EventChannel<InstanceChange> = yield call(() =>
+    eventChannel<InstanceChange>(
+      (emit) => watchInstances(emit),
+      buffers.expanding(),
+    ),
+  );
+  const tasks = new Map<string, Task>();
+  while (true) {
+    const change: InstanceChange = yield take(changes);
+    if (change.kind === "added") {
+      const task: Task = yield fork(instanceSaga, change.handle);
+      tasks.set(change.handle.instanceId, task);
+      continue;
+    }
+    const task = tasks.get(change.instanceId);
+    if (task) yield cancel(task);
+    tasks.delete(change.instanceId);
+    [...hung]
+      .filter((key) => key.startsWith(`${change.instanceId}|`))
+      .forEach((key) => hung.delete(key));
+    yield put(
+      viewerActions.INSTANCE_STOPPED({ instanceId: change.instanceId }),
+    );
+  }
+}
+
+/** Hangs every instance again once the case's studies arrive (series may have come first). */
+function* hangAllSaga() {
+  const instances: Record<string, ViewerInstanceState> = yield select(
+    selectViewerInstances,
+  );
+  for (const instanceId of Object.keys(instances))
+    yield fork(hangSaga, instanceId);
+}
+
+/** Runs a `viewer/RUN` on its viewer. */
+function* runSaga(action: ReturnType<typeof viewerActions.RUN>) {
+  const activeId: string | null = yield select(selectActiveInstanceId);
+  const instanceId = action.payload.instanceId ?? activeId;
+  const handle = instanceId ? findInstance(instanceId) : undefined;
+  if (!handle) return;
+  const viewerAction =
+    action.payload.action.kind === "layoutNext"
+      ? {
+          kind: "layoutNext" as const,
+          grids: Object.values(SETTINGS_CONFIG.layouts).map(
+            ({ rows, columns }) => ({
+              rows,
+              columns,
+            }),
+          ),
+        }
+      : action.payload.action;
+  try {
+    handle.run(viewerAction);
+  } catch (error) {
+    yield put(
+      viewerActions.ERROR({
+        instanceId: handle.instanceId,
+        code: "COMMAND_FAILED",
+        debug: `${viewerAction.kind}: ${String((error as Error)?.message ?? error)}`,
+      }),
+    );
+  }
+}
+
+/** Reports a viewer error in the status bar and the log. */
+function* errorSaga(action: ReturnType<typeof viewerActions.ERROR>) {
+  logger.error("viewer: OHIF reported a failure", action.payload);
+  yield put(
+    statusActions.POST({
+      source: "viewer",
+      key:
+        action.payload.code === "IMAGE_LOAD_FAILED"
+          ? "viewerImageFailed"
+          : "viewerFailed",
+      tone: "error",
+    }),
+  );
+}
+
+/** Makes a focused viewer pane's viewer the active one. */
+function* focusSaga(action: ReturnType<typeof workstationActions.FOCUS_PANE>) {
+  if (paneFamily(action.payload) === "viewer")
+    yield put(viewerActions.INSTANCE_FOCUSED({ instanceId: action.payload }));
+}
+
+/** Captures a key image for the report. */
+function* captureSaga(
+  action: ReturnType<typeof keyImageActions.CAPTURE_REQUESTED>,
+) {
+  const { requestId, target, viewport } = action.payload;
+  const activeId: string | null = yield select(selectActiveInstanceId);
+  const instanceId = viewport?.instanceId ?? activeId;
+  const handle = instanceId ? findInstance(instanceId) : undefined;
+  if (!handle) {
+    yield put(
+      keyImageActions.CAPTURE_FAILED({
+        requestId,
+        code: "NO_VIEWER",
+        debug: `No viewer ${instanceId ?? "is running"} in this window`,
+      }),
+    );
+    return;
+  }
+  const priorStudyUids: string[] = yield select(selectPriorStudyUids);
+  const levelMaps: Record<string, LevelMap> = yield select(selectLevelMaps);
+  try {
+    const frame: CapturedFrame = yield call(
+      handle.capture,
+      viewport?.viewportId,
+      {
+        priorStudyUids,
+        levelMaps,
+      },
+    );
+    yield put(
+      keyImageActions.CAPTURED({
+        requestId,
+        target,
+        image: {
+          blobUrl: URL.createObjectURL(frame.blob),
+          mime: "image/webp",
+          width: frame.width,
+          height: frame.height,
+        },
+        meta: frame.meta,
+      }),
+    );
+  } catch (error) {
+    const code = error instanceof CaptureError ? error.code : "CAPTURE_FAILED";
+    const debug = String((error as Error)?.message ?? error);
+    logger.error("viewer: key image capture failed", {
+      requestId,
+      code,
+      debug,
+    });
+    yield put(keyImageActions.CAPTURE_FAILED({ requestId, code, debug }));
+  }
+}
+
+/** Effects of the bridge. */
+export const viewerEffects = (): ForkEffect[] => [
+  fork(registrySaga),
+  takeLatest(caseActions.OPENED.type, getCaseSaga),
+  takeEvery(caseActions.CLOSED.type, function* () {
+    yield put(viewerActions.CLEARED());
+  }),
+  takeEvery(viewerActions.GET_CASE_SUCCESS.type, function* () {
+    yield call(pushLevelsSaga);
+    yield call(hangAllSaga);
+  }),
+  takeEvery(
+    [viewerActions.SET_LEVELS_VISIBLE.type, viewerActions.TOGGLE_LEVELS.type],
+    function* () {
+      yield call(pushLevelsSaga);
+    },
+  ),
+  takeEvery(viewerActions.RUN.type, runSaga),
+  takeEvery(viewerActions.ERROR.type, errorSaga),
+  takeEvery(workstationActions.FOCUS_PANE.type, focusSaga),
+  takeEvery(keyImageActions.CAPTURE_REQUESTED.type, captureSaga),
+];

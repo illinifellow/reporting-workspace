@@ -31,6 +31,21 @@ en:
     report.keyImage.moveUp: Move the key image up
     report.keyImage.moveDown: Move the key image down
     report.history: Version history
+    viewer.tool.stackScroll: Scroll through slices with the mouse
+    viewer.tool.windowLevel: Adjust the window with the mouse
+    viewer.tool.zoom: Zoom with the mouse
+    viewer.tool.pan: Move the image with the mouse
+    viewer.tool.length: Measure a length
+    viewer.tool.angle: Measure an angle
+    viewer.reset: Reset the view
+    viewer.nextSlice: Next slice
+    viewer.previousSlice: Previous slice
+    viewer.nextSeries: Next series
+    viewer.previousSeries: Previous series
+    viewer.layout: Change the viewport layout
+    viewer.viewport.maximize: Fill the viewer with the active viewport, or bring the layout back
+    viewer.levels: Show or hide the level labels
+    viewer.keyImage: Add the current slice to the report as a key image
     worklist.next: Next case in the list
     worklist.previous: Previous case in the list
     worklist.open: Open the selected case
@@ -84,6 +99,21 @@ en:
     report.keyImage.moveUp: Image up
     report.keyImage.moveDown: Image down
     report.history: History
+    viewer.tool.stackScroll: Scroll
+    viewer.tool.windowLevel: Window
+    viewer.tool.zoom: Zoom
+    viewer.tool.pan: Pan
+    viewer.tool.length: Length
+    viewer.tool.angle: Angle
+    viewer.reset: Reset
+    viewer.nextSlice: Next slice
+    viewer.previousSlice: Prev slice
+    viewer.nextSeries: Next series
+    viewer.previousSeries: Prev series
+    viewer.layout: Layout
+    viewer.viewport.maximize: One-up
+    viewer.levels: Levels
+    viewer.keyImage: Add key image
     worklist.next: Next
     worklist.previous: Previous
     worklist.open: Open case
@@ -128,6 +158,7 @@ en:
     alreadyOpen: This is already open.
     comesLater: This arrives in a later version of the workspace.
     noCase: Open a case from the worklist first.
+    noViewer: The viewer is still starting.
     reportLoading: The report is still loading.
     reportSigned: The report is signed.
     placeCaretFirst: Place the cursor in the report first.

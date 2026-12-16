@@ -3,7 +3,12 @@
  */
 import { createSelector } from "@reduxjs/toolkit";
 import { selectOpenCaseId } from "@/modules/case/selectors";
-import { PANE_IDS, type PaneId } from "@/modules/workstation/panes";
+import {
+  PANE_IDS,
+  paneFamily,
+  type BasePaneId,
+  type PaneId,
+} from "@/modules/workstation/panes";
 import type { RootState } from "@/store/state";
 
 /** @returns The focused pane. */
@@ -54,7 +59,7 @@ export const selectLayoutReset = (state: RootState) =>
 
 /** State words of one pane, as the side bar shows them. */
 export interface PaneStatus {
-  pane: PaneId;
+  pane: BasePaneId;
   closed: boolean;
   popped: boolean;
   folded: boolean;
@@ -64,7 +69,7 @@ export interface PaneStatus {
 }
 
 /** Panes that exist only while a case is open. */
-const CASE_ONLY: readonly PaneId[] = ["viewer", "report"];
+const CASE_ONLY: readonly BasePaneId[] = ["viewer", "report"];
 
 /** Every pane's state, in rail order. */
 export const selectPaneStatuses = createSelector(
@@ -81,7 +86,7 @@ export const selectPaneStatuses = createSelector(
       closed: closed.includes(pane),
       popped: popped.includes(pane),
       folded: folded.includes(pane),
-      focused: focused === pane,
+      focused: paneFamily(focused) === pane,
       available: Boolean(openCaseId) || !CASE_ONLY.includes(pane),
     })),
 );

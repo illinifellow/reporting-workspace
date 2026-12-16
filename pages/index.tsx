@@ -3,6 +3,7 @@
  * status bar's counts; the shell does the rest.
  */
 import { ReportPane } from "@/modules/report";
+import { useViewerPanes } from "@/modules/ohifext/viewerPane";
 import { Workstation } from "@/modules/workstation";
 import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
 import { Worklist } from "@/modules/worklist";
@@ -12,18 +13,21 @@ import { useUnreadFact } from "@/modules/worklist/useUnreadFact";
 /** Pane bodies: modules that are not connected yet show a calm placeholder. */
 const CONTENTS = {
   worklist: <Worklist />,
-  viewer: <PanePlaceholder pane={"viewer"} />,
   report: <ReportPane />,
   voice: <PanePlaceholder pane={"voice"} />,
 };
 
 const Home = () => {
   const unread = useUnreadFact();
+  const viewer = useViewerPanes();
   return (
     <Workstation
-      contents={CONTENTS}
+      contents={{ ...CONTENTS, ...viewer.contents }}
       statusSegments={<WorklistCounts />}
-      titleFacts={unread ? { worklist: unread } : undefined}
+      titleFacts={{
+        ...viewer.titleFacts,
+        ...(unread ? { worklist: unread } : {}),
+      }}
     />
   );
 };

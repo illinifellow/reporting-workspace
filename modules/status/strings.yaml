@@ -18,6 +18,9 @@ en:
     localDataReset: "{whatKey} reset"
     commandUnavailable: "{command}: {reason}"
     pushToTalkLater: Push-to-talk arrives with voice.
+    viewerCaseFailed: "We could not load this case's studies. Open the case again to retry."
+    viewerFailed: "The viewer ran into a problem. If the images look wrong, open the case again."
+    viewerImageFailed: "Some images could not be loaded. Scroll away and back to retry them."
   localResets:
     worklistView: Worklist view
     layout: Layout

@@ -50,6 +50,21 @@ bindings:
   - { command: worklist.tab.hold, leader: H }
   - { command: worklist.tab.signed, leader: S }
   - { command: worklist.sort, leader: Y }
+  - { command: viewer.tool.stackScroll, chord: Shift+KeyS, leader: S }
+  - { command: viewer.tool.windowLevel, chord: Shift+KeyW, leader: W }
+  - { command: viewer.tool.zoom, chord: Shift+KeyZ, leader: Z }
+  - { command: viewer.tool.pan, chord: Shift+KeyP, leader: P }
+  - { command: viewer.tool.length, chord: Shift+KeyL, leader: L }
+  - { command: viewer.tool.angle, chord: Shift+KeyA, leader: A }
+  - { command: viewer.reset, chord: Shift+KeyR, leader: R }
+  - { command: viewer.nextSlice, chord: Shift+KeyJ, leader: J }
+  - { command: viewer.previousSlice, chord: Shift+KeyU, leader: U }
+  - { command: viewer.nextSeries, chord: Shift+KeyN, leader: N }
+  - { command: viewer.previousSeries, chord: Shift+KeyB, leader: B }
+  - { command: viewer.layout, chord: Shift+KeyG, leader: G }
+  - { command: viewer.viewport.maximize, chord: Shift+KeyM, leader: M }
+  - { command: viewer.levels, chord: Shift+KeyO, leader: O }
+  - { command: viewer.keyImage, chord: Shift+KeyK, leader: K }
   - { command: dock.focus.worklist, chord: Mod+Digit1, leader: W }
   - { command: dock.focus.viewer, chord: Mod+Digit2, leader: V }
   - { command: dock.focus.report, chord: Mod+Digit3, leader: R }

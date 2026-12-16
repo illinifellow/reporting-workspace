@@ -24,8 +24,8 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 /** Props of {@link Workstation}. */
 export interface WorkstationProps {
-  /** The body of each pane. */
-  contents: Readonly<Record<PaneId, ReactNode>>;
+  /** The body of each pane (configured panes and the open case's prior viewer panes). */
+  contents: Readonly<Partial<Record<PaneId, ReactNode>>>;
   /** Extra segments at the right of the status bar. */
   statusSegments?: ReactNode;
   /** Short facts after pane names, e.g. the worklist's "6 unread". */

@@ -56,6 +56,8 @@ export interface CommandContext {
   worklistSortKey: SortKey;
   /** Whether the browser reports a connection. */
   online: boolean;
+  /** Whether a viewer runs that the `viewer.*` commands act on (the one of the last focus). */
+  viewerReady: boolean;
   /** Why the open report cannot be edited (reason key), or `null` when it can. */
   reportEditBlock: string | null;
   /** Whether a captured key image would be inserted into the report now. */

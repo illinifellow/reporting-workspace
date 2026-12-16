@@ -3,7 +3,7 @@
  */
 import { defineStrings } from "@/modules/i18n";
 import rawStrings from "@/modules/workstation/strings.yaml";
-import type { PaneId } from "@/modules/workstation/panes";
+import type { BasePaneId } from "@/modules/workstation/panes";
 
 /** A title-and-body pair of an empty state. */
 interface EmptyCopy {
@@ -13,8 +13,8 @@ interface EmptyCopy {
 
 /** Workstation copy of one locale. */
 export interface WorkstationStrings {
-  panes: Record<PaneId, string>;
-  paneHints: Record<PaneId, string>;
+  panes: Record<BasePaneId, string>;
+  paneHints: Record<BasePaneId, string>;
   dock: {
     dragToMove: string;
     dragToMoveHint: string;
@@ -59,7 +59,7 @@ export interface WorkstationStrings {
     prompt: string;
     shortcutsTitle: string;
   };
-  placeholders: Record<PaneId, EmptyCopy>;
+  placeholders: Record<BasePaneId, EmptyCopy>;
   popped: { title: string; body: string; returnPane: string; raise: string };
   sync: {
     title: string;

@@ -5,6 +5,7 @@ import { defineStrings, formatUiString } from "@/modules/i18n";
 import type { CommandStrings } from "@/modules/command/strings";
 import type { StatusMessage } from "@/modules/status/reducer";
 import rawStrings from "@/modules/status/strings.yaml";
+import { isPaneId, paneFamily } from "@/modules/workstation/panes";
 
 /** Status-bar copy of one locale. */
 export interface StatusStrings {
@@ -42,7 +43,10 @@ export const messageText = (
   if (typeof params.reasonKey === "string")
     params.reason = commandStrings.reasons[params.reasonKey];
   if (typeof params.paneKey === "string")
-    params.paneKey = strings.panes[params.paneKey];
+    params.paneKey =
+      strings.panes[
+        isPaneId(params.paneKey) ? paneFamily(params.paneKey) : params.paneKey
+      ];
   if (typeof params.whatKey === "string")
     params.whatKey = strings.localResets[params.whatKey];
   return formatUiString(strings.messages[message.key], params);

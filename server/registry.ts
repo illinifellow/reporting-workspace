@@ -19,6 +19,7 @@ import { dicomwebEndpoint } from "@/server/dicomweb/routes";
 import { healthEndpoint } from "@/server/health/routes";
 import type { AnyRouteDefinition, Endpoint } from "@/server/http/route";
 import { keyImageEndpoint } from "@/server/keyimages/routes";
+import { levelMapsEndpoint } from "@/server/levelmaps/routes";
 import { meEndpoint } from "@/server/me/routes";
 import {
   docsAssetEndpoint,
@@ -37,6 +38,7 @@ export const ENDPOINTS_BY_FILE: Readonly<Record<string, Endpoint>> = {
   "pages/api/cases/[id]/report/versions/[seq].ts": versionEndpoint,
   "pages/api/cases/[id]/report/sign.ts": signEndpoint,
   "pages/api/cases/[id]/report/reopen.ts": reopenEndpoint,
+  "pages/api/cases/[id]/level-maps.ts": levelMapsEndpoint,
   "pages/api/key-images/[id].ts": keyImageEndpoint,
   "pages/api/dicom-web/[...path].ts": dicomwebEndpoint,
   "pages/api/openapi.json.ts": openApiEndpoint,

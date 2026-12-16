@@ -5,7 +5,8 @@
  * keeps the window's handle, raises it when the pane is focused, closes it when the pane is asked
  * back, and learns from the channel when a pane window returns or goes away (`return`, `bye`).
  * After a reload it asks who is still out there (`ping`) and takes back every pane whose window
- * did not answer within the grace time.
+ * did not answer within the grace time. A window that says `hello` is told the open case, so a
+ * pane opened after the case shows it.
  * Pane window: announces itself (`hello`, also in answer to `ping`), says `bye` when it unloads,
  * and obeys `close` and `raise`.
  * Both: mirror the listed store actions to the other windows and apply theirs.
@@ -21,6 +22,8 @@ import {
   take,
   takeEvery,
 } from "redux-saga/effects";
+import { caseActions } from "@/modules/case/reducer";
+import { selectOpenCaseId } from "@/modules/case/selectors";
 import { logger } from "@/modules/logger";
 import { statusActions } from "@/modules/status/reducer";
 import {
@@ -160,7 +163,15 @@ function* mainSaga(channel: WinsyncChannel) {
     const message: WinsyncMessage = yield take(messages);
     if (message.kind === "action")
       yield call(applyRemoteAction, message.action);
-    else if (message.kind === "hello") seen.add(message.pane);
+    else if (message.kind === "hello") {
+      seen.add(message.pane);
+      const openCaseId: string | null = yield select(selectOpenCaseId);
+      if (openCaseId)
+        yield call(channel.post, {
+          kind: "action",
+          action: caseActions.OPENED({ id: openCaseId }),
+        });
+    }
     else if (message.kind === "return")
       yield put(workstationActions.RETURN_PANE(message.pane));
     else if (message.kind === "bye") {

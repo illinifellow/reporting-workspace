@@ -4,6 +4,7 @@
  */
 import { createSelector } from "@reduxjs/toolkit";
 import { selectOpenCaseId } from "@/modules/case/selectors";
+import { selectViewerReady } from "@/modules/ohifext/selectors";
 import { findCommand } from "@/modules/command/catalog";
 import {
   selectFirstUnreadId,
@@ -47,6 +48,7 @@ const isOnline = () =>
 /** The context keys of availability rules, memoised on the slices they read. */
 export const selectCommandContext = createSelector(
   [
+    selectViewerReady,
     selectFocusedPane,
     selectScreen,
     selectClosedPanes,
@@ -63,6 +65,7 @@ export const selectCommandContext = createSelector(
     selectCaptionBlock,
   ],
   (
+    viewerReady,
     focusedPane,
     screen,
     closedPanes,
@@ -78,6 +81,7 @@ export const selectCommandContext = createSelector(
     reportKeyImageBlock,
     reportCaptionBlock,
   ): CommandContext => ({
+    viewerReady,
     focusedPane,
     screen,
     closedPanes,

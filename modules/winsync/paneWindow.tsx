@@ -12,7 +12,7 @@ import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import { userActions } from "@/modules/user/reducer";
 import { winsyncActions } from "@/modules/winsync/reducer";
 import { returnFromPaneWindow } from "@/modules/winsync/sagas";
-import type { PaneId } from "@/modules/workstation/panes";
+import { paneFamily, type PaneId } from "@/modules/workstation/panes";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 import styles from "@/modules/winsync/paneWindow.module.scss";
 import { useAppDispatch } from "@/store/hooks";
@@ -38,7 +38,7 @@ export const PaneWindow = ({
     dispatch(winsyncActions.START({ kind: "pane", pane }));
   }, [dispatch, pane]);
   useEffect(() => {
-    document.title = strings.panes[pane];
+    document.title = strings.panes[paneFamily(pane)];
   }, [pane, strings]);
   return (
     <HoverHintProvider>
@@ -46,7 +46,7 @@ export const PaneWindow = ({
         <section className={styles.tile} data-surface={`pane.${pane}`}>
           <header className={styles.header}>
             <h1 className={`${styles.title} truncate`}>
-              {strings.panes[pane]}
+              {strings.panes[paneFamily(pane)]}
             </h1>
             <Button
               variant={"ghost"}

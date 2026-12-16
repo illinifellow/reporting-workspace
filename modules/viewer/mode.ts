@@ -5,8 +5,8 @@
  * ship (spine MR series are plain image stacks); a handler OHIF cannot find breaks the study load.
  * The mode keeps basic mode's lifecycle, tool groups, toolbar and hanging protocol and changes only
  * data: its id and route, the extension list, the SOP class handlers, and the layout's viewports and
- * right panel. Hanging protocols and the toolbar move to the workspace extension (`modules/ohifext`)
- * in a later step.
+ * right panel. The workspace extension (`modules/ohifext`) hangs each study by the reader's
+ * settings once it loaded and drives the tools from the workspace's own toolbar.
  */
 import {
   basicLayout,

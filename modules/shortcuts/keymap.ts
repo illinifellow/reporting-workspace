@@ -9,6 +9,7 @@
 import { isMacPlatform } from "@/modules/shortcuts/chord";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import type { CommandArea, CommandDescriptor } from "@/modules/command/types";
+import { isPaneId, paneFamily } from "@/modules/workstation/panes";
 
 /** The reader's change of one command's binding. */
 export interface BindingOverride {
@@ -169,7 +170,8 @@ export const resolveLeader = (
  * @param keymap - Effective bindings.
  * @param commands - The command catalogue.
  * @param chord - The pressed chord.
- * @param focusedPane - The focused pane.
+ * @param focusedPane - The focused pane; a pane of the viewer family (a prior viewer) fires the
+ *   viewer's chords.
  * @returns The command id, or `null`. A pane command wins over a global one on the same chord.
  */
 export const resolveChord = (
@@ -179,12 +181,13 @@ export const resolveChord = (
   focusedPane: string,
 ): string | null => {
   const byId = new Map(commands.map((command) => [command.id, command]));
+  const family = isPaneId(focusedPane) ? paneFamily(focusedPane) : focusedPane;
   const candidates = keymap
     .filter((binding) => binding.chord === chord)
     .map((binding) => byId.get(binding.command))
     .filter(
       (command): command is CommandDescriptor =>
-        !!command && (!command.pane || command.pane === focusedPane),
+        !!command && (!command.pane || command.pane === family),
     );
   return (
     (candidates.find((command) => command.pane) ?? candidates[0])?.id ?? null

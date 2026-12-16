@@ -14,6 +14,7 @@ import { ensureMonoFontLoaded } from "@/modules/monoFont";
 import { THEME_CONFIG, ThemeProvider, themeFromCookie } from "@/modules/theme";
 import { createStore } from "@/store/configureStore";
 import "@/pages/styles.scss";
+import "@/modules/ohifext/theme.scss";
 
 /**
  * Theme the server rendered.

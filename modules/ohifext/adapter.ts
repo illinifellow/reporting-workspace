@@ -1,0 +1,448 @@
+/**
+ * The adapter: one OHIF instance as a {@link ViewerInstanceHandle}.
+ *
+ * The only code of the extension that talks to OHIF's services and Cornerstone. It reports the
+ * instance's events (series loaded, active viewport, the image a viewport shows, OHIF's error
+ * notifications and failed image loads), runs the platform's discrete actions as OHIF commands,
+ * fills the grid by a hanging plan, keeps a level overlay on every viewport of the instance and
+ * captures key images. OHIF's toasts are routed to the platform (`uiNotificationService`'s
+ * documented service implementation), so the workspace's status bar speaks for the viewer.
+ */
+import { eventTarget, getEnabledElements } from "@cornerstonejs/core";
+import { buildCaptureMeta } from "@/modules/ohifext/captureMeta";
+import {
+  encodeWebp,
+  renderNaturalFrame,
+  CAPTURE_VIEWPORT_ID,
+} from "@/modules/ohifext/capture";
+import {
+  readImageFacts,
+  type StackViewportLike,
+} from "@/modules/ohifext/cornerstone";
+import {
+  CaptureError,
+  type ViewerAction,
+  type ViewerEvent,
+  type ViewerInstanceHandle,
+  type ViewerSeries,
+  type ViewerTool,
+} from "@/modules/ohifext/handle";
+import {
+  attachLevelOverlay,
+  type LevelOverlay,
+} from "@/modules/ohifext/levelOverlay";
+import {
+  labelsForImage,
+  planeOf,
+  type LevelMap,
+} from "@/modules/ohifext/levels";
+
+/** An OHIF service with pub/sub. */
+interface Subscribable {
+  subscribe: (
+    event: string,
+    callback: (payload: never) => void,
+  ) => { unsubscribe: () => void };
+  EVENTS: Record<string, string>;
+}
+
+/** An OHIF display set, as far as the adapter reads it. */
+interface DisplaySetLike {
+  displaySetInstanceUID: string;
+  StudyInstanceUID?: string;
+  SeriesInstanceUID?: string;
+  SeriesDescription?: string;
+  SeriesNumber?: number | string;
+  Modality?: string;
+  numImageFrames?: number;
+  images?: unknown[];
+  instances?: { ImageOrientationPatient?: number[]; StudyDate?: string }[];
+}
+
+/** The OHIF services the adapter uses. */
+export interface OhifServices {
+  displaySetService: Subscribable & {
+    getActiveDisplaySets: () => DisplaySetLike[];
+    getDisplaySetsForSeries: (seriesInstanceUid: string) => DisplaySetLike[];
+  };
+  viewportGridService: Subscribable & {
+    getState: () => {
+      activeViewportId: string | null;
+      layout: { numRows: number; numCols: number };
+    };
+    getActiveViewportId: () => string | null;
+    setLayout: (options: unknown) => Promise<void>;
+  };
+  cornerstoneViewportService: {
+    getCornerstoneViewport: (
+      viewportId: string,
+    ) => StackViewportLike | undefined;
+  };
+  toolGroupService: {
+    getToolGroupForViewport: (
+      viewportId: string,
+    ) =>
+      | {
+          addViewport: (id: string, engineId?: string) => void;
+          removeViewports: (engineId: string, id?: string) => void;
+        }
+      | undefined;
+  };
+  uiNotificationService: {
+    setServiceImplementation: (implementation: unknown) => void;
+  };
+  customizationService: {
+    getCustomization: (id: string) => unknown;
+    setCustomizations: (
+      customizations: Record<string, unknown>,
+      scope?: string,
+    ) => void;
+  };
+}
+
+/** What the adapter needs of OHIF's managers. */
+export interface OhifManagers {
+  servicesManager: { services: OhifServices; instanceId?: string };
+  commandsManager: { runCommand: (name: string, options?: unknown) => unknown };
+}
+
+/** Cornerstone tool names of the toolbar's mouse tools. */
+const TOOL_NAMES: Record<ViewerTool, string> = {
+  stackScroll: "StackScroll",
+  windowLevel: "WindowLevel",
+  zoom: "Zoom",
+  pan: "Pan",
+  length: "Length",
+  angle: "Angle",
+};
+
+/** Cornerstone events the adapter follows. */
+const CS_EVENTS = {
+  elementEnabled: "CORNERSTONE_ELEMENT_ENABLED",
+  elementDisabled: "CORNERSTONE_ELEMENT_DISABLED",
+  stackNewImage: "CORNERSTONE_STACK_NEW_IMAGE",
+  imageLoadFailed: "CORNERSTONE_IMAGE_LOAD_FAILED",
+};
+
+/** Keys OHIF must leave to the platform (the leader and push-to-talk). */
+const PLATFORM_KEYS = new Set(["space"]);
+
+/**
+ * A display set as the platform's series.
+ *
+ * @param displaySet - OHIF display set.
+ * @returns The series.
+ */
+export const toViewerSeries = (displaySet: DisplaySetLike): ViewerSeries => ({
+  studyInstanceUid: displaySet.StudyInstanceUID ?? "",
+  seriesInstanceUid: displaySet.SeriesInstanceUID ?? "",
+  displaySetInstanceUid: displaySet.displaySetInstanceUID,
+  description: displaySet.SeriesDescription ?? "",
+  seriesNumber: Number(displaySet.SeriesNumber) || 0,
+  modality: displaySet.Modality ?? "",
+  imageCount: displaySet.numImageFrames ?? displaySet.images?.length ?? 0,
+  plane: planeOf(displaySet.instances?.[0]?.ImageOrientationPatient),
+});
+
+/**
+ * Removes the platform's keys from OHIF's hotkey bindings.
+ *
+ * @param bindings - OHIF's `ohif.hotkeyBindings` customization.
+ * @returns The bindings without the keys the platform owns.
+ */
+export const withoutPlatformKeys = <TBinding extends { keys?: string[] }>(
+  bindings: readonly TBinding[],
+): TBinding[] =>
+  bindings.filter(
+    (binding) => !binding.keys?.some((key) => PLATFORM_KEYS.has(key)),
+  );
+
+/**
+ * Wraps one OHIF instance.
+ *
+ * @param managers - The instance's services and commands managers.
+ * @param handleTitle - Title of the per-viewport drag handle.
+ * @returns The handle, and a release to call when the instance's mode exits.
+ */
+export const createInstanceHandle = (
+  { servicesManager, commandsManager }: OhifManagers,
+  handleTitle: string,
+): { handle: ViewerInstanceHandle; release: () => void } => {
+  // OHIF keys its registries by `<viewer instance id>#<mount number>`; the platform knows the viewer
+  // by the id it gave (its pane id).
+  const scopedId = servicesManager.instanceId ?? "ohif";
+  const instanceId = scopedId.split("#")[0];
+  const services = servicesManager.services;
+  const enginePrefix = `${scopedId}::`;
+  const overlays = new Map<string, LevelOverlay>();
+  let levelMaps: Readonly<Record<string, LevelMap>> = {};
+  let levelsVisible = true;
+  let emit: ((event: ViewerEvent) => void) | null = null;
+  const bindings = services.customizationService.getCustomization(
+    "ohif.hotkeyBindings",
+  );
+  if (Array.isArray(bindings))
+    services.customizationService.setCustomizations(
+      { "ohif.hotkeyBindings": { $set: withoutPlatformKeys(bindings) } },
+      "global",
+    );
+  services.uiNotificationService.setServiceImplementation({
+    show: ({
+      type,
+      title,
+      message,
+    }: {
+      type?: string;
+      title?: string;
+      message?: unknown;
+    }) => {
+      if (type === "error" || type === "warning")
+        emit?.({
+          kind: "error",
+          code: type === "error" ? "OHIF_ERROR" : "OHIF_WARNING",
+          debug: [title, typeof message === "string" ? message : ""]
+            .filter(Boolean)
+            .join(": "),
+        });
+      return "";
+    },
+  });
+  const ownsEngine = (renderingEngineId: unknown) =>
+    typeof renderingEngineId === "string" &&
+    renderingEngineId.startsWith(enginePrefix);
+  const viewportOf = (viewportId: string) =>
+    services.cornerstoneViewportService.getCornerstoneViewport(viewportId);
+  const onNewImage = (event: Event) => {
+    const detail = (event as CustomEvent).detail as {
+      viewportId: string;
+      imageId: string;
+      imageIdIndex: number;
+    };
+    const viewport = viewportOf(detail.viewportId);
+    emit?.({
+      kind: "imageChanged",
+      viewportId: detail.viewportId,
+      seriesInstanceUid: readImageFacts(detail.imageId).seriesInstanceUid,
+      imageIndex: detail.imageIdIndex,
+      imageCount: viewport?.getImageIds?.().length ?? 0,
+    });
+  };
+  const attach = (viewportId: string, element: HTMLDivElement) => {
+    if (viewportId === CAPTURE_VIEWPORT_ID || overlays.has(viewportId)) return;
+    const viewport = viewportOf(viewportId);
+    if (!viewport) return;
+    element.addEventListener(CS_EVENTS.stackNewImage, onNewImage);
+    const overlay = attachLevelOverlay(viewport, {
+      instanceId,
+      handleTitle,
+      levelMaps: () => levelMaps,
+      visible: () => levelsVisible,
+    });
+    overlays.set(viewportId, {
+      redraw: overlay.redraw,
+      detach: () => {
+        element.removeEventListener(CS_EVENTS.stackNewImage, onNewImage);
+        overlay.detach();
+      },
+    });
+  };
+  const detach = (viewportId: string) => {
+    overlays.get(viewportId)?.detach();
+    overlays.delete(viewportId);
+  };
+  const onEnabled = (event: Event) => {
+    const { viewportId, renderingEngineId, element } = (event as CustomEvent)
+      .detail;
+    if (ownsEngine(renderingEngineId)) attach(viewportId, element);
+  };
+  const onDisabled = (event: Event) => {
+    const { viewportId, renderingEngineId } = (event as CustomEvent).detail;
+    if (ownsEngine(renderingEngineId)) detach(viewportId);
+  };
+  // Image loads share one page-wide cache: a failure is this instance's when its series is.
+  const onLoadFailed = (event: Event) => {
+    const detail = (event as CustomEvent).detail as {
+      imageId?: string;
+      error?: unknown;
+    };
+    const seriesUid = /\/series\/([\d.]+)/.exec(detail.imageId ?? "")?.[1];
+    if (
+      !seriesUid ||
+      !services.displaySetService.getDisplaySetsForSeries(seriesUid).length
+    )
+      return;
+    emit?.({
+      kind: "error",
+      code: "IMAGE_LOAD_FAILED",
+      debug: `${detail.imageId ?? "an image"}: ${String((detail.error as Error)?.message ?? detail.error ?? "")}`,
+    });
+  };
+  eventTarget.addEventListener(CS_EVENTS.elementEnabled, onEnabled);
+  eventTarget.addEventListener(CS_EVENTS.elementDisabled, onDisabled);
+  eventTarget.addEventListener(CS_EVENTS.imageLoadFailed, onLoadFailed);
+  for (const enabled of getEnabledElements())
+    if (ownsEngine(enabled.renderingEngineId))
+      attach(enabled.viewportId, enabled.viewport.element as HTMLDivElement);
+
+  const runAction = (action: ViewerAction) => {
+    switch (action.kind) {
+      case "tool":
+        commandsManager.runCommand("setToolActiveToolbar", {
+          toolName: TOOL_NAMES[action.tool],
+        });
+        return;
+      case "reset":
+        commandsManager.runCommand("resetViewport");
+        return;
+      case "slice":
+        commandsManager.runCommand("scroll", { direction: action.step });
+        return;
+      case "series":
+        commandsManager.runCommand("updateViewportDisplaySet", {
+          direction: action.step,
+          excludeNonImageModalities: true,
+        });
+        return;
+      case "maximize":
+        commandsManager.runCommand("toggleOneUp");
+        return;
+      case "layoutNext": {
+        const grids = action.grids ?? [];
+        if (!grids.length) return;
+        const { numRows, numCols } =
+          services.viewportGridService.getState().layout;
+        const current = grids.findIndex(
+          (grid) => grid.rows === numRows && grid.columns === numCols,
+        );
+        const next = grids[(current + 1) % grids.length];
+        commandsManager.runCommand("setViewportGridLayout", {
+          numRows: next.rows,
+          numCols: next.columns,
+        });
+        return;
+      }
+    }
+  };
+
+  const handle: ViewerInstanceHandle = {
+    instanceId,
+    listen: (listener) => {
+      emit = listener;
+      const subscriptions = [
+        services.displaySetService.subscribe(
+          services.displaySetService.EVENTS.DISPLAY_SETS_ADDED,
+          ({ displaySetsAdded }: { displaySetsAdded: DisplaySetLike[] }) =>
+            listener({
+              kind: "seriesLoaded",
+              series: displaySetsAdded.map(toViewerSeries),
+            }),
+        ),
+        services.viewportGridService.subscribe(
+          services.viewportGridService.EVENTS.ACTIVE_VIEWPORT_ID_CHANGED,
+          ({ viewportId }: { viewportId: string }) =>
+            listener({ kind: "viewportActivated", viewportId }),
+        ),
+      ];
+      const loaded = services.displaySetService.getActiveDisplaySets();
+      if (loaded.length)
+        listener({ kind: "seriesLoaded", series: loaded.map(toViewerSeries) });
+      const active = services.viewportGridService.getActiveViewportId();
+      if (active) listener({ kind: "viewportActivated", viewportId: active });
+      return () => {
+        subscriptions.forEach((subscription) => subscription.unsubscribe());
+        if (emit === listener) emit = null;
+      };
+    },
+    run: runAction,
+    hang: (plan) => {
+      void services.viewportGridService.setLayout({
+        numRows: plan.rows,
+        numCols: plan.columns,
+        isHangingProtocolLayout: true,
+        findOrCreateViewport: (position: number) => ({
+          displaySetInstanceUIDs: plan.displaySetInstanceUids[position]
+            ? [plan.displaySetInstanceUids[position]]
+            : [],
+          displaySetOptions: [{}],
+          viewportOptions: {
+            viewportType: "stack",
+            toolGroupId: "default",
+            allowUnmatchedView: true,
+          },
+        }),
+      });
+    },
+    setLevels: (maps, visible) => {
+      levelMaps = maps;
+      levelsVisible = visible;
+      overlays.forEach((overlay) => overlay.redraw());
+    },
+    capture: async (viewportId, context) => {
+      const id =
+        viewportId ?? services.viewportGridService.getActiveViewportId();
+      const viewport = id ? viewportOf(id) : undefined;
+      if (!id || !viewport)
+        throw new CaptureError(
+          "NO_VIEWPORT",
+          `Viewer ${instanceId} has no viewport ${id ?? "active"}`,
+        );
+      const imageIds = viewport.getImageIds?.() ?? [];
+      const index = viewport.getCurrentImageIdIndex?.() ?? 0;
+      const imageId = imageIds[index];
+      if (!imageId)
+        throw new CaptureError("NO_IMAGE", `Viewport ${id} shows no image`);
+      const frame = await renderNaturalFrame(
+        viewport,
+        services.toolGroupService.getToolGroupForViewport(id) ?? null,
+      );
+      const blob = await encodeWebp(frame.canvas);
+      const facts = readImageFacts(imageId);
+      const displaySet = services.displaySetService.getDisplaySetsForSeries(
+        facts.seriesInstanceUid,
+      )[0];
+      return {
+        blob,
+        width: frame.width,
+        height: frame.height,
+        meta: buildCaptureMeta({
+          studyUid:
+            facts.studyInstanceUid || displaySet?.StudyInstanceUID || "",
+          seriesUid: facts.seriesInstanceUid,
+          sopUid: facts.sopInstanceUid,
+          frame: facts.frame,
+          imageIndex: index,
+          imageCount: imageIds.length,
+          seriesDescription:
+            facts.seriesDescription || displaySet?.SeriesDescription || "",
+          studyDate:
+            facts.studyDate || displaySet?.instances?.[0]?.StudyDate || "",
+          orientation: facts.orientation,
+          position: facts.position,
+          stackEnds: [
+            readImageFacts(imageIds[0]).position,
+            readImageFacts(imageIds[imageIds.length - 1]).position,
+          ],
+          voiRange: viewport.getProperties?.()?.voiRange,
+          zoom: viewport.getZoom?.() ?? 1,
+          priorStudyUids: context.priorStudyUids,
+          levelLabels: labelsForImage(
+            context.levelMaps,
+            facts.seriesInstanceUid,
+            facts.studyInstanceUid || displaySet?.StudyInstanceUID || "",
+          ),
+        }),
+      };
+    },
+  };
+  return {
+    handle,
+    release: () => {
+      emit = null;
+      eventTarget.removeEventListener(CS_EVENTS.elementEnabled, onEnabled);
+      eventTarget.removeEventListener(CS_EVENTS.elementDisabled, onDisabled);
+      eventTarget.removeEventListener(CS_EVENTS.imageLoadFailed, onLoadFailed);
+      overlays.forEach((overlay) => overlay.detach());
+      overlays.clear();
+    },
+  };
+};
