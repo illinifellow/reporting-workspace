@@ -1,8 +1,10 @@
 /**
  * `/` and `/case/<id>`: the workstation. Keeps the address and the open case in step, decides what each pane holds, the
- * status bar's counts; the shell does the rest.
+ * status bar's counts; the shell does the rest. Each pane body is guarded on its own, so a crash in
+ * one pane leaves the others working.
  */
 import { useCaseRoute } from "@/modules/case/useCaseRoute";
+import { PaneBoundary } from "@/modules/error/screen";
 import { ReportPane } from "@/modules/report";
 import { useViewerPanes } from "@/modules/ohifext/viewerPane";
 import { Workstation } from "@/modules/workstation";
@@ -24,7 +26,16 @@ const Home = () => {
   const viewer = useViewerPanes();
   return (
     <Workstation
-      contents={{ ...CONTENTS, ...viewer.contents }}
+      contents={Object.fromEntries(
+        Object.entries({ ...CONTENTS, ...viewer.contents }).map(
+          ([pane, body]) => [
+            pane,
+            <PaneBoundary key={pane} pane={pane}>
+              {body}
+            </PaneBoundary>,
+          ],
+        ),
+      )}
       statusSegments={<WorklistCounts />}
       titleFacts={{
         ...viewer.titleFacts,

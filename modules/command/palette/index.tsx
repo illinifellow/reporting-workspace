@@ -16,6 +16,7 @@ import { COMMANDS } from "@/modules/command/catalog";
 import { leaderKeysOf } from "@/modules/command/useCommand";
 import { commandActions } from "@/modules/command/reducer";
 import {
+  commandBlockOf,
   selectCommandContext,
   selectPaletteOpen,
 } from "@/modules/command/selectors";
@@ -84,7 +85,7 @@ export const CommandPalette = () => {
     () =>
       COMMANDS.filter((command) => command.palette !== false).map((command) => {
         const binding = keymap.find((entry) => entry.command === command.id);
-        const reasonKey = command.when?.(context, undefined) ?? null;
+        const reasonKey = commandBlockOf(command, context);
         return {
           id: command.id,
           title: strings.titles[command.id],

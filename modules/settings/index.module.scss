@@ -11,13 +11,17 @@
   grid-template-columns: calc(var(--u) * 100) minmax(0, 1fr);
   gap: var(--paneGap);
   height: 100%;
-  padding: var(--dockGap);
+  padding: var(--dockGap) var(--dockGap) var(--dockGap)
+    var(--dockInsetStart, var(--dockGap));
 
   .sidebar {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: var(--panePadding);
+    /* Item text and the title stand `--plateInset` from the tile's edges; the items' own
+       padding (s2) holds the rest, the title's line box the top's. */
+    padding: calc(var(--plateInset) - var(--s1))
+      calc(var(--plateInset) - var(--s2));
     border-radius: var(--radiusTile);
     background: var(--plateColor);
     backdrop-filter: var(--surfaceBlur);
@@ -64,15 +68,25 @@
     flex: none;
   }
 
-  /* The open section's plate hugs its rows up to the reading measure; past it the base layer
-     shows, so a short section never leaves an empty plate on the right. */
+  /* The open section's plate is as wide as its config's `width` says: `reading` hugs its rows up
+     to the reading measure, `content` grows with its widest row, `full` takes the whole screen.
+     Past the plate the base layer shows, so a short section never leaves an empty plate. */
   .pane {
     display: flex;
     flex-direction: column;
     justify-self: start;
     width: 100%;
-    max-width: calc(var(--settingsMeasure) + var(--s5) * 2);
     min-width: 0;
+
+    &[data-width="reading"] {
+      max-width: calc(var(--settingsMeasure) + var(--plateInset) * 2);
+    }
+
+    &[data-width="content"] {
+      width: fit-content;
+      max-width: 100%;
+    }
+
     min-height: 0;
     border-radius: var(--radiusTile);
     background: var(--plateColor);
@@ -83,7 +97,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--panePadding) var(--s5) 0;
+    /* The close button's box stands `--plateInsetBox` from the top and right, so its glyph
+       and the title line stand `--plateInset` in, as the text on the left does. */
+    padding: var(--plateInsetBox) var(--plateInsetBox) 0 var(--plateInset);
   }
 
   .title {
@@ -93,20 +109,15 @@
   }
 
   .body {
-    // THE READING MEASURE of a settings page: a row's label and its value stay close
-    // enough to read as one line on a wide screen. A view that needs the whole width
-    // (the keyboard, the shortcut list) sets the property to `none` on its own root.
-    --settingsMeasure: calc(var(--u) * 440);
-
     display: flex;
     flex-direction: column;
     gap: var(--s2);
-    padding: var(--s4) var(--s5) var(--s5);
+    padding: var(--s4) var(--plateInset) var(--plateInset);
     overflow-y: auto;
     --scrollCastGap: var(--s2);
-    --scrollCastInsetX: var(--s5);
+    --scrollCastInsetX: var(--plateInset);
     --scrollCastInsetTop: var(--s4);
-    --scrollCastInsetBottom: var(--s5);
+    --scrollCastInsetBottom: var(--plateInset);
 
     > * {
       width: 100%;

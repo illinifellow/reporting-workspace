@@ -1,0 +1,9 @@
+/* The sign-in cover: the workspace stays in place, blurred under the sign-in card. */
+.reauth {
+  position: fixed;
+  inset: 0;
+  // Above every pane, dialog and menu of the workspace.
+  z-index: 2147483647;
+  backdrop-filter: blur(var(--s2));
+  background: color-mix(in srgb, var(--groundColor) 45%, transparent);
+}

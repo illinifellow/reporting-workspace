@@ -4,8 +4,8 @@
  *
  * The toolbar (its own row under the pane header) holds the search and the status tabs with
  * their counts (Today, Drafts, On hold, Signed). A case opens with a press, or with ↑ ↓ and
- * Enter while the pane has the focus; the row under the keyboard cursor is outlined, the open
- * case lit. Table headers sort (a second press flips the direction). Cases arrive in batches:
+ * Enter while the pane has the focus; the row under the keyboard cursor is outlined only while the
+ * reader moves it with the keyboard (pointer use anywhere hides the outline), the open case lit. Table headers sort (a second press flips the direction). Cases arrive in batches:
  * the next batch is asked for as the end of the list comes within `preloadPx` of view (or the
  * keyboard cursor moves past the last loaded row), and while a batch loads, skeletons stand in
  * for exactly the rows it will bring. A failed first load says so and offers to try again.
@@ -43,6 +43,7 @@ import {
   selectTabCounts,
   selectVisibleCases,
   selectWorklistCursorId,
+  selectWorklistCursorShown,
   selectWorklistQuery,
   selectWorklistSort,
   selectWorklistTab,
@@ -98,6 +99,8 @@ export const Worklist = () => {
   const sort = useAppSelector(selectWorklistSort);
   const counts = useAppSelector(selectTabCounts);
   const cursorId = useAppSelector(selectWorklistCursorId);
+  const cursorShown = useAppSelector(selectWorklistCursorShown);
+  const outlinedId = cursorShown ? cursorId : null;
   const openId = useAppSelector(selectOpenCaseId);
   const request = useAppSelector(selectGetCasesRequest);
   const fetchedAt = useAppSelector(selectFetchedAt);
@@ -118,6 +121,13 @@ export const Worklist = () => {
       ?.querySelector(`[data-case="${cursorId}"]`)
       ?.scrollIntoView({ block: "nearest" });
   }, [cursorId, bodyRef]);
+  // Pointer use anywhere ends keyboard navigation of the list, as `:focus-visible` would.
+  useEffect(() => {
+    if (!cursorShown) return;
+    const hide = () => dispatch(worklistActions.HIDE_CURSOR());
+    document.addEventListener("pointerdown", hide, { once: true });
+    return () => document.removeEventListener("pointerdown", hide);
+  }, [cursorShown, dispatch]);
   const open = (id: string) => dispatch(worklistActions.OPEN_CASE(id));
   const sortHeader = (key: SortKey) => () => (
     <button
@@ -283,7 +293,9 @@ export const Worklist = () => {
               ) : null
             }
             rowClassName={(item) =>
-              classnames(styles.row, { [styles._cursor]: item.id === cursorId })
+              classnames(styles.row, {
+                [styles._cursor]: item.id === outlinedId,
+              })
             }
             empty={null}
           />
@@ -301,7 +313,7 @@ export const Worklist = () => {
               <li key={item.id}>
                 <CaseCard
                   item={item}
-                  current={item.id === cursorId}
+                  current={item.id === outlinedId}
                   open={item.id === openId}
                   now={now}
                   onOpen={open}

@@ -1,0 +1,9 @@
+# Session renewal: what happens when the server answers 401 to a request of a signed-in page.
+#
+#   channel     BroadcastChannel name; every window of the workspace drops its cover and sends its
+#               refused requests again when one of them signs in
+#   exempt      API paths whose 401 is their own answer, never a lapsed session (the sign-in and
+#               sign-out themselves)
+channel: workspace-session-renewal
+exempt:
+  - /api/session

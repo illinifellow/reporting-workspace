@@ -130,10 +130,33 @@ const PaneSegment = ({ text, node, label, bare, color }: PaneHeaderSegment) => {
       data-segment-node={node ? true : undefined}
       {...hintHandlers}
     >
-      {node ?? <span className={styles.text}>{text}</span>}
+      {node ?? (
+        <span className={styles.text}>{text ? valueRuns(text) : text}</span>
+      )}
     </span>
   );
 };
+
+/** A standalone number in a fact ("1/17", "12:40", "3.5"): a value, set in the mono face. */
+const VALUE_PATTERN = /(\b\d[\d/:.,]*\b)/;
+
+/**
+ * Splits a fact into words and values, so its numbers read as values to scan while its words
+ * stay in the text face.
+ *
+ * @param text - The fact.
+ * @returns Runs in order: plain strings, and the values wrapped in `.mono`.
+ */
+export const valueRuns = (text: string) =>
+  text.split(VALUE_PATTERN).map((run, index) =>
+    index % 2 ? (
+      <span key={index} className={"mono"}>
+        {run}
+      </span>
+    ) : (
+      run
+    ),
+  );
 
 /**
  * Renders a pane header's line of text as a dot-separated chain.

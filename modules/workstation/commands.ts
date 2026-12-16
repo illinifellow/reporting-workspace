@@ -192,15 +192,19 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
         : workstationActions.CLOSE_PANE("voice"),
   },
   {
-    id: "voice.pushToTalk",
+    // Listening for a spoken command: the microphone in the side bar (a click toggles, a hold
+    // listens while held) and Space held. `{ on }` starts or stops it; what listening does is
+    // voice's to fill in.
+    id: "voice.listen",
     area: "voice",
     icon: LuMic,
-    palette: false,
-    when: () => "comesLater",
-    run: () => null,
+    args: z.object({ on: z.boolean() }).strict(),
+    run: (args) =>
+      workstationActions.SET_LISTENING((args as { on: boolean }).on),
   },
   {
     id: "stats.open",
+    guard: "stats.own",
     area: "general",
     icon: LuChartColumn,
     when: (context) => (context.screen === "stats" ? "alreadyOpen" : null),

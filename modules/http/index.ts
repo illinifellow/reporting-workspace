@@ -4,9 +4,13 @@
  * Every non-2xx answer is read against the error contract; the error carries the HTTP status, the
  * error code (or `null` when the network failed or the body was not the contract), the request id and
  * `Retry-After` in seconds when the server sent one, so callers decide between a toast, a retry, a
- * read-only state or a conflict dialog.
+ * read-only state or a conflict dialog. A lapsed session is not one of them: the request waits for the
+ * sign-in cover and goes out again. Every answer's `Date` header sets the server's clock
+ * (`store/serverClock`), which deadline countdowns read.
  */
 import { isErrorBody, type ErrorCode } from "@/modules/error/codes";
+import { awaitSessionRenewal, isRenewable } from "@/modules/reauth";
+import { noteServerDate } from "@/store/serverClock";
 
 /** A failed API request. */
 export class ApiRequestError extends Error {
@@ -47,7 +51,11 @@ export interface ApiRequestOptions {
  * @param path - Same-origin path, e.g. `/api/me`.
  * @param options - Method, JSON body, idempotency key, dataset epoch, abort signal.
  * @returns The parsed JSON body, or `undefined` for an empty answer.
- * @throws ApiRequestError for a non-2xx answer or a network failure (status 0).
+ * A `401` of a renewable path (`modules/reauth`) is no error: the call waits until the reader signs
+ * in again over the workspace, then sends the same request once more.
+ *
+ * @throws ApiRequestError for a non-2xx answer or a network failure (status 0); the abort reason
+ *   when `signal` aborts, also while waiting for a sign-in.
  */
 export const apiRequest = async <TResult>(
   path: string,
@@ -73,6 +81,7 @@ export const apiRequest = async <TResult>(
     if ((error as Error).name === "AbortError") throw error;
     throw new ApiRequestError(0, null, null, null, null);
   }
+  noteServerDate(response.headers.get("Date"), Date.now());
   const text = await response.text();
   let parsed: unknown;
   try {
@@ -81,6 +90,10 @@ export const apiRequest = async <TResult>(
     parsed = undefined;
   }
   if (response.ok) return parsed as TResult;
+  if (response.status === 401 && isRenewable(path)) {
+    await awaitSessionRenewal(options.signal);
+    return apiRequest<TResult>(path, options);
+  }
   const retryAfter = Number(response.headers.get("Retry-After"));
   throw new ApiRequestError(
     response.status,

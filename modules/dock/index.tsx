@@ -552,15 +552,21 @@ export const DockRoot = ({
    */
   const emptyLeafIdsRef = useRef<Set<string>>(new Set());
   /**
-   * Each pane's own smallest width in px, as its descriptor declares it. Held in a ref
-   * because the floor rule below is read inside `setState` updaters and inside the seam
-   * gesture, neither of which may capture a render's copy.
+   * Each pane's own smallest width and height in px, as its descriptor declares them. Held
+   * in refs because the floor rule below is read inside `setState` updaters and inside the
+   * seam gesture, neither of which may capture a render's copy.
    */
   const minWidthRef = useRef<Map<PanelId, number>>(new Map());
   minWidthRef.current = new Map(
     panels
       .filter(({ min }) => typeof min === "number" && min > 0)
       .map(({ id, min }) => [id, min as number]),
+  );
+  const minHeightRef = useRef<Map<PanelId, number>>(new Map());
+  minHeightRef.current = new Map(
+    panels
+      .filter(({ minHeight }) => typeof minHeight === "number" && minHeight > 0)
+      .map(({ id, minHeight }) => [id, minHeight as number]),
   );
   /**
    * The pixel length of a split along its own axis, taken from the leaves measured
@@ -600,17 +606,15 @@ export const DockRoot = ({
   }, []);
   /**
    * The floor each child of a split may be shrunk to: the engine's own `floor`, raised
-   * for a child holding a pane that declares a wider minimum of its own.
-   *
-   * A declared minimum is a WIDTH, so it bears on ROW splits only — a column's seam moves
-   * height, which the split cell's own CSS floor already bounds. The px are converted
-   * against the split's measured length here, at the boundary, so the pure model never
-   * learns what a pixel is.
+   * for a child holding a pane that declares a larger minimum of its own: its width in a
+   * ROW split, its height in a COLUMN split. The px are converted against the split's
+   * measured length here, at the boundary, so the pure model never learns what a pixel is.
    */
   const floorRule = useCallback(
     (split: DockSplit): number[] => {
-      if (split.direction !== "row" || minWidthRef.current.size === 0)
-        return split.children.map(() => tuning.floor);
+      const minimums =
+        split.direction === "row" ? minWidthRef.current : minHeightRef.current;
+      if (minimums.size === 0) return split.children.map(() => tuning.floor);
       const length = splitLength(split);
       // A FOLDED CHILD KEEPS ITS SHARE BUT DRAWS AS A RAIL; the share is spread over the open
       // children. So a pane's px minimum, as a share, is scaled by what the open children hold
@@ -635,7 +639,7 @@ export const DockRoot = ({
         const widest = Math.max(
           0,
           ...collectLeaves(child).flatMap((leaf) =>
-            leaf.panels.map((panelId) => minWidthRef.current.get(panelId) ?? 0),
+            leaf.panels.map((panelId) => minimums.get(panelId) ?? 0),
           ),
         );
         if (widest <= 0 || length <= 0) return tuning.floor;
@@ -2006,6 +2010,7 @@ export const DockRoot = ({
               data-chrome={panel.chrome ?? "pane"}
               data-variant={panel.variant}
               data-focused={panel.focused || undefined}
+              data-highlighted={panel.highlighted || undefined}
               onPointerDownCapture={
                 onPanePress ? () => onPanePress(panel.id) : undefined
               }

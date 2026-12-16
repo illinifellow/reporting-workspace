@@ -55,8 +55,12 @@ export interface LayerStore {
 type LeaderPhase =
   | { kind: "idle" }
   | { kind: "pressed"; at: number }
+  | { kind: "listening" }
   | { kind: "area" }
   | { kind: "action"; area: string };
+
+/** The command a held leader key runs: push-to-talk. */
+const LISTEN_COMMAND = "voice.listen";
 
 /** The area letters, in leader-map order. */
 const AREA_LETTERS = SHORTCUTS_CONFIG.areas.map((entry) => entry.letter);
@@ -94,8 +98,8 @@ export const createKeyboardLayer = (
   let phase: LeaderPhase = { kind: "idle" };
   const hint = (text: string | null) =>
     store.dispatch(statusActions.SET_LEADER_HINT(text));
-  const invoke = (id: string) =>
-    store.dispatch(commandActions.INVOKE({ id, source: "keyboard" }));
+  const invoke = (id: string, args?: unknown) =>
+    store.dispatch(commandActions.INVOKE({ id, args, source: "keyboard" }));
   const reset = () => {
     if (phase.kind === "area" || phase.kind === "action") hint(null);
     phase = { kind: "idle" };
@@ -148,6 +152,14 @@ export const createKeyboardLayer = (
       event.preventDefault();
       if (!event.repeat && phase.kind === "idle")
         phase = { kind: "pressed", at: event.timeStamp };
+      // Held past the tap: push-to-talk listens until the key comes up.
+      else if (
+        phase.kind === "pressed" &&
+        event.timeStamp - phase.at >= SHORTCUTS_CONFIG.leader.holdMs
+      ) {
+        phase = { kind: "listening" };
+        invoke(LISTEN_COMMAND, { on: true });
+      }
       return;
     }
     const chord = chordFromEvent(event, mac);
@@ -167,15 +179,20 @@ export const createKeyboardLayer = (
   };
 
   const onKeyUp = (event: LayerKeyEvent): void => {
-    if (event.code !== SHORTCUTS_CONFIG.leader.code || phase.kind !== "pressed")
+    if (event.code !== SHORTCUTS_CONFIG.leader.code) return;
+    if (phase.kind === "listening") {
+      phase = { kind: "idle" };
+      invoke(LISTEN_COMMAND, { on: false });
       return;
+    }
+    if (phase.kind !== "pressed") return;
     const held = event.timeStamp - phase.at;
     if (held < SHORTCUTS_CONFIG.leader.holdMs) {
       phase = { kind: "area" };
       hint(`${leaderLabel} · ${AREA_LETTERS.join(" ")}`);
       return;
     }
-    // A hold is push-to-talk: reserved for voice, nothing happens yet.
+    // A hold released before the key repeated: too short to have listened.
     phase = { kind: "idle" };
   };
 

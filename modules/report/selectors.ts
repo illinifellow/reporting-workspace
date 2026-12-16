@@ -3,6 +3,7 @@
  */
 import { createSelector } from "@reduxjs/toolkit";
 import type { ReportCaseStatus } from "@/modules/report/reducer";
+import { caseGuard, selectGuard } from "@/modules/guard";
 import { validateReport, type ValidationResult } from "@/modules/validator";
 import type { RootState } from "@/store/state";
 
@@ -34,9 +35,11 @@ export const selectReportEditBlock = (state: RootState): string | null => {
     return "noCase";
   if (requests.load !== "success") return "reportLoading";
   if (
-    data.caseStatus === "on_hold" ||
-    data.caseStatus === "signed" ||
-    data.signQueued
+    data.caseStatus &&
+    !caseGuard("report.edit", {
+      status: data.caseStatus,
+      signQueued: data.signQueued,
+    })
   )
     return "reportSigned";
   if (ui.lock === "shadowed") return "reportOpenElsewhere";
@@ -138,6 +141,7 @@ export const selectReportActionBlocks = createSelector(
     (state: RootState) => state.assist.ui.unavailable,
     (state: RootState) => state.assist.requests,
     selectValidation,
+    selectGuard,
   ],
   (
     editBlock,
@@ -148,6 +152,7 @@ export const selectReportActionBlocks = createSelector(
     unavailable,
     assistRequests,
     validation,
+    guard,
   ): Record<
     "sign" | "reopen" | "conclusion" | "review" | "pdf" | "panels",
     string | null
@@ -159,11 +164,17 @@ export const selectReportActionBlocks = createSelector(
     return {
       sign:
         editBlock ??
+        (!guard("report.sign") ? "forbiddenRole" : null) ??
         (requests.sign === "pending" ? "reportSigning" : null) ??
         (validation.errors.length ? "reportChecksFail" : null),
       reopen:
         opened ??
-        (caseStatus !== "on_hold" && !signQueued ? "reportNotOnHold" : null) ??
+        (!caseGuard("report.reopen", {
+          status: caseStatus ?? undefined,
+          signQueued,
+        })
+          ? "reportNotOnHold"
+          : null) ??
         (lock === "shadowed" ? "reportOpenElsewhere" : null) ??
         (requests.reopen === "pending" ? "reportBusy" : null),
       conclusion:

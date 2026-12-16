@@ -57,9 +57,11 @@
     // The top and bottom insets are the host's to set (`--dockGap`, `--dockGap`):
     // a row may sit under or over a bare bar, and the host may want the panes closer to
     // that bar than to the window's sides. Read with a fallback rather than declared here,
-    // so the host's value inherits instead of being shadowed.
+    // so the host's value inherits instead of being shadowed. The leading inset is the host's
+    // too (`--dockInsetStart`): a bar beside the dock whose own inset already holds the panes
+    // off it sets it to nothing, so the gap there is the bar's alone.
     inset: var(--dockGap, var(--dockGap)) var(--dockGap)
-      var(--dockGap, var(--dockGap));
+      var(--dockGap, var(--dockGap)) var(--dockInsetStart, var(--dockGap));
     display: flex;
     pointer-events: none;
   }

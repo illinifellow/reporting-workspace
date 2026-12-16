@@ -6,27 +6,24 @@
 import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawServerConfig from "@/server/config.yaml";
+import {
+  ROLE_RULES,
+  ROLES,
+  roleRulesOf,
+  type Role,
+  type RoleRule,
+} from "@/modules/guard";
 
-/** Every capability a role can hold. */
-export const CAPABILITIES = [
-  "cases.read",
-  "cases.write",
-  "report.sign",
-  "settings.own",
-  "stats.own",
-  "demo.reset",
-  "api.docs",
-  "diagnostics",
-] as const;
+/**
+ * What a role may do: the role rules of `modules/guard/config.yaml`, which the client reads too. A
+ * route names the one it needs; the session lists those its role passes.
+ */
+export const CAPABILITIES = ROLE_RULES;
 
 /** One capability. */
-export type Capability = (typeof CAPABILITIES)[number];
+export type Capability = RoleRule;
 
-/** Every role a session can carry. */
-export const ROLES = ["radiologist", "tester", "admin"] as const;
-
-/** One role. */
-export type Role = (typeof ROLES)[number];
+export { ROLES, type Role };
 
 const RATE_LIMIT_SCHEMA = z
   .object({
@@ -68,7 +65,6 @@ const SERVER_CONFIG_SCHEMA = z
         touchEverySeconds: z.number().int().nonnegative(),
       })
       .strict(),
-    roles: z.record(z.enum(ROLES), z.array(z.enum(CAPABILITIES))),
     defaultUser: z
       .object({
         displayName: z.string(),
@@ -197,7 +193,7 @@ export const SERVER_CONFIG: ServerConfig = parseConfig(
  * Capabilities of a role.
  *
  * @param role - A session role.
- * @returns The role's capabilities from config (empty when the config omits the role).
+ * @returns The role rules of `modules/guard/config.yaml` the role passes.
  */
 export const capabilitiesOf = (role: Role): readonly Capability[] =>
-  SERVER_CONFIG.roles[role] ?? [];
+  roleRulesOf(role);

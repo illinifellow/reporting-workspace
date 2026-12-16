@@ -2,16 +2,20 @@
  * Application shell: the store, the theme, the locale and the global styles around every page.
  *
  * The theme starts from what the server rendered (`data-theme`); the store is created once per page
- * load; the service worker that keeps the app shell for offline use is registered once mounted.
+ * load; the service worker that keeps the app shell for offline use is registered once mounted. The
+ * sign-in cover (`modules/reauth`) stands over any page whose session lapses; a page that crashes while
+ * rendering shows the error plate instead of a blank window (`modules/error/screen`).
  */
 import NextApp, { type AppContext, type AppProps } from "next/app";
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import { Provider } from "react-redux";
 import { APP_CONFIG } from "@/config";
+import { PageBoundary } from "@/modules/error/screen";
 import { LocaleProvider } from "@/modules/i18n";
 import { ensureMonoFontLoaded } from "@/modules/monoFont";
 import { registerServiceWorker } from "@/modules/outbox";
+import { ReauthCover } from "@/modules/reauth/cover";
 import { THEME_CONFIG, ThemeProvider, themeFromCookie } from "@/modules/theme";
 import { createStore } from "@/store/configureStore";
 import "@/pages/styles.scss";
@@ -46,7 +50,10 @@ const App = ({ Component, pageProps }: AppProps) => {
               content={"width=device-width, initial-scale=1"}
             />
           </Head>
-          <Component {...pageProps} />
+          <PageBoundary>
+            <Component {...pageProps} />
+          </PageBoundary>
+          <ReauthCover />
         </LocaleProvider>
       </ThemeProvider>
     </Provider>

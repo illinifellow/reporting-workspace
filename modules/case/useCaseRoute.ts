@@ -10,13 +10,12 @@ import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { caseActions } from "@/modules/case/reducer";
 import { selectOpenCaseId } from "@/modules/case/selectors";
+import { HOME_PATH } from "@/modules/routes";
 import { worklistActions } from "@/modules/worklist/reducer";
 
-/** The workspace page; `/case/<id>` is rewritten onto it with the id as this query key. */
-const HOME_PATH = "/";
 /** The address prefix of an open case. */
 const CASE_PATH = "/case/";
-/** The query key the rewrite puts the case id under. */
+/** The query key the rewrite (`/case/<id>` onto the workspace page) puts the case id under. */
 const CASE_QUERY = "case";
 
 /**
@@ -39,17 +38,23 @@ export const useCaseRoute = (): void => {
       ? router.query[CASE_QUERY]
       : null;
   const ready = router.isReady;
-  const lastOpenRef = useRef(openCaseId);
+  // What each side showed when it was last followed: the address is followed when it changes, the
+  // store when it changes, so neither undoes the other while a case from the address is opening.
+  const routeRef = useRef<string | null>(null);
+  const storeRef = useRef(openCaseId);
   useEffect(() => {
-    if (!ready || routeId === lastOpenRef.current) return;
-    lastOpenRef.current = routeId;
+    if (!ready || routeId === routeRef.current) return;
+    routeRef.current = routeId;
+    if (routeId === openCaseId) return;
     dispatch(
       routeId ? worklistActions.OPEN_CASE(routeId) : caseActions.CLOSED(),
     );
+    // The store is read, not followed: this effect answers the address alone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, routeId, dispatch]);
   useEffect(() => {
-    if (!ready || openCaseId === lastOpenRef.current) return;
-    lastOpenRef.current = openCaseId;
+    if (!ready || openCaseId === storeRef.current) return;
+    storeRef.current = openCaseId;
     if (openCaseId !== routeId)
       // One page serves both addresses, so the move is shallow: the workspace stays mounted.
       void router.push(

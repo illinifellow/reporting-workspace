@@ -16,15 +16,6 @@ export const selectProfile = (state: RootState) => state.user.data.profile;
 export const selectRole = (state: RootState) => state.user.data.role;
 
 /**
- * Builds a selector telling whether the session holds a capability.
- *
- * @param capability - Capability name (see `server/config.yaml` → `roles`).
- * @returns The selector.
- */
-export const selectHasCapability = (capability: string) => (state: RootState) =>
-  state.user.data.capabilities.includes(capability);
-
-/**
  * @param state - Root state.
  * @returns The profile request state.
  */

@@ -50,7 +50,7 @@ export interface SettingsState {
 /** Initial state. */
 export const SETTINGS_INITIAL_STATE: SettingsState = {
   data: { preferences: SETTINGS_CONFIG.defaults },
-  ui: { section: SETTINGS_CONFIG.sections[0] },
+  ui: { section: SETTINGS_CONFIG.sections[0].id },
   requests: {
     readPreferences: "idle",
     writePreferences: "idle",

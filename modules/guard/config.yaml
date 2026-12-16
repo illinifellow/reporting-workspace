@@ -1,0 +1,56 @@
+# Access rules: who may act, and whether a case's status lets the act run now. Read by
+# `modules/guard/config.ts` on the client and on the server alike, so a button and the route behind
+# it answer from the same line.
+#
+# DATA ONLY. Validated at load: an unknown role, group, field, status or rule throws, and so does a
+# rule the code asks that this file omits or declares twice.
+#
+#   groups              named sets of roles
+#   features.<area>     the rules of one product area, by the name the code asks
+#     allow             groups or roles that get it; absent means every role
+#     deny              groups or roles it is withheld from
+#     keep              groups or roles that keep it although a `deny` entry also holds the user
+#     when              a condition over the case's state
+#
+# ROLES. A rule with allow/deny/keep passes for a user in `allow` (or `allow` absent) who is not in
+# `deny` unless he is in `keep`; while the role is not known it fails. A rule without them never
+# reads the role.
+#
+# CONDITIONS. A mapping whose entries must all hold:
+#   <field>: true         the field is set
+#   <field>: false        the field is exactly false
+#   <field>: [a, b]       the field is one of the listed values
+#   all: [cond, ...]      every nested condition holds
+#   any: [cond, ...]      at least one holds
+#   not: cond             the nested condition does not hold
+# Fields: `status` (unread, draft, on_hold, signed) and `signQueued` (a Sign waits in the outbox).
+
+groups:
+  readers: [radiologist, tester, admin]
+  testers: [tester, admin]
+  admins: [admin]
+
+features:
+  cases:
+    cases.read: { allow: [readers] }
+    cases.write: { allow: [readers] }
+  report:
+    report.sign: { allow: [readers] }
+    # The text, key images and assist results may change while nothing has been signed.
+    report.edit:
+      when:
+        status: [unread, draft]
+        not: { signQueued: true }
+    # Reopen brings a signed report back while its hold lasts, or takes back a queued Sign.
+    report.reopen:
+      when:
+        any:
+          - status: [on_hold]
+          - signQueued: true
+  profile:
+    settings.own: { allow: [readers] }
+    stats.own: { allow: [readers] }
+  tools:
+    demo.reset: { allow: [testers] }
+    api.docs: { allow: [testers] }
+    diagnostics: { allow: [admins] }

@@ -18,6 +18,21 @@ export interface ErrorStrings {
   codes: Record<string, string>;
   /** Sentence for a code without its own. */
   fallback: string;
+  /** Copy of the error screens (`modules/error/screen`). */
+  screen: {
+    notFoundHeading: string;
+    notFoundMessage: string;
+    serverHeading: string;
+    serverMessage: string;
+    crashHeading: string;
+    crashMessage: string;
+    paneHeading: string;
+    paneMessage: string;
+    redirect: string;
+    home: string;
+    reload: string;
+    retry: string;
+  };
 }
 
 /** Resolver of the error layer's strings per locale. */

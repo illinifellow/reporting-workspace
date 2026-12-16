@@ -129,9 +129,33 @@
         background: var(--accentTintColor);
       }
     }
+
+    /* A pane item: no plate in any state. Its glyph is bright while the pane shows and greyed
+       like a disabled one while it is hidden (still pressable); hover brightens it. */
+    &._bare {
+      color: var(--textColor);
+
+      &:hover:not(:disabled) .tile,
+      .tile {
+        background: transparent;
+      }
+    }
+
+    /* A toggle that is on (the microphone listening): its glyph in the accent, no plate. */
+    &._on {
+      color: var(--accentSoftColor);
+    }
+
+    &._dim .icon {
+      opacity: var(--opacityDimmed);
+    }
+
+    &._dim:hover:not(:disabled) .icon {
+      opacity: 1;
+    }
   }
 
-  &._expanded .item:hover:not(:disabled) {
+  &._expanded .item:not(._bare):hover:not(:disabled) {
     background: var(--hoverColor);
 
     .tile {

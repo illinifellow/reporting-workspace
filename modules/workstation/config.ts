@@ -46,6 +46,7 @@ export const WORKSTATION_CONFIG = parseConfig(
               chrome: z.enum(["pane", "none"]),
               variant: z.string().optional(),
               min: z.number().int().positive(),
+              minHeight: z.number().int().positive(),
               closed: z.boolean().optional(),
             })
             .strict(),

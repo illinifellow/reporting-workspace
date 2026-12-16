@@ -1,0 +1,6 @@
+# Parts of the application fetched on demand (code chunks).
+#
+#   retryDelays   a chunk that failed to load (a lossy link, or a release that replaced it on the
+#                 server) is fetched again after each of these pauses, in milliseconds; after the
+#                 last one fails the reader is offered a reload of the page
+retryDelays: [1000, 3000, 9000]

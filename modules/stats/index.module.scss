@@ -15,12 +15,12 @@
   --chartDataHoverColor: #6a6a6a;
   --chartLineColor: #c4c4c4;
   --chartBandColor: color-mix(in srgb, var(--textColor) 9%, transparent);
-  --chartHighlightColor: #a99cf0;
-  --chartStep0: #1d1d1d;
-  --chartStep1: #3b3470;
-  --chartStep2: #5a4fa6;
-  --chartStep3: #8174d6;
-  --chartStep4: #b3a9f5;
+  --chartHighlightColor: var(--accentSoftColor);
+  --chartStep0: #1a1d26;
+  --chartStep1: #2e3466;
+  --chartStep2: #46509a;
+  --chartStep3: #6b79d0;
+  --chartStep4: #a7b0ee;
   --chartSeries1: #cf8f2a;
   --chartSeries2: #a8581a;
   --chartSeries3: #e8706a;
@@ -29,13 +29,16 @@
   grid-template-columns: calc(var(--u) * 100) minmax(0, 1fr);
   gap: var(--paneGap);
   height: 100%;
-  padding: var(--dockGap);
+  padding: var(--dockGap) var(--dockGap) var(--dockGap)
+    var(--dockInsetStart, var(--dockGap));
 
   .sidebar {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: var(--panePadding);
+    /* Item text and the title stand `--plateInset` from the tile's edges; the items' own
+       padding (s2) holds the rest, the title's line box the top's. */
+    padding: calc(var(--plateInset) - var(--s1)) calc(var(--plateInset) - var(--s2));
     border-radius: var(--radiusTile);
     background: var(--plateColor);
     backdrop-filter: var(--surfaceBlur);
@@ -107,7 +110,9 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--s3);
-    padding: var(--panePadding) var(--s5) 0;
+    /* The close button's box stands `--plateInsetBox` from the top and right, so its glyph
+       and the title line stand `--plateInset` in, as the text on the left does. */
+    padding: var(--plateInsetBox) var(--plateInsetBox) 0 var(--plateInset);
   }
 
   .heading {
@@ -176,14 +181,14 @@
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    padding: var(--s4) var(--s5) var(--s5);
+    padding: var(--s4) var(--plateInset) var(--plateInset);
     overflow-y: auto;
     // Also a scroll-state container: the scroll casts ask it whether anything is left to scroll.
     container: statsBody / inline-size scroll-state;
     --scrollCastGap: var(--s3);
-    --scrollCastInsetX: var(--s5);
+    --scrollCastInsetX: var(--plateInset);
     --scrollCastInsetTop: var(--s4);
-    --scrollCastInsetBottom: var(--s5);
+    --scrollCastInsetBottom: var(--plateInset);
   }
 }
 
@@ -192,12 +197,12 @@
   --chartDataColor: #c2beb6;
   --chartDataHoverColor: #aaa59c;
   --chartLineColor: #5e5a54;
-  --chartHighlightColor: #6c5fc7;
+  --chartHighlightColor: var(--accentColor);
   --chartStep0: #e6e3dc;
-  --chartStep1: #d9d3f6;
-  --chartStep2: #b3a8ec;
-  --chartStep3: #8a7cdc;
-  --chartStep4: #5d4fbf;
+  --chartStep1: #d6daf3;
+  --chartStep2: #aab3e6;
+  --chartStep3: #7f8ad6;
+  --chartStep4: #4b58ac;
   --chartSeries1: #d08a20;
   --chartSeries2: #8a4a12;
   --chartSeries3: #e0546a;

@@ -12,6 +12,7 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import type { ComponentType, SVGProps } from "react";
 import type { z } from "zod";
+import type { Guard, RoleRule } from "@/modules/guard";
 import type { SortKey } from "@/modules/worklist/config";
 import type { PaneId } from "@/modules/workstation/panes";
 
@@ -71,6 +72,8 @@ export interface CommandContext {
    * `review`, `pdf`, `panels` (Checks and History).
    */
   reportActionBlocks: Readonly<Record<string, string | null>>;
+  /** The access rules for the signed-in user. */
+  guard: Guard;
 }
 
 /** An icon component (react-icons). */
@@ -101,6 +104,12 @@ export interface CommandDescriptor {
    * the palette or voice, so the reader sees where it landed.
    */
   surface?: (args: unknown, context: CommandContext) => string | null;
+  /**
+   * The role rule of `modules/guard/config.yaml` the user must pass; failing it, the command is
+   * unavailable with the reason `forbiddenRole` before {@link CommandDescriptor.when} is asked
+   * (`commandBlockOf` in `modules/command/selectors`).
+   */
+  guard?: RoleRule;
   /** Whether it is listed in the palette (default true). */
   palette?: boolean;
   /**

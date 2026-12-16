@@ -89,15 +89,16 @@ describe("user sagas", () => {
     expect(mockedRequest).toHaveBeenCalledTimes(1);
   });
 
-  it("goes to sign-in on 401", async () => {
+  /** A failed profile load keeps the reader in place; a lapsed session is the cover's job. */
+  it("records a failed load without leaving the page", async () => {
     mockedRequest.mockRejectedValue(
-      new ApiRequestError(401, "UNAUTHENTICATED", "r", null, null),
+      new ApiRequestError(500, "INTERNAL_ERROR", "r", null, null),
     );
     const actions = await run(getMeSaga);
     expect(actions).toContainEqual(
-      userActions.GET_ME_FAILURE("UNAUTHENTICATED"),
+      userActions.GET_ME_FAILURE("INTERNAL_ERROR"),
     );
-    expect(mockedNavigate).toHaveBeenCalledWith("/login");
+    expect(mockedNavigate).not.toHaveBeenCalled();
   });
 
   it("goes to sign-in after sign-out even when the request fails", async () => {

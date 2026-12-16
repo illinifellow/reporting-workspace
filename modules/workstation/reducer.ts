@@ -38,6 +38,12 @@ export interface WorkstationState {
     syncOpen: boolean;
     command: DockCommand | null;
     layoutReset: number;
+    /** The pane the reader points at in the side bar: it wears its outline as a preview. */
+    previewPane: PaneId | null;
+    /** Whether the focused pane wears its outline: set by voice when it moves the focus. */
+    focusHighlight: boolean;
+    /** Whether the workstation listens for a spoken command (the microphone, Space held). */
+    listening: boolean;
   };
   requests: { readShell: RequestState; writeShell: RequestState };
   errors: { readShell: RequestError; writeShell: RequestError };
@@ -58,6 +64,9 @@ export const WORKSTATION_INITIAL_STATE: WorkstationState = {
     railExpanded: false,
     narrow: false,
     syncOpen: false,
+    previewPane: null,
+    focusHighlight: false,
+    listening: false,
     command: null,
     layoutReset: 0,
   },
@@ -159,6 +168,18 @@ export const workstationSlice = createSlice({
     },
     SET_SYNC_OPEN: (state, action: PayloadAction<boolean>) => {
       state.ui.syncOpen = action.payload;
+    },
+    /** Outlines a pane while the reader points at it in the side bar; `null` ends the preview. */
+    PREVIEW_PANE: (state, action: PayloadAction<PaneId | null>) => {
+      state.ui.previewPane = action.payload;
+    },
+    /** Outlines the focused pane (voice moved the focus) or stops outlining it. */
+    SET_FOCUS_HIGHLIGHT: (state, action: PayloadAction<boolean>) => {
+      state.ui.focusHighlight = action.payload;
+    },
+    /** Starts or stops listening for a spoken command; voice fills in what listening does. */
+    SET_LISTENING: (state, action: PayloadAction<boolean>) => {
+      state.ui.listening = action.payload;
     },
   },
 });

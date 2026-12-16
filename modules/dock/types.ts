@@ -384,6 +384,13 @@ export interface DockPanelDescriptor {
    */
   min?: number;
   /**
+   * Smallest HEIGHT in px this pane may be squeezed to: its own chrome (header, toolbar, footer)
+   * and a few lines of body. The same rule as {@link min}, for COLUMN splits: a pane opening
+   * above or below it takes its room from the neighbours that can give it. Absent, the pane
+   * holds only the engine's floor.
+   */
+  minHeight?: number;
+  /**
    * Whether this pane's body should PULSE — a slow, low-contrast breathing glow
    * drawn just inside its content edges to mark the pane as the current target of
    * some host-owned activity. A fully generic affordance: the dock attaches no
@@ -479,8 +486,13 @@ export interface DockPanelDescriptor {
    * dock only publishes it as `data-variant` on the box; the chrome stylesheet reads it.
    */
   variant?: string;
-  /** Whether the pane holds the keyboard focus; published as `data-focused` for the ring. */
+  /** Whether the pane holds the keyboard focus; published as `data-focused`. */
   focused?: boolean;
+  /**
+   * Whether the pane wears its outline ring (`data-highlighted`): the host decides when, e.g.
+   * while the reader points at the pane elsewhere or a spoken command moved the focus to it.
+   */
+  highlighted?: boolean;
 }
 
 /**

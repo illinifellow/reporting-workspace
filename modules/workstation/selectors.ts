@@ -37,6 +37,18 @@ export const selectNarrow = (state: RootState) => state.workstation.ui.narrow;
 export const selectRailExpanded = (state: RootState) =>
   state.workstation.ui.railExpanded;
 
+/** The pane the reader points at in the side bar, outlined as a preview. */
+export const selectPreviewPane = (state: RootState) =>
+  state.workstation.ui.previewPane;
+
+/** Whether the focused pane wears its outline (voice moved the focus). */
+export const selectFocusHighlight = (state: RootState) =>
+  state.workstation.ui.focusHighlight;
+
+/** Whether the workstation listens for a spoken command. */
+export const selectListening = (state: RootState) =>
+  state.workstation.ui.listening;
+
 /** @returns Whether the sync centre shows. */
 export const selectSyncOpen = (state: RootState) =>
   state.workstation.ui.syncOpen;

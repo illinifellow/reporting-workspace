@@ -14,6 +14,9 @@ tableMinWidth: 560
 # How often the list is fetched again while the workspace is open, ms.
 refreshMs: 60000
 
+# How often a running countdown (a hold's time left) redraws, ms.
+clockTickMs: 1000
+
 # Cases per batch: the first batch of a list, then one more each time the reader scrolls near the
 # end (or moves the keyboard cursor past the last loaded row). At most 50.
 pageSize: 10

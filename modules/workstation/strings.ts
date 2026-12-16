@@ -37,7 +37,8 @@ export interface WorkstationStrings {
     stats: string;
     sync: string;
     settings: string;
-    voice: string;
+    /** The microphone: listening for a spoken command. */
+    listen: string;
     states: Record<
       "open" | "collapsed" | "closed" | "popped" | "focused" | "empty",
       string

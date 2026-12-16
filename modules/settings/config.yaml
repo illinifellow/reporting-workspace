@@ -1,8 +1,234 @@
 # Settings of the workstation: defaults of every preference and the choices the screens offer.
 # Read through modules/settings/config.ts. Preferences persist in IndexedDB (later `user_state`).
 
-# Sections of the settings screen, in order.
-sections: [profile, display, workflow, viewer, shortcuts, voice, data]
+# The settings screen, declared: every section, every block and every row is here. The module
+# holds a registry of named controls (modules/settings/controls) and one renderer
+# (modules/settings/rows.tsx) that walks this list; adding a row is an entry here plus its copy in
+# strings.yaml, with no edit to a component.
+#
+# A section:
+#   id       — one of the section ids (modules/settings/config.ts);
+#   width    — how wide its tile may grow: reading (up to the reading measure, so a label and its
+#              value read as one line), content (as wide as its rows need), full (the whole screen);
+#   disabled — a key of the section's copy: every row is inert and that text says why, once;
+#   blocks   — in order.
+# A block: `heading` (a key of the section's copy; absent: no heading) over its `rows`, or
+# `from: <control>`, a named control drawn whole in place of rows (the identity band, the key map,
+# the series order).
+# A row: `label` and `description` are keys of the section's copy; `kind` picks the control:
+#   toggle  — an on/off switch bound to the boolean `preference` (<section>.<key>);
+#   choice  — chips bound to `preference`, one per key of the config map `options`, named by the
+#             copy map `optionLabels`;
+#   readout — a value with nothing to change, drawn by `control`;
+#   action  — a control that changes something, drawn by `control`; `argument` is handed to it
+#             (which local data a reset clears).
+# `when: { preference: <section>.<key>, equals: <value> }` on a block or a row draws it only while
+# that preference holds the value; the rows of the other value are absent, never inert.
+sections:
+  - id: profile
+    width: reading
+    blocks:
+      - from: identity
+      - rows:
+          - {
+              kind: readout,
+              label: name,
+              description: nameDescription,
+              control: profileName,
+            }
+          - { kind: readout, label: handle, control: profileHandle }
+          - {
+              kind: readout,
+              label: role,
+              description: roleDescription,
+              control: profileRole,
+            }
+          - {
+              kind: action,
+              label: signOut,
+              description: signOutDescription,
+              control: signOut,
+            }
+  - id: display
+    width: reading
+    blocks:
+      - rows:
+          - {
+              kind: action,
+              label: theme,
+              description: themeDescription,
+              control: theme,
+            }
+          - kind: choice
+            preference: display.textSize
+            label: textSize
+            description: textSizeDescription
+            options: textSizes
+            optionLabels: textSizes
+          - {
+              kind: toggle,
+              preference: display.bionicReading,
+              label: bionic,
+              description: bionicDescription,
+            }
+  - id: workflow
+    width: reading
+    blocks:
+      - rows:
+          - {
+              kind: toggle,
+              preference: workflow.pinActiveCase,
+              label: pinActiveCase,
+              description: pinActiveCaseDescription,
+            }
+          - {
+              kind: toggle,
+              preference: workflow.autoNext,
+              label: autoNext,
+              description: autoNextDescription,
+            }
+          - {
+              kind: toggle,
+              preference: workflow.fixLookalikeLetters,
+              label: fixLookalike,
+              description: fixLookalikeDescription,
+            }
+          - { kind: readout, label: autosave, description: autosaveDescription }
+  - id: viewer
+    width: reading
+    blocks:
+      # First: whether each study gets a viewer of its own.
+      - rows:
+          - {
+              kind: toggle,
+              preference: viewer.multiviewer,
+              label: multiviewer,
+              description: multiviewerDescription,
+            }
+      - heading: targetHeading
+        rows:
+          - {
+              kind: action,
+              label: targetLayout,
+              description: targetLayoutDescription,
+              control: targetLayout,
+            }
+          - {
+              kind: toggle,
+              preference: viewer.useLayoutEverywhere,
+              label: useLayoutEverywhere,
+              description: useLayoutEverywhereDescription,
+            }
+      # The prior viewers' own layout, only while they do not share the target's.
+      - heading: priorHeading
+        when: { preference: viewer.useLayoutEverywhere, equals: false }
+        rows:
+          - {
+              kind: action,
+              label: priorLayout,
+              description: priorLayoutDescription,
+              control: priorLayout,
+            }
+      - from: seriesOrder
+      - rows:
+          - {
+              kind: toggle,
+              preference: viewer.useOrderEverywhere,
+              label: useOrderEverywhere,
+              description: useOrderEverywhereDescription,
+            }
+          - {
+              kind: toggle,
+              preference: viewer.autoCompare,
+              label: autoCompare,
+              description: autoCompareDescription,
+            }
+          - {
+              kind: toggle,
+              preference: viewer.autoSync,
+              label: autoSync,
+              description: autoSyncDescription,
+            }
+  - id: shortcuts
+    width: full
+    blocks:
+      - from: shortcuts
+  - id: voice
+    width: reading
+    disabled: later
+    blocks:
+      - rows:
+          - {
+              kind: action,
+              label: microphone,
+              description: microphoneDescription,
+              control: microphone,
+            }
+          - {
+              kind: action,
+              label: mode,
+              description: modeDescription,
+              control: voiceMode,
+            }
+          - {
+              kind: readout,
+              label: pushToTalk,
+              description: pushToTalkDescription,
+              control: pushToTalk,
+            }
+          - {
+              kind: readout,
+              label: pause,
+              description: pauseDescription,
+              control: speechPause,
+            }
+          - {
+              kind: readout,
+              label: provider,
+              description: providerDescription,
+              control: voiceProvider,
+            }
+  - id: data
+    width: reading
+    blocks:
+      - heading: heading
+        rows:
+          - {
+              kind: action,
+              label: worklistView,
+              description: worklistViewDescription,
+              control: localReset,
+              argument: worklistView,
+            }
+          - {
+              kind: action,
+              label: layout,
+              description: layoutDescription,
+              control: localReset,
+              argument: layout,
+            }
+          - {
+              kind: action,
+              label: popped,
+              description: poppedDescription,
+              control: localReset,
+              argument: popped,
+            }
+          - {
+              kind: action,
+              label: shortcuts,
+              description: shortcutsDescription,
+              control: localReset,
+              argument: shortcuts,
+            }
+      - heading: demoHeading
+        rows:
+          - {
+              kind: action,
+              label: demo,
+              description: demoDescription,
+              control: demoReset,
+            }
 
 defaults:
   display:
@@ -16,14 +242,15 @@ defaults:
     multiviewer: false
     autoCompare: true
     autoSync: true
-    targetLayout: "1x2"
+    # Two slices, one above the other: the axial series on top, the sagittal one below.
+    targetLayout: "2x1"
     useLayoutEverywhere: true
     priorLayout: "1x1"
     seriesOrder:
+      - { plane: axial, weighting: T2 }
       - { plane: sagittal, weighting: T2 }
       - { plane: sagittal, weighting: T1 }
       - { plane: sagittal, weighting: STIR }
-      - { plane: axial, weighting: T2 }
     useOrderEverywhere: true
   profile:
     likeness: true
@@ -43,6 +270,9 @@ layouts:
 # Choices of a series-order entry.
 planes: [sagittal, axial, coronal]
 weightings: [T1, T2, STIR, PD, FLAIR]
+
+# End-of-speech pause voice will use, seconds.
+speechPauseSeconds: 1.2
 
 # Idle time after the last change before preferences are written, ms.
 saveDelayMs: 250

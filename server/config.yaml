@@ -21,32 +21,6 @@ session:
   # Last activity is written at most this often, to spare the database.
   touchEverySeconds: 60
 
-# Role -> capabilities. A route names the capability it needs; a session whose role
-# lacks it gets 403 FORBIDDEN_ROLE. GET /api/me sends the list to the client.
-roles:
-  radiologist: [cases.read, cases.write, report.sign, settings.own, stats.own]
-  tester:
-    [
-      cases.read,
-      cases.write,
-      report.sign,
-      settings.own,
-      stats.own,
-      demo.reset,
-      api.docs,
-    ]
-  admin:
-    [
-      cases.read,
-      cases.write,
-      report.sign,
-      settings.own,
-      stats.own,
-      demo.reset,
-      api.docs,
-      diagnostics,
-    ]
-
 # The only user. Every password signs in as this person; the password picks the role.
 defaultUser:
   displayName: John Doe

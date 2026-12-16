@@ -4,7 +4,7 @@
  * a wrong password opens a session, a role reaches a route it lacks, or a dead session still works.
  */
 import { hash } from "@node-rs/argon2";
-import { SERVER_CONFIG } from "@/server/config";
+import { capabilitiesOf, SERVER_CONFIG } from "@/server/config";
 import { resolvePasswordRole } from "@/server/auth/password";
 import { readSession } from "@/server/auth/session";
 import type { Database } from "@/server/db";
@@ -80,7 +80,7 @@ describe("sessions and capabilities", () => {
     expect(response.status).toBe(201);
     expect(response.json).toEqual({
       role: "radiologist",
-      capabilities: SERVER_CONFIG.roles.radiologist,
+      capabilities: capabilitiesOf("radiologist"),
     });
     expect(String(response.headers["set-cookie"])).toMatch(
       /HttpOnly; Secure; SameSite=Strict/,

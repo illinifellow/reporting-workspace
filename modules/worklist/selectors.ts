@@ -93,12 +93,7 @@ export const tabStatuses = (tab: WorklistTab): readonly CaseStatus[] =>
  * @returns The totals, or `null` while nothing of this search has arrived.
  */
 export const selectSearchTotals = createSelector(
-  [
-    selectCurrentList,
-    selectLists,
-    selectWorklistQuery,
-    selectUnfilteredTotals,
-  ],
+  [selectCurrentList, selectLists, selectWorklistQuery, selectUnfilteredTotals],
   (current, lists, query, unfiltered): StatusTotals | null => {
     if (current) return current.totals;
     const normalized = normalizeQuery(query);
@@ -187,6 +182,10 @@ export const selectTabCounts = createSelector(
       ]),
     ) as Record<WorklistTab, number>,
 );
+
+/** Whether the keyboard cursor is outlined: only while the reader moves it with the keyboard. */
+export const selectWorklistCursorShown = (state: RootState) =>
+  state.worklist.ui.cursorShown;
 
 /** The row under the keyboard cursor, if it is visible. */
 export const selectWorklistCursorId = createSelector(

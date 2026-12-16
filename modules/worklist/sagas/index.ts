@@ -9,7 +9,7 @@
  *   one (its request is aborted); a request for the next batch is dropped while a task runs. A view
  *   whose list was loaded before shows at once; a search waits `searchDelayMs` after the last
  *   keystroke. A refresh reads the current list again as far as it was loaded. The status bar says
- *   "Worklist updated 14:31", or that it failed (a 401 sends the browser to sign-in);
+ *   "Worklist updated 14:31", or that it failed (a lapsed session waits for the sign-in cover);
  * - view: tab and sort are written to IndexedDB on change, and reset from Settings → Data;
  * - cursor: ↑ ↓ move over the visible rows; ↓ on the last loaded row loads the next batch first;
  * - open: `case/OPENED { id }` for every module that consumes the open case, and a status line; the
@@ -29,9 +29,8 @@ import {
   takeLatest,
 } from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
-import { ApiRequestError, apiRequest } from "@/modules/http";
+import { apiRequest } from "@/modules/http";
 import { logger } from "@/modules/logger";
-import { navigateTo } from "@/modules/navigation";
 import { settingsActions } from "@/modules/settings/reducer";
 import { statusActions } from "@/modules/status/reducer";
 import {
@@ -167,16 +166,12 @@ export function* fetchPageSaga(
 }
 
 /**
- * Says a failed read in the status bar, or sends a signed-out reader to sign-in.
+ * Says a failed read in the status bar.
  *
  * @param error - What the request threw.
  * @param message - Developer note for the log.
  */
 function* readFailedSaga(error: unknown, message: string): SagaIterator {
-  if (error instanceof ApiRequestError && error.status === 401) {
-    yield call(navigateTo, "/login");
-    return;
-  }
   logger.error(message, {}, error);
   yield put(
     statusActions.POST({
@@ -303,7 +298,8 @@ export function* readMoreSaga(): SagaIterator {
     yield put(worklistActions.GET_MORE_CASES_FAILURE(toRequestError(error)));
     yield call(readFailedSaga, error, "worklist next batch failed");
   } finally {
-    if (yield cancelled()) yield put(worklistActions.GET_MORE_CASES_CANCELLED());
+    if (yield cancelled())
+      yield put(worklistActions.GET_MORE_CASES_CANCELLED());
   }
 }
 

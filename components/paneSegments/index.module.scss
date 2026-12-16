@@ -15,7 +15,7 @@
   // the docked pane header and the torn-off window's — and each used to state the type
   // itself, so they drifted. A PANE NAME IS A LABEL, NOT A SENTENCE: caps with a little
   // tracking reads as the chrome's own voice. Direction E sets it in sentence case, semibold.
-  font-size: var(--textBody);
+  font-size: var(--textPaneTitle);
   font-weight: 600;
   color: var(--textColor);
   line-height: 1.4;

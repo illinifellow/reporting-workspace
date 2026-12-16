@@ -1,0 +1,40 @@
+/* Error screens: one plate centred on the ground (page) or in the pane (embedded), tokens only. */
+.error {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--s4);
+
+  &._embedded {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .card {
+    width: min(100%, calc(var(--u) * 190));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s3);
+    padding: var(--s6);
+    background: var(--plateColor);
+    backdrop-filter: var(--surfaceBlur);
+    border-radius: var(--radiusTile);
+  }
+
+  .heading {
+    margin: 0;
+    font-size: var(--textTitle);
+    font-weight: 600;
+  }
+
+  .message,
+  .countdown {
+    margin: 0;
+  }
+
+  .countdown {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+}

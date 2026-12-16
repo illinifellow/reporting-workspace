@@ -17,6 +17,12 @@
   }
 
   // The product's name is a quiet caption; the person below it is what the eye lands on.
+  .notice {
+    margin: 0;
+    color: var(--secondaryTextColor);
+    text-align: center;
+  }
+
   .title {
     margin: 0;
     color: var(--secondaryTextColor);

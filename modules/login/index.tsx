@@ -4,7 +4,8 @@
  * The password decides the role (radiologist, tester, admin) on the server. While the request runs
  * the button shows a spinner and the field is read-only. A refused password, a pause after repeated
  * failures (with the seconds counted down from `Retry-After`) and server problems are said in a
- * sentence under the field; on success the browser opens the workspace.
+ * sentence under the field; on success the browser opens the address the reader asked for before
+ * the sign-in, or the workspace.
  */
 import { useEffect, useState, type FormEvent } from "react";
 import { Userpic } from "@/components/userpic";
@@ -16,6 +17,7 @@ import {
   resolveErrorStrings,
 } from "@/modules/error";
 import { apiRequest, ApiRequestError } from "@/modules/http";
+import { readReturnToPath } from "@/modules/authReturnTo";
 import { navigateTo } from "@/modules/navigation";
 import {
   defineStrings,
@@ -43,13 +45,6 @@ const resolveLoginStrings = defineStrings<LoginStrings>(
   "modules/login/strings.yaml",
 );
 
-/** Where the browser goes after signing in. */
-const HOME_PATH = "/";
-
-/**
- * @param props.onSignedIn - Called after a successful sign-in (navigates by default).
- * @returns The screen.
- */
 /** The one person who signs in here, shown above the password so the screen says whose it is. */
 export interface LoginUser {
   /** The name shown under the portrait. */
@@ -58,13 +53,23 @@ export interface LoginUser {
   avatarSeed: string;
 }
 
+/**
+ * @param props.onSignedIn - Called after a successful sign-in; by default opens the address the
+ *   reader was sent here from (`modules/authReturnTo`), else the workspace.
+ * @param props.user - The person signing in.
+ * @param props.notice - Why the sign-in is asked, shown above the password.
+ * @returns The screen.
+ */
 export const Login = ({
-  onSignedIn = () => navigateTo(HOME_PATH),
+  onSignedIn = () => navigateTo(readReturnToPath(window.location.search)),
   user,
+  notice,
 }: {
   onSignedIn?: () => void;
   /** The person signing in; without it the card shows the password alone. */
   user?: LoginUser;
+  /** A sentence shown above the password: why the card is asked again (a lapsed session). */
+  notice?: string;
 }) => {
   const strings = useStrings(resolveLoginStrings);
   const errorStrings = useStrings(resolveErrorStrings);
@@ -119,6 +124,7 @@ export const Login = ({
             <span className={styles.name}>{user.displayName}</span>
           </div>
         ) : null}
+        {notice ? <p className={styles.notice}>{notice}</p> : null}
         <label className={styles.label} htmlFor={"password"}>
           {strings.passwordLabel}
         </label>

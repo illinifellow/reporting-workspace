@@ -14,6 +14,11 @@
     flex: 1;
     min-height: 0;
     display: grid;
+    // The viewer fills the pane to its bottom edge, so it follows the pane's rounded corners
+    // there instead of squaring them off.
+    overflow: hidden;
+    border-bottom-left-radius: var(--radiusTile);
+    border-bottom-right-radius: var(--radiusTile);
   }
 }
 

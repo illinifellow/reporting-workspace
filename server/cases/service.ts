@@ -40,6 +40,7 @@ import {
   type ReadSignals,
 } from "@/server/stats/facts";
 import { runSignChecks, type SignCheckNode } from "@/modules/signcheck";
+import { caseGuard } from "@/modules/guard";
 
 /** Case status. */
 export type CaseStatus = (typeof cases.$inferSelect)["status"];
@@ -265,7 +266,7 @@ const assertWritable = async (
   row: typeof cases.$inferSelect,
   baseSeq: number,
 ): Promise<void> => {
-  if (row.status === "on_hold" || row.status === "signed")
+  if (!caseGuard("report.edit", { status: row.status }))
     throw new ApiError(
       423,
       ERROR_CODES.REPORT_LOCKED,
@@ -546,7 +547,7 @@ export const reopenReport = async (
         ERROR_CODES.HOLD_EXPIRED,
         "Hold has ended; the report is signed",
       );
-    if (row.status !== "on_hold")
+    if (!caseGuard("report.reopen", { status: row.status }))
       throw new ApiError(
         409,
         ERROR_CODES.INVALID_CASE_STATUS,

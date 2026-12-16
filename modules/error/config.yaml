@@ -1,0 +1,5 @@
+# Error screens.
+#
+#   redirectSeconds   a full-page error (not found, server error) opens the workspace by itself
+#                     after this many seconds, counting them down on the page
+redirectSeconds: 7

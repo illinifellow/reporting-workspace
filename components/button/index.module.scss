@@ -28,7 +28,7 @@
   &._small {
     height: calc(var(--u) * 14);
     padding: 0 var(--s2);
-    font-size: 12.5px;
+    font-size: var(--textControl);
   }
 
   &._iconOnly {
@@ -60,7 +60,7 @@
     color: var(--accentTextColor);
 
     &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--accentColor) 88%, white);
+      background: var(--accentHoverColor);
     }
   }
 

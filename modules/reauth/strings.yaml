@@ -1,0 +1,5 @@
+# Strings of the sign-in cover raised over the workspace when the session has ended.
+en:
+  notice: Your session has ended. Please sign in again to continue; the open case and your changes are kept.
+ru:
+  notice: Сессия закончилась. Войдите снова, чтобы продолжить; открытый случай и ваши правки сохранены.

@@ -1,7 +1,8 @@
 /**
  * Sagas of the `user` slice: load the profile, sign out.
  *
- * A 401 on load means the session ended: the browser goes to the sign-in page. Sign-out revokes the
+ * A lapsed session never reaches here: the request waits for the sign-in cover (`modules/reauth`).
+ * Sign-out revokes the
  * session on the server and goes to the sign-in page whatever the answer (the cookie is cleared by
  * the server; a failed request leaves nothing usable behind either).
  */
@@ -10,11 +11,9 @@ import { logger } from "@/modules/logger";
 import { apiRequest, ApiRequestError } from "@/modules/http";
 import { uuidv7 } from "@/modules/keyimage/uuid";
 import { navigateTo } from "@/modules/navigation";
+import { LOGIN_PATH } from "@/modules/routes";
 import { userActions, type MeResponse } from "@/modules/user/reducer";
 import type { RequestError } from "@/store/types";
-
-/** Sign-in page path. */
-const LOGIN_PATH = "/login";
 
 /**
  * Maps a thrown value to the slice's error.
@@ -53,9 +52,7 @@ export function* getMeSaga() {
     yield put(userActions.GET_ME_SUCCESS({ ...me, user: profile }));
   } catch (error) {
     yield put(userActions.GET_ME_FAILURE(toRequestError(error)));
-    if (error instanceof ApiRequestError && error.status === 401)
-      yield call(navigateTo, LOGIN_PATH);
-    else logger.error("profile load failed", {}, error);
+    logger.error("profile load failed", {}, error);
   }
 }
 

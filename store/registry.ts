@@ -9,6 +9,7 @@ import type { Reducer } from "@reduxjs/toolkit";
 import type { ForkEffect } from "redux-saga/effects";
 import { assistStore } from "@/modules/assist/registry";
 import { caseStore } from "@/modules/case/registry";
+import { chunkStore } from "@/modules/chunk/registry";
 import { commandStore } from "@/modules/command/registry";
 import { viewerStore } from "@/modules/ohifext/registry";
 import { historyStore } from "@/modules/history/registry";
@@ -60,6 +61,7 @@ export const STORE_MODULES: readonly StoreModule[] = [
   historyStore,
   trackerStore,
   statsStore,
+  chunkStore,
 ];
 
 /** Every slice reducer by root key; a module's slices are spread in here once. */

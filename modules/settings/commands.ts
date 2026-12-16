@@ -46,6 +46,7 @@ const sectionCommand = (section: SettingsSection): CommandDescriptor => ({
 export const SETTINGS_COMMANDS: readonly CommandDescriptor[] = [
   {
     id: "settings.open",
+    guard: "settings.own",
     area: "settings",
     icon: LuSlidersHorizontal,
     run: () => workstationActions.OPEN_SCREEN("settings"),

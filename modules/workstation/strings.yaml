@@ -33,7 +33,7 @@ en:
     stats: Stats
     sync: Sync
     settings: Settings
-    voice: Voice
+    listen: Listen for a command
     states:
       open: open
       collapsed: collapsed

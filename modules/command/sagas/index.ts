@@ -11,7 +11,10 @@ import { call, put, select, takeEvery } from "redux-saga/effects";
 import { logger } from "@/modules/logger";
 import { commandActions } from "@/modules/command/reducer";
 import { findCommand } from "@/modules/command/catalog";
-import { selectCommandContext } from "@/modules/command/selectors";
+import {
+  commandBlockOf,
+  selectCommandContext,
+} from "@/modules/command/selectors";
 import type { CommandContext } from "@/modules/command/types";
 import { statusActions } from "@/modules/status/reducer";
 import { pulseSurface } from "@/modules/surface";
@@ -46,7 +49,7 @@ export function* invokeSaga(action: ReturnType<typeof commandActions.INVOKE>) {
     }
   }
   const context: CommandContext = yield select(selectCommandContext);
-  const reason = command.when?.(context, args) ?? null;
+  const reason = commandBlockOf(command, context, args);
   if (reason) {
     yield put(commandActions.REFUSED({ id, source, reason, at: Date.now() }));
     yield put(

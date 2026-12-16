@@ -1,8 +1,5 @@
 /* Settings → Shortcuts: the keyboard, the leader matrix and the list; tokens only. */
 .shortcuts {
-  // The keyboard and the list need the whole page, past the settings reading measure.
-  --settingsMeasure: none;
-
   display: flex;
   flex-direction: column;
   gap: var(--s4);
@@ -335,9 +332,9 @@
 
   .listRow {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) calc(var(--u) * 50) calc(
-        var(--u) * 50
-      ) auto;
+    grid-template-columns:
+      minmax(0, 1fr) calc(var(--u) * 50) calc(var(--u) * 50)
+      auto;
     align-items: center;
     gap: var(--s3);
     padding: var(--s1) var(--s2);
@@ -369,6 +366,6 @@
 
   .rowActions {
     display: flex;
-    gap: 0;
+    gap: var(--s2);
   }
 }

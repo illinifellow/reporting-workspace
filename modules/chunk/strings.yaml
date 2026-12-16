@@ -1,0 +1,4 @@
+# Strings of the offer to reload after a part of the application could not be loaded.
+en:
+  failed: A part of the workspace could not be loaded, most likely because a new version was published. Please reload the page to continue; your report is saved.
+  reload: Reload the page

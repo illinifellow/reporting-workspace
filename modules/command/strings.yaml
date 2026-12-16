@@ -15,7 +15,7 @@ en:
     dock.resetLayout: Reset layout
     dock.toggleRail: Expand or collapse the side bar
     voice.panel.toggle: Show or hide the voice pane
-    voice.pushToTalk: Push to talk
+    voice.listen: Listen for a command (hold Space)
     report.undo: Undo
     report.redo: Redo
     report.clear: Clear the report
@@ -90,7 +90,7 @@ en:
     dock.resetLayout: Layout
     dock.toggleRail: Side bar
     voice.panel.toggle: Voice pane
-    voice.pushToTalk: Talk
+    voice.listen: Listen
     report.undo: Undo
     report.redo: Redo
     report.clear: Clear
@@ -184,6 +184,7 @@ en:
     reportSigning: The report is being signed.
     reportChecksFail: The report needs a fix before it can be signed. Open Checks to see what.
     reportNotOnHold: Only a report on hold can be reopened.
+    forbiddenRole: Your role does not allow this. Please ask an administrator.
     reportBusy: This is already in progress. Please wait a moment.
     notAvailableYet: This is not available on this server yet.
     needsConnection: This needs a connection to the server.

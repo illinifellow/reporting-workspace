@@ -62,7 +62,15 @@ export interface WorklistState {
     /** When a list was last fetched from its start, ms since epoch; `null` before. */
     fetchedAt: number | null;
   };
-  ui: WorklistView & { query: string; cursorId: string | null };
+  /**
+   * `cursorShown`: whether the keyboard cursor is outlined — only while the reader moves it with the
+   * keyboard; pointer use hides it (the cursor itself stays, so ↑ ↓ continue from it).
+   */
+  ui: WorklistView & {
+    query: string;
+    cursorId: string | null;
+    cursorShown: boolean;
+  };
   requests: { getCases: RequestState; getMoreCases: RequestState };
   errors: { getCases: RequestError; getMoreCases: RequestError };
 }
@@ -111,6 +119,7 @@ export const WORKLIST_INITIAL_STATE: WorklistState = {
     sort: WORKLIST_CONFIG.defaultSort,
     query: "",
     cursorId: null,
+    cursorShown: false,
   },
   requests: { getCases: "idle", getMoreCases: "idle" },
   errors: { getCases: null, getMoreCases: null },
@@ -246,7 +255,13 @@ export const worklistSlice = createSlice({
      * Moves the cursor by `step` rows over the visible list (the saga resolves the row, loading the
      * next batch first when the cursor would pass the last loaded row).
      */
-    MOVE_CURSOR: (_state, _action: PayloadAction<1 | -1>) => undefined,
+    MOVE_CURSOR: (state, _action: PayloadAction<1 | -1>) => {
+      state.ui.cursorShown = true;
+    },
+    /** Stops outlining the keyboard cursor (the reader turned to the pointer). */
+    HIDE_CURSOR: (state) => {
+      state.ui.cursorShown = false;
+    },
     /** Opens a case (the saga announces `case/OPENED`). */
     OPEN_CASE: (state, action: PayloadAction<string>) => {
       state.ui.cursorId = action.payload;

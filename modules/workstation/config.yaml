@@ -2,13 +2,15 @@
 # behaviour knobs, and the narrow-window threshold. Read through modules/workstation/config.ts.
 
 # The dock panes, in rail order. `chrome: pane` draws the pane header and tile; `variant: flush`
-# lays the pane on the base layer with no tile; `min` is the smallest readable width in px;
+# lays the pane on the base layer with no tile; `min` is the smallest readable width in px and
+# `minHeight` the smallest height (the pane's header, toolbar and footer and a few body lines): the
+# dock never squeezes a pane below either, so a pane opening beside one takes room from the others;
 # `closed: true` keeps the pane closed on a first visit (shown again from the rail).
 panes:
-  - { id: worklist, chrome: pane, min: 260 }
-  - { id: viewer, chrome: pane, min: 320 }
-  - { id: report, chrome: pane, min: 320 }
-  - { id: voice, chrome: pane, variant: flush, min: 260, closed: true }
+  - { id: worklist, chrome: pane, min: 260, minHeight: 220 }
+  - { id: viewer, chrome: pane, min: 320, minHeight: 260 }
+  - { id: report, chrome: pane, min: 320, minHeight: 240 }
+  - { id: voice, chrome: pane, variant: flush, min: 260, minHeight: 160, closed: true }
 
 # The arrangement of a first visit and of "Reset layout": one row, shares summing to 1.
 defaultLayout:

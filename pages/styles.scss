@@ -4,7 +4,7 @@
  * Every component reads these custom properties; none hardcodes a colour, a spacing, a radius or a
  * duration. Two themes, chosen by `data-theme` on <html> (written at first paint from the theme
  * cookie, see `modules/theme`):
- * - graphite (dark, default): neutral graphite greys, never tinted, violet the only accent;
+ * - graphite (dark, default): cool ink greys on a black ground, blue-violet the only accent;
  * - milk (light): the warm light family.
  *
  * Spacing is ONE scale: a 2 px unit and its multiples (`--s1`…`--s6`); every inset, gap and padding
@@ -20,23 +20,28 @@
   color-scheme: dark;
   /* Surfaces, darkest to lightest. */
   --groundColor: #000000;
-  // The ground: a calm shift between close dark hues, the brand violet at the top left through a
-  // deep blue into a blue-green teal at the bottom right; grey plates on top read against it.
-  --groundWash: linear-gradient(135deg, #130f24 0%, #0e1421 50%, #0b1a1a 100%);
-  --shellColor: #191919;
-  --panelColor: #141414;
-  --cardColor: #191919;
+  // The ground stays black: one diagonal from the top-right corner, where a cool tint of the
+  // brand blue-violet is barely there, to pure black a third of the way to the bottom-left, so
+  // the whole left edge, where the rail sits, is black.
+  --groundWash: linear-gradient(to bottom left, #08090f 0%, #000000 35%);
+  /* How strongly the ground's grain shows: a soft film texture, never a grey lift. */
+  --groundGrainStrength: 0.05;
+  /* Surfaces are cool ink, tinted toward the ground's hue, never neutral grey on it. */
+  --shellColor: #161a21;
+  --panelColor: #101318;
+  /* A card on a plate: a faint light layer, so the plate's tint shows through it. */
+  --cardColor: rgb(255 255 255 / 3%);
   /* Floating surfaces: popovers, menus, the palette, dialogs. */
-  --popoverColor: #212121;
-  --sunkenCardColor: #0b0b0b;
-  --hoverColor: #2b2b2b;
+  --popoverColor: #161a21;
+  --sunkenCardColor: #0b0d11;
+  --hoverColor: #1d222b;
   /* The plate of a pressed or chosen control: the active segment tab, a secondary button. */
-  --pressedColor: #2b2b2b;
-  --fieldColor: #191919;
+  --pressedColor: #1d222b;
+  --fieldColor: var(--cardColor);
   /* Text. */
-  --textColor: #f4f4f4;
-  --secondaryTextColor: #b1b1b1;
-  --mutedTextColor: #8a8a8a;
+  --textColor: #f5f6f8;
+  --secondaryTextColor: #c3c7cf;
+  --mutedTextColor: #959aa5;
   /* Status colours: each only with a word beside it. */
   --infoColor: #6fbf8a;
   --warnColor: #e0a45c;
@@ -46,11 +51,13 @@
     var(--errorColor) 14%,
     var(--panelColor)
   );
-  /* The one accent: Sign, focus, voice, dock seams. */
-  --accentColor: #6c5fc7;
+  /* The one accent, a blue-violet: Sign, focus, voice, dock seams, chosen and active marks. */
+  --accentColor: #5967be;
+  /* The accent under the pointer: a pressed-for button's hover. */
+  --accentHoverColor: #6b79d0;
   --accentTextColor: #ffffff;
-  /* The accent's light form on dark surfaces: the focus ring and violet tints. */
-  --accentSoftColor: #a99fdc;
+  /* The accent's light form on dark surfaces: violet text, tints and marks. */
+  --accentSoftColor: #9ea8e6;
   /* Report headings: the text colour with a slight brand violet in it. */
   --headingTintColor: color-mix(
     in srgb,
@@ -61,7 +68,7 @@
   --sexMaleColor: #7fa6d6;
   --sexFemaleColor: #d993b4;
   /* The product's name on the welcome screen: violet into lilac. */
-  --wordmarkGradient: linear-gradient(100deg, #8a6cff, #e6d9ff);
+  --wordmarkGradient: linear-gradient(100deg, #6b79d0, #d3d8f7);
   --accentSurfaceColor: color-mix(
     in srgb,
     var(--accentSoftColor) 14%,
@@ -75,18 +82,18 @@
     var(--panelColor)
   );
   /* Hairline where a line cannot be avoided, and the warm wash behind a warning. */
-  --lineColor: color-mix(in srgb, var(--textColor) 10%, transparent);
+  --lineColor: #2a303b;
   --warnSurfaceColor: color-mix(
     in srgb,
     var(--warnColor) 14%,
     var(--panelColor)
   );
   /* Toggle switch. */
-  --switchTrackBgColor: #3a3a3a;
+  --switchTrackBgColor: #2a303b;
   --switchKnobBgColor: #f4f4f4;
   --switchTrackShadow: none;
   /* Share of a plate's own colour over the ground; the rest shows the ground, blurred. */
-  --surfaceAlpha: 82%;
+  --surfaceAlpha: 72%;
   /* Elevation: shadows of floating surfaces (popovers, the palette, a carried pane). */
   --elevationSm: 0 1px 2px rgb(0 0 0 / 40%);
   --elevationMd: 0 6px 18px rgb(0 0 0 / 45%);
@@ -96,11 +103,12 @@
 :root[data-theme="milk"] {
   color-scheme: light;
   --groundColor: #dad7d0;
-  --groundWash: linear-gradient(135deg, #dbd7df 0%, #d8d8db 50%, #d4dad7 100%);
-  --surfaceAlpha: 84%;
+  --groundWash: linear-gradient(to bottom left, #d3d2dc 0%, #dad7d0 60%);
+  --groundGrainStrength: 0.06;
+  --surfaceAlpha: 78%;
   --shellColor: #ecebe6;
   --panelColor: #f4f2ec;
-  --cardColor: #fbf9f3;
+  --cardColor: rgb(255 255 255 / 45%);
   --popoverColor: #ffffff;
   --sunkenCardColor: #ebe9e3;
   --hoverColor: #e6e3dc;
@@ -117,7 +125,8 @@
     var(--errorColor) 10%,
     var(--panelColor)
   );
-  --accentColor: #6c5fc7;
+  --accentColor: #5967be;
+  --accentHoverColor: #4b58ac;
   --accentTextColor: #ffffff;
   --accentSoftColor: var(--accentColor);
   --headingTintColor: color-mix(
@@ -125,7 +134,7 @@
     var(--accentColor) 40%,
     var(--textColor)
   );
-  --wordmarkGradient: linear-gradient(100deg, #4b2fd6, #a771e0);
+  --wordmarkGradient: linear-gradient(100deg, #3f4cab, #7f8ad6);
   --sexMaleColor: #3f6ea8;
   --sexFemaleColor: #b0567f;
   --accentSurfaceColor: color-mix(
@@ -168,7 +177,7 @@
   --radiusRound: 999px;
   /* Focus ring. */
   --focusRingWidth: 1.5px;
-  --focusRingColor: color-mix(in srgb, var(--accentSoftColor) 55%, transparent);
+  --focusRingColor: color-mix(in srgb, var(--accentColor) 60%, transparent);
   --focusRing: 0 0 0 var(--focusRingWidth) var(--focusRingColor);
   /* The same ring drawn inside a box (panes, cards, rows), so it never spills over a neighbour. */
   --focusRingInset: inset 0 0 0 var(--focusRingWidth) var(--focusRingColor);
@@ -240,9 +249,20 @@
   --iconButtonBox: var(--controlHeightCompact); /* 28 */
   --iconButtonGlyph: var(--iconSize); /* 16 */
   --iconButtonGap: var(--s1); /* 4 */
+  /* The empty ring between an icon button's box and its glyph: a plate-less glyph in a corner
+     sits this much further in than its box, so the box is placed this much closer. */
+  --glyphAllowance: calc((var(--iconButtonBox) - var(--iconButtonGlyph)) / 2); /* 6 */
+  /* The visible inset of a tile's content (settings, stats, dialogs) from its top, left and
+     right edge alike: the first text line, the corner glyph and the content all stand this far
+     in. A corner icon button's box stands `--glyphAllowance` closer. */
+  --plateInset: calc(var(--panePadding) + var(--glyphAllowance)); /* 18 */
+  --plateInsetBox: calc(var(--plateInset) - var(--glyphAllowance)); /* 12 */
   --focusRingOffsetOutside: 2px;
   /* Type roles. */
   --textMeta: 12px;
+  /* A pane header's line (its name and facts) and a compact text button's label. */
+  --textPaneTitle: 13px;
+  --textControl: 12px;
   --textBody: var(--textSize);
   --textLead: 15px;
   --textTitle: 18px;
@@ -265,6 +285,12 @@
   /* Plates over the ground (panes, tiles, popovers, dialogs): their colour at `--surfaceAlpha`
      and the ground behind them blurred. Only plates carry the blur, never content inside them. */
   --surfaceBlur: blur(20px) saturate(1.2);
+  /* The ground's film grain: one tile of noise the browser draws once from an SVG turbulence
+     filter and repeats, still (no animation). It lies on the ground under the rail, the panes
+     and every word, at `--groundGrainStrength`; the translucent plates show it softened. */
+  --groundGrain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  /* The drawn size of one grain tile: twice the tile, so the grain is coarser than the tile's own. */
+  --groundGrainSize: 320px;
   --plateColor: color-mix(in srgb, var(--panelColor) var(--surfaceAlpha), transparent);
   --floatingColor: color-mix(in srgb, var(--popoverColor) var(--surfaceAlpha), transparent);
   --paneVeilSaturate: 0.6;

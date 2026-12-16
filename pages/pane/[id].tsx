@@ -16,6 +16,7 @@ import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
 import { Worklist } from "@/modules/worklist";
 import { worklistActions } from "@/modules/worklist/reducer";
 import { useAppDispatch } from "@/store/hooks";
+import { PaneBoundary } from "@/modules/error/screen";
 
 /**
  * The worklist in its own window: it loads and refreshes its list itself.
@@ -43,11 +44,13 @@ const PanePage = () => {
   if (!pane) return null;
   return (
     <PaneWindow pane={pane}>
-      {paneFamily(pane) === "viewer" ? (
-        <ViewerPane pane={pane} />
-      ) : (
-        (BODIES[pane] ?? <PanePlaceholder pane={pane} />)
-      )}
+      <PaneBoundary pane={pane}>
+        {paneFamily(pane) === "viewer" ? (
+          <ViewerPane pane={pane} />
+        ) : (
+          (BODIES[pane] ?? <PanePlaceholder pane={pane} />)
+        )}
+      </PaneBoundary>
     </PaneWindow>
   );
 };

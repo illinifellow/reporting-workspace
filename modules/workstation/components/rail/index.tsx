@@ -13,7 +13,13 @@
  * pointer between the two widths and snaps to the nearer one on release.
  */
 import classnames from "classnames";
-import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import {
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import { useDwellHint } from "@/components/dwellhint";
 import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
@@ -24,13 +30,16 @@ import { selectProfile, selectRole } from "@/modules/user/selectors";
 import { SyncCentre } from "@/modules/workstation/components/syncCentre";
 import type { PaneId } from "@/modules/workstation/panes";
 import {
+  selectListening,
   selectPaneStatuses,
   selectRailExpanded,
   selectScreen,
   selectSyncOpen,
   type PaneStatus,
 } from "@/modules/workstation/selectors";
+import { workstationActions } from "@/modules/workstation/reducer";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
+import { useListenPress } from "@/modules/workstation/useListenPress";
 import styles from "@/modules/workstation/components/rail/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
@@ -61,7 +70,14 @@ const DRAG_SLOP_PX = 3;
  *
  * @param props.id - Command id.
  * @param props.label - Visible label.
- * @param props.active - Whether the item is the current place.
+ * @param props.active - Whether the item is the current place (its tile lit).
+ * @param props.pressed - Whether the item's toggle is on (its tile lit and `aria-pressed`).
+ * @param props.bare - A pane item: no tile plate in any state, the glyph brightens on hover.
+ * @param props.dim - Whether the glyph is greyed like a disabled one while staying pressable.
+ * @param props.onPoint - Called with `true` while the pointer or focus is on the item, `false`
+ *   when it leaves; absent: none.
+ * @param props.onPress - Replaces the click's command run (a press-and-hold item); absent: the
+ *   click runs the command.
  * @param props.meta - Muted second line (expanded only).
  * @param props.onContextMenu - Context menu handler.
  * @param props.badge - Short badge text, shown only when something waits.
@@ -72,6 +88,11 @@ const RailItem = ({
   args,
   label,
   active = false,
+  pressed,
+  bare = false,
+  dim = false,
+  onPoint,
+  onPress,
   meta,
   onContextMenu,
   badge,
@@ -81,6 +102,15 @@ const RailItem = ({
   args?: unknown;
   label: string;
   active?: boolean;
+  pressed?: boolean;
+  bare?: boolean;
+  dim?: boolean;
+  onPoint?: (on: boolean) => void;
+  onPress?: {
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
+    onPointerUp: () => void;
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  };
   meta?: string;
   onContextMenu?: (event: MouseEvent) => void;
   badge?: string;
@@ -90,16 +120,31 @@ const RailItem = ({
   const view = useCommand(id, args);
   const hintHandlers = useDwellHint(view.hint);
   const Icon = view.icon;
+  const point = (on: boolean, handler?: () => void) => () => {
+    handler?.();
+    onPoint?.(on);
+  };
   return (
     <button
       {...hintHandlers}
+      onPointerEnter={point(true, hintHandlers.onPointerEnter)}
+      onPointerLeave={point(false, hintHandlers.onPointerLeave)}
+      onFocus={point(true, hintHandlers.onFocus)}
+      onBlur={point(false, hintHandlers.onBlur)}
       type={"button"}
-      className={classnames(styles.item, { [styles._active]: active })}
+      className={classnames(styles.item, {
+        [styles._active]: active,
+        [styles._on]: pressed,
+        [styles._bare]: bare,
+        [styles._dim]: dim,
+      })}
       aria-current={active || undefined}
+      aria-pressed={pressed}
       aria-label={label}
       title={tooltip ? view.hint : undefined}
       disabled={view.blocked !== null}
-      onClick={() => view.invoke("pointer")}
+      onClick={onPress ? undefined : () => view.invoke("pointer")}
+      {...onPress}
       onContextMenu={onContextMenu}
       data-surface={`rail.${id}`}
     >
@@ -153,6 +198,8 @@ export const Rail = () => {
   const profile = useAppSelector(selectProfile);
   const role = useAppSelector(selectRole);
   const [menuPane, setMenuPane] = useState<PaneId | null>(null);
+  const listening = useAppSelector(selectListening);
+  const listenPress = useListenPress(listening);
   const toggleCommand = useCommand("dock.toggleRail");
   const toggleHint = toggleCommand.hint;
   const toggleHandlers = useDwellHint(toggleHint);
@@ -251,7 +298,13 @@ export const Rail = () => {
             <RailItem
               id={`dock.focus.${status.pane}`}
               label={strings.panes[status.pane]}
-              active={screen === "workspace" && status.focused}
+              bare
+              dim={!status.available || status.closed}
+              onPoint={(on) =>
+                dispatch(
+                  workstationActions.PREVIEW_PANE(on ? status.pane : null),
+                )
+              }
               tooltip={!expanded}
               meta={
                 paneStateWord(status) === "open"
@@ -292,12 +345,10 @@ export const Rail = () => {
         </li>
         <li>
           <RailItem
-            id={"voice.panel.toggle"}
-            label={strings.rail.voice}
-            active={
-              statuses.find((status) => status.pane === "voice")?.closed ===
-              false
-            }
+            id={"voice.listen"}
+            label={strings.rail.listen}
+            pressed={listening}
+            onPress={listenPress}
           />
         </li>
         <li className={styles.syncRow}>

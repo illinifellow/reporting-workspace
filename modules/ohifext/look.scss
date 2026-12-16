@@ -4701,9 +4701,33 @@
   --viewerHighlightLight: #f4f4f4;
   --viewerHighlightRgb: 230 230 230;
   --viewerHighlightSoft: rgba(230, 230, 230, 0.12);
-  /* The toolbar row stands on the pane's own surface, as the report's toolbar does, and its
-     buttons take the workstation's one icon-button set: box, glyph and gap. */
-  --viewerToolbarSheet: var(--panelColor);
+  /* The viewer's surfaces are the workstation's: the toolbar row, the side panels and the head
+     lie on the pane's own translucent plate (no fill of their own), and the fills inside them
+     (study header, series cards, controls) are the same tinted steps a card and a hover take in
+     every other pane, so the viewer reads as one with them. Menus and dialogs take the popover
+     surface; the image stage stays black. The light theme keeps its own values (below). */
+  --viewerToolbarSheet: transparent;
+  --viewerFillApp: transparent;
+  --viewerFillMain: transparent;
+  --viewerFillHead: transparent;
+  --viewerSidePaneFill: transparent;
+  --viewerFillStrong: var(--cardColor);
+  --viewerFillSheetAlt: var(--cardColor);
+  --viewerFillPane: var(--cardColor);
+  --viewerFillCard: var(--cardColor);
+  --viewerFillSheet: var(--hoverColor);
+  --viewerFillSheetDim: var(--pressedColor);
+  --viewerSubtleFill: var(--cardColor);
+  --viewerMenuSheet: var(--popoverColor);
+  --viewerModalSheet: var(--popoverColor);
+  --viewerEdgeNeutral: var(--lineColor);
+  --viewerMenuEdge: var(--lineColor);
+  --viewerModalEdge: var(--lineColor);
+  --viewerFieldFill: var(--fieldColor);
+  --viewerControlFill: var(--hoverColor);
+  --viewerControlDimFill: var(--pressedColor);
+  --viewerControlDimFillHover: var(--hoverColor);
+  /* Its buttons take the workstation's one icon-button set: box, glyph and gap. */
   --viewerControlHeight: var(--iconButtonBox, var(--controlHeightCompact));
   --viewerToolbarInk: var(--iconButtonGlyph, var(--iconSize));
   /* Level labels over the image (`levelOverlay.ts`): discs warm, vertebrae white, on a dark halo;

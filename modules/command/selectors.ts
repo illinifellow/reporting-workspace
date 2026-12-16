@@ -5,6 +5,7 @@
 import { createSelector } from "@reduxjs/toolkit";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { selectViewerReady } from "@/modules/ohifext/selectors";
+import { selectGuard } from "@/modules/guard";
 import { findCommand } from "@/modules/command/catalog";
 import {
   selectStatusCounts,
@@ -12,7 +13,10 @@ import {
   selectWorklistCursorId,
   selectWorklistSort,
 } from "@/modules/worklist/selectors";
-import type { CommandContext } from "@/modules/command/types";
+import type {
+  CommandContext,
+  CommandDescriptor,
+} from "@/modules/command/types";
 import {
   selectCaptionBlock,
   selectKeyImageBlock,
@@ -65,6 +69,7 @@ export const selectCommandContext = createSelector(
     selectKeyImageBlock,
     selectCaptionBlock,
     selectReportActionBlocks,
+    selectGuard,
   ],
   (
     viewerReady,
@@ -83,6 +88,7 @@ export const selectCommandContext = createSelector(
     reportKeyImageBlock,
     reportCaptionBlock,
     reportActionBlocks,
+    guard,
   ): CommandContext => ({
     viewerReady,
     focusedPane,
@@ -102,8 +108,27 @@ export const selectCommandContext = createSelector(
     reportKeyImageBlock,
     reportCaptionBlock,
     reportActionBlocks,
+    guard,
   }),
 );
+
+/**
+ * Availability of one command in a context: its guard first, then its own rule.
+ *
+ * @param command - The command.
+ * @param context - The context keys.
+ * @param args - Arguments it would get.
+ * @returns `null` when it may run, `forbiddenRole` when the user's role fails the command's guard,
+ *   else the reason key of its `when`.
+ */
+export const commandBlockOf = (
+  command: CommandDescriptor,
+  context: CommandContext,
+  args?: unknown,
+): string | null =>
+  command.guard && !context.guard(command.guard)
+    ? "forbiddenRole"
+    : (command.when?.(context, args) ?? null);
 
 /**
  * Availability of one command now.
@@ -111,7 +136,8 @@ export const selectCommandContext = createSelector(
  * @param state - Root state.
  * @param id - Command id.
  * @param args - Arguments it would get.
- * @returns `null` when it may run, else the reason key (`unknown` for an unknown id).
+ * @returns `null` when it may run, else the reason key (`unknown` for an unknown id,
+ *   `forbiddenRole` when the user's role fails the command's guard).
  */
 export const selectCommandBlock = (
   state: RootState,
@@ -120,5 +146,5 @@ export const selectCommandBlock = (
 ): string | null => {
   const command = findCommand(id);
   if (!command) return "unknown";
-  return command.when?.(selectCommandContext(state), args) ?? null;
+  return commandBlockOf(command, selectCommandContext(state), args);
 };

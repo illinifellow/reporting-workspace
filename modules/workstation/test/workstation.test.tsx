@@ -10,6 +10,7 @@ import { PANE_IDS } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { parseSavedShell } from "@/modules/workstation/sagas";
 import { createStore } from "@/store/configureStore";
+import { userActions } from "@/modules/user/reducer";
 import { renderWithStore } from "@/test/renderWithStore";
 
 describe("pane focus and states", () => {
@@ -32,13 +33,45 @@ describe("pane focus and states", () => {
     });
   });
 
-  it("highlights no pane in the side bar once every pane is hidden", () => {
+  it("greys the side bar items of hidden panes and lights none of them", () => {
     const { store } = renderWithStore(<Rail />);
     act(() => {
       for (const pane of PANE_IDS)
         store.dispatch(workstationActions.CLOSE_PANE(pane));
     });
     expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(0);
+    const workspace = screen.getByRole("navigation");
+    for (const name of ["Worklist", "Voice"])
+      expect(
+        within(workspace).getAllByRole("button", { name })[0].className,
+      ).toMatch(/_dim/);
+  });
+
+  it("outlines a pane while its side bar item is pointed at, and only then", () => {
+    const { store } = renderWithStore(<Rail />);
+    const item = within(screen.getByRole("navigation")).getAllByRole("button", {
+      name: "Worklist",
+    })[0];
+    fireEvent.pointerEnter(item);
+    expect(store.getState().workstation.ui.previewPane).toBe("worklist");
+    fireEvent.pointerLeave(item);
+    expect(store.getState().workstation.ui.previewPane).toBeNull();
+  });
+
+  it("listens on a microphone click without touching the voice pane, and stops on a second", () => {
+    const { store } = renderWithStore(<Rail />);
+    const closed = store.getState().workstation.data.closed;
+    const microphone = screen.getByRole("button", {
+      name: "Listen for a command",
+    });
+    fireEvent.pointerDown(microphone, { button: 0 });
+    fireEvent.pointerUp(microphone);
+    expect(store.getState().workstation.ui.listening).toBe(true);
+    expect(microphone).toHaveAttribute("aria-pressed", "true");
+    expect(store.getState().workstation.data.closed).toEqual(closed);
+    fireEvent.pointerDown(microphone, { button: 0 });
+    fireEvent.pointerUp(microphone);
+    expect(store.getState().workstation.ui.listening).toBe(false);
   });
 
   it("orders the dock to expand a collapsed pane when it is focused", () => {
@@ -100,8 +133,30 @@ describe("side bar", () => {
   });
 
   it("opens the settings screen from Settings", () => {
-    const { store } = renderWithStore(<Rail />);
+    const store = createStore();
+    store.dispatch(
+      userActions.GET_ME_SUCCESS({
+        user: {
+          id: "u",
+          displayName: "John Doe",
+          handle: "john.doe",
+          avatarSeed: "s",
+          timezone: null,
+        },
+        role: "radiologist",
+        capabilities: [],
+        allCapabilities: [],
+      }),
+    );
+    renderWithStore(<Rail />, store);
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(store.getState().workstation.ui.screen).toBe("settings");
+  });
+
+  /** Settings is a role-guarded command: before the role is known it stays inert. */
+  it("keeps Settings inert until the role is known", () => {
+    const { store } = renderWithStore(<Rail />);
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(store.getState().workstation.ui.screen).toBe("workspace");
   });
 });

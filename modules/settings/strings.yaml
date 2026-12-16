@@ -103,6 +103,7 @@ en:
     pushToTalkDescription: Hold it to talk; let go to run what you said. Tap it for the leader.
     pause: End-of-speech pause
     pauseDescription: How long you pause before the workspace treats a phrase as finished.
+    pauseValue: "{seconds} s"
     provider: AI provider
     providerDescription: Understands commands with details, like a patient's name or a date.
     notConnected: Not connected

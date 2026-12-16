@@ -41,6 +41,8 @@ import {
   selectLayoutReset,
   selectNarrow,
   selectPoppedPanes,
+  selectFocusHighlight,
+  selectPreviewPane,
   selectRailExpanded,
   selectSavedLayout,
   selectScreen,
@@ -96,6 +98,8 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
   const command = useAppSelector(selectDockCommand);
   const reset = useAppSelector(selectLayoutReset);
   const railExpanded = useAppSelector(selectRailExpanded);
+  const previewPane = useAppSelector(selectPreviewPane);
+  const focusHighlight = useAppSelector(selectFocusHighlight);
   const present = useMemo<PaneId[]>(
     () => [
       ...PANE_IDS.filter((pane) => openCaseId || !CASE_PANES.includes(pane)),
@@ -132,7 +136,11 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
           chrome: config?.chrome ?? "pane",
           variant: config?.variant,
           min: config?.min,
+          minHeight: config?.minHeight,
           focused: screen === "workspace" && focused === pane,
+          highlighted:
+            screen === "workspace" &&
+            (previewPane === pane || (focusHighlight && focused === pane)),
           away: isPopped,
           folded: narrow && focused !== pane,
           content: (
@@ -166,6 +174,8 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
       popped,
       strings,
       screen,
+      previewPane,
+      focusHighlight,
       focused,
       narrow,
       contents,

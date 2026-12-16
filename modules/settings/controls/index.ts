@@ -1,0 +1,54 @@
+/**
+ * The named controls settings rows draw, by the name `config.yaml` gives them.
+ */
+import type { ComponentType } from "react";
+import type { ControlName } from "@/modules/settings/config";
+import {
+  DemoResetControl,
+  LocalResetControl,
+} from "@/modules/settings/controls/data";
+import { ThemeControl } from "@/modules/settings/controls/display";
+import {
+  IdentityControl,
+  ProfileHandleControl,
+  ProfileNameControl,
+  ProfileRoleControl,
+  SignOutControl,
+} from "@/modules/settings/controls/profile";
+import type { SettingsControlProps } from "@/modules/settings/controls/types";
+import {
+  PriorLayoutControl,
+  SeriesOrderControl,
+  TargetLayoutControl,
+} from "@/modules/settings/controls/viewer";
+import {
+  MicrophoneControl,
+  PushToTalkControl,
+  SpeechPauseControl,
+  VoiceModeControl,
+  VoiceProviderControl,
+} from "@/modules/settings/controls/voice";
+import { ShortcutsSection } from "@/modules/shortcuts/views";
+
+/** Every named control. */
+export const SETTINGS_CONTROLS: Readonly<
+  Record<ControlName, ComponentType<SettingsControlProps>>
+> = {
+  identity: IdentityControl,
+  profileName: ProfileNameControl,
+  profileHandle: ProfileHandleControl,
+  profileRole: ProfileRoleControl,
+  signOut: SignOutControl,
+  theme: ThemeControl,
+  targetLayout: TargetLayoutControl,
+  priorLayout: PriorLayoutControl,
+  seriesOrder: SeriesOrderControl,
+  shortcuts: ShortcutsSection,
+  microphone: MicrophoneControl,
+  voiceMode: VoiceModeControl,
+  pushToTalk: PushToTalkControl,
+  speechPause: SpeechPauseControl,
+  voiceProvider: VoiceProviderControl,
+  localReset: LocalResetControl,
+  demoReset: DemoResetControl,
+};

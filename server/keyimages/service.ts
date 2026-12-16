@@ -18,6 +18,7 @@ import type { Database } from "@/server/db";
 import { keyImages } from "@/server/db/schema";
 import { ApiError } from "@/server/http/errors";
 import { getStorage } from "@/server/storage";
+import { caseGuard } from "@/modules/guard";
 
 /** Media types a key image upload may carry. */
 export type KeyImageUploadMime = "image/webp" | "image/png";
@@ -193,7 +194,7 @@ export const storeKeyImage = async (
       created: false,
     };
   }
-  if (owned.status === "on_hold" || owned.status === "signed")
+  if (!caseGuard("report.edit", { status: owned.status }))
     throw new ApiError(
       423,
       ERROR_CODES.REPORT_LOCKED,

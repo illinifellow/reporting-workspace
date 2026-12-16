@@ -38,6 +38,7 @@ import {
   versionStats,
   type DocumentNode,
 } from "@/server/report/document";
+import { caseGuard } from "@/modules/guard";
 
 /** Characters a model may send that have a Latin-only equivalent. */
 const REPLACEMENTS: Record<string, string> = {
@@ -102,7 +103,7 @@ const loadBase = async (
   lock: boolean,
 ) => {
   const row = await loadOwnedCase(database, caseId, userId, lock);
-  if (row.status === "on_hold" || row.status === "signed")
+  if (!caseGuard("report.edit", { status: row.status }))
     throw new ApiError(
       423,
       ERROR_CODES.REPORT_LOCKED,

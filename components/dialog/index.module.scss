@@ -33,7 +33,7 @@
 
   .panel {
     // One inset for header, body and footer.
-    --dialogInset: var(--s5);
+    --dialogInset: var(--plateInset);
     position: relative;
     display: flex;
     flex-direction: column;
