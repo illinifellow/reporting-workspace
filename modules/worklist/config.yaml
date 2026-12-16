@@ -1,0 +1,18 @@
+# The worklist, read through modules/worklist/config.ts.
+
+# Filter tabs, in order: each shows the cases whose status is listed. "Today" is the whole list
+# of the day: everything assigned to the reader.
+tabs:
+  - { id: today, statuses: [unread, draft, on_hold, signed] }
+  - { id: drafts, statuses: [draft] }
+  - { id: hold, statuses: [on_hold] }
+  - { id: signed, statuses: [signed] }
+
+# The pane's own width (px) at or above which the full table is drawn; below it, cards.
+tableMinWidth: 560
+
+# How often the list is fetched again while the workspace is open, ms.
+refreshMs: 60000
+
+# Sort of a first visit, and the columns a sort can use.
+defaultSort: { key: updatedAt, direction: desc }

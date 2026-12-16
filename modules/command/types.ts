@@ -12,6 +12,7 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import type { ComponentType, SVGProps } from "react";
 import type { z } from "zod";
+import type { SortKey } from "@/modules/worklist/config";
 import type { PaneId } from "@/modules/workstation/panes";
 
 /** Where a command lives: the leader map's rows plus the commands with no leader area. */
@@ -45,6 +46,14 @@ export interface CommandContext {
   narrow: boolean;
   /** The open case, or `null`. */
   openCaseId: string | null;
+  /** The worklist row under the keyboard cursor, or `null`. */
+  worklistCursorId: string | null;
+  /** How many cases the worklist shows. */
+  worklistCount: number;
+  /** The first unread case, or `null`. */
+  worklistFirstUnreadId: string | null;
+  /** The worklist's sort column. */
+  worklistSortKey: SortKey;
   /** Whether the browser reports a connection. */
   online: boolean;
 }

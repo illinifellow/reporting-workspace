@@ -20,6 +20,8 @@ module.exports = (phase) => ({
   reactStrictMode: true,
   agentRules: false,
   experimental: { agentUpgrade: false, agentFeedback: false },
+  // The dev indicator badge sat over the side bar's avatar; the workstation needs none.
+  devIndicators: false,
   serverExternalPackages: ["@electric-sql/pglite", "@node-rs/argon2"],
   outputFileTracingIncludes: {
     "/api/docs/[asset]": ["./node_modules/swagger-ui-dist/**/*"],

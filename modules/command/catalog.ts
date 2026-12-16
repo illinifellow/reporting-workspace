@@ -7,11 +7,13 @@
  */
 import type { CommandDescriptor } from "@/modules/command/types";
 import { SETTINGS_COMMANDS } from "@/modules/settings/commands";
+import { WORKLIST_COMMANDS } from "@/modules/worklist/commands";
 import { WORKSTATION_COMMANDS } from "@/modules/workstation/commands";
 
 /** Every command, in palette order. */
 export const COMMANDS: readonly CommandDescriptor[] = [
   ...WORKSTATION_COMMANDS,
+  ...WORKLIST_COMMANDS,
   ...SETTINGS_COMMANDS,
 ];
 

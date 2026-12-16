@@ -5,6 +5,12 @@
 import { createSelector } from "@reduxjs/toolkit";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { findCommand } from "@/modules/command/catalog";
+import {
+  selectFirstUnreadId,
+  selectVisibleCases,
+  selectWorklistCursorId,
+  selectWorklistSort,
+} from "@/modules/worklist/selectors";
 import type { CommandContext } from "@/modules/command/types";
 import {
   selectClosedPanes,
@@ -43,6 +49,10 @@ export const selectCommandContext = createSelector(
     selectFoldedPanes,
     selectNarrow,
     selectOpenCaseId,
+    selectWorklistCursorId,
+    selectVisibleCases,
+    selectFirstUnreadId,
+    selectWorklistSort,
   ],
   (
     focusedPane,
@@ -52,6 +62,10 @@ export const selectCommandContext = createSelector(
     foldedPanes,
     narrow,
     openCaseId,
+    worklistCursorId,
+    visibleCases,
+    worklistFirstUnreadId,
+    worklistSort,
   ): CommandContext => ({
     focusedPane,
     screen,
@@ -60,6 +74,10 @@ export const selectCommandContext = createSelector(
     foldedPanes,
     narrow,
     openCaseId,
+    worklistCursorId,
+    worklistCount: visibleCases.length,
+    worklistFirstUnreadId,
+    worklistSortKey: worklistSort.key,
     online: isOnline(),
   }),
 );

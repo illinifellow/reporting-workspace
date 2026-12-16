@@ -1,8 +1,8 @@
 /**
  * Sagas of the workstation shell.
  *
- * - start: when the workspace mounts, load the profile, the saved shell, the preferences and the
- *   shortcut overrides, and join the window family as the main window;
+ * - start: when the workspace mounts, load the profile, the saved shell, the preferences, the
+ *   shortcut overrides and the worklist, and join the window family as the main window;
  * - shell: read the saved arrangement, closed and popped panes from IndexedDB, and write them
  *   back (debounced) after every change;
  * - focus: focusing a pane first makes it reachable — a closed pane is shown, a minified one is
@@ -33,6 +33,7 @@ import {
 } from "@/modules/storage";
 import { userActions } from "@/modules/user/reducer";
 import { winsyncActions } from "@/modules/winsync/reducer";
+import { worklistActions } from "@/modules/worklist/reducer";
 import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
 import { isPaneId, PANE_IDS, type PaneId } from "@/modules/workstation/panes";
 import {
@@ -85,6 +86,7 @@ export function* startSaga() {
   yield put(shortcutsActions.READ_OVERRIDES());
   yield put(winsyncActions.START({ kind: "main" }));
   yield put(workstationActions.READ_SHELL());
+  yield put(worklistActions.START());
 }
 
 /** Reads the saved shell. */
@@ -169,17 +171,17 @@ export function* narrowSaga() {
   const widths = eventChannel<number>((emit) => {
     const report = () => emit(window.innerWidth);
     window.addEventListener("resize", report);
-    report();
     return () => window.removeEventListener("resize", report);
   });
   let last: boolean | null = null;
+  let width = window.innerWidth;
   while (true) {
-    const width: number = yield take(widths);
     const narrow = width < WORKSTATION_CONFIG.narrowWidth;
     if (narrow !== last) {
       last = narrow;
       yield put(workstationActions.SET_NARROW(narrow));
     }
+    width = yield take(widths);
   }
 }
 

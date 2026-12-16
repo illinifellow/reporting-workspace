@@ -1,0 +1,60 @@
+/* A case card: a raised card in the pane, one radius family, the open case lit. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  width: 100%;
+  min-width: 0;
+  padding: var(--s3);
+  border: none;
+  border-radius: var(--radiusControl);
+  background: var(--cardColor);
+  color: var(--textColor);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--durationFast) var(--easeStandard),
+    box-shadow var(--durationFast) var(--easeStandard);
+
+  &:hover {
+    background: var(--hoverColor);
+  }
+
+  &._open {
+    background: color-mix(in srgb, var(--textColor) 9%, var(--cardColor));
+  }
+
+  &._current {
+    box-shadow: inset 0 0 0 1px var(--accentColor);
+  }
+
+  .top,
+  .bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    min-width: 0;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .time,
+  .date {
+    flex: none;
+    color: var(--mutedTextColor);
+    font-size: 11px;
+  }
+
+  .meta {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .bottom {
+    margin-top: var(--s1);
+  }
+}

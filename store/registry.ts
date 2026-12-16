@@ -14,6 +14,7 @@ import { shortcutsStore } from "@/modules/shortcuts/registry";
 import { statusStore } from "@/modules/status/registry";
 import { userStore } from "@/modules/user/registry";
 import { winsyncStore } from "@/modules/winsync/registry";
+import { worklistStore } from "@/modules/worklist/registry";
 import { workstationStore } from "@/modules/workstation/registry";
 
 /** One store module. */
@@ -36,6 +37,7 @@ export const STORE_MODULES: readonly StoreModule[] = [
   settingsStore,
   shortcutsStore,
   winsyncStore,
+  worklistStore,
 ];
 
 /** Every slice reducer by root key; a module's slices are spread in here once. */
@@ -48,4 +50,5 @@ export const ROOT_REDUCERS = {
   ...settingsStore.reducers,
   ...shortcutsStore.reducers,
   ...winsyncStore.reducers,
+  ...worklistStore.reducers,
 };

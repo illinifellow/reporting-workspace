@@ -1,0 +1,18 @@
+/* Workload chips in a row, each a status chip and its count. */
+.workload {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s2);
+
+  .item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+
+  .count {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+}

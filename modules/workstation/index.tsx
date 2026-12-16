@@ -30,6 +30,8 @@ export interface WorkstationProps {
   statusSegments?: ReactNode;
   /** Workload chips for the welcome screen. */
   workload?: ReactNode;
+  /** Short facts after pane names, e.g. the worklist's "6 unread". */
+  titleFacts?: Readonly<Partial<Record<PaneId, string>>>;
 }
 
 /**
@@ -38,7 +40,12 @@ export interface WorkstationProps {
  * @param props - {@link WorkstationProps}.
  * @returns The shell.
  */
-const Shell = ({ contents, statusSegments, workload }: WorkstationProps) => {
+const Shell = ({
+  contents,
+  statusSegments,
+  workload,
+  titleFacts,
+}: WorkstationProps) => {
   const dispatch = useAppDispatch();
   const screen = useAppSelector(selectScreen);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -61,7 +68,11 @@ const Shell = ({ contents, statusSegments, workload }: WorkstationProps) => {
           className={styles.dock}
           aria-hidden={screen === "workspace" ? undefined : true}
         >
-          <WorkspaceDock contents={contents} workload={workload} />
+          <WorkspaceDock
+            contents={contents}
+            workload={workload}
+            titleFacts={titleFacts}
+          />
         </div>
         {screen === "settings" ? (
           <div className={styles.screen}>

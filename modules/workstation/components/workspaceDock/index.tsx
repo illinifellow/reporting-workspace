@@ -47,6 +47,8 @@ export interface WorkspaceDockProps {
   contents: Readonly<Record<PaneId, ReactNode>>;
   /** Workload summary shown on the welcome screen, if the worklist has one. */
   workload?: ReactNode;
+  /** A short fact after a pane's name (header and strip), e.g. "6 unread". */
+  titleFacts?: Readonly<Partial<Record<PaneId, string>>>;
 }
 
 /** Storage identity of the arrangement: one per reader once profiles exist. */
@@ -56,7 +58,11 @@ const STORAGE_KEY = "workstation";
  * @param props - {@link WorkspaceDockProps}.
  * @returns The dock.
  */
-export const WorkspaceDock = ({ contents, workload }: WorkspaceDockProps) => {
+export const WorkspaceDock = ({
+  contents,
+  workload,
+  titleFacts,
+}: WorkspaceDockProps) => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveWorkstationStrings);
   const closed = useAppSelector(selectClosedPanes);
@@ -86,7 +92,10 @@ export const WorkspaceDock = ({ contents, workload }: WorkspaceDockProps) => {
         const isPopped = popped.includes(pane);
         return {
           id: pane,
-          title: [{ text: strings.panes[pane] }],
+          title: [
+            { text: strings.panes[pane] },
+            ...(titleFacts?.[pane] ? [{ text: titleFacts[pane] }] : []),
+          ],
           hint: strings.paneHints[pane],
           chrome: config?.chrome ?? "pane",
           variant: config?.variant,
@@ -120,7 +129,17 @@ export const WorkspaceDock = ({ contents, workload }: WorkspaceDockProps) => {
           },
         };
       }),
-    [present, popped, strings, screen, focused, narrow, contents, dispatch],
+    [
+      present,
+      popped,
+      strings,
+      screen,
+      focused,
+      narrow,
+      contents,
+      dispatch,
+      titleFacts,
+    ],
   );
   const onLayout = useCallback(
     (next: DockState, source: DockSource) => {

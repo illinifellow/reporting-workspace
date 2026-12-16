@@ -30,20 +30,11 @@
 // `composes` — allowed at the top level only, and only on a single class.
 // Centred on the capitals, not on the font's own box, which is taller above the cap
 // line than below the baseline and left the label a third of a pixel low.
-.labelText {
-  composes: uiTextTrim from global;
-}
 
 // `composes` — allowed at the top level only, and only on a single class.
 // The chip and its count are the global tone chip and tone count (`pages/styles.scss`).
-.tab {
-  composes: uiToneChip from global;
-}
 
 // `composes` — allowed at the top level only, and only on a single class.
-.count {
-  composes: uiToneCount from global;
-}
 
 .segmentTabs {
   // THE ONE SPACING VALUE OF THIS ROW, read by both axes below so the distance
@@ -69,6 +60,19 @@
   .tab {
     --segmentAccentColor: var(--accentColor);
     --toneColor: var(--segmentAccentColor);
+    // Direction E: a quiet text pill, the label and its count on one line; the open one sits
+    // in a soft tile.
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    height: var(--controlHeightCompact);
+    padding: 0 var(--s2);
+    border: none;
+    border-radius: var(--radiusControl);
+    background: transparent;
+    color: var(--secondaryTextColor);
+    font: inherit;
+    font-size: var(--textMeta);
 
     // Inline-level, so the chip is line content and wraps around the host's floated
     // controls. `top` alignment keeps a wrapped row's chips level with each other
@@ -112,11 +116,18 @@
 
     // A filter chip IS the tone chip; its states only draw its border.
     &:hover:not(._active) {
-      border-color: var(--hoverColor);
+      color: var(--textColor);
     }
 
     &._active {
-      border-color: var(--toneColor);
+      background: var(--cardColor);
+      color: var(--textColor);
+    }
+
+    .count {
+      color: var(--mutedTextColor);
+      font-family: var(--monoFont);
+      font-size: 11px;
     }
 
     // A condition the collection cannot answer yet: the chip stays where it is, inert,
@@ -134,7 +145,7 @@
       line-height: 1rem;
 
       &::before {
-        content: "";
+        content: none;
         flex-shrink: 0;
         width: var(--chipDotSize);
         height: var(--chipDotSize);

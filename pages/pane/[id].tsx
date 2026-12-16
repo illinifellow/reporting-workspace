@@ -7,9 +7,31 @@
  * nothing but the way back.
  */
 import { useRouter } from "next/router";
+import { useEffect, type ReactNode } from "react";
 import { PaneWindow } from "@/modules/winsync/paneWindow";
 import { isPaneId } from "@/modules/workstation/panes";
 import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
+import { Worklist } from "@/modules/worklist";
+import { worklistActions } from "@/modules/worklist/reducer";
+import { useAppDispatch } from "@/store/hooks";
+
+/**
+ * The worklist in its own window: it loads and refreshes its list itself.
+ *
+ * @returns The worklist, started.
+ */
+const WindowWorklist = () => {
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    dispatch(worklistActions.START());
+  }, [dispatch]);
+  return <Worklist />;
+};
+
+/** Bodies of the panes a window can hold. */
+const BODIES: Record<string, ReactNode> = {
+  worklist: <WindowWorklist />,
+};
 
 const PanePage = () => {
   const { query } = useRouter();
@@ -18,7 +40,7 @@ const PanePage = () => {
   if (!pane) return null;
   return (
     <PaneWindow pane={pane}>
-      <PanePlaceholder pane={pane} />
+      {BODIES[pane] ?? <PanePlaceholder pane={pane} />}
     </PaneWindow>
   );
 };

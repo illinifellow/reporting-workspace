@@ -54,6 +54,7 @@ export const SyncCentre = () => {
                 time: new Date(snapshot.lastSyncAt).toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
+                  hourCycle: "h23",
                 }),
               })
             : strings.sync.neverSynced}

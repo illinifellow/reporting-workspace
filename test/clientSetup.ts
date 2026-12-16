@@ -53,3 +53,6 @@ if (typeof globalThis.BroadcastChannel === "undefined") {
     }
   } as unknown as typeof BroadcastChannel;
 }
+
+if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView)
+  Element.prototype.scrollIntoView = () => undefined;

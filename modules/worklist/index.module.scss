@@ -1,0 +1,136 @@
+/*
+ * The worklist pane: the toolbar on its own row, then cards or the table. Insets from the one
+ * spacing scale; the table's rows are whole-row buttons (the patient's button stretches over its
+ * row), the row under the keyboard cursor outlined, the open case lit.
+ */
+.worklist {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    padding: 0 var(--panePadding) var(--s2);
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    flex: 1 1 calc(var(--u) * 80);
+    min-width: 0;
+    height: var(--controlHeightCompact);
+    padding: 0 var(--s2);
+    border-radius: var(--radiusControl);
+    background: var(--fieldColor);
+  }
+
+  .searchIcon {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--mutedTextColor);
+  }
+
+  .searchInput {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--textColor);
+    font: inherit;
+    font-size: var(--textMeta);
+    outline: none;
+
+    &:focus-visible {
+      box-shadow: none;
+    }
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 var(--panePadding) var(--panePadding);
+    overflow-y: auto;
+  }
+
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    position: relative;
+    border-radius: var(--radiusControl);
+
+    &:hover {
+      background: var(--hoverColor);
+    }
+
+    &[aria-current="true"] {
+      background: color-mix(in srgb, var(--textColor) 7%, var(--panelColor));
+    }
+
+    &._cursor {
+      box-shadow: inset 0 0 0 1px var(--accentColor);
+    }
+  }
+
+  /* The patient's button covers its whole row, so the row is one target. */
+  .rowButton {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--textColor);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .sortHeader {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--mutedTextColor);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-sort] {
+      color: var(--textColor);
+    }
+  }
+
+  .sortMark {
+    flex: none;
+  }
+
+  .muted {
+    color: var(--mutedTextColor);
+  }
+}

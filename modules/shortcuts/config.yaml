@@ -40,6 +40,16 @@ reservedPrefixesOutsideMac:
 # Default bindings.
 bindings:
   - { command: commands.palette, chord: Mod+KeyK }
+  - { command: worklist.next, chord: ArrowDown, leader: N }
+  - { command: worklist.previous, chord: ArrowUp, leader: P }
+  - { command: worklist.open, chord: Enter, leader: O }
+  - { command: worklist.openFirstUnread, chord: Mod+Shift+Enter, leader: U }
+  - { command: worklist.refresh, leader: R }
+  - { command: worklist.tab.today, leader: T }
+  - { command: worklist.tab.drafts, leader: D }
+  - { command: worklist.tab.hold, leader: H }
+  - { command: worklist.tab.signed, leader: S }
+  - { command: worklist.sort, leader: Y }
   - { command: dock.focus.worklist, chord: Mod+Digit1, leader: W }
   - { command: dock.focus.viewer, chord: Mod+Digit2, leader: V }
   - { command: dock.focus.report, chord: Mod+Digit3, leader: R }

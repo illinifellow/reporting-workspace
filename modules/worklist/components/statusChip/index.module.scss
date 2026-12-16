@@ -1,0 +1,52 @@
+/* A status chip: a word with a glyph, tinted by status; the word always carries the meaning. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--chipGap);
+  max-width: 100%;
+  height: var(--chipHeight);
+  padding: 0 var(--s2);
+  border-radius: var(--radiusSmall);
+  background: var(--hoverColor);
+  color: var(--secondaryTextColor);
+  font-size: var(--textMeta);
+  font-weight: 500;
+  white-space: nowrap;
+
+  .glyph {
+    width: 12px;
+    height: 12px;
+    flex: none;
+  }
+
+  .dot {
+    width: var(--chipDotSize);
+    height: var(--chipDotSize);
+    flex: none;
+    border-radius: var(--radiusRound);
+    background: currentColor;
+  }
+
+  .countdown {
+    flex: none;
+  }
+
+  &[data-status="unread"] {
+    color: var(--textColor);
+  }
+
+  &[data-status="draft"] {
+    background: var(--warnSurfaceColor);
+    color: var(--warnColor);
+  }
+
+  &[data-status="on_hold"] {
+    background: var(--warnSurfaceColor);
+    color: var(--warnColor);
+  }
+
+  &[data-status="signed"] {
+    background: color-mix(in srgb, var(--infoColor) 14%, var(--panelColor));
+    color: var(--infoColor);
+  }
+}

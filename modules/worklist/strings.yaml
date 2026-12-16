@@ -1,0 +1,44 @@
+# Copy of the worklist pane.
+en:
+  search: Search patients or accessions
+  tabs:
+    today: Today
+    drafts: Drafts
+    hold: On hold
+    signed: Signed
+  statuses:
+    unread: Unread
+    draft: Draft
+    on_hold: On hold
+    signed: Signed
+  regions:
+    cervical: Cervical
+    lumbar: Lumbar
+  modality: MRI
+  priors: "{count} priors"
+  onePrior: 1 prior
+  noPriors: no priors
+  columns:
+    patientName: Patient
+    ageYears: Age · Sex
+    region: Region
+    studyDate: Study date
+    priorsCount: Priors
+    status: Status
+    updatedAt: Updated
+  sortBy: "Sort by {column}"
+  open: "Open the case of {name}"
+  yesterday: yesterday
+  daysAgo: "{count} days ago"
+  empty:
+    title: No cases here
+    body: Cases assigned to you show up in this list.
+  noMatches:
+    title: No case matches
+    body: Try fewer letters, or another tab.
+  failed:
+    title: The worklist could not be loaded
+    body: We'll try again. You can also try now.
+    retry: Try again
+  workload: Workload
+  unreadFact: "{count} unread"
