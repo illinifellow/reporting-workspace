@@ -1,0 +1,95 @@
+# Copy of the workstation shell: pane names and hints, the dock's control words, the side bar,
+# the welcome screen, the placeholders of panes that arrive in later steps, the sync centre and
+# the stats screen.
+en:
+  panes:
+    worklist: Worklist
+    viewer: Viewer
+    report: Report
+    voice: Voice
+  paneHints:
+    worklist: The cases assigned to you
+    viewer: The images of the open case
+    report: The report of the open case
+    voice: What the workspace heard and did
+  dock:
+    dragToMove: Move this pane
+    dragToMoveHint: Drag to move this pane. Double-press to make it as wide as possible.
+    minifyPane: Collapse
+    minifyPaneHint: Collapse this pane to a narrow strip
+    restorePane: Expand
+    restorePaneHint: Expand this pane back to where it was
+    railHint: Expand this pane, or drag it somewhere else
+    close: Close
+    closeHint: Close this pane. Show it again from the side bar.
+    popOut: Open in its own window
+    popOutHint: Open this pane in its own browser window
+    returnPane: Return to the workspace
+    returnPaneHint: Close the window and put the pane back where it was
+  rail:
+    workspace: Workspace
+    preferences: Preferences
+    expand: Expand the side bar
+    collapse: Collapse the side bar
+    search: Search
+    stats: Stats
+    sync: Sync
+    settings: Settings
+    voice: Voice
+    states:
+      open: open
+      collapsed: collapsed
+      closed: closed
+      popped: in its own window
+      focused: focused
+      empty: no case open
+    actions:
+      collapse: Collapse
+      expand: Expand
+      close: Close
+      show: Show
+      popOut: Open in its own window
+      returnPane: Return to the workspace
+    menu: More actions for {pane}
+    avatarHint: "{name} · {role}"
+  welcome:
+    wordmark: Reporting Workspace
+    greetingMorning: "Good morning, {name}"
+    greetingAfternoon: "Good afternoon, {name}"
+    greetingEvening: "Good evening, {name}"
+    prompt: Pick a case from the worklist to start
+    shortcutsTitle: Shortcuts
+  placeholders:
+    viewer:
+      title: The viewer is not connected yet
+      body: The images of the open case will show here.
+    report:
+      title: The report editor is not connected yet
+      body: The report of the open case will show here.
+    voice:
+      title: Voice is not connected yet
+      body: When it is, everything the workspace hears and does will be listed here.
+    worklist:
+      title: The worklist is not connected yet
+      body: Your cases will be listed here.
+  popped:
+    title: This pane is in its own window
+    body: Bring it back here, or switch to its window.
+    returnPane: Return it here
+    raise: Show its window
+  sync:
+    title: Sync
+    allSaved: Everything is saved
+    lastSync: "Last sync {time}"
+    neverSynced: Nothing has been sent yet
+    empty: Nothing is waiting to be sent.
+    retryNow: Retry now
+    retryHint: Sends everything waiting at once
+    retryDisabled: Nothing is waiting to be sent.
+    close: Close
+  stats:
+    title: Stats
+    emptyTitle: Your stats are on their way
+    emptyBody: Once they arrive, this screen shows how much you read, how long, and when you work best.
+  window:
+    returnPane: Return to the workspace

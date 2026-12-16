@@ -1,0 +1,95 @@
+/**
+ * The command model: one descriptor per action of the workstation, the one path every input
+ * takes (pointer, keyboard, palette, menu, voice, tests).
+ *
+ * Modelled on VS Code's commands: a command has an id, an area, an optional argument schema, an
+ * availability rule over context keys and a handler. Inputs never call a module directly: they
+ * dispatch `command/INVOKE { id, args, source }`; the command saga checks availability and runs
+ * the handler, whose actions the owning module's reducers and sagas carry out. A button, a chord
+ * and a spoken phrase therefore always agree: if a command is unavailable it is unavailable in
+ * every way, for one reason.
+ */
+import type { UnknownAction } from "@reduxjs/toolkit";
+import type { ComponentType, SVGProps } from "react";
+import type { z } from "zod";
+import type { PaneId } from "@/modules/workstation/panes";
+
+/** Where a command lives: the leader map's rows plus the commands with no leader area. */
+export type CommandArea =
+  | "worklist"
+  | "viewer"
+  | "report"
+  | "dock"
+  | "profile"
+  | "settings"
+  | "voice"
+  | "general";
+
+/** Who invoked a command. */
+export type CommandSource =
+  "pointer" | "keyboard" | "palette" | "menu" | "voice" | "test";
+
+/** The context keys an availability rule reads. */
+export interface CommandContext {
+  /** The pane holding the keyboard focus. */
+  focusedPane: PaneId;
+  /** The full screen shown instead of the dock, or `workspace`. */
+  screen: "workspace" | "settings" | "stats";
+  /** Panes closed (hidden, still mounted). */
+  closedPanes: readonly PaneId[];
+  /** Panes in their own browser window. */
+  poppedPanes: readonly PaneId[];
+  /** Panes minified to a strip. */
+  foldedPanes: readonly PaneId[];
+  /** Whether the window is narrow (one pane open, the rest strips). */
+  narrow: boolean;
+  /** The open case, or `null`. */
+  openCaseId: string | null;
+  /** Whether the browser reports a connection. */
+  online: boolean;
+}
+
+/** An icon component (react-icons). */
+export type CommandIcon = ComponentType<SVGProps<SVGSVGElement>>;
+
+/**
+ * One command.
+ *
+ * Copy (title, short name, unavailability reasons) lives in `modules/command/strings.yaml` keyed
+ * by the command id, so a descriptor holds no words.
+ */
+export interface CommandDescriptor {
+  /** Dotted id, area first: `worklist.next`, `dock.popOut`. */
+  id: string;
+  /** Area of the leader map and of the palette grouping. */
+  area: CommandArea;
+  /** Glyph for buttons, the palette and the rail. */
+  icon?: CommandIcon;
+  /**
+   * A pane the command belongs to: its keyboard chord fires only while that pane holds the focus
+   * (tier-1 chords act on the focused pane). Absent, the chord works everywhere.
+   */
+  pane?: PaneId;
+  /** Schema of the arguments; absent means the command takes none. */
+  args?: z.ZodType;
+  /**
+   * The surface the command acts on (`data-surface` id), pulsed when it runs from the keyboard,
+   * the palette or voice, so the reader sees where it landed.
+   */
+  surface?: (args: unknown, context: CommandContext) => string | null;
+  /** Whether it is listed in the palette (default true). */
+  palette?: boolean;
+  /**
+   * Availability: `null` when it may run now, else the key of the reason (in the strings'
+   * `reasons` block) shown on the button's title, in the palette and in the status bar.
+   */
+  when?: (context: CommandContext, args: unknown) => string | null;
+  /**
+   * The handler: the actions that carry the command out (dispatched in order), or `null` when
+   * there is nothing to do.
+   */
+  run: (
+    args: unknown,
+    context: CommandContext,
+  ) => UnknownAction | UnknownAction[] | null;
+}

@@ -1,0 +1,181 @@
+/**
+ * table — a flex-built grid with a frozen header block and optional pinned row.
+ *
+ * The header is the ONE sticky element; the pinned row opens the body below it so the pinned row
+ * inherits the header's tracks and cannot drift out of alignment with the body.
+ * Everything about how far that frozen block reaches — where it sticks, how wide
+ * its opaque backing runs into the host's gutters, how far up it covers the
+ * scrollport's own padding — is stated by the consumer through the
+ * `--table*` hooks, because only the consumer knows its scrollport.
+ */
+.table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  // Clip horizontal overflow without becoming a scroll container: `clip` (unlike
+  // `auto`) does not promote the vertical axis to `auto`, so a consumer can make
+  // the sticky block below actually stick against the scrollport it lives in.
+  overflow-x: clip;
+
+  // The table proper: the frozen block and the body, stacked, at least as tall as the host.
+  .grid {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100%;
+  }
+
+  .headerCell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    // A HEAD NEVER SPILLS INTO ITS NEIGHBOUR. A column narrower than its own label used to
+    // let the overflow run on into the next column, where a sort mark ended up standing
+    // against a label it has nothing to do with. Whatever a head cannot fit is cut at its own
+    // column's edge; the head's own parts decide which of them gives way first.
+    overflow: hidden;
+    color: inherit;
+    font: inherit;
+    // THE ONE CONTROL HEIGHT. A column label is a sort button, so it is the same box as
+    // every other control in the app; the 2rem it used to carry, over a padded row and a
+    // full space above the first row, spent four rem of a list's height on its labels.
+    height: var(--controlHeightCompact);
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+    padding-top: var(--s2);
+
+    // THE PINNED ROW OPENS THE BODY AND SCROLLS WITH IT. It used to share the header's
+    // sticky container and stay put while the list moved under it; now it is the first
+    // row of the body, spaced like every other row, and the whole column scrolls as one.
+    .pinnedRow {
+      // No extra air under it: the body's own row rhythm is the gap, pinned or not.
+      position: relative;
+    }
+  }
+
+  // One row's slot: the band of cells and, under it, whatever the consumer's
+  // `renderRowDrawer` returned. Emitted only when that renderer is supplied.
+  //
+  // It carries no appearance of its own — it is a positioning context and a pointer
+  // boundary, so a sheet drawn under the row can be pulled up BEHIND it and moving the
+  // pointer from the row down into that sheet is not a departure from the row. The
+  // row's own surface stays entirely the consumer's, through `getRowClassName`.
+  //
+  // The row is raised above the slot's other content so a sheet tucked under it is
+  // covered by the row rather than drawn over it.
+  // A GRID OF ONE COLUMN, so anything a consumer draws beside the row can be CENTRED ON THE
+  // ROW rather than on the slot. The slot is the row plus whatever sheet opens under it, so
+  // a mark centred on the slot slides down the moment a sheet is out; and a mark placed by
+  // arithmetic — half a row's stated height — drifts the moment a row is taller than that.
+  // Sharing the row's own grid cell removes both: `align-self: center` in that cell is the
+  // row's centre by construction, whatever the row's height turns out to be.
+  .rowSlot {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    > .row {
+      grid-area: 1 / 1;
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: var(--s2) var(--s1);
+  }
+
+  .alignEnd {
+    justify-content: flex-end;
+  }
+
+  .alignCenter {
+    justify-content: center;
+  }
+}
+
+// Top level: carries `composes`, which CSS Modules allows only in a top-level single-class block.
+// The frozen block at the top of the table: the header row and, beneath it, the
+// optional pinned row. They share one sticky container so the pinned row inherits
+// the header's tracks and cannot drift out of alignment with the body.
+.stickyTop {
+  position: sticky;
+  // Sticky only when a consumer sets `--tableHeaderStickyTop` (to freeze the
+  // header below some sticky bar of its own). Left unset, `top` is the
+  // guaranteed-invalid value and resolves to `auto`, so every other table keeps a
+  // plain in-flow header. `--panelColor` supplies the opaque backing
+  // that hides rows scrolling underneath the frozen block.
+  top: var(--tableHeaderStickyTop);
+  z-index: var(--layerContent);
+  background-color: var(--panelColor, transparent);
+  // AND SIDEWAYS INTO BOTH GUTTERS. The element's bare edge is the wrong boundary for the
+  // opaque backing: a consumer may draw something in the margin beside a row — the
+  // worklist hangs a study column there — and that margin is outside this block, so rows
+  // scrolling under the frozen head showed their margin marks beside it. The negative
+  // margin and the matching padding cancel, so the tracks are exactly where they were and
+  // only the backing is wider. The consumer states the reach, since only it knows how far
+  // its own scrollport's padding goes; unset, nothing changes.
+  margin-inline: calc(var(--tableStickyReach, 0rem) * -1);
+  padding-inline: var(--tableStickyReach, 0rem);
+  // THE FROZEN HEAD MARKS THE EDGE ROWS PASS UNDER. Held flat, the column labels and the
+  // first visible row met on one plane and read as one block. The shared utility draws that
+  // edge and only while something IS underneath it — see `pages/styles.scss`.
+  composes: uiScrollLiftDown from global;
+
+  // Extends the opaque backing upward from this block's OWN top edge, covering the
+  // seam between it and whatever sits above — most often the scroll container's
+  // top padding, which a sticky child pins ABOVE and through which rows were
+  // therefore visible. The consumer states the distance, because only it knows how
+  // far its own scrollport reaches (`--tableHeaderStickyCover`); left unset,
+  // this paints nothing. It replaces an upward-offset shadow that missed the seam
+  // whenever the frozen block was shorter than the offset — the shadow is a copy
+  // of the box moved four rem up, so a two-rem header painted its backing two rem
+  // ABOVE the gap it was meant to fill. Anchoring to the element's own edge cannot
+  // miss in that way. Safe as a pseudo-element: this block is an ordinary block
+  // box; the grid is `.headerRow` inside it.
+  &::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: var(--tableHeaderStickyCover, 0);
+    background-color: var(--panelColor, transparent);
+  }
+
+  .headerRow {
+    display: grid;
+    align-items: center;
+    // No rule under the column labels: the rows below are separate boxes with air
+    // between them, so the list already starts visibly — the labels need no floor.
+    user-select: none;
+    padding: var(--s1) 0;
+  }
+}
+
+// Top level: a consumer's `getRowClassName` lands on the row, and a nested rule would out-specify it.
+// A body row. Rendering is contained and deferred while the row is off-screen; the
+// intrinsic-size hint keeps the scrollbar honest for rows that have not been laid
+// out yet, so a long list scrolls without the thumb jumping as rows materialise.
+.row {
+  display: grid;
+  min-height: 3.25rem;
+  contain: layout paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 3.75rem;
+}
+
+// Top level: a consumer's `noDataClassName` lands on this element, and a nested rule would out-specify it.
+.noData {
+  width: 100%;
+}

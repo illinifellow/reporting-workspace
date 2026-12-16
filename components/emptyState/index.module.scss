@@ -1,0 +1,37 @@
+/* A calm empty state, centred; theme tokens only. */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  height: 100%;
+  padding: var(--s5);
+  text-align: center;
+  color: var(--secondaryTextColor);
+
+  .icon {
+    width: calc(var(--u) * 12);
+    height: calc(var(--u) * 12);
+    margin-bottom: var(--s1);
+    color: var(--mutedTextColor);
+  }
+
+  .title {
+    margin: 0;
+    color: var(--textColor);
+    font-weight: 500;
+  }
+
+  .body {
+    margin: 0;
+    max-width: 32ch;
+    font-size: var(--textMeta);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--s2);
+    margin-top: var(--s2);
+  }
+}

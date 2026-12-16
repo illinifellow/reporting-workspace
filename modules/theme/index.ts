@@ -12,5 +12,6 @@ export {
 export {
   THEME_SETTING_KEY,
   ThemeProvider,
+  toggleTheme,
   useTheme,
 } from "@/modules/theme/context";

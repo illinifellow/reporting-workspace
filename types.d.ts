@@ -1,3 +1,4 @@
+/// <reference types="@testing-library/jest-dom" />
 /**
  * Ambient module declarations of the Reporting Workspace.
  *

@@ -1,0 +1,69 @@
+/**
+ * paneSegments — a pane header's line of text: name, qualifier, fact, dot, fact.
+ *
+ * ONE STRING, CUT ONCE. The segments are separate elements in the markup, but the line is
+ * laid out and clipped as a single run of text: `white-space: nowrap` keeps it on one line,
+ * the box hides what does not fit and puts an ellipsis where the cut falls — right to left,
+ * so the study identifier goes first, then the date, the accession, the qualifier, and the
+ * pane's NAME, at the head of the line, is the last thing ever shortened. Whatever the cut
+ * lands on — the middle of a fact, the edge of a chip — the reader sees the ellipsis, never
+ * a fact that silently vanished. The header's hover controls are the row's last item and
+ * take their width first, so the string is cut earlier while they show.
+ */
+.paneSegments {
+  // THE LINE'S OWN VOICE, DECLARED HERE AND NOWHERE ELSE. Two windows draw this line —
+  // the docked pane header and the torn-off window's — and each used to state the type
+  // itself, so they drifted. A PANE NAME IS A LABEL, NOT A SENTENCE: caps with a little
+  // tracking reads as the chrome's own voice. Direction E sets it in sentence case, semibold.
+  font-size: var(--textBody);
+  font-weight: 600;
+  color: var(--textColor);
+  line-height: 1.4;
+
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  // Every segment is the same voice: the header's own type, inherited rather than
+  // restated, so an identifier never reads as a different kind of thing from the
+  // accession number beside it. Inline, so the whole line is one run of text.
+  .segment {
+    display: inline;
+    color: inherit;
+    vertical-align: baseline;
+
+    &:not(:first-child) {
+      margin-left: var(--paneHeaderGap, 0.5rem);
+    }
+
+    // THE DOT BELONGS TO THE FACT AFTER IT, written as this segment's own mark so it is
+    // cut together with the fact it introduces and never left dangling at the end.
+    &:not(:first-child):not(._bare)::before {
+      // The empty alternative text keeps this punctuation OUT of what is announced.
+      content: "·" / "";
+      margin-right: var(--paneHeaderGap, 0.5rem);
+      // Dragging across the line to copy an identifier must not carry a dot into it.
+      user-select: none;
+    }
+
+    // The pane's NAME leads at full strength and everything after it recedes — the facts
+    // and their dots alike. Keyed off POSITION: the first child is the name whatever the
+    // pane is. A qualifier hugging the name keeps the name's own strength.
+    &:not(:first-child):not(._bare) {
+      opacity: var(--paneSegmentRecessedOpacity);
+    }
+
+    // A rendered mark is an atomic inline box: it sits on the line as one item and is
+    // clipped by the same ellipsis as the words around it.
+    > :not(.text) {
+      vertical-align: middle;
+    }
+
+    // A segment the call site colours (a role in its badge's hue) colours its words only.
+    .text {
+      color: var(--paneSegmentTextColor, inherit);
+    }
+  }
+}

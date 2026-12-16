@@ -1,15 +1,17 @@
 /**
- * `/`: the workstation entry. Until the shell lands it shows the product name and the signed-in user.
+ * `/`: the workstation. Decides what each pane holds; the shell does the rest.
  */
-import { APP_CONFIG } from "@/config";
-import { UserLine } from "@/modules/user";
-import styles from "@/pages/index.module.scss";
+import { Workstation } from "@/modules/workstation";
+import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
 
-const Home = () => (
-  <main className={styles.home}>
-    <h1 className={styles.title}>{APP_CONFIG.productName}</h1>
-    <UserLine />
-  </main>
-);
+/** Pane bodies: modules that are not connected yet show a calm placeholder. */
+const CONTENTS = {
+  worklist: <PanePlaceholder pane={"worklist"} />,
+  viewer: <PanePlaceholder pane={"viewer"} />,
+  report: <PanePlaceholder pane={"report"} />,
+  voice: <PanePlaceholder pane={"voice"} />,
+};
+
+const Home = () => <Workstation contents={CONTENTS} />;
 
 export default Home;

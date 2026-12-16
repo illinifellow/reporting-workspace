@@ -1,0 +1,106 @@
+// The curtain over a pane's body (`.paneVeil`) and the one card centred on it.
+.paneVeil {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layerPaneLock);
+  display: grid;
+  // One track as wide as the pane's inset: an auto track grows with the card's max-content width, so
+  // the card's `100%` caps would read that width back and the card would spill out of a narrow pane.
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: var(--s4);
+  // The curtain takes the pointer, so a click lands here and the cursor says why.
+  pointer-events: auto;
+  cursor: not-allowed;
+  // The pane behind is blurred, desaturated and darkened towards the edges, so the card is the
+  // one thing on screen to read. The shade values are theme tokens (`pages/styles.scss`).
+  background: radial-gradient(
+    ellipse at center,
+    var(--paneVeilShadeCentre),
+    var(--paneVeilShadeEdge)
+  );
+  backdrop-filter: blur(var(--blurScrim)) saturate(var(--paneVeilSaturate));
+
+  // The card: an opaque panel as wide as its words need, between a floor and a reading measure and
+  // never wider than the pane, lifted by the large elevation and outlined by the edge every
+  // floating panel on the ladder carries (`components/menu`).
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    width: max-content;
+    min-width: min(22rem, 100%);
+    max-width: min(36rem, 100%);
+    // The approved mock's inset: a large step plus a small one above and below, an extra large step
+    // at the sides.
+    padding: calc(var(--s4) + var(--s1)) var(--s5);
+    border: 0.0625rem solid var(--lineColor);
+    border-radius: var(--radiusTile);
+    color: var(--textColor);
+    background: var(--panelColor);
+    box-shadow: var(--elevationLg);
+    cursor: default;
+
+    // The glyph tile and the title on one line, the title wrapping beside the tile.
+    .head {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--s3);
+    }
+
+    // A neutral tile holding the host's glyph; never a state colour.
+    .glyph {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: var(--controlHeightCompact);
+      height: var(--controlHeightCompact);
+      border-radius: var(--radiusControl);
+      color: var(--mutedTextColor);
+      background: var(--sunkenCardColor);
+      font-size: var(--textLead);
+    }
+
+    .title {
+      align-self: center;
+      font-size: var(--textTitle);
+      font-weight: 600;
+      line-height: var(--leadTight);
+      // A title that must still wrap in a narrow pane wraps into lines of even length.
+      text-wrap: balance;
+    }
+
+    .body {
+      margin: 0;
+      font-size: var(--textLead);
+      line-height: var(--leadSnug);
+      color: var(--mutedTextColor);
+    }
+
+    // The risk on a plate tinted with the warning hue: the glyph in that hue, the text in ink.
+    .warning {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s2);
+      margin: 0;
+      padding: var(--s3);
+      border-radius: var(--radiusControl);
+      font-size: var(--textLead);
+      line-height: var(--leadSnug);
+      background: var(--warnSurfaceColor);
+
+      .warningGlyph {
+        flex: none;
+        color: var(--warnColor);
+      }
+    }
+
+    // The acts in one row on the right; a row that does not fit wraps whole buttons.
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--s2);
+    }
+  }
+}

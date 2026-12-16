@@ -1,0 +1,64 @@
+# Keyboard scheme of the workstation, read through modules/shortcuts/config.ts.
+#
+# Tier 1 — `chord`: one chord for a frequent action. A command that belongs to a pane fires its
+# chord only while that pane has the focus. Chords are `code` names joined by `+`, `Mod` being
+# ⌘ on macOS and Ctrl elsewhere: `Mod+KeyK`, `ArrowDown`, `Mod+Digit1`.
+# Tier 2 — `leader`: tap the leader key, then the area letter, then this letter. The area comes
+# from the command's area (see `areas`).
+
+# The leader key: a tap shorter than `holdMs` starts a leader sequence; holding it longer is
+# push-to-talk. Both only while the focus is outside a text field.
+leader: { code: Space, label: Space, holdMs: 250 }
+
+# Leader areas: letter → command area. Order is the leader map's row order.
+areas:
+  - { letter: W, area: worklist }
+  - { letter: V, area: viewer }
+  - { letter: R, area: report }
+  - { letter: D, area: dock }
+  - { letter: P, area: profile }
+  - { letter: S, area: settings }
+
+# Chords the workstation never takes: the browser's own (close tab, reload, new window, private
+# window, paste without formatting) and, outside macOS, Ctrl+Alt (AltGr on many layouts).
+reserved:
+  - Mod+KeyW
+  - Mod+KeyT
+  - Mod+KeyN
+  - Mod+KeyQ
+  - Mod+KeyR
+  - Mod+KeyL
+  - Mod+Shift+KeyW
+  - Mod+Shift+KeyR
+  - Mod+Shift+KeyP
+  - Mod+Shift+KeyN
+  - Mod+Shift+KeyV
+  - Mod+Shift+KeyT
+reservedPrefixesOutsideMac:
+  - Mod+Alt+
+
+# Default bindings.
+bindings:
+  - { command: commands.palette, chord: Mod+KeyK }
+  - { command: dock.focus.worklist, chord: Mod+Digit1, leader: W }
+  - { command: dock.focus.viewer, chord: Mod+Digit2, leader: V }
+  - { command: dock.focus.report, chord: Mod+Digit3, leader: R }
+  - { command: dock.focus.voice, chord: Mod+Digit4, leader: O }
+  - { command: dock.focusNext, leader: F }
+  - { command: dock.toggleCollapse, leader: M }
+  - { command: dock.close, leader: C }
+  - { command: dock.popOut, leader: P }
+  - { command: dock.return, leader: B }
+  - { command: dock.resetLayout, leader: L }
+  - { command: dock.toggleRail, chord: Mod+Backslash, leader: S }
+  - { command: profile.toggleTheme, leader: T }
+  - { command: profile.signOut, leader: O }
+  - { command: settings.open, chord: Mod+Comma, leader: G }
+  - { command: settings.profile, leader: P }
+  - { command: settings.display, leader: D }
+  - { command: settings.workflow, leader: W }
+  - { command: settings.viewer, leader: V }
+  - { command: settings.shortcuts, leader: S }
+  - { command: settings.voice, leader: O }
+  - { command: settings.data, leader: A }
+  - { command: settings.close, chord: Escape }

@@ -1,0 +1,134 @@
+/**
+ * toggle — the shared on/off switch.
+ *
+ * A SWITCH, NOT A TICK. A checkbox states a value; a switch states a value AND which way
+ * it moves, which is what a setting that takes effect immediately needs: the reader sees
+ * the knob sitting on one side, and pressing it slides the knob and turns the track the
+ * accent colour. The two states are told apart by POSITION and by COLOUR, never by colour
+ * alone.
+ *
+ * ALL OF IT IS CSS. The native `input` is the control — it keeps the platform's keyboard
+ * behaviour, focus order and announcement — and everything visible is drawn from its
+ * `:checked` and `:disabled` states on the siblings after it. No React state, no handler
+ * whose only job is to move a knob.
+ *
+ * Sizes come from the design system: the track stands one glyph high — the chrome's own
+ * glyph step, which puts the switch a little UNDER the buttons beside it rather than
+ * level with them, because a switch is a value's state and not an action to press — the
+ * knob is the track less one hairline on each side, and the corner is the stadium every
+ * pill in the product carries. The knob is the track's `::after`, so the switch is two
+ * elements — the input and the track — and nothing in the tree exists only to be painted.
+ */
+.toggle {
+  // THE WHOLE DRAWING COMES OFF ONE MEASURE. The track's height is the switch's only free
+  // number: its width, the knob, the knob's insets and the knob's travel are all derived from
+  // it, so a second size is one declaration rather than a second set of numbers that drift.
+  --toggleTrack: var(--iconSize);
+  // The knob's inset — two hairlines, so the groove stays visible around it at both ends.
+  --toggleInset: 0.13rem;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+
+  // The real control, present and operable but not drawn: it is laid exactly over the
+  // track so a pointer press lands on the input itself rather than on a label forwarding
+  // to it, and its focus ring is drawn on the track below.
+  .input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: var(--opacityHidden);
+    cursor: inherit;
+  }
+
+  .track {
+    position: relative;
+    display: inline-block;
+    // Half again as wide as it is tall: enough travel for the knob's move to read as a
+    // move, without the switch becoming a bar.
+    width: calc(var(--toggleTrack) * 1.71);
+    height: var(--toggleTrack);
+    border-radius: var(--radiusRound);
+    // The track is its own object, not a rung of the surface ladder: taking a surface
+    // tone left it the same colour as the panel it sat on in the dark theme, where the
+    // switch was all but invisible. The inset line gives it the shallow depth that says
+    // the knob is IN it — a groove, kept faint so it never becomes a drawn border.
+    background-color: var(--switchTrackBgColor);
+    box-shadow: var(--switchTrackShadow);
+    transition:
+      background-color var(--durationFast) var(--easeStandard),
+      box-shadow var(--durationFast) var(--easeStandard);
+
+    // THE KNOB IS THE TRACK'S OWN MARK, not an element of its own: it carries no content,
+    // takes no events and exists only to be seen, which is what a pseudo-element is for.
+    //
+    // It is inset from the track by TWO hairlines rather than one: a knob that all but
+    // fills its groove reads as a plug, and the travel it makes is what the control is
+    // saying. The narrower disc leaves the groove visible around it at both ends.
+    &::after {
+      content: "";
+      position: absolute;
+      top: var(--toggleInset);
+      left: var(--toggleInset);
+      width: calc(var(--toggleTrack) - var(--toggleInset) * 2);
+      height: calc(var(--toggleTrack) - var(--toggleInset) * 2);
+      border-radius: 50%;
+      background-color: var(--switchKnobBgColor);
+      box-shadow: var(--elevationSm);
+      transition: transform var(--durationFast) var(--easeStandard);
+    }
+  }
+
+  &:hover .track {
+    background-color: color-mix(
+      in srgb,
+      var(--switchTrackBgColor) 82%,
+      var(--textColor)
+    );
+  }
+
+  // ON: the track takes the brand accent and the knob travels the width it has left.
+  // The groove goes with it — a lit track is a filled object, and a shadow inside it
+  // would read as dirt on the accent rather than as depth.
+  .input:checked ~ .track {
+    background-color: var(--accentColor);
+    box-shadow: none;
+  }
+
+  // The travel is the track's width less the knob and its two insets, so the knob lands
+  // exactly as far from the trailing edge as it started from the leading one.
+  .input:checked ~ .track::after {
+    transform: translateX(calc(var(--toggleTrack) * 0.71));
+  }
+
+  &:hover .input:checked ~ .track {
+    background-color: var(--accentSurfaceColor);
+  }
+
+  // The focus ring is the app's own, moved onto the track because the input itself is
+  // not drawn.
+  .input:focus-visible ~ .track {
+    outline: 0.0625rem solid var(--lineColor);
+    outline-offset: var(--focusRingOffsetOutside);
+  }
+
+  // COMPACT — the same drawing on a smaller measure, for a dense list where the switch stands
+  // beside meta-sized text: a menu row, a toolbar dropdown. Only the track and the knob's inset
+  // are restated; everything else is derived and follows.
+  &._compact {
+    --toggleTrack: 0.93rem;
+    --toggleInset: 0.11rem;
+  }
+
+  // Disabled keeps the value readable and merely dims it, at the shared dimmed opacity,
+  // so an unavailable setting still states what it is set to.
+  &._disabled {
+    cursor: default;
+    opacity: var(--opacityDimmed);
+  }
+}

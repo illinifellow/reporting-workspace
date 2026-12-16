@@ -1,0 +1,119 @@
+/* Button variants: theme tokens only; one height token, one radius family. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  height: var(--controlHeight);
+  min-width: 0;
+  padding: 0 var(--s3);
+  border: none;
+  border-radius: var(--radiusControl);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--durationFast) var(--easeStandard),
+    color var(--durationFast) var(--easeStandard),
+    opacity var(--durationFast) var(--easeStandard);
+
+  &:disabled {
+    opacity: var(--opacityDimmed);
+    cursor: default;
+  }
+
+  &._small {
+    height: calc(var(--u) * 14);
+    padding: 0 var(--s2);
+    font-size: 12.5px;
+  }
+
+  &._iconOnly {
+    width: var(--controlHeight);
+    padding: 0;
+
+    &._small {
+      width: calc(var(--u) * 14);
+    }
+  }
+
+  .icon {
+    width: calc(var(--u) * 8);
+    height: calc(var(--u) * 8);
+    flex: none;
+  }
+
+  .spinner {
+    width: calc(var(--u) * 7);
+    height: calc(var(--u) * 7);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--radiusRound);
+    animation: spin var(--durationSpin) linear infinite;
+  }
+
+  &[data-variant="primary"] {
+    background: var(--accentColor);
+    color: var(--accentTextColor);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accentColor) 88%, white);
+    }
+  }
+
+  &[data-variant="secondary"] {
+    background: var(--cardColor);
+
+    &:hover:not(:disabled) {
+      background: var(--hoverColor);
+    }
+  }
+
+  &[data-variant="danger"] {
+    background: var(--errorSurfaceColor);
+    color: var(--errorColor);
+  }
+
+  &[data-variant="ghost"],
+  &[data-variant="dashed"] {
+    color: var(--secondaryTextColor);
+
+    &:hover:not(:disabled) {
+      background: var(--hoverColor);
+      color: var(--textColor);
+    }
+  }
+
+  &[data-variant="dashed"] {
+    outline: 1px dashed var(--mutedTextColor);
+    outline-offset: -1px;
+  }
+
+  &[data-variant="icon"] {
+    color: var(--textColor);
+    opacity: 0.75;
+
+    &:hover:not(:disabled),
+    &[data-active] {
+      opacity: 1;
+    }
+
+    &[data-active] {
+      color: var(--accentColor);
+    }
+
+    &:disabled {
+      opacity: var(--opacityDimmed);
+    }
+  }
+}
+
+/* Keyframes are top-level by definition. */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

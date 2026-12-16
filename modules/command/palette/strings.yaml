@@ -1,0 +1,5 @@
+# Copy of the command palette.
+en:
+  placeholder: Type a command or a few of its words
+  noMatches: No command matches these words.
+  label: Commands

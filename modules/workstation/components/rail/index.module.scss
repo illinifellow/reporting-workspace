@@ -1,0 +1,238 @@
+/*
+ * The side bar on the black base layer: no border, no surface of its own. Items are icon tiles;
+ * the current place sits in a soft rounded tile. Expanded, labels and pane states appear beside
+ * the tiles and the row's actions at its end. Insets come from the one spacing scale; plate-less
+ * glyphs (the toggle, the avatar) keep the same inset to the edges as the tiles do.
+ */
+.rail {
+  --railTile: calc(var(--u) * 20); /* 40 */
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  width: var(--railWidth);
+  height: 100%;
+  padding: var(--bezel) calc((var(--railWidth) - var(--railTile)) / 2);
+  overflow: visible;
+  transition: width var(--durationBase) var(--easeStandard);
+
+  &._expanded {
+    width: calc(var(--u) * 116); /* 232 */
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--railTile);
+    height: var(--railTile);
+    flex: none;
+    border: none;
+    border-radius: var(--radiusControl);
+    background: transparent;
+    color: var(--mutedTextColor);
+    cursor: pointer;
+
+    svg {
+      width: var(--iconSize);
+      height: var(--iconSize);
+    }
+
+    &:hover {
+      background: var(--hoverColor);
+      color: var(--textColor);
+    }
+  }
+
+  .section {
+    display: none;
+    margin: var(--s3) 0 var(--s1) var(--s2);
+    color: var(--mutedTextColor);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &._expanded .section {
+    display: block;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &._bottom {
+      margin-top: auto;
+    }
+  }
+
+  .paneRow,
+  .syncRow {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radiusControl);
+    background: transparent;
+    color: var(--secondaryTextColor);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background var(--durationFast) var(--easeStandard),
+      color var(--durationFast) var(--easeStandard);
+
+    &:hover:not(:disabled) {
+      color: var(--textColor);
+
+      .tile {
+        background: var(--hoverColor);
+      }
+    }
+
+    &:disabled {
+      cursor: default;
+
+      .icon {
+        opacity: var(--opacityDimmed);
+      }
+    }
+
+    &._active {
+      color: var(--textColor);
+
+      .tile {
+        background: var(--cardColor);
+      }
+    }
+  }
+
+  &._expanded .item._active,
+  &._expanded .item:hover:not(:disabled) {
+    background: var(--cardColor);
+
+    .tile {
+      background: transparent;
+    }
+  }
+
+  .tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--railTile);
+    height: var(--railTile);
+    flex: none;
+    border-radius: var(--radiusControl);
+    transition: background var(--durationFast) var(--easeStandard);
+  }
+
+  .icon {
+    width: calc(var(--u) * 9);
+    height: calc(var(--u) * 9);
+  }
+
+  .badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: var(--radiusRound);
+    background: var(--warnColor);
+    color: var(--groundColor);
+    font-size: 9px;
+    line-height: 14px;
+    text-align: center;
+  }
+
+  .text {
+    display: none;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    line-height: var(--leadTight);
+  }
+
+  &._expanded .text {
+    display: flex;
+  }
+
+  .label {
+    font-weight: 500;
+  }
+
+  .meta {
+    color: var(--mutedTextColor);
+    font-size: 11px;
+  }
+
+  .paneMenu {
+    display: flex;
+    flex: none;
+
+    &._floating {
+      position: absolute;
+      left: calc(100% + var(--s2));
+      z-index: var(--layerPopover);
+      padding: var(--s1);
+      border-radius: var(--radiusControl);
+      background: var(--cardColor);
+      box-shadow: var(--elevationMd);
+    }
+  }
+
+  &._expanded .paneRow .paneMenu:not(._floating) {
+    position: absolute;
+    right: var(--s1);
+    opacity: 0;
+    transition: opacity var(--durationFast) var(--easeStandard);
+  }
+
+  &._expanded .paneRow:hover .paneMenu,
+  &._expanded .paneRow:focus-within .paneMenu {
+    opacity: 1;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0;
+  }
+
+  .avatarButton {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+    margin-top: var(--s2);
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--textColor);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* The avatar has no plate: its visible disc keeps the tiles' inset to the edges. */
+  .avatar {
+    --avatarSize: var(--railTile);
+    flex: none;
+  }
+}

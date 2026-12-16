@@ -23,12 +23,28 @@ import {
 import {
   isThemeName,
   THEME_CONFIG,
+  THEME_NAMES,
   themeCookie,
   type ThemeName,
 } from "@/modules/theme/registry";
 
 /** IndexedDB setting key of the theme. */
 export const THEME_SETTING_KEY = "theme";
+
+/** The mounted provider's switch, so a command (outside React) can change the theme. */
+let switchTheme: ((theme: ThemeName) => void) | null = null;
+/** The theme the mounted provider shows. */
+let shownTheme: ThemeName | null = null;
+
+/**
+ * Switches to the next configured theme, as the Display setting would. Does nothing while no
+ * provider is mounted (server render, tests without one).
+ */
+export const toggleTheme = (): void => {
+  if (!switchTheme || !shownTheme) return;
+  const index = THEME_NAMES.indexOf(shownTheme);
+  switchTheme(THEME_NAMES[(index + 1) % THEME_NAMES.length]);
+};
 
 /** What the theme context holds. */
 interface ThemeContextValue {
@@ -85,6 +101,14 @@ export const ThemeProvider = ({
       logger.error("theme write failed", {}, error),
     );
   }, []);
+  useEffect(() => {
+    switchTheme = setTheme;
+    shownTheme = theme;
+    return () => {
+      switchTheme = null;
+      shownTheme = null;
+    };
+  }, [setTheme, theme]);
   const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

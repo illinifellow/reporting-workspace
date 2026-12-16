@@ -1,0 +1,47 @@
+# Settings of the workstation: defaults of every preference and the choices the screens offer.
+# Read through modules/settings/config.ts. Preferences persist in IndexedDB (later `user_state`).
+
+# Sections of the settings screen, in order.
+sections: [profile, display, workflow, viewer, shortcuts, voice, data]
+
+defaults:
+  display:
+    bionicReading: false
+    textSize: medium
+  workflow:
+    pinActiveCase: true
+    autoNext: true
+    fixLookalikeLetters: true
+  viewer:
+    multiviewer: false
+    autoCompare: true
+    autoSync: true
+    targetLayout: "1x2"
+    useLayoutEverywhere: true
+    priorLayout: "1x1"
+    seriesOrder:
+      - { plane: sagittal, weighting: T2 }
+      - { plane: sagittal, weighting: T1 }
+      - { plane: sagittal, weighting: STIR }
+      - { plane: axial, weighting: T2 }
+    useOrderEverywhere: true
+  profile:
+    avatarSeed: null
+
+# Text sizes of the workstation, px of the base text.
+textSizes: { small: 13, medium: 14, large: 16 }
+
+# Viewer layouts: id → rows × columns of viewports.
+layouts:
+  "1x1": { rows: 1, columns: 1 }
+  "1x2": { rows: 1, columns: 2 }
+  "2x1": { rows: 2, columns: 1 }
+  "2x2": { rows: 2, columns: 2 }
+  "1x3": { rows: 1, columns: 3 }
+
+# Choices of a series-order entry.
+planes: [sagittal, axial, coronal]
+weightings: [T1, T2, STIR, PD, FLAIR]
+
+# Idle time after the last change before preferences are written, ms.
+saveDelayMs: 250

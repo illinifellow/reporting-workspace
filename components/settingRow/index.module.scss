@@ -1,0 +1,257 @@
+/**
+ * settingRow — one setting stated on the leading side, its control on the trailing
+ * side.
+ *
+ * The row carries no surface, no frame and no fill of its own: a settings screen is a
+ * quiet list, and a plate around every entry turns a list into a stack of cards.
+ * Separation between consecutive rows belongs to the surrounding section, which knows
+ * how many rows it holds — the row only owns its own breathing room.
+ *
+ * The leader between the two is the SAME line a structured form draws between a
+ * question and its answer — a settings row is that object with a stored answer — so both read
+ * the product's `--lineColor` rather than either declaring its own.
+ *
+ * The description is written as HTML, so a link inside it is styled here — the string is
+ * copy and cannot be made to carry a CSS-module class name.
+ *
+ * Alignment: the text column takes the space and the control keeps its natural width,
+ * so a long explanation wraps instead of squeezing the control. Both sides start at
+ * the top of the row, and the control box carries the height of one text line so a
+ * short control (a checkbox) centres on the label rather than floating above it.
+ */
+.settingRow {
+  // THE LINE EVERYTHING IN THE ROW IS SET AGAINST: the label's own line box. The leader sits
+  // on its baseline and the control centres on it, so a control taller than the text hangs
+  // evenly above and below the words instead of dropping below them.
+  --settingRowLine: 1.4rem;
+
+  display: flex;
+  // BASELINES, so the leader can find the label's. The row used to align its items to its
+  // TOP, which left nothing for a baseline-aligned item to align WITH — and a lone item
+  // asking for a baseline in a row that has none simply falls back to the top.
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s5);
+  padding: var(--s2) 0;
+
+  // Sized to its content so the LEADER takes the row's slack rather than the text column
+  // taking it and leaving the two sides floating apart. It still shrinks (and the description
+  // wraps) when the row is too narrow for both, which is the same order of priority the form's
+  // own rows have: the answer keeps its width, the question gives way.
+  .text {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    // A label and its sentence are one thought: a hair of air between them, not a step.
+    gap: 0.14rem;
+    // NEVER NARROWER THAN ITS OWN WORDS. With `min-width: 0` the column gave way without
+    // limit, and on the profile's identifier row — whose control is a whole account id —
+    // it was squeezed to 58px around a 96px label, which then spilled out of its box while
+    // the sentence broke over three lines. The column still gives way first, it just stops
+    // where its longest word does, so the label always fits and the sentence wraps between
+    // words instead of the box being smaller than the words in it.
+    min-width: min-content;
+  }
+
+  .label {
+    font-size: var(--textBody);
+    font-weight: 600;
+    line-height: var(--settingRowLine);
+    color: var(--textColor);
+  }
+
+  // A tag in the label, in the colour the call site gives it: where the label's `{tag}` stands, or a
+  // space after the label; its glyph sits on the label's baseline by the usual icon offset.
+  // A glyph before the label's text, and a tag in the label (where the label's `{tag}` stands, or a
+  // space after it), each in the colour the call site gives it. Every glyph is one inline-glyph
+  // square, whatever size its own markup declares, set down onto the label's baseline.
+  .icon {
+    margin-inline-end: 0.3em;
+    color: var(--secondaryTextColor, inherit);
+  }
+
+  .tag {
+    color: var(--accentColor, inherit);
+  }
+
+  .icon,
+  .tag {
+    .tagIcon {
+      display: inline-block;
+      width: var(--iconSize);
+      height: var(--iconSize);
+      margin-inline-end: 0.2em;
+      vertical-align: -0.125em;
+      line-height: 0;
+    }
+
+    svg {
+      width: var(--iconSize);
+      height: var(--iconSize);
+    }
+  }
+
+  .icon .tagIcon {
+    margin-inline-end: 0;
+  }
+
+  &[data-single-line="true"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 0;
+    row-gap: 0.14rem;
+
+    .text {
+      display: contents;
+    }
+
+    .label {
+      grid-area: 1 / 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .description {
+      grid-area: 2 / 1 / 3 / 3;
+    }
+
+    .below {
+      grid-column: 1 / -1;
+    }
+
+    .guide {
+      grid-area: 1 / 2;
+    }
+
+    .control {
+      grid-area: 1 / 3;
+      align-self: start;
+    }
+
+    @container (width < 26rem) {
+      .description {
+        grid-column: 1 / -1;
+      }
+
+      .guide {
+        display: none;
+      }
+
+      .control {
+        grid-area: 3 / 1 / 4 / -1;
+        justify-self: end;
+      }
+    }
+  }
+
+  // Whatever the caller sets under the sentence: a step of air, then the block.
+  .below {
+    display: block;
+    margin-top: var(--s1);
+  }
+
+  // `--settingRowDescriptionLines`: a list reserves that many lines for every description, so its
+  // rows stand at one height whatever their sentences' length.
+  .description {
+    font-size: var(--textMeta);
+    line-height: var(--leadSnug);
+    min-block-size: calc(var(--settingRowDescriptionLines, 0) * 1lh);
+    color: var(--mutedTextColor);
+
+    // THE SENTENCE IS RENDERED AS HTML, so a description that names a technique can link
+    // to it. The link is styled here rather than by a class the string would have to
+    // carry: the string is copy, and copy that has to know a CSS-module class name is no
+    // longer translatable on its own.
+    a {
+      color: var(--accentColor);
+      text-decoration: underline;
+      text-underline-offset: 0.13rem;
+
+      &:hover {
+        color: var(--accentSurfaceColor);
+      }
+    }
+  }
+
+  // THE DOTTED LEADER, the same line a structured form draws between a question and
+  // its answer — same tone, same weight, same dashes, from the product's own `--lineColor`.
+  // It takes the slack in the row, so a short label and a narrow control are still joined
+  // rather than left floating at opposite ends. Its height puts the dashes on the label's own
+  // baseline rather than on the row's centre, which is where the eye is already travelling.
+  .guide {
+    display: flex;
+    // A LENGTH IT ASKS FOR, NOT A FLOOR IT HOLDS. It takes the row's SLACK, and a row whose
+    // description runs longer than its label has almost none — measured across one section,
+    // five rows drew 168.7, 9.3, 183.1, 177.2 and 36.5px, so the device that ties a question
+    // to its answer was absent exactly where the row was tallest and the tie most needed.
+    // Asking for 4rem up front fixes that. Asking for it as a `min-width` did not: a floor
+    // outranks every other claim in the row, so the leader kept its 4rem while the label
+    // beside it was crushed out of its box. As a basis it is the leader's preferred length
+    // and the first thing to give when the row will not fit — the leader is a device, the
+    // label and the control are the content.
+    flex: 1 1 4rem;
+    min-width: 0;
+    // ON THE LABEL'S BASELINE, and asked for rather than measured to. A fixed height put the
+    // dashes wherever that number happened to land, which was across the word rather than
+    // under it. An empty box's baseline IS its bottom edge, so with the ROW aligning on
+    // baselines (see `.settingRow`) this one lands exactly where the label's letters sit,
+    // at any type size. `align-self` alone did nothing: baseline alignment needs the label
+    // to be participating too, and with the row aligned to its top it was not.
+    height: 0;
+    // THE LINE IS DRAWN BY `::after` so the leader can be its own size container: a gap too short
+    // to hold two dashes shows no line rather than one stray dash.
+    position: relative;
+    container-type: inline-size;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-bottom: 0.0625rem dashed var(--lineColor);
+      transition: border-color var(--durationBase) var(--easeStandard);
+    }
+
+    @container (width < 1rem) {
+      &::after {
+        display: none;
+      }
+    }
+    margin: 0 var(--s3);
+    transition: border-color var(--durationBase) var(--easeStandard);
+  }
+
+  // THE LEADER ANSWERS THE POINTER, exactly as a structured form's does: the row
+  // under the cursor draws its line in the product's own `--mutedTextColor`, which is what
+  // ties the question the reader is on to the control that answers it. The transition above
+  // was already declared for it and had nothing to run.
+  &:hover .guide::after {
+    border-color: var(--mutedTextColor);
+  }
+
+  // Matches the label's line height so a control shorter than one line sits on the
+  // label's own optical centre; a taller control simply grows past it.
+  .control {
+    // ITS OWN TOP, unchanged by the row's baseline alignment: a control is a box and has no
+    // text to sit on a line — aligned by baseline, a tall one would hang below the label.
+    align-self: flex-start;
+
+    display: flex;
+    // ITS NATURAL WIDTH, ALWAYS. Letting the control give ground instead was measured and
+    // rejected: with `min-width: 0` it must be added for the box to shrink at all, since a
+    // value that clips is `nowrap` and so reports its full width as its minimum — and then
+    // every FIXED control shrank with it, the switch losing 10 of its 30px in a narrow pane.
+    // The leader gives instead, which is what the leader is for.
+    flex-shrink: 0;
+    align-items: center;
+    // A control and its key-cap hint stand apart by a gap, never a margin.
+    gap: var(--s2);
+    // THE LABEL'S LINE, EXACTLY — not a floor. As a MINIMUM it grew to whatever the control
+    // is, and a control taller than the text then began at the line's top and ended below
+    // it, sitting visibly low against the words. Held at the line's own height, a taller
+    // control overhangs it evenly and its middle is the middle of the label.
+    height: var(--settingRowLine);
+  }
+}

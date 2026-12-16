@@ -1,0 +1,67 @@
+# The workstation shell: its panes, the arrangement an untouched dock opens with, the dock's
+# behaviour knobs, and the narrow-window threshold. Read through modules/workstation/config.ts.
+
+# The dock panes, in rail order. `chrome: pane` draws the pane header and tile; `variant: flush`
+# lays the pane on the base layer with no tile; `min` is the smallest readable width in px;
+# `closed: true` keeps the pane closed on a first visit (shown again from the rail).
+panes:
+  - { id: worklist, chrome: pane, min: 260 }
+  - { id: viewer, chrome: pane, min: 320 }
+  - { id: report, chrome: pane, min: 320 }
+  - { id: voice, chrome: pane, variant: flush, min: 260, closed: true }
+
+# The arrangement of a first visit and of "Reset layout": one row, shares summing to 1.
+defaultLayout:
+  kind: split
+  id: root
+  direction: row
+  children:
+    - {
+        kind: leaf,
+        id: leafWorklist,
+        panels: [worklist],
+        activePanel: worklist,
+        size: 0.24,
+      }
+    - {
+        kind: leaf,
+        id: leafViewer,
+        panels: [viewer],
+        activePanel: viewer,
+        size: 0.4,
+      }
+    - {
+        kind: leaf,
+        id: leafReport,
+        panels: [report],
+        activePanel: report,
+        size: 0.36,
+      }
+    - {
+        kind: leaf,
+        id: leafVoice,
+        panels: [voice],
+        activePanel: voice,
+        size: 0.2,
+      }
+
+# The dock engine's knobs: smallest share a pane may hold, anti-flap margin (px), outer-edge
+# drop band (px), double-press window (ms), announce debounce (ms), seam snap reach (px) and the
+# shares a seam snaps to.
+dock:
+  floor: 0.06
+  slack: 6
+  edge: 24
+  double: 350
+  announce: 400
+  snap: 10
+  snapShares: [0.25, 0.3333, 0.5, 0.6667, 0.75]
+
+# Below this window width (px) one pane is open (the focused one) and the others are strips.
+narrowWidth: 960
+
+# Size of a pane popped out into its own browser window, px.
+popout: { width: 960, height: 760 }
+
+# Idle time after the last layout gesture before the arrangement is written to IndexedDB, ms.
+saveDelayMs: 300

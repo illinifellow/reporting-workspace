@@ -1,0 +1,779 @@
+/*
+ * The pane chrome layer of the dock: what a pane wears when its descriptor asks for
+ * `chrome: "pane"` — the tile, the header (title, grip, pane controls), the scrolling body,
+ * the note pointing at the controls, the pulse, and the minified rail. The layout layer
+ * (`index.module.scss`) draws nothing; every look of a pane lives here.
+ *
+ * Direction E: a pane is a tile on the black base layer (panel tone, one radius, no outline);
+ * the focused pane carries a 1.5 px violet ring; the `flush` variant lies on the base layer
+ * with no tile and no inner padding.
+ */
+
+/* The box of every pane: bare unless it wears the chrome. */
+.box {
+  &[data-chrome="pane"] {
+    background: var(--panelColor);
+    border-radius: var(--radiusTile);
+    transition:
+      box-shadow var(--durationFast) var(--easeStandard),
+      var(--themeTransition);
+  }
+
+  &[data-chrome="pane"][data-variant="flush"] {
+    background: transparent;
+  }
+
+  &[data-focused] {
+    box-shadow: inset 0 0 0 var(--focusRingWidth) var(--accentColor);
+  }
+}
+
+/**
+ * The one-pane-header-height drag bar atop each panel box. Its single-context
+ * children nest here to mirror the header markup. NOTE `.paneGrip` stays FLAT (below)
+ * because it is SHARED with the rail (`dockPaneRail`), so it cannot live under this
+ * parent without ceasing to apply on the rail.
+ */
+.paneHeader {
+  // A SIZE CONTAINER, so the line of text inside can drop its facts, and then its
+  // qualifier, when the pane gets too narrow to hold them beside the controls. It measures
+  // THIS row, controls included, which is the only honest measure of the room that line
+  // actually has.
+  container: paneHeader / inline-size;
+
+  // THE CAST UNDER THIS BAR IS DECLARED AT THE FOOT OF THIS FILE, not here: `composes`
+  // is refused under a nested selector, and this block is nested inside `.dock`.
+
+  // The header's ONE spacing step, named so the row's own gaps and the gaps around
+  // the separators inside its line of text cannot drift apart.
+  --paneHeaderGap: 0.5rem;
+
+  display: flex;
+  align-items: center;
+  gap: var(--paneHeaderGap);
+  // ON WHOLE DEVICE PIXELS, and the pane's content with it. The product states this height
+  // in rem, which at the root font size resolves to a fraction — so a pane's content began
+  // on a fraction whatever the box around it did, and a surface that paints no background of
+  // its own (an embedded document, a canvas) was rasterised with a half-covered row at its
+  // top and bottom edge: the grey rule that appeared down such a pane. The whole-pixel value
+  // is published by the dock root once it has measured one (see `measure`); until then, and
+  // wherever no dock root is above, the product's own token stands.
+  height: var(--paneHead, var(--paneHeaderHeight));
+  flex: none;
+  // ABOVE THE BODY IN PAINT ORDER, so the cast falls ON it. The body is positioned and
+  // this bar was not, and a positioned sibling paints over every in-flow one whatever
+  // the source order says — the cast landed behind the very rows it marks. It also has to
+  // out-rank the CONTENT: a card in the body raises a stacking context of its own and comes
+  // later in the document, so at the same rung the card painted over the cast.
+  position: relative;
+  z-index: var(--layerContent);
+  // THE HEADER STARTS ON THE SAME VERTICAL LINE AS THE PANE'S CONTENT. The grip is
+  // the header's first mark, so this inset is the pane content inset — a card in the
+  // body and the grip above then share one left edge instead of missing each other
+  // by a few pixels.
+  padding: 0 var(--panePadding);
+  background: var(--panelColor);
+  // The two corners this bar owns. The box behind paints nothing (see `.panelBox`), so a
+  // square corner here would let the dock's ground show through the pane's own corner.
+  border-top-left-radius: var(--radiusTile);
+  border-top-right-radius: var(--radiusTile);
+  // NO RULE UNDER THE HEADER. The pane is a card with a gap around it, so its edges
+  // are already drawn; inside it the header is told apart by what it is — a short row
+  // of small chrome over a body of content — and a line under it only adds a second
+  // boundary a hand's width from the first.
+  // The whole bar is the drag surface (and doubles as click-to-activate / double-
+  // click-to-minify), so it advertises draggability with the grab cursor — the
+  // honest rest cursor for a draggable-and-clickable tab. The action buttons keep
+  // their own cursor (they stop propagation and never start a drag).
+  cursor: grab;
+  user-select: none;
+
+  // A pane the host has pinned cannot be picked up, so nothing in its bar may promise it:
+  // the bar and its title rest on the arrow (the controls keep their own cursor).
+  &._pinned,
+  &._pinned .paneTitle {
+    cursor: default;
+  }
+
+  // The pane's line of text — its facts, dot-separated. It sits LEFT and takes only
+  // the width it needs; the state affordance follows it directly, so the two read as
+  // one statement. Type is declared once here and inherited by every segment, which
+  // is what keeps a long identifier in the same voice as the shorter fact beside
+  // it. The row's only free space is what remains after this line, and it goes to the
+  // control row at the far end.
+  .paneTitle {
+    // IT TAKES THE WHOLE FREE WIDTH, and that is what keeps its fade honest. The line
+    // clips with a fade at its trailing end (see `paneSegments`), and a mask bites at the
+    // BOX's edge whether or not anything overflows — so a box shrunk to its words faded
+    // the last letters of a title that fitted perfectly well. Filling the row puts that
+    // edge out at the pane's own boundary, where there is nothing to fade until the words
+    // actually reach it. The controls still close the row: they are its last item.
+    // TYPE IS NOT SET HERE. The line states its own voice (see `paneSegments`), so this
+    // window and the torn-off one cannot draw the same pane in two different faces.
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    // Part of the header drag surface, so it shares the bar's grab cursor.
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+
+  /**
+   * Header action row (reload, pop-out, minify and — last — close), closing the
+   * right-hand group at the very end of the bar; a small gap keeps multiple icons
+   * evenly spaced. Opts back into pointer events (the row's handlers stop
+   * propagation so a control never begins a panel drag).
+   */
+  .paneActions {
+    flex: none;
+    // The row's ONE claimant of free space: the line of text and its state sit left,
+    // the controls at the far end, and the single space between them is the header's
+    // only one. Sharing that slack between several claimants is what once opened a gap
+    // the width of the pane's own name in the middle of the bar.
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    // Bare glyph buttons carry no padding of their own, so the row's gap is the sole
+    // breathing room between them — keep it comfortable so they never read as fused.
+    // Named from the spacing scale, which is where that comfortable step already was.
+    gap: var(--s2);
+    cursor: default;
+    // Keep the header uncluttered: the reload / pop-out / minify controls stay hidden
+    // and fade in only while the pane header is hovered (or a control is keyboard-
+    // focused, so the row stays reachable without a pointer).
+    //
+    // AND THEY TAKE NO ROOM WHILE THEY ARE NOT THERE. Held at zero width they are out of
+    // the row's arithmetic entirely, so the line of text beside them has the whole header
+    // to run in and clips only at the pane's own edge. The moment they appear they claim
+    // their width back and the line clips before them instead — the text yields to
+    // controls that are on screen, and to nothing else.
+    opacity: var(--opacityFaint);
+    transition: opacity var(--durationFast) var(--easeStandard);
+
+    // THE FIRST CONTROL IS WHAT A NOTE POINTS AT. A host puts its own controls at the head
+    // of this row and the dock's own — minify, close — after them, so the first is the
+    // host's first: the reload. Naming it as an anchor is what lets the note's arrow end ON
+    // it at any pane width and however many controls follow, instead of at the row's edge,
+    // which is the close button.
+    > :first-child {
+      anchor-name: --paneReloadAnchor;
+    }
+  }
+
+  // Direction E: the action row is always drawn, faint at rest and full while the header is
+  // hovered or a control within is keyboard-focused.
+  //
+  // AND HELD VISIBLE while the pane carries a note pointing at these controls: an arrow
+  // reaching up to a row that is not drawn points at nothing, and the reader would have to
+  // find by accident the one control the note exists to show them.
+  &:hover .paneActions,
+  &:focus-within .paneActions,
+  &._revealed .paneActions {
+    opacity: 1;
+  }
+}
+
+// THE NOTE THAT POINTS AT THE PANE'S OWN CONTROLS — the words, and the arrow that reaches
+// from them up to the reload. It is chrome about chrome; see `dock/paneNote` for why the
+// dock owns it and the pane's content does not.
+//
+// EVERYTHING HERE IS ANCHORED, NOTHING IS MEASURED. The words hang off the control they
+// name, and the arrow spans from the words to that control — so as the pane narrows and the
+// words wrap and move, the arrow's own box lengthens, shortens and leans with them, and its
+// point stays ON the control at every width. No script, no measurement, nothing to keep in
+// step.
+//
+// NEITHER TAKES THE POINTER. The pane underneath is as clickable as it was; this is
+// something laid over the pane, not a layer between the reader and it.
+.paneNote {
+  // HOW FAR BELOW THE CONTROLS THE WORDS HANG, which is also the height the arrow has to
+  // cover. Not tucked under the header: the pane's own failure notice starts there, and on
+  // a narrow pane it wraps to three or four lines and the two runs of words collide.
+  --paneNoteDrop: 5.14rem;
+  // How far the words are set back from the control, which is the width the arrow has to
+  // sweep through. One value drives both, so the arc's proportions cannot drift.
+  --paneNoteReach: 2.57rem;
+
+  position: absolute;
+  // The fallback, for a browser without anchor positioning: below the header at the pane's
+  // own inset. The declarations after it are ignored there and the note simply sits in the
+  // corner without following anything.
+  top: calc(var(--paneHeaderHeight) + var(--paneNoteDrop));
+  right: var(--panePadding);
+  position-anchor: --paneReloadAnchor;
+  // BELOW THE CONTROL, AND BELOW WHATEVER THE PANE IS SAYING — whichever is lower. The
+  // notice in the pane's body wraps to three or four lines as the pane narrows, and a note
+  // placed at a fixed drop from the header ran straight into it. Taking the lower of the
+  // two edges, the words step down as the notice grows and step back up as it shrinks, with
+  // no width stated anywhere and nothing measured.
+  top: max(
+    calc(anchor(bottom) + var(--paneNoteDrop)),
+    calc(anchor(--paneNoticeAnchor bottom) + var(--s5))
+  );
+  // SET BACK FROM THE CONTROL, not under it. Aligned to the control's own centre the words
+  // sat directly beneath it, and the arrow — which spans from the words to the control —
+  // had no width to curve in: it came out as a bare vertical line. Set back, the arrow gets
+  // a horizontal run to sweep through, which is also what carries it clear of the failure
+  // notice on its way up.
+  right: calc(anchor(left) + var(--paneNoteReach));
+  // The arrow reaches to the words, so the words are an anchor too.
+  anchor-name: --paneNoteAnchor;
+  z-index: 2;
+  margin: 0;
+  // A NOTE, NOT A PARAGRAPH. Capped narrow so it wraps into a short stack under the control
+  // it points at, rather than running the width of the pane and crossing the failure notice
+  // it is meant to follow.
+  max-width: 8.57rem;
+  pointer-events: none;
+  // THE SAME INK AS THE LINE UNDER THE FAILURE NOTICE'S HEADING. The note is the second
+  // half of that statement — what happened, then what to do — so it is written in the same
+  // voice rather than in a louder one. The arrow is what carries the eye; the words do not
+  // have to shout as well.
+  color: var(--textColor);
+  opacity: var(--opacityQuiet);
+  font-size: var(--textMeta);
+  font-weight: 600;
+  line-height: var(--leadSnug);
+  text-align: end;
+  text-wrap: balance;
+}
+
+// THE ARROW IS A DRAWN CURVE IN AN ANCHORED BOX. The box is stretched between the words and
+// the control — bottom edge on the words, top edge on the control, trailing edge on the
+// control's centre — and the curve inside stretches with it. What the reader sees is a line
+// leaving the words, bulging out toward the pane's trailing edge and rising to the control,
+// which is the way AROUND the failure notice rather than across it.
+//
+// It follows by construction: every edge of the box is an anchor, so a wider pane makes the
+// line long and shallow and a narrow one short and steep — the SHAPE of the stroke changes,
+// not just its size — with nothing stated about either.
+//
+// REDDISH, unlike the words: the arrow is the part that has to be FOUND before it is read.
+.paneNoteArrow {
+  position: absolute;
+  position-anchor: --paneReloadAnchor;
+  // JUST BELOW THE CONTROL, NOT TOUCHING IT. A point resting against the glyph reads as
+  // part of the button; a short gap reads as a gesture toward it. The gap is the small
+  // step, not the tiny one: at the tiny step the head sat inside the header's clip and
+  // lost its top.
+  top: calc(anchor(bottom) + var(--s2));
+  right: anchor(center);
+  // IT STARTS ON THE WORDS' OWN LINE, not above them. Anchored to the note's top edge the
+  // curve began in the air over the first line and read as pointing at nothing; anchored to
+  // its middle it leaves the words themselves.
+  bottom: anchor(--paneNoteAnchor center);
+  // A HAIR OF AIR BETWEEN THE WORDS AND THE STROKE. Started exactly at the note's edge the
+  // curve grew out of the last letter and the two read as one mark.
+  left: calc(anchor(--paneNoteAnchor right) + var(--s1));
+  z-index: 2;
+  pointer-events: none;
+  // RED, BUT AT THE WORDS' OWN STRENGTH. The colour is what tells the line apart from the
+  // interface around it; the full-strength red made a hairline shout louder than everything
+  // the pane is actually saying. The same recession the note's words carry.
+  color: var(--errorColor);
+  opacity: var(--opacityQuiet);
+
+  .paneNoteCurve {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    // IT LAYS ITSELF DOWN RATHER THAN APPEARING, once, when the note arrives — the same
+    // behaviour and the same step as the welcome screen's arrow, so a reader meets one
+    // mark in two places. The path declares its length as 1, so one whole dash held one
+    // whole length back is the undrawn line; at rest the dash covers the path and the
+    // line stands exactly as it always did.
+    path {
+      stroke-dasharray: 1;
+      animation: paneNoteDraw var(--durationSlow) ease-out backwards;
+    }
+  }
+
+  // The point, sitting on the curve's top end where the stroke is running straight up into
+  // the control. Drawn OUTSIDE the stretched picture, because a head stretched with the box
+  // would come out lopsided at every width but one.
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0.43rem;
+    height: 0.43rem;
+    border-top: 0.0625rem solid var(--errorColor);
+    border-right: 0.0625rem solid var(--errorColor);
+    transform: translate(50%, -0.02rem) rotate(-45deg);
+    // It appears as the stroke reaches it, off the stroke's own clock rather than a
+    // second guessed delay. Only its opacity moves; its shape and place do not.
+    animation: paneNoteHead var(--durationFast) ease-out var(--durationSlow)
+      backwards;
+  }
+}
+
+.paneGrip {
+  flex: none;
+  width: 0.5rem;
+  height: 0.75rem;
+  background-image: radial-gradient(
+    var(--mutedTextColor) 0.0625rem,
+    transparent 0.0625rem
+  );
+  background-size: 0.25rem 0.25rem;
+  opacity: var(--opacityQuiet);
+  // A drag handle: the grip and the title are the only places that grab the pane.
+  cursor: grab;
+  touch-action: none;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+/**
+ * The mark standing where a movable pane's grip would be, on a pane that cannot be
+ * dragged. It takes the grip's box, voice and resting opacity so the two rows line up
+ * whichever mark a pane carries; it never brightens and never offers a grab, because
+ * there is nothing here to take hold of. FLAT for the reason `.paneGrip` is: it is
+ * drawn on the header AND on the rail.
+ */
+.panePin {
+  // ONE SIZE FOR EVERY PIN, on every pane, expanded or on the rail. A PIN IS NARROW INK
+  // IN A WIDE, TALL viewBox — a head about 44% of the box across and a stem, the whole
+  // standing 85% of the box high — so the number here is larger than the ink it draws.
+  // 1.05rem draws ink about 12px tall, level with the grip's 10.5px field of dots that
+  // stands in the same slot on a draggable pane. No per-pane sizing here, ever.
+  --iconSize: var(--iconSize);
+
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  // As wide as the grip it stands in for, so the name after it starts at the same x on
+  // a pinned pane and a draggable one; as tall as the glyph, so the row's own centring
+  // puts it on the title's optical line.
+  width: 0.5rem;
+  height: var(--iconSize);
+  // The glyph overflows the narrow slot symmetrically rather than being squeezed by it.
+  overflow: visible;
+  font-size: var(--iconSize);
+  line-height: 0;
+  color: currentcolor;
+  opacity: var(--opacityQuiet);
+  cursor: default;
+
+  svg {
+    // THE MEASURE ABOVE ONLY REACHES THE GLYPH WITH THIS LINE. The slot is deliberately
+    // narrower than the glyph (0.5rem, the grip's width, so the name starts at the same
+    // x on every pane), and the glyph is a flex item of it — so it SHRANK to the slot's
+    // 7px and the viewBox was fitted into that, drawing ink 3 x 6px however large the
+    // measure was set. Raising the measure moved nothing on screen; three raises in a row
+    // changed the stylesheet and not the pane. Refusing the shrink is what makes the
+    // measure real, and the overflow above is what lets the glyph out of the slot.
+    flex: none;
+    display: block;
+    width: var(--iconSize);
+    height: var(--iconSize);
+  }
+}
+
+/**
+ * Minify/restore motion. Enabled only after first paint (via `._animated`), so the
+ * initial layout snaps in without sliding from 0,0. Panes tween their measured
+ * box between old and new geometry as siblings reflow; the box clips its content
+ * (overflow hidden) so nothing spills mid-transition. Fast + minimal.
+ */
+// The dock while its first arrangement is still being seeded and measured. It is laid
+// out and measured as normal — `visibility` hides without removing from layout — and
+// revealed on the frame the arrangement is settled, so no pane is ever seen moving into
+// its place.
+// A pane with nothing to do in it recedes — its CONTENT, which includes whatever footer
+// the content carries, since a footer belongs to what the pane holds. Its HEADER does
+// not: the header is the dock's own chrome, the handle the pane is dragged, minified and
+// closed by, and those stay available whatever state the content is in. The amount is
+// the product's single inert step; which pane wears it is the host's business rule,
+// never the dock's.
+//
+// AND IT STOPS ANSWERING — BUT IT DOES NOT STOP BEING READ. Dimmed content that still
+// lit up under the pointer and still took a click promised actions that are not on offer,
+// so every CONTROL in it refuses the pointer: no hover, no focus ring, no press. The
+// surface itself keeps its pointer events, because refusing them wholesale took the wheel
+// with them — the content could not be scrolled to its end and could not be
+// selected, which is the only thing left to do with a pane in this state. Read, scroll,
+// select, copy; press nothing.
+.panelBody._inert {
+  > * {
+    opacity: var(--paneInertOpacity);
+  }
+
+  // WHAT IS BLOCKED IS WHAT WOULD CHANGE SOMETHING. A pane in this state has nothing left
+  // to do, so its actions refuse the pointer — but READING it is still the point, and
+  // reading a form of two hundred fields means opening a section, collapsing the rest and
+  // searching through them. Those controls are exempt by what they ARE rather than by
+  // where they live: a disclosure announces itself with `aria-expanded`, a search field
+  // with its own input type, a control that only reads (copy) with `data-reads`. None of
+  // them writes anything.
+  button:not([aria-expanded]):not([data-reads]),
+  a,
+  select,
+  summary,
+  label,
+  [role="button"]:not([aria-expanded]),
+  [role="switch"],
+  [role="radio"],
+  [role="tab"],
+  [role="menuitem"],
+  [contenteditable="true"],
+  // An editable field is a control like any other. A READ-ONLY one is not: it is text,
+  // and text in this state still has to take the wheel and a selection.
+  textarea:not([readonly]):not([disabled]),
+  input:not([readonly]):not([disabled]):not([type="search"]) {
+    pointer-events: none;
+  }
+
+  // …and the exempt ones do not wear the dimmed look either: a control that still works
+  // must not advertise that it does not.
+  [aria-expanded],
+  [data-reads],
+  input[type="search"] {
+    opacity: var(--opacityVisible);
+  }
+
+  // AND THEY LOOK UNAVAILABLE, because they are. A control that refuses the pointer but
+  // wears its full strength is the worst of both: the reader aims at it and nothing
+  // happens. It takes the product's own dimmed step — the same one a disabled control
+  // wears — so a menu trigger in a receded pane reads exactly like the glyphs beside it
+  // that the business rule already disabled. Ones that are ALREADY disabled are excluded:
+  // they carry the step themselves, and applying it twice sinks them out of sight.
+  button:not([disabled]):not([aria-disabled="true"]):not([aria-expanded]):not(
+      [data-reads]
+    ),
+  a:not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]):not([aria-expanded]) {
+    opacity: var(--opacityDimmed);
+  }
+}
+
+:global([data-dock-animated]) .railBox {
+  animation: railIn var(--durationBase) var(--easeStandard);
+}
+
+// THE PANE'S OWN TWO EDGES, drawn only where the pane's content does not draw its own.
+//
+// A pane that brings a TOOLBAR needs no edge under its header — the toolbar is what the
+// content passes under, and it marks that line itself. A pane that brings a FOOTER needs no
+// edge at its floor, for the same reason. A pane with neither gets both from the dock, so
+// every pane in the window states the same thing whatever it happens to hold.
+//
+// The content says which it has (`data-pane-toolbar` / `data-pane-footer`); the dock reads
+// it and stands its own edge down. Neither side has to know the other's markup — one
+// attribute is the whole contract.
+.box:has([data-pane-toolbar]) .paneHeader::after {
+  content: none;
+}
+
+// The floor. It rides the pane's own scroller and is present only while content is still
+// below it. Drawn here because the pane's bottom belongs to the dock and not to whatever is
+// inside it — but at the SAME depth, over the SAME travel and in the SAME colour as every
+// other scroll edge in the product, because those three numbers are tokens and this rule
+// reads them rather than restating them.
+// THE FLOOR CAST IS THE SCROLLER'S OWN: see `.uiPaneScroller::after` in `pages/styles.scss`.
+// It sits at the scrolling region's bottom edge — the pane's floor when the pane has no
+// footer, the footer's top when it has one — so nothing here needs to know which.
+.panelBody {
+  // THE NAME IS NOT CLAIMED HERE, THOUGH THIS BOX CAN SCROLL. `overflow-y: auto` is the
+  // fallback for content that manages no scrolling of its own; content that does — the
+  // worklist's list, the structured form, the report editor — claims `--paneScroll` on ITS
+  // scroller by composing `uiPaneScroller`, and that is the box whose progress the pane's
+  // header and footer casts read. A second claimant of the same name inside one
+  // `timeline-scope` (declared on `.panelBox`) makes the name ambiguous and kills those
+  // casts in every pane, so this box must never compose the utility.
+  // The pane's own surface, and the two corners it owns. The box behind paints nothing, so
+  // whatever is not painted here would show the dock's ground through the pane.
+  background-color: var(--panelColor);
+  border-bottom-left-radius: var(--radiusTile);
+  border-bottom-right-radius: var(--radiusTile);
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/**
+ * The pulse glow overlay: a dedicated, non-interactive layer filling the pane box
+ * that breathes a soft inner glow along the whole perimeter to mark the pane as the
+ * host's current activity target. Kept on its OWN layer (own `inset: 0`,
+ * `pointer-events: none`, absolute) so it never blocks the pane's mouse/keyboard
+ * input and never collides with the pane content's own border/background states
+ * (e.g. field validation, which owns the real elements). A wide inset blur with no
+ * spread pulls the tint inward as a vignette rather than reading as a hard border.
+ * The hue is the consumer-published `--panePulseColor` hook; a neutral tint when
+ * unset, so the layer itself names no palette.
+ */
+.panePulse {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  // THE GLOW FOLLOWS THE PANE'S EDGE. Without this the inset shadow ran into square
+  // corners over a rounded pane — invisible at rest against the pane's own arc, and the
+  // one square thing in the box the moment the browser snapshots it for the exit.
+  border-radius: var(--radiusTile);
+  // Soften the hue itself so even at the breath's peak the glow only whispers along
+  // the edges — the tint is pre-diluted toward transparent, then the layer's opacity
+  // breathes it further down.
+  box-shadow: inset 0 0 1.1rem
+    color-mix(
+      in srgb,
+      var(--panePulseColor, var(--secondaryTextColor)) 55%,
+      transparent
+    );
+  // Only opacity animates (no transform/layout), so the breath is free and cannot
+  // jitter; the static shadow stays put. Slow ease-in-out cycle, low contrast. Runs
+  // unconditionally (reduce-motion is ignored project-wide) and is neutralised only
+  // for the span of a window resize by the shell's `[data-resizing] *` suppressor,
+  // resuming once resizing settles.
+  animation: panePulseBreath 2.7s ease-in-out infinite;
+}
+
+/**
+ * A collapsed (minified) pane: a thin, full-height VERTICAL rail absolutely positioned
+ * over its own now-thin slot, so it sits exactly in place while its siblings reflow
+ * around it. The skeleton divider is still drawn between it and its neighbour, so it
+ * needs no border of its own. The whole strip is grabbable (a drag source) and
+ * restorable (expand cue / double-click).
+ */
+/**
+ * A COLLAPSED PANE IS STILL A PANE, so it is drawn as one: the same corner, the same
+ * lift and the same surface as the panes it stands beside. It used to paint the header
+ * tone with square corners, which made a minified pane read as a strip of chrome that
+ * had been left behind rather than as one of the boxes on the dock — and with the panes
+ * now floating on a visible ground, a square-cornered strip between two rounded cards is
+ * the one shape in the row that does not belong to the set.
+ *
+ * IT ANSWERS THE POINTER MORE PLAINLY THAN A PANE, because unlike a pane it is entirely
+ * a control: hovering it lifts its surface a rung, deepens its shadow and inks its expand
+ * cue, so "this opens" is legible before the cursor reaches the cue itself.
+ */
+.railBox {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s1) 0;
+  background-color: var(--panelColor);
+  border-radius: var(--radiusTile);
+  box-shadow: var(--elevationSm);
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  z-index: var(--layerDockRail);
+
+  &._pinned {
+    cursor: default;
+  }
+
+  // THE PANE CHANGED WHILE IT WAS MINIFIED. A fill under the rail's own content breathes
+  // until the pane is restored; the rail's surface, hover and shadow stay untouched.
+  &._attention::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: railAttention var(--railAttentionTime) ease-in-out infinite;
+  }
+  // Size container for the shedding steps at the foot of this rule. A rail is as tall as
+  // the run of the dock it was collapsed into — which can be a third of the window or a
+  // few centimetres — and its own height is the only honest measure of how much of itself
+  // it can still show.
+  container-type: size;
+  transition:
+    background-color var(--durationFast) var(--easeStandard),
+    box-shadow var(--durationFast) var(--easeStandard);
+
+  /**
+   * The centred title region of the rail: takes all the space between the top
+   * controls and the rail's foot, so the vertical title is ALWAYS centred along the
+   * rail regardless of how many controls sit above it. (`.paneGrip` also lives here
+   * but stays FLAT — it is shared with the header.)
+   */
+  .railTitle {
+    flex: 1;
+    min-height: 0;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+
+    /**
+     * Small expand cue above the rail title: signals that acting on the rail restores
+     * the pane. A flat, borderless icon button (the rail is thin — no square chrome);
+     * brightens on its own hover and on rail hover (see the `&:hover` block below).
+     */
+    .railExpandCue {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      padding: 0;
+      font-size: 1rem;
+      color: var(--secondaryTextColor);
+      cursor: pointer;
+
+      &:hover {
+        color: var(--textColor);
+      }
+    }
+
+    /**
+     * The rail's LINE: the leading mark and the pane's name, turned together.
+     *
+     * A vertical rail reads BOTTOM→TOP. `vertical-rl` flows the line along the rail's
+     * HEIGHT and `rotate(180deg)` turns its default top→bottom into bottom→top; both
+     * live on THIS box rather than on the name, so whatever mark the slot holds is
+     * turned with the name, starts where the name's line starts and centres on the same
+     * cross axis. Turning only the name is what left the mark lying flat below it,
+     * off the line entirely.
+     *
+     * Under the turned writing mode the flex row runs along the rail's height, so the
+     * mark is simply the first item and the name the second — the same order the header
+     * puts them in.
+     */
+    .line {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      max-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--s2);
+      overflow: hidden;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+
+      // THE MARK STANDS THE RIGHT WAY UP. The line is turned so the name reads
+      // bottom→top; a glyph with a head and a foot turned with it hangs upside down, and
+      // a pin pointing at the ceiling is not a pin. Turning it back by the same amount
+      // leaves it in the line's place and on the line's axis, upright. The grip is a
+      // symmetric field of dots and neither needs this nor is harmed by it.
+      .panePin {
+        transform: rotate(180deg);
+      }
+    }
+
+    .railTitleText {
+      // THE SAME VOICE AS AN EXPANDED PANE'S NAME. A rail is the same pane, turned on
+      // its side, so its name is set the way the tab strip sets one: caps, the heavier
+      // weight, the same tracking. Set differently, a minified pane read as a different
+      // kind of object from the panes beside it.
+      font-size: var(--textMeta);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--textColor);
+      white-space: nowrap;
+      // Clamps along the line's own axis, which the turned parent has made the rail's
+      // height — so a long name shortens instead of a rail widening.
+      min-height: 0;
+      max-height: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      user-select: none;
+    }
+  }
+
+  // Whole-rail hover cue — it is grabbable and (via the expand cue / double-click)
+  // restorable, so it lifts to the hover surface and its expand cue brightens. The cue
+  // selector matches the nested `.railTitle .railExpandCue` depth so it out-specifies
+  // the cue's resting colour instead of losing the cascade to it.
+  &:hover {
+    background-color: var(--cardColor);
+    box-shadow: var(--elevationMd);
+
+    .railTitle .railExpandCue {
+      color: var(--accentColor);
+    }
+  }
+
+  // SHORT RAIL, FEWER MARKS. The name is the only thing on a rail a reader needs — it is
+  // what tells one collapsed pane from the next — so as the rail shortens, everything
+  // else gives up its room to the name rather than clipping it to a single letter.
+  //
+  // 1. The expand cue goes first: acting anywhere on the rail already restores the pane,
+  //    so the cue is a hint rather than the only way in.
+  @container (max-height: 9rem) {
+    .railTitle .railExpandCue {
+      display: none;
+    }
+  }
+
+  // 2. Then the grip — and the pin standing in its place on a pane that cannot be
+  //    dragged. The whole rail is the drag surface, and its `grab` cursor says so the
+  //    moment the pointer is over it.
+  @container (max-height: 6rem) {
+    .paneGrip,
+    .panePin {
+      display: none;
+    }
+  }
+}
+
+/* Keyframes are top-level by definition. */
+@keyframes railIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes railAttention {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  50% {
+    background-color: var(--accentSurfaceColor);
+  }
+}
+
+@keyframes panePulseBreath {
+  0%,
+  100% {
+    opacity: 0.08;
+  }
+  50% {
+    opacity: 0.38;
+  }
+}
+
+@keyframes paneNoteDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes paneNoteHead {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

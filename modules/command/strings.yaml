@@ -1,0 +1,101 @@
+# Copy of every command: its title (buttons, palette, Settings → Shortcuts), a short name for a
+# key cap or a leader-map cell, and the reasons a command may be unavailable.
+en:
+  titles:
+    commands.palette: Show all commands
+    dock.focus.worklist: Focus the worklist
+    dock.focus.viewer: Focus the viewer
+    dock.focus.report: Focus the report
+    dock.focus.voice: Focus the voice pane
+    dock.focusNext: Focus the next pane
+    dock.toggleCollapse: Collapse or expand the focused pane
+    dock.close: Close the focused pane
+    dock.popOut: Open the focused pane in its own window
+    dock.return: Return the pane to the workspace
+    dock.resetLayout: Reset layout
+    dock.toggleRail: Expand or collapse the side bar
+    voice.panel.toggle: Show or hide the voice pane
+    voice.pushToTalk: Push to talk
+    worklist.next: Next case in the list
+    worklist.previous: Previous case in the list
+    worklist.open: Open the selected case
+    worklist.openFirstUnread: Open first unread case
+    worklist.refresh: Refresh the worklist
+    worklist.tab.today: Show today's cases
+    worklist.tab.drafts: Show drafts
+    worklist.tab.hold: Show cases on hold
+    worklist.tab.signed: Show signed cases
+    worklist.sort: Sort by the next column
+    settings.open: Open settings
+    settings.profile: Open Profile settings
+    settings.display: Open Display settings
+    settings.workflow: Open Workflow settings
+    settings.viewer: Open Viewer settings
+    settings.shortcuts: Open Shortcuts settings
+    settings.voice: Open Voice settings
+    settings.data: Open Data settings
+    settings.close: Back to the workspace
+    profile.toggleTheme: Switch between Graphite and Milk
+    profile.signOut: Sign out
+    stats.open: Open your stats
+    sync.open: Open the sync centre
+  short:
+    commands.palette: Commands
+    dock.focus.worklist: Worklist
+    dock.focus.viewer: Viewer
+    dock.focus.report: Report
+    dock.focus.voice: Voice
+    dock.focusNext: Focus next
+    dock.toggleCollapse: Collapse
+    dock.close: Close pane
+    dock.popOut: Pop out
+    dock.return: Return
+    dock.resetLayout: Layout
+    dock.toggleRail: Side bar
+    voice.panel.toggle: Voice pane
+    voice.pushToTalk: Talk
+    worklist.next: Next
+    worklist.previous: Previous
+    worklist.open: Open case
+    worklist.openFirstUnread: First unread
+    worklist.refresh: Refresh
+    worklist.tab.today: Today
+    worklist.tab.drafts: Drafts
+    worklist.tab.hold: On hold
+    worklist.tab.signed: Signed
+    worklist.sort: Sort
+    settings.open: Settings
+    settings.profile: Profile
+    settings.display: Display
+    settings.workflow: Workflow
+    settings.viewer: Viewer
+    settings.shortcuts: Shortcuts
+    settings.voice: Voice
+    settings.data: Data
+    settings.close: Back
+    profile.toggleTheme: Theme
+    profile.signOut: Sign out
+    stats.open: Stats
+    sync.open: Sync
+  areas:
+    worklist: Worklist
+    viewer: Viewer
+    report: Report
+    dock: Dock
+    profile: Profile
+    settings: Settings
+    voice: Voice
+    general: General
+  reasons:
+    paneClosed: The pane is closed. Show it from the side bar first.
+    paneNotPopped: The pane is already in the workspace.
+    panePopped: The pane is already in its own window.
+    noCases: The worklist has no cases in this view.
+    noCursor: Select a case in the worklist first.
+    noUnread: There are no unread cases.
+    worklistNotFocused: Focus the worklist first.
+    narrowWindow: The window is too narrow to show more than one pane.
+    alreadyOpen: This is already open.
+    comesLater: This arrives in a later version of the workspace.
+    noCase: Open a case from the worklist first.
+  unknown: "Unknown command {id}"

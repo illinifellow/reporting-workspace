@@ -1,0 +1,47 @@
+# Copy of Settings → Shortcuts: the three views of one keymap.
+en:
+  title: Shortcuts
+  views:
+    keyboard: Keyboard
+    leader: Leader map
+    list: List
+  subtitles:
+    keyboard: Every key with its command, one modifier layer at a time.
+    leader: "{leader}, then the area letter, then the command letter."
+    list: Every command and its keys.
+  modifiers: Modifiers
+  none: None
+  free: Free
+  reserved: Taken by the browser
+  usage: "{used} of {total} keys used on this layer · free keys are dimmed"
+  resetLayer: Reset this layer
+  keyDetails:
+    unbound: Nothing is bound to this key on this layer.
+    assign: Assign a command
+    assignPlaceholder: Choose a command…
+    remove: Remove
+    conflict: "Also used by {other}. Pick which command keeps it."
+    keep: "Keep {command}"
+    chord: Shortcut
+    leader: Leader
+  leaderMap:
+    notOnLeader: Not on the leader yet
+    find: Find a command
+    resetRow: "Reset the {area} row"
+    remove: Remove from the leader
+    footer: "Press {leader}, then the area letter, then the command letter · drop a command from the list onto an empty cell of its row"
+    dropHint: Drop it on an empty cell of its own row
+  list:
+    search: Search commands or keys
+    modified: Modified
+    conflicts: Conflicts
+    record: Record
+    recording: Press the new keys…
+    recordHint: Press the keys you want; Escape cancels
+    clear: Clear
+    reset: Reset
+    resetAll: Reset all shortcuts
+    command: Command
+    chord: Shortcut
+    leader: Leader
+    noMatches: No command matches.

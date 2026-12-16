@@ -1,0 +1,80 @@
+/* The welcome screen in the empty canvas: centred column, quiet type, live shortcut rows. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  width: min(100%, calc(var(--u) * 200));
+  pointer-events: auto;
+
+  .wordmark {
+    margin: 0 0 var(--s5);
+    color: color-mix(in srgb, var(--textColor) 12%, transparent);
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .greeting {
+    margin: 0;
+    color: var(--textColor);
+    font-size: var(--textTitle);
+    font-weight: 600;
+  }
+
+  .prompt {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0;
+    color: var(--secondaryTextColor);
+
+    .arrow {
+      width: var(--iconSize);
+      height: var(--iconSize);
+      color: var(--accentColor);
+    }
+  }
+
+  .workload {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s2);
+    min-height: var(--chipHeight);
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    width: 100%;
+    margin-top: var(--s4);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    min-width: 0;
+    height: var(--controlHeightCompact);
+    padding: 0 var(--s2);
+    border: none;
+    border-radius: var(--radiusControl);
+    background: transparent;
+    color: var(--secondaryTextColor);
+    font: inherit;
+    cursor: pointer;
+    transition: background var(--durationFast) var(--easeStandard);
+
+    &:hover:not(:disabled) {
+      background: var(--hoverColor);
+      color: var(--textColor);
+    }
+
+    &:disabled {
+      opacity: var(--opacityDimmed);
+      cursor: default;
+    }
+  }
+}

@@ -1,0 +1,42 @@
+/**
+ * LayoutGlyph — a square of cells. The grid's shape comes from the two data attributes the
+ * markup carries, read here as custom properties, so the stylesheet needs no per-shape
+ * rule and the markup no inline style.
+ */
+.layoutGlyph {
+  --layoutGlyphRows: attr(data-rows type(<integer>), 1);
+  --layoutGlyphColumns: attr(data-columns type(<integer>), 1);
+  --layoutGlyphGap: 0.14rem;
+  // The box is fixed so a 2x1 and a 1x3 line up in a column of glyphs, and the SPAN is the
+  // larger of the two counts — the cell size follows from it, so a cell is a square in every
+  // shape. Sizing the cells by `1fr` in both directions instead stretched them: a two-area
+  // arrangement drew a pair of bars, which reads as a bar chart rather than as two panes.
+  --layoutGlyphSpan: max(var(--layoutGlyphRows), var(--layoutGlyphColumns));
+  --layoutGlyphCell: calc(
+    (
+        var(--layoutGlyphSize) - (var(--layoutGlyphSpan) - 1) *
+          var(--layoutGlyphGap)
+      ) /
+      var(--layoutGlyphSpan)
+  );
+  --layoutGlyphSize: 1.43rem;
+  display: inline-grid;
+  grid-template-rows: repeat(var(--layoutGlyphRows), var(--layoutGlyphCell));
+  grid-template-columns: repeat(
+    var(--layoutGlyphColumns),
+    var(--layoutGlyphCell)
+  );
+  place-content: center;
+  gap: var(--layoutGlyphGap);
+  width: var(--layoutGlyphSize);
+  height: var(--layoutGlyphSize);
+  flex: none;
+  color: var(--mutedTextColor);
+
+  i {
+    display: block;
+    border-radius: 0.14rem;
+    background-color: currentColor;
+    opacity: var(--opacityFaint);
+  }
+}

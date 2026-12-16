@@ -1,0 +1,36 @@
+# Copy of the status bar: every message a module may post, and the bar's own labels.
+en:
+  messages:
+    signedIn: "Signed in as {name}"
+    worklistUpdated: "Worklist updated {time}"
+    worklistFailed: "The worklist could not be loaded. We'll try again."
+    caseOpened: "Opened {name}"
+    settingSaved: Setting saved
+    settingFailed: "The setting could not be saved on this computer."
+    shortcutChanged: Shortcut changed
+    shortcutsReset: Shortcuts reset to their defaults
+    layoutReset: Layout reset
+    paneClosed: "{paneKey} closed. Show it again from the side bar."
+    paneShown: "{paneKey} shown"
+    panePopped: "{paneKey} opened in its own window"
+    paneReturned: "{paneKey} returned to the workspace"
+    popupBlocked: "The browser blocked the new window. Allow pop-ups for this site and try again."
+    localDataReset: "{whatKey} reset"
+    commandUnavailable: "{command}: {reason}"
+    pushToTalkLater: Push-to-talk arrives with voice.
+  report:
+    noCase: No case open
+    nothingToSave: "Report · nothing to save yet"
+  localResets:
+    worklistView: Worklist view
+    layout: Layout
+    popped: Detached panes
+    shortcuts: Shortcuts
+  panes:
+    worklist: Worklist
+    viewer: Viewer
+    report: Report
+    voice: Voice
+  counts: "{total} cases · {unread} unread"
+  leaderPrefix: Space
+  language: Language

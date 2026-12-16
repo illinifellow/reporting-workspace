@@ -1,0 +1,423 @@
+/**
+ * dock — styles for the iframe-stable panel dock. Two overlaid full-bleed
+ * layers: a content layer of absolutely-positioned panel boxes and a
+ * click-through skeleton of flex splits whose leaf backgrounds sit below panel
+ * content while only resize dividers are raised above it. Flat design
+ * throughout — panes carry NO borders of their own; the sole separator between
+ * two panes is a single 0.0625rem (1px-equivalent) divider line that is also the
+ * drag handle. The only lift is on the pane being carried. All authored sizes are in
+ * rem so they scale with the global font-size. Colors map onto the shared
+ * theme tokens (accent for active/drop).
+ */
+.dock {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  // THE GAP THAT MAKES A PANE A CARD. Every seam between two panes is this wide, and
+  // so is the margin the outermost panes keep from the dock's own edges — one number,
+  // so the grid of panes reads as evenly spaced whichever way it is split. The seam
+  // is the resize divider itself (widened from a hairline to this), and the dock's
+  // own padding supplies the outer half; both slots are absolutely positioned against
+  // the padding box, so the content layer and the skeleton stay in register.
+  --dockGap: var(--paneGap);
+
+  // The ground the panes are cards ON. With a gap between them the dock's own surface is
+  // visible, so it paints the page colour rather than the panel colour it used to hide
+  // behind. It carried a `--groundWash` gradient over it too; the token was removed when
+  // the washes went and this reference outlived it, resolving to nothing while the
+  // comment beside it went on describing a layer that was not being drawn.
+
+  /**
+   * The skeleton (geometry + resize dividers) is mounted after the content layer,
+   * but only dividers are raised above panel boxes via their own z-index. Leaf-slot
+   * backgrounds stay under the content layer, so the first frame has a pane surface
+   * without later covering the mounted pane content.
+   */
+  // THE GROUND FLOOR, AND DELIBERATELY NOT A STACKING CONTEXT. It holds the seams, which
+  // must paint ABOVE the panes, while the layer itself sits BELOW them — one element cannot
+  // do both if it establishes a context, because a context traps its children's rungs. With
+  // no `z-index` of its own it stacks at the bottom by document order and its seams climb
+  // the dock's ladder directly.
+  .skeletonLayer {
+    position: absolute;
+    // THE OUTER HALF OF THE GAP. The skeleton is what gets MEASURED, and a pane box is
+    // then placed at its leaf slot's rectangle relative to the dock root — so insetting
+    // the skeleton is what holds the outermost panes off the dock's own edges by exactly
+    // the distance that separates two panes from each other. It is done here rather than
+    // as padding on the root because the measurement is taken against the root's border
+    // box: padding there would move the slots without moving the boxes.
+    // The top and bottom insets are the host's to set (`--dockGap`, `--dockGap`):
+    // a row may sit under or over a bare bar, and the host may want the panes closer to
+    // that bar than to the window's sides. Read with a fallback rather than declared here,
+    // so the host's value inherits instead of being shadowed.
+    inset: var(--dockGap, var(--dockGap)) var(--dockGap)
+      var(--dockGap, var(--dockGap));
+    display: flex;
+    pointer-events: none;
+  }
+
+  /**
+   * The skeleton flex system. These classes stay FLAT — deliberately not nested to
+   * mirror markup — because the split tree is RECURSIVE to arbitrary depth (a
+   * `.splitCell` holds another `.splitRow`/`.splitColumn`), so there is no fixed
+   * hierarchy to reflect; `.splitCell` is read from JS (`classList.contains`) by the
+   * divider-resize gesture, which also measures rendered cell widths, so raising
+   * selector specificity here risks the flex/resize math.
+   */
+  .splitRow,
+  .splitColumn {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .splitRow {
+    flex-direction: row;
+  }
+
+  .splitColumn {
+    flex-direction: column;
+  }
+
+  .splitCell {
+    display: flex;
+    flex-basis: 0;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 0;
+
+    // A RAIL'S CELL IS ONE PANE-HEADER WIDE. Authored here rather than written into the
+    // cell's inline style, which carries only what is derived from the model — the share
+    // a live cell is sized from.
+    &._rail {
+      flex: 0 0 var(--paneHead, var(--paneHeaderHeight));
+    }
+
+    // The vertical floor: a live pane in a COLUMN can never be dragged shorter than its
+    // header and footer bars.
+    &._floor {
+      min-height: var(--paneMinHeight);
+    }
+  }
+
+  /**
+   * The single line between two panes — and the ONLY separator (panes carry no
+   * borders of their own). Each divider is exactly 0.0625rem of visible line via
+   * its background, with a wider transparent `::before` hit area so it is easy to
+   * grab without reading as a thick bar. Pointer events are re-enabled here (the
+   * parent skeleton layer is click-through).
+   */
+  .dividerVertical,
+  .dividerHorizontal {
+    position: relative;
+    z-index: var(--layerDockSeam);
+    flex: none;
+    align-self: stretch;
+    // THE SEAM IS EMPTY GROUND, NOT A LINE. The gap between two cards already says
+    // where one ends and the next begins, so the divider draws nothing at rest — a rule
+    // painted down the middle of that gap would be a second, redundant boundary. It
+    // still occupies the whole gap, so the entire space between two panes is grabbable.
+    background: transparent;
+    pointer-events: auto;
+    touch-action: none;
+
+    // The handle that appears under the pointer: a short rounded bar centred in the gap,
+    // inked only on hover. It is the divider's own `::before`, so nothing is drawn until
+    // the pointer is over the seam and the resting dock stays quiet.
+    &::before {
+      content: "";
+      position: absolute;
+      border-radius: var(--radiusRound);
+      background: transparent;
+      transition: background var(--durationFast) var(--easeStandard);
+    }
+
+    &:hover::before {
+      background: var(--accentColor);
+    }
+
+    // A SNAP IS FELT, NOT READ: the bar brightens for a moment when the seam lands on a set
+    // position (dockSplit `snapSeam`); nothing else pops up.
+    &[data-snapped]::before {
+      background: color-mix(in srgb, var(--accentColor) 55%, white);
+      box-shadow: 0 0 0 1px
+        color-mix(in srgb, var(--accentColor) 40%, transparent);
+    }
+  }
+
+  .dividerVertical {
+    // The seam's full width: the gap itself, so the whole space between two panes is
+    // the handle and no sub-pixel aim is asked of the reader.
+    width: var(--dockGap);
+    cursor: col-resize;
+
+    // The hover bar: a hairline rule inset from both pane edges, so it reads as a grip
+    // in the gap rather than as a border re-drawn on one of the cards.
+    &::before {
+      inset: var(--s3) calc(var(--dockGap) / 2 - 0.0625rem);
+    }
+  }
+
+  .dividerHorizontal {
+    height: var(--dockGap);
+    cursor: row-resize;
+
+    &::before {
+      inset: calc(var(--dockGap) / 2 - 0.0625rem) var(--s3);
+    }
+  }
+
+  /**
+   * An inert boundary line: drawn where a seam borders content on at least one
+   * side but CANNOT resize — one side has NO flexible pane beyond its rails (a rail
+   * at the layout's outer edge, or a run of rails with nothing live past them), so
+   * there is no pane on that side whose size a drag could change. (A rail sitting
+   * BETWEEN two live panes is NOT inert — that seam resizes the panes across it.) It
+   * stays a plain 1px separator with pointer events off, so it neither shows the drag
+   * cursor nor lights up on hover — only genuinely resizable seams react.
+   */
+  .dividerInert {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .leafSlot {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  // NOT A STACKING CONTEXT. Every surface in the dock climbs ONE ladder in the dock root's
+  // own context (`--layer-dock*` in `pages/styles.scss`), so each is ordered against all the
+  // others by what it is. A context here would trap the panes inside it and a carried pane
+  // could never out-rank the drop marks, which are the layer's siblings.
+  //
+  // It used to have one, dropped to `auto` for the length of a drag to let the carried pane
+  // escape — and that put every OTHER pane at the same rung as the skeleton, which comes
+  // later in the document and paints an opaque plate under every pane that holds content.
+  // So the moment a drag began, the skeleton covered the content of every pane on screen:
+  // the reader saw holes where their panes had been.
+  .contentLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .panelBox {
+    // THE SCROLLER THE PANE HEADER WATCHES, published here so the header can name it. A
+    // scroll timeline is visible to the element that declares it and to its descendants;
+    // the header is the pane body's SIBLING, so the name is scoped by the box holding both.
+    timeline-scope: --paneScroll;
+    position: absolute;
+    z-index: var(--layerDockPane);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    // NO SURFACE OF ITS OWN — its two children paint one each. The box was painted in the
+    // panel tone and clipped its children to its rounded corners, and a rounded clip does NOT
+    // clip the element's OWN background: so at the two top corners the header was cut away by
+    // the arc and the box's lighter tone showed through it as a wedge. With nothing painted
+    // here, each child rounds the corners it owns and there is nothing behind them to reveal.
+    background-color: transparent;
+    // AND IT CLIPS ITS CHILDREN TO ITS OWN ROUNDING. The children round their own corners
+    // while the pane stands; the moment it leaves, the browser's view-transition snapshot is
+    // the box's painted pixels, and a child edge that reaches past the arc (a full-bleed
+    // stage, a sketch plate) put square corners on every fading pane. The clip keeps the
+    // snapshot round.
+    overflow: hidden;
+    // A PANE DISSOLVES IN; IT IS NEVER CUT IN. It mounts laid out and invisible
+    // (`@starting-style`, below) and again while it has no measured rect (`._hidden`), and
+    // reaches full strength on the frame its box is finally the shape it will keep — so the
+    // frames in which the corners are not yet drawn are never seen. There is no delay: the
+    // settled frame IS the trigger. Leaving is the BROWSER'S: each box is named for a view
+    // transition (see `viewTransitionName` in the dock), and the host runs the descriptor
+    // change inside one, so the outgoing pane's snapshot cross-fades with its corners intact
+    // and nothing of the pane has to outlive the state that fed it.
+    opacity: 1;
+    transition: opacity var(--durationFast) var(--easeStandard);
+    // The timing (`pages/styles.scss`) is written against this class, so no pane name is
+    // ever enumerated in CSS. A class costs nothing while the box is unnamed.
+    view-transition-class: pane;
+  }
+
+  // A PANE IS NAMED ONLY FOR THE TRANSITION THAT WANTS IT. A `view-transition-name` is a
+  // document-wide claim: the browser lifts the named box out of the page's snapshot into a
+  // layer of its own for EVERY transition, and that layer is painted ABOVE the page's. Named
+  // at all times, the panes therefore rose above the settings dialog's blurred scrim while a
+  // section changed — the scrim's own snapshot had a hole where they had been, so it had
+  // nothing left to blur and the content behind the dialog came back into focus for half a
+  // second — and above the preloader's veil during its hand-off. The dock's own transition
+  // declares the type `caseclose` (the host), which the browser sets before it
+  // captures the old state, so the name applies for that transition and no other. The box
+  // publishes the name as `--paneName`; this is the one rule that takes it.
+  :root:active-view-transition-type(caseclose) & .panelBox {
+    view-transition-name: var(--paneName);
+  }
+
+  // A pane with no box on screen. Hiding is INSTANT and coming back fades, which is the
+  // same appearance every other pane makes. A pane that is merely FOLDED overrides this
+  // below — it has a rail to travel to, where a pane with no leaf and no rect has nowhere
+  // to go and nothing to animate towards.
+  .panelBox._hidden {
+    opacity: 0;
+    transition-duration: 0s;
+    // Content that opts in holds its animations while the pane is off screen, so a
+    // one-shot effect plays when the reader opens the pane rather than unseen.
+    --contentPlayState: paused;
+  }
+
+  // A PANE FOLDING ONTO ITS RAIL DOES IT IN THE OPEN. It has a rect to travel to, so it
+  // shrinks onto the rail's footprint and fades as it goes, under the rail rising over it
+  // — the same clock and the same easing as the reflow of its neighbours, and the exact
+  // reverse of the unfold below. `visibility` is transitioned with a zero duration and a
+  // full delay so it flips only once the fade is over: the inline `visibility: hidden`
+  // the dock writes is instant otherwise, and an instant flip is what made a minified pane
+  // blink out of existence.
+  // Scoped to `._animated` like every other dock tween, so the first arrangement still
+  // settles without motion and a window resize still tracks the drag 1:1.
+  &._animated .panelBox._hidden._folded {
+    transition:
+      top var(--durationBase) var(--easeStandard),
+      left var(--durationBase) var(--easeStandard),
+      width var(--durationBase) var(--easeStandard),
+      height var(--durationBase) var(--easeStandard),
+      opacity var(--durationBase) var(--easeStandard),
+      visibility 0s linear var(--durationBase);
+  }
+
+  // The invisible first frame of a box's life. Declared as a standalone block because the
+  // rule inside it is matched against a freshly mounted element only.
+  @starting-style {
+    .panelBox {
+      opacity: 0;
+    }
+  }
+
+  /**
+   * THE HOLE THE PANE IS AIMED AT, and the only mark this drag draws. The layout has
+   * already opened the pane's slot wherever the pointer now points, so the destination is
+   * shown by the arrangement itself; this only says which of the openings is the one the
+   * pane will drop into. Hence a dashed edge and a faint hatch rather than a tinted slab:
+   * it marks a hole, and a hole is not a surface.
+   */
+  .vacancy {
+    position: absolute;
+    border-radius: var(--radiusTile);
+    border: 0.0625rem dashed
+      color-mix(in srgb, var(--accentColor) 55%, transparent);
+    background-image: repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--accentColor) 16%, transparent) 0,
+      color-mix(in srgb, var(--accentColor) 16%, transparent) 0.11rem,
+      transparent 0.11rem,
+      transparent 0.5rem
+    );
+    pointer-events: none;
+    // Under the panes, over the skeleton: it is a hole in the arrangement, not a lid on it.
+    z-index: var(--layerDockPane);
+  }
+
+  /**
+   * THE PANE WHILE IT IS BEING CARRIED. It is the same box — the drag offsets it under the
+   * cursor rather than drawing a copy — so all this adds is the two things that say it has
+   * been picked up: it lifts, and it goes slightly see-through so the hole it is aimed at,
+   * and the panes it passes over, stay readable through it. The offset itself is written to
+   * the element's own `transform`, never from here.
+   */
+  .panelBox._carried {
+    // DECLARED, NOT WRITTEN BY THE GESTURE. The carry used to set this rung on the element
+    // by hand every time it picked a pane up and clear it on release; a class React already
+    // owns says the same thing once and cannot be left behind by an interrupted gesture.
+    z-index: var(--layerCarriedPane);
+    box-shadow: var(--elevationLg);
+    opacity: var(--opacityNotice);
+    cursor: grabbing;
+  }
+
+  // WHERE THE KEYSTROKES GO. The pane holding focus wears a thin brand frame — the same
+  // hue the product uses for "this is the live one" — so a reader can see which of several
+  // panes a shortcut will reach before pressing it. Two selectors, and the pair is
+  // deliberate: `:focus-visible` catches the pane itself being tabbed to, and
+  // `:focus-within` keeps the frame while focus is on something INSIDE it, which is where
+  // focus actually spends its time. `outline` rather than a border, so the frame costs no
+  // layout and nothing shifts as focus moves.
+  // A DOCK THAT IS NOT READY SHOWS NOTHING AND ANSWERS NOTHING. `visibility` alone did
+  // neither: every pane box writes `visibility: visible` on itself, so the panes came
+  // through while the skeleton, the rails, the drop marks and the drag shield stayed
+  // hidden — a dock that looked finished and could not be dragged, resized or dropped
+  // onto. `opacity` cannot be overridden from inside, and the pointer is stood down with
+  // it so nothing under the cursor pretends to be live.
+  &._settling {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  // A box that is on screen tweens its measured rect as its siblings reflow. A HIDDEN one is
+  // excluded so it keeps the instant hide its own rule declares.
+  &._animated .panelBox:not(._hidden) {
+    transition:
+      top var(--durationBase) var(--easeStandard),
+      left var(--durationBase) var(--easeStandard),
+      width var(--durationBase) var(--easeStandard),
+      height var(--durationBase) var(--easeStandard),
+      // THE LANDING. While a pane is carried its `transform` is written every frame and
+      // must not ease, or the box would swim behind the cursor — the rule below leaves it
+      // out for exactly that reason. On release the class goes and this one applies, so
+      // clearing the offset travels the box out of the reader's hand and into the hole the
+      // layout has been holding open for it.
+      transform var(--durationBase) var(--easeStandard),
+      opacity var(--durationFast) var(--easeStandard);
+  }
+
+  // THE PANE IN THE HAND TWEENS NOTHING. Its `left`/`top` are the base its `transform` is
+  // measured from and the two are written in the same pass, so easing one while the other
+  // lands at once makes the pane swim away from the cursor whenever the layout hops. Its
+  // SIZE is the one it was picked up at and does not move either — the shape it would take
+  // is shown by the hole the layout opens, and the box takes it on release, in one movement
+  // with the travel, under the rule above.
+  // THE CLOSE TRANSITION MOVES THE BOXES ITSELF, between its two snapshots. A box's own tween
+  // put a half-way size into the "after" snapshot and grew it again once the dissolve had
+  // ended. Stated after the tween above, which carries the same weight otherwise.
+  :root:active-view-transition-type(caseclose) &._animated .panelBox {
+    transition: none;
+  }
+
+  &._animated .panelBox._carried {
+    transition: opacity var(--durationFast) var(--easeStandard);
+  }
+
+  /**
+   * Centered hint over the empty-canvas region (idle state) — the area where panes
+   * appear once the host has content for them. Non-interactive and calm.
+   */
+  .idleHint {
+    position: absolute;
+    z-index: var(--layerDockHint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    // The hint's frame, named from the spacing scale rather than written out as the
+    // literal that happened to equal its Lg rung.
+    padding: var(--s4);
+    text-align: center;
+    color: var(--secondaryTextColor);
+    font-size: var(--textBody);
+    pointer-events: none;
+  }
+
+  .dragShield {
+    position: absolute;
+    inset: 0;
+    z-index: var(--layerDragShield);
+    cursor: grabbing;
+    user-select: none;
+    touch-action: none;
+  }
+}

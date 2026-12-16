@@ -1,0 +1,76 @@
+/**
+ * avatar — one person's mark, in the one box both its forms share.
+ *
+ * The box never changes between the two: the same circle, the same size, the same place
+ * in the row, so switching the setting moves nothing around it. The initials sit on the
+ * brand disc; a drawn mark fills the circle edge to edge and needs no plate of its own.
+ */
+.avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  // SIZE ARRIVES FROM THE PLACE. A mark in a top bar and the same mark in the dialog
+  // where it is chosen are one object at two scales, and which scale is the consumer's
+  // business — it sets `--avatarSize` on the element it passes in. The fallback is the
+  // chrome size, so a call site that says nothing gets the small one.
+  width: var(--avatarSize, 1.57rem);
+  height: var(--avatarSize, 1.57rem);
+  border-radius: 50%;
+  background: var(--accentColor);
+  color: var(--accentTextColor);
+  font-family: var(--textFont);
+  font-weight: 700;
+  // The letters scale with the disc, so the initials keep the same proportion of it at
+  // every size instead of rattling around inside a larger circle.
+  font-size: calc(var(--avatarSize, 1.57rem) * 0.46);
+  line-height: var(--leadFlat);
+
+  // THE HUE WHEEL, six hues stated once. Every ground below is a pair of ADJACENT hues
+  // from it, so no two discs are the same two colours and each hue appears in exactly two
+  // grounds. They used to be twelve raw stops, each hue written out twice.
+  //
+  // THEY DO NOT FOLLOW THE THEME, and that is measured rather than an oversight. The disc
+  // carries WHITE letters at all times, and the dark family's counterparts of these hues
+  // are pale — white on the dark accent `#66a3ff` is 2.55:1 against 4.89:1 on the light
+  // one — so a wheel that re-themed would take the initials with it. A person's mark is
+  // also the same mark on every machine, which a per-theme wheel would not be.
+  --avatarHue1: #1365fc;
+  --avatarHue2: #7a5af8;
+  --avatarHue3: #2f9e6f;
+  --avatarHue4: #d8973c;
+  --avatarHue5: #c2553f;
+  --avatarHue6: #3aa5c4;
+
+  // THE GROUNDS AN INITIALS DISC CAN TAKE, past the brand one above. Which one a disc
+  // takes is the consumer's number; the disc keeps its size, its shape and its white
+  // letters throughout.
+  &._ground1 {
+    background: linear-gradient(135deg, var(--avatarHue1), var(--avatarHue2));
+  }
+
+  &._ground2 {
+    background: linear-gradient(135deg, var(--avatarHue2), var(--avatarHue3));
+  }
+
+  &._ground3 {
+    background: linear-gradient(135deg, var(--avatarHue3), var(--avatarHue4));
+  }
+
+  &._ground4 {
+    background: linear-gradient(135deg, var(--avatarHue4), var(--avatarHue5));
+  }
+
+  &._ground5 {
+    background: linear-gradient(135deg, var(--avatarHue5), var(--avatarHue6));
+  }
+
+  &._ground6 {
+    background: linear-gradient(135deg, var(--avatarHue6), var(--avatarHue1));
+  }
+
+  .drawn {
+    width: 100%;
+    height: 100%;
+  }
+}

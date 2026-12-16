@@ -1,7 +1,7 @@
 {
   "name": "reporting-workspace",
   "version": "0.1.0",
-  "description": "Reporting Workspace — the radiologist reporting workstation.",
+  "description": "Reporting Workspace \u2014 the radiologist reporting workstation.",
   "author": {
     "name": "Ivan Novikov",
     "email": "illinifellow@gmail.com",
@@ -28,16 +28,20 @@
     "hash-password": "node scripts/hash-password.mjs"
   },
   "dependencies": {
+    "@dicebear/collection": "9",
+    "@dicebear/core": "9",
     "@electric-sql/pglite": "^0.6.3",
     "@neondatabase/serverless": "^1.2.2",
     "@node-rs/argon2": "^2.2.2",
     "@reduxjs/toolkit": "^2.16.0",
     "aws4fetch": "^1.0.20",
+    "classnames": "^2.5.1",
     "dexie": "^4.4.7",
     "drizzle-orm": "^0.45.4",
     "next": "16",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "react-icons": "^5.7.0",
     "react-redux": "^9.3.1",
     "redux-saga": "^1.6.0",
     "swagger-ui-dist": "^5.36.0",
@@ -45,6 +49,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@testing-library/dom": "10",
+    "@testing-library/jest-dom": "6",
+    "@testing-library/react": "16",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
     "@types/react": "^18.3",

@@ -1,0 +1,32 @@
+/**
+ * keyBadge — a row of individual key caps for a keyboard shortcut. Each cap reads as a key: one
+ * height from `--keyCapSize`, the words at the body size and reading colour, no fill, a hairline
+ * outline with a heavier bottom edge, in both themes. A consumer tints the caps through
+ * `--cardColor` and `--lineColor`.
+ */
+.keyBadge {
+  --keyCapSize: 1.57rem;
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+
+  .key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: var(--keyCapSize);
+    height: var(--keyCapSize);
+    padding: 0 var(--s1);
+    background: transparent;
+    border: 0.0625rem solid var(--lineColor, var(--lineColor));
+    border-bottom-width: 0.125rem;
+    border-radius: var(--radiusSmall);
+    color: var(--secondaryTextColor);
+    font-family: var(--monoFont);
+    font-size: var(--textMeta);
+    white-space: nowrap;
+    line-height: var(--leadFlat);
+  }
+}

@@ -1,0 +1,371 @@
+/* Settings → Shortcuts: the keyboard, the leader matrix and the list; tokens only. */
+.shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s4);
+  }
+}
+
+.caption {
+  margin: 0;
+  color: var(--mutedTextColor);
+  font-size: var(--textMeta);
+}
+
+.search {
+  height: var(--controlHeightCompact);
+  min-width: 0;
+  padding: 0 var(--s2);
+  border: none;
+  border-radius: var(--radiusControl);
+  background: var(--fieldColor);
+  color: var(--textColor);
+  font: inherit;
+}
+
+.keyboardView {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 120);
+  gap: var(--s4);
+  align-items: start;
+
+  .keyboardColumn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    min-width: 0;
+  }
+
+  .modifiers {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+
+    .modifier._on {
+      background: var(--cardColor);
+      color: var(--textColor);
+    }
+  }
+
+  .keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    padding: var(--s2);
+    border-radius: var(--radiusTile);
+    background: var(--sunkenCardColor);
+  }
+
+  .keyRow {
+    display: flex;
+    gap: var(--s1);
+  }
+
+  .key {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1;
+    min-width: 0;
+    height: calc(var(--u) * 28);
+    padding: var(--s1);
+    border: none;
+    border-radius: var(--radiusSmall);
+    background: var(--cardColor);
+    color: var(--textColor);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &._free {
+      opacity: var(--opacityFaint);
+    }
+
+    &._reserved {
+      background: var(--sunkenCardColor);
+    }
+
+    &._selected {
+      box-shadow: var(--focusRing);
+      opacity: 1;
+    }
+
+    &._conflict {
+      background: var(--warnSurfaceColor);
+    }
+  }
+
+  .keyCap {
+    font-size: 10px;
+    color: var(--secondaryTextColor);
+  }
+
+  .keyArea {
+    position: absolute;
+    top: var(--s1);
+    right: var(--s1);
+    padding: 0 3px;
+    border-radius: var(--radiusSmall);
+    background: var(--hoverColor);
+    font-size: 9px;
+  }
+
+  .keyName {
+    margin-top: auto;
+    font-size: 10.5px;
+    line-height: var(--leadTight);
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding: var(--s4);
+    border-radius: var(--radiusTile);
+    background: var(--cardColor);
+  }
+
+  .detailCommand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+  }
+
+  .detailTitle {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .conflictBox {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: var(--s3);
+    border-radius: var(--radiusControl);
+    background: var(--warnSurfaceColor);
+    color: var(--warnColor);
+    font-size: var(--textMeta);
+  }
+
+  .conflictActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1);
+  }
+}
+
+.leaderView {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 110);
+  gap: var(--s4);
+  align-items: start;
+
+  .matrixColumn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .matrix {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    min-width: calc(var(--u) * 360);
+  }
+
+  .matrixHead,
+  .matrixRow {
+    display: grid;
+    grid-template-columns: calc(var(--u) * 56) repeat(26, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .columnLetter {
+    color: var(--mutedTextColor);
+    font-size: 10px;
+    text-align: center;
+  }
+
+  .rowHead {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    padding: 0 var(--s1);
+    border-radius: var(--radiusSmall);
+    background: var(--cardColor);
+  }
+
+  .cell {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    min-width: 0;
+    height: calc(var(--u) * 40);
+    border-radius: var(--radiusSmall);
+    background: var(--sunkenCardColor);
+
+    &._bound {
+      background: var(--cardColor);
+      cursor: grab;
+    }
+
+    &:hover .cellRemove {
+      opacity: 1;
+    }
+  }
+
+  .cellName {
+    padding: var(--s1) 0;
+    font-size: 10px;
+    line-height: var(--leadTight);
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-height: 100%;
+  }
+
+  .cellRemove {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    display: flex;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--mutedTextColor);
+    opacity: 0;
+    cursor: pointer;
+
+    svg {
+      width: 10px;
+      height: 10px;
+    }
+  }
+
+  .unplaced {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: var(--s3);
+    border-radius: var(--radiusTile);
+    background: var(--sunkenCardColor);
+  }
+
+  .unplacedList {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .unplacedItem {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    padding: var(--s1) var(--s2);
+    border-radius: var(--radiusSmall);
+    cursor: grab;
+
+    &:hover {
+      background: var(--hoverColor);
+    }
+  }
+}
+
+.rowLetter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: var(--radiusSmall);
+  background: var(--hoverColor);
+  font-size: 10px;
+}
+
+.listView {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+
+  .listTools {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+
+    .search {
+      flex: 1;
+    }
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .listRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(var(--u) * 50) calc(
+        var(--u) * 50
+      ) auto;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s1) var(--s2);
+    border-radius: var(--radiusControl);
+
+    &:hover {
+      background: var(--hoverColor);
+    }
+
+    &._conflict .listTitle .caption {
+      color: var(--warnColor);
+    }
+  }
+
+  .listTitle {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .recorder {
+    padding: var(--s1) var(--s2);
+    border-radius: var(--radiusSmall);
+    background: var(--accentSurfaceColor);
+    color: var(--textColor);
+    font-size: var(--textMeta);
+    outline: none;
+  }
+
+  .rowActions {
+    display: flex;
+    gap: 0;
+  }
+}

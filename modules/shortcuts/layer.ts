@@ -1,0 +1,186 @@
+/**
+ * The keyboard layer: key events in, `command/INVOKE` out.
+ *
+ * Tier 1: a chord bound to a command invokes it (a pane's command only while that pane has the
+ * focus). Inside a text field only chords with a modifier count; single keys belong to the text.
+ * Tier 2: a tap of the leader key (shorter than `holdMs`) arms the leader; the next letter picks
+ * an area, the one after it the command. While armed, the status bar shows a short mono hint
+ * ("Space · W V R D P S", then "Space W · F M C …"); Escape, an unknown letter or the
+ * command itself clears it. Holding the leader key longer is push-to-talk, reserved for voice:
+ * it does nothing yet.
+ *
+ * Written as a plain object over `getState`/`dispatch`, because a key event must be prevented
+ * (or not) synchronously, while the event is still being dispatched.
+ */
+import type { UnknownAction } from "@reduxjs/toolkit";
+import { COMMANDS } from "@/modules/command/catalog";
+import { commandActions } from "@/modules/command/reducer";
+import {
+  chordFromEvent,
+  isMacPlatform,
+  isTextTarget,
+} from "@/modules/shortcuts/chord";
+import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
+import {
+  areaLetter,
+  resolveChord,
+  resolveLeader,
+} from "@/modules/shortcuts/keymap";
+import { selectKeymap } from "@/modules/shortcuts/selectors";
+import { statusActions } from "@/modules/status/reducer";
+import { selectFocusedPane } from "@/modules/workstation/selectors";
+import type { RootState } from "@/store/state";
+
+/** The parts of a key event the layer reads. */
+export interface LayerKeyEvent {
+  code: string;
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  repeat: boolean;
+  target: EventTarget | null;
+  timeStamp: number;
+  preventDefault: () => void;
+}
+
+/** What the layer needs from the store. */
+export interface LayerStore {
+  getState: () => RootState;
+  dispatch: (action: UnknownAction) => unknown;
+}
+
+/** The leader's progress. */
+type LeaderPhase =
+  | { kind: "idle" }
+  | { kind: "pressed"; at: number }
+  | { kind: "area" }
+  | { kind: "action"; area: string };
+
+/** The area letters, in leader-map order. */
+const AREA_LETTERS = SHORTCUTS_CONFIG.areas.map((entry) => entry.letter);
+
+/**
+ * The letter a key event types on the leader, layout-independent.
+ *
+ * @param code - `KeyboardEvent.code`.
+ * @returns `W` for `KeyW`, else `null`.
+ */
+const letterOf = (code: string): string | null =>
+  /^Key[A-Z]$/.test(code) ? code.slice(3) : null;
+
+/**
+ * Whether a key event is aimed at a shortcut recorder, which takes every key for itself.
+ *
+ * @param target - The event target.
+ * @returns True inside an element marked `data-shortcut-recorder`.
+ */
+export const isRecorderTarget = (target: EventTarget | null): boolean =>
+  typeof (target as Element | null)?.closest === "function" &&
+  (target as Element).closest("[data-shortcut-recorder]") !== null;
+
+/**
+ * Creates the keyboard layer over a store.
+ *
+ * @param store - `getState` and `dispatch`.
+ * @param mac - Whether ⌘ is the main modifier (read from the platform by default).
+ * @returns Key-down and key-up handlers.
+ */
+export const createKeyboardLayer = (
+  store: LayerStore,
+  mac: boolean = isMacPlatform(),
+) => {
+  let phase: LeaderPhase = { kind: "idle" };
+  const hint = (text: string | null) =>
+    store.dispatch(statusActions.SET_LEADER_HINT(text));
+  const invoke = (id: string) =>
+    store.dispatch(commandActions.INVOKE({ id, source: "keyboard" }));
+  const reset = () => {
+    if (phase.kind === "area" || phase.kind === "action") hint(null);
+    phase = { kind: "idle" };
+  };
+  const leaderLabel = SHORTCUTS_CONFIG.leader.label;
+
+  /** Letters bound in an area, for the hint after the area letter. */
+  const areaActions = (letter: string): string[] => {
+    const area = SHORTCUTS_CONFIG.areas.find(
+      (entry) => entry.letter === letter,
+    )?.area;
+    const areaIds = new Set(
+      COMMANDS.filter((command) => command.area === area).map(
+        (command) => command.id,
+      ),
+    );
+    return selectKeymap(store.getState())
+      .filter((binding) => areaIds.has(binding.command) && binding.leader)
+      .map((binding) => binding.leader as string)
+      .sort();
+  };
+
+  const onKeyDown = (event: LayerKeyEvent): void => {
+    if (isRecorderTarget(event.target)) return;
+    const inText = isTextTarget(event.target);
+    const plain =
+      !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+    if (phase.kind === "area" || phase.kind === "action") {
+      event.preventDefault();
+      if (event.code === "Escape") return reset();
+      const letter = letterOf(event.code);
+      if (!letter) return reset();
+      if (phase.kind === "area") {
+        if (!AREA_LETTERS.includes(letter)) return reset();
+        phase = { kind: "action", area: letter };
+        hint(`${leaderLabel} ${letter} · ${areaActions(letter).join(" ")}`);
+        return;
+      }
+      const id = resolveLeader(
+        selectKeymap(store.getState()),
+        COMMANDS,
+        phase.area,
+        letter,
+      );
+      reset();
+      if (id) invoke(id);
+      return;
+    }
+    if (event.code === SHORTCUTS_CONFIG.leader.code && plain && !inText) {
+      event.preventDefault();
+      if (!event.repeat && phase.kind === "idle")
+        phase = { kind: "pressed", at: event.timeStamp };
+      return;
+    }
+    const chord = chordFromEvent(event, mac);
+    if (!chord) return;
+    if (inText && !event.metaKey && !event.ctrlKey && event.code !== "Escape")
+      return;
+    const state = store.getState();
+    const id = resolveChord(
+      selectKeymap(state),
+      COMMANDS,
+      chord,
+      selectFocusedPane(state),
+    );
+    if (!id) return;
+    event.preventDefault();
+    invoke(id);
+  };
+
+  const onKeyUp = (event: LayerKeyEvent): void => {
+    if (event.code !== SHORTCUTS_CONFIG.leader.code || phase.kind !== "pressed")
+      return;
+    const held = event.timeStamp - phase.at;
+    if (held < SHORTCUTS_CONFIG.leader.holdMs) {
+      phase = { kind: "area" };
+      hint(`${leaderLabel} · ${AREA_LETTERS.join(" ")}`);
+      return;
+    }
+    // A hold is push-to-talk: reserved for voice, nothing happens yet.
+    phase = { kind: "idle" };
+  };
+
+  return { onKeyDown, onKeyUp, reset };
+};
+
+/** The area letter of a command's area, re-exported for the views. */
+export { areaLetter };

@@ -1,0 +1,123 @@
+# Copy of the settings screen: sections, rows, descriptions and actions.
+en:
+  title: Settings
+  sectionsLabel: Settings sections
+  back: Back to the workspace
+  sections:
+    profile: Profile
+    display: Display
+    workflow: Workflow
+    viewer: Viewer
+    shortcuts: Shortcuts
+    voice: Voice
+    data: Data
+  profile:
+    name: Name
+    nameDescription: As it is signed on your reports.
+    handle: Handle
+    role: Role
+    roleDescription: Your role decides what you can do here. It comes from the password you signed in with.
+    portrait: Portrait
+    portraitDescription: Drawn from your name. Draw a new one any time; it stays on this computer.
+    redraw: Draw again
+    signOut: Sign out
+    signOutDescription: Ends this session on this computer.
+  display:
+    theme: Theme
+    themeDescription: Graphite is dark, Milk is light.
+    themes:
+      graphite: Graphite
+      milk: Milk
+    textSize: Text size
+    textSizeDescription: Size of the text across the workspace.
+    textSizes:
+      small: Small
+      medium: Medium
+      large: Large
+    bionic: Bionic reading
+    bionicDescription: Sets the start of each word in bold so the eye moves faster through the report.
+  workflow:
+    pinActiveCase: Pin the active case
+    pinActiveCaseDescription: Keeps the case you are reading at the top of the worklist.
+    autoNext: Open the next case automatically
+    autoNextDescription: After you sign a report, the next unread case opens by itself.
+    fixLookalike: Fix look-alike letters
+    fixLookalikeDescription: Replaces letters from other alphabets that look like Latin ones, so the report stays in Latin characters.
+    autosave: Saving
+    autosaveDescription: Your report is saved as you type. There is no Save button; the status bar tells you when the last change reached the server.
+  viewer:
+    multiviewer: Multiviewer
+    multiviewerDescription: The study under report opens in viewer 1. Each prior study opens in its own viewer when you pick it on the case card.
+    targetHeading: Layout for the target viewer
+    targetLayout: Layout
+    targetLayoutDescription: How the series of a study are laid out.
+    useLayoutEverywhere: Use this layout in every viewer
+    useLayoutEverywhereDescription: Turn this off to give the viewers of prior studies a layout of their own.
+    priorHeading: Layout for prior viewers
+    priorLayout: Prior viewers layout
+    priorLayoutDescription: Reset makes it the same as the target viewer's layout.
+    current: current
+    defaultLabel: default
+    targetsLabel: target viewer's
+    reset: Reset
+    resetHint: Put this back to its default
+    seriesOrder: Series order
+    seriesOrderDescription: The order series open in, for the target viewer.
+    plane: Plane
+    weighting: Weighting
+    resetOrder: Reset the series order to the default
+    useOrderEverywhere: Use this order in every viewer
+    useOrderEverywhereDescription: Turn this off to give the viewers of prior studies an order of their own.
+    autoCompare: Compare with the prior automatically
+    autoCompareDescription: Opens the latest prior study beside the current one when a case opens.
+    autoSync: Sync scrolling automatically
+    autoSyncDescription: Scrolling one study scrolls the other at the same level.
+    orderable:
+      drag: Drag to reorder
+      moveUp: Move up
+      moveDown: Move down
+      remove: Remove
+      add: Add a series
+    layouts:
+      "1x1": One viewport
+      "1x2": Two side by side
+      "2x1": Two stacked
+      "2x2": Four in a grid
+      "1x3": Three side by side
+    planes:
+      sagittal: Sagittal
+      axial: Axial
+      coronal: Coronal
+  voice:
+    later: Voice arrives in a later version of the workspace.
+    microphone: Microphone
+    microphoneDescription: The microphone voice listens to.
+    systemDefault: System default
+    mode: Default mode
+    modeDescription: What speech becomes when you start talking.
+    modes:
+      command: Command
+      dictation: Dictation
+    pushToTalk: Push-to-talk key
+    pushToTalkDescription: Hold it to talk; let go to run what you said. Tap it for the leader.
+    pause: End-of-speech pause
+    pauseDescription: How long a silence ends a phrase.
+    provider: AI provider
+    providerDescription: Understands commands with details, like a patient's name or a date.
+    notConnected: Not connected
+  data:
+    heading: Stored on this computer
+    worklistView: Worklist view
+    worklistViewDescription: Tab, sort and column widths of the worklist.
+    layout: Layout
+    layoutDescription: Where the panes are, their sizes, and which are closed.
+    popped: Detached panes
+    poppedDescription: Panes open in their own windows come back to the workspace.
+    poppedNone: No pane is in its own window.
+    shortcuts: All shortcuts
+    shortcutsDescription: Every shortcut goes back to its default.
+    reset: Reset
+    demoHeading: Demo
+    demo: Reset demo data
+    demoDescription: Puts every case, report and statistic back to where the demo started.
+    demoLater: This comes in a later step of the workspace.

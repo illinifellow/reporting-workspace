@@ -1,0 +1,59 @@
+/**
+ * Selectors of the status bus.
+ */
+import { createSelector } from "@reduxjs/toolkit";
+import type { StatusMessage } from "@/modules/status/reducer";
+import {
+  selectFocusedPane,
+  selectScreen,
+} from "@/modules/workstation/selectors";
+import type { RootState } from "@/store/state";
+
+/** Sources each focus context listens to. */
+const CONTEXT_SOURCES: Readonly<Record<string, readonly string[]>> = {
+  settings: ["settings", "shortcuts"],
+  stats: ["stats"],
+  worklist: ["worklist"],
+  viewer: ["viewer"],
+  report: ["report"],
+  voice: ["voice"],
+};
+
+/**
+ * @param state - Root state.
+ * @returns Every kept message, oldest first.
+ */
+export const selectStatusMessages = (state: RootState) =>
+  state.status.data.messages;
+
+/**
+ * @param state - Root state.
+ * @returns The mono leader hint, or `null`.
+ */
+export const selectLeaderHint = (state: RootState) =>
+  state.status.ui.leaderHint;
+
+/**
+ * Picks the message the bar shows: the newest of the focused context's sources, else the newest
+ * of all.
+ *
+ * @param messages - Messages, oldest first.
+ * @param context - `settings`, `stats` or a pane id.
+ * @returns The message, or `null` when none was posted.
+ */
+export const pickContextMessage = (
+  messages: readonly StatusMessage[],
+  context: string,
+): StatusMessage | null => {
+  const sources = CONTEXT_SOURCES[context] ?? [context];
+  for (let index = messages.length - 1; index >= 0; index -= 1)
+    if (sources.includes(messages[index].source)) return messages[index];
+  return messages.at(-1) ?? null;
+};
+
+/** The message the status bar's left side shows now. */
+export const selectContextMessage = createSelector(
+  [selectStatusMessages, selectScreen, selectFocusedPane],
+  (messages, screen, focusedPane) =>
+    pickContextMessage(messages, screen === "workspace" ? focusedPane : screen),
+);

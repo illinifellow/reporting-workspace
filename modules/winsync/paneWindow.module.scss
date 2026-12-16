@@ -1,0 +1,35 @@
+/* A pane window: the base layer with the bezel on every side and one pane tile on it. */
+.window {
+  height: 100vh;
+  padding: var(--bezel);
+  background: var(--groundColor);
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: var(--radiusTile);
+    background: var(--panelColor);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    height: var(--paneHeaderHeight);
+    padding: 0 var(--panePadding);
+  }
+
+  .title {
+    flex: 1;
+    margin: 0;
+    font-size: var(--textBody);
+    font-weight: 600;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+}

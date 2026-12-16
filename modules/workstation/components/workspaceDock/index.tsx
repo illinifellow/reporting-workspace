@@ -1,0 +1,164 @@
+/**
+ * The host of the dock: turns the workstation state into the dock's props.
+ *
+ * Every pane gets a descriptor while it exists (viewer and report only while a case is open;
+ * the welcome screen stands in their place otherwise). A closed pane keeps its descriptor — it
+ * stays mounted — but leaves the arrangement (`layoutPanelIds`), so its neighbours take its
+ * place; shown again, it comes back where it was. A popped pane is `away` (folded to a strip,
+ * its body a placeholder with Return). In a narrow window every pane but the focused one is held
+ * folded. The arrangement the dock announces is saved; what it reports minified is mirrored for
+ * the side bar.
+ */
+import { useCallback, useMemo, type ReactNode } from "react";
+import { DockRoot } from "@/modules/dock";
+import type {
+  DockPanelDescriptor,
+  DockSource,
+  DockState,
+} from "@/modules/dock/types";
+import { selectOpenCaseId } from "@/modules/case/selectors";
+import { commandActions } from "@/modules/command/reducer";
+import { CommandButton } from "@/modules/command/commandButton";
+import { useStrings } from "@/modules/i18n";
+import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
+import { CASE_PANES } from "@/modules/workstation/commands";
+import { PoppedPane } from "@/modules/workstation/components/poppedPane";
+import { Welcome } from "@/modules/workstation/components/welcome";
+import { PANE_IDS, type PaneId } from "@/modules/workstation/panes";
+import { workstationActions } from "@/modules/workstation/reducer";
+import {
+  selectClosedPanes,
+  selectDockCommand,
+  selectFocusedPane,
+  selectLayoutReset,
+  selectNarrow,
+  selectPoppedPanes,
+  selectSavedLayout,
+  selectScreen,
+  selectShellHydrated,
+} from "@/modules/workstation/selectors";
+import { resolveWorkstationStrings } from "@/modules/workstation/strings";
+import styles from "@/modules/workstation/components/workspaceDock/index.module.scss";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
+/** Props of {@link WorkspaceDock}. */
+export interface WorkspaceDockProps {
+  /** The body of each pane, from the page. */
+  contents: Readonly<Record<PaneId, ReactNode>>;
+  /** Workload summary shown on the welcome screen, if the worklist has one. */
+  workload?: ReactNode;
+}
+
+/** Storage identity of the arrangement: one per reader once profiles exist. */
+const STORAGE_KEY = "workstation";
+
+/**
+ * @param props - {@link WorkspaceDockProps}.
+ * @returns The dock.
+ */
+export const WorkspaceDock = ({ contents, workload }: WorkspaceDockProps) => {
+  const dispatch = useAppDispatch();
+  const strings = useStrings(resolveWorkstationStrings);
+  const closed = useAppSelector(selectClosedPanes);
+  const popped = useAppSelector(selectPoppedPanes);
+  const focused = useAppSelector(selectFocusedPane);
+  const narrow = useAppSelector(selectNarrow);
+  const screen = useAppSelector(selectScreen);
+  const openCaseId = useAppSelector(selectOpenCaseId);
+  const layout = useAppSelector(selectSavedLayout);
+  const hydrated = useAppSelector(selectShellHydrated);
+  const command = useAppSelector(selectDockCommand);
+  const reset = useAppSelector(selectLayoutReset);
+  const present = useMemo(
+    () => PANE_IDS.filter((pane) => openCaseId || !CASE_PANES.includes(pane)),
+    [openCaseId],
+  );
+  const layoutPanelIds = useMemo(
+    () => PANE_IDS.filter((pane) => !closed.includes(pane)),
+    [closed],
+  );
+  const panels = useMemo<DockPanelDescriptor[]>(
+    () =>
+      present.map((pane) => {
+        const config = WORKSTATION_CONFIG.panes.find(
+          (entry) => entry.id === pane,
+        );
+        const isPopped = popped.includes(pane);
+        return {
+          id: pane,
+          title: [{ text: strings.panes[pane] }],
+          hint: strings.paneHints[pane],
+          chrome: config?.chrome ?? "pane",
+          variant: config?.variant,
+          min: config?.min,
+          focused: screen === "workspace" && focused === pane,
+          away: isPopped,
+          folded: narrow && focused !== pane,
+          content: (
+            <div className={styles.surface} data-surface={`pane.${pane}`}>
+              {isPopped ? <PoppedPane pane={pane} /> : contents[pane]}
+            </div>
+          ),
+          actions: (
+            <CommandButton
+              id={isPopped ? "dock.return" : "dock.popOut"}
+              args={{ pane }}
+              size={"small"}
+            />
+          ),
+          close: {
+            label: strings.dock.close,
+            hint: strings.dock.closeHint,
+            onClose: () =>
+              dispatch(
+                commandActions.INVOKE({
+                  id: "dock.close",
+                  args: { pane },
+                  source: "pointer",
+                }),
+              ),
+          },
+        };
+      }),
+    [present, popped, strings, screen, focused, narrow, contents, dispatch],
+  );
+  const onLayout = useCallback(
+    (next: DockState, source: DockSource) => {
+      if (source === "user") dispatch(workstationActions.LAYOUT_CHANGED(next));
+    },
+    [dispatch],
+  );
+  const onFold = useCallback(
+    (folded: string[]) =>
+      dispatch(workstationActions.SET_FOLDED(folded as PaneId[])),
+    [dispatch],
+  );
+  const onPanePress = useCallback(
+    (pane: string) => {
+      if (pane !== focused)
+        dispatch(workstationActions.FOCUS_PANE(pane as PaneId));
+    },
+    [dispatch, focused],
+  );
+  return (
+    <DockRoot
+      layoutPanelIds={layoutPanelIds}
+      panels={panels}
+      copy={strings.dock}
+      storageKey={STORAGE_KEY}
+      layout={layout}
+      hydrated={hydrated}
+      defaults={WORKSTATION_CONFIG.defaultLayout}
+      reset={reset}
+      tuning={WORKSTATION_CONFIG.dock}
+      command={command}
+      onLayout={onLayout}
+      onFold={onFold}
+      onPanePress={onPanePress}
+      target={"worklist"}
+      idleHint={(target) => <Welcome target={target} workload={workload} />}
+    />
+  );
+};
+
+export default WorkspaceDock;

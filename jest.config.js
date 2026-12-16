@@ -56,6 +56,14 @@ const buildProject = async (
   return {
     ...config,
     transform: { ...sharedConfig.transform, ...config.transform },
+    // next/jest skips all of node_modules; the avatar library ships ES modules only, so it is
+    // compiled like the project's own code (patched after the factory, which would overwrite it).
+    transformIgnorePatterns: [
+      "/node_modules/(?!(@dicebear)/)",
+      ...(config.transformIgnorePatterns ?? []).filter(
+        (pattern) => !pattern.startsWith("/node_modules/"),
+      ),
+    ],
   };
 };
 
@@ -73,6 +81,7 @@ module.exports = async () => ({
       "jsdom",
       ["<rootDir>/{components,modules,store,pages,config}/**/*.test.{ts,tsx}"],
       ["\\.server\\.test\\.ts$"],
+      ["<rootDir>/test/clientSetup.ts"],
     ),
   ],
 });

@@ -1,0 +1,215 @@
+// The filter tabs live in the collection's non-scrolling header block, directly
+// below the toolbar, so they need no sticky positioning or offset.
+//
+// ORDINARY INLINE FLOW, NOT A FLEX ROW. The chips have to be able to wrap AROUND
+// something — the control cluster their host floats to the inline end — and only
+// line boxes do that; a flex container's items ignore floats and would render
+// underneath them. As inline-level boxes in a block, the chips fill the first line
+// up to the float and every line below reclaims the whole width.
+//
+// The per-chip spacing is therefore margins rather than `gap`, which inline flow has
+// no notion of, and the block cancels the trailing row's margin so the row ends flush
+// with its content.
+// THE SIZE CONTAINER IS THE HOST'S, NOT THIS ELEMENT'S, and that is a hard
+// requirement rather than a preference. The degradation steps at the foot of this
+// file are container queries, so SOMETHING above the chips must be a size container;
+// it must not be this element.
+//
+// MEASURED, and it is the whole reason: `container-type: inline-size` makes a box an
+// INDEPENDENT FORMATTING CONTEXT, and such a box does not wrap around a float — it
+// SHRINKS TO FIT beside it and never gets the width back on the lines below. With
+// the container declared here and the host floating its controls to the inline end,
+// this list measured 64px inside a 260px row: every chip took its own line, and the
+// query, reading 64, shed every label while there was room for them. Declared on the
+// host instead, the query reads the row's true width and the chips are ordinary flow
+// content that wraps around the float, which is the arrangement this row wants.
+//
+// THE CONTRACT for any consumer: place this inside a size container whose inline
+// size is the room the chips actually have. `components/collection` does that on the
+// strip these chips share with its controls.
+// `composes` — allowed at the top level only, and only on a single class.
+// Centred on the capitals, not on the font's own box, which is taller above the cap
+// line than below the baseline and left the label a third of a pixel low.
+.labelText {
+  composes: uiTextTrim from global;
+}
+
+// `composes` — allowed at the top level only, and only on a single class.
+// The chip and its count are the global tone chip and tone count (`pages/styles.scss`).
+.tab {
+  composes: uiToneChip from global;
+}
+
+// `composes` — allowed at the top level only, and only on a single class.
+.count {
+  composes: uiToneCount from global;
+}
+
+.segmentTabs {
+  // THE ONE SPACING VALUE OF THIS ROW, read by both axes below so the distance
+  // between two chips side by side and the distance between two wrapped lines are
+  // the same number by construction rather than by coincidence.
+  --segmentTabsGap: var(--s2);
+
+  display: block;
+  // THE VERTICAL RHYTHM IS THE LINE HEIGHT, and it has to be: a vertical margin on
+  // an INLINE-LEVEL box does not grow the line box, so the chips' own bottom margins
+  // simply overlapped and wrapped lines came out touching. The line box is one chip
+  // tall plus one gap, so each line clears the next by exactly the gap the chips use
+  // between siblings. With `vertical-align: top` on the chip the extra sits BELOW it,
+  // which keeps the first line's chips level with the controls beside them.
+  line-height: calc(var(--chipHeight) + var(--segmentTabsGap));
+  // The last line's trailing share of that rhythm, taken back, so the row ends flush
+  // with its chips instead of a gap the reader can see under them.
+  margin-block-end: calc(var(--segmentTabsGap) * -1);
+
+  // A tab is the tone chip: a plate of its accent, the accent dot, a label and a count. The active tab fills with a soft tint
+  // of its accent and colours its text/dot with that accent. The accent colour is
+  // set per variant.
+  .tab {
+    --segmentAccentColor: var(--accentColor);
+    --toneColor: var(--segmentAccentColor);
+
+    // Inline-level, so the chip is line content and wraps around the host's floated
+    // controls. `top` alignment keeps a wrapped row's chips level with each other
+    // rather than hanging off a shared text baseline.
+    vertical-align: top;
+    // Whole chips wrap across rows (never shrink between siblings); a chip only
+    // truncates when it alone is wider than the full row (capped at 100%), so the
+    // label ellipsises instead of breaking onto two lines.
+    flex-shrink: 0;
+    max-width: 100%;
+    // Inline flow has no `gap`, so the distance to the next chip on the same line is
+    // this trailing margin. The distance to the next LINE comes from the container's
+    // line height, computed from the chip height.
+    margin: 0 var(--segmentTabsGap) 0 0;
+    cursor: pointer;
+    transition:
+      border-color var(--durationFast),
+      var(--themeTransition);
+
+    &._progress {
+      --segmentAccentColor: var(--warnColor);
+    }
+
+    &._success {
+      --segmentAccentColor: var(--infoColor);
+    }
+
+    &._failure {
+      --segmentAccentColor: var(--errorColor);
+    }
+
+    &._info {
+      --segmentAccentColor: var(--accentColor);
+    }
+
+    // Neutral accent (carried by the all tab): a muted grey so the brand accent
+    // stays reserved for the segments that signal something.
+    &._neutral {
+      --segmentAccentColor: var(--mutedTextColor);
+    }
+
+    // A filter chip IS the tone chip; its states only draw its border.
+    &:hover:not(._active) {
+      border-color: var(--hoverColor);
+    }
+
+    &._active {
+      border-color: var(--toneColor);
+    }
+
+    // A condition the collection cannot answer yet: the chip stays where it is, inert,
+    // at the one dimmed opacity of the design system, and says why on hover-dwell.
+    &._disabled {
+      opacity: var(--opacityDimmed);
+      cursor: default;
+    }
+
+    .label {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      min-width: 0;
+      line-height: 1rem;
+
+      &::before {
+        content: "";
+        flex-shrink: 0;
+        width: var(--chipDotSize);
+        height: var(--chipDotSize);
+        border-radius: 50%;
+        background-color: var(--toneColor);
+        margin-right: var(--chipGap);
+      }
+
+      // A chip carrying a glyph draws that instead of the dot: the two say the same
+      // thing in the same place, and both at once reads as two marks for one chip.
+      &._icon::before {
+        display: none;
+      }
+    }
+
+    // The glyph standing in for the dot. Sized against the label rather than the dot,
+    // because an outlined glyph at a filled dot's diameter reads as a speck.
+    .icon {
+      flex-shrink: 0;
+      width: var(--iconSize);
+      height: var(--iconSize);
+      margin-right: var(--chipGap);
+      color: var(--toneColor);
+    }
+
+    // The text after the dot: single line, truncated with an ellipsis when the chip
+    // is capped narrower than its label (the full text stays reachable on hover-dwell).
+    .labelText {
+      // ROOM FOR THE INK THE TRIM CUTS OUT. `overflow: hidden` clips to the padding box, and
+      // the trimmed box is only as tall as the capitals — so a Cyrillic Д, Ц or Щ lost its
+      // descender and a Й its breve, which is what the reader saw. The padding grows the clip
+      // box and the equal negative margin takes the growth back out of the layout, so nothing
+      // moves and the ink survives. Stated in `em` so it follows the label's own size.
+      padding-block: 0.25em;
+      margin-block: -0.25em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  // NARROW-HOST DEGRADATION. A chip's rigid parts — its horizontal padding, the
+  // accent dot and the count badge — already outgrow a rail-narrow row, so no amount
+  // of text clipping can keep the row inside its box: the chip must shed parts, in
+  // order of how much each one carries.
+  //
+  // THE MEASURE IS THE HOST'S STRIP, not this list's own box — see the contract at the
+  // top of this file — so the thresholds are stated against the whole strip, controls
+  // included. The widest chip the worklist produces is `ORTHANC UPLOAD FAILURE` with
+  // its count, about 13rem at the 14px root; below that a labelled chip cannot fit a
+  // line however the strip is divided, which is where the first step sits.
+  //
+  // 1. The label goes first. Below this width it can only render a letter or two,
+  //    which identifies nothing; the accent dot and the count still say which group
+  //    this is and how big it is, and the full name stays available on hover-dwell.
+  @container (max-width: 13rem) {
+    .tab .labelText {
+      display: none;
+    }
+
+    // With no label after it the mark is the whole of `.label`, so its trailing gap
+    // would double the chip's own gap before the count.
+    .tab .label::before,
+    .tab .icon {
+      margin-right: 0;
+    }
+  }
+
+  // 2. The count goes second, at the width where even dot + count no longer fit.
+  //    What survives is the accent dot: the row still reads as a set of selectable
+  //    groups with the active one filled, which is the minimum that keeps the filter
+  //    operable at all.
+  @container (max-width: 7rem) {
+    .tab .count {
+      display: none;
+    }
+  }
+}

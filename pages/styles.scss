@@ -52,6 +52,21 @@
     var(--textColor) 13%,
     var(--panelColor)
   );
+  /* Hairline where a line cannot be avoided, and the warm wash behind a warning. */
+  --lineColor: color-mix(in srgb, var(--textColor) 10%, transparent);
+  --warnSurfaceColor: color-mix(
+    in srgb,
+    var(--warnColor) 14%,
+    var(--panelColor)
+  );
+  /* Toggle switch. */
+  --switchTrackBgColor: #3a3a3a;
+  --switchKnobBgColor: #f4f4f4;
+  --switchTrackShadow: none;
+  /* Elevation: shadows of floating surfaces (popovers, the palette, a carried pane). */
+  --elevationSm: 0 1px 2px rgb(0 0 0 / 40%);
+  --elevationMd: 0 6px 18px rgb(0 0 0 / 45%);
+  --elevationLg: 0 18px 48px rgb(0 0 0 / 55%);
 }
 
 :root[data-theme="milk"] {
@@ -87,6 +102,18 @@
     var(--textColor) 11%,
     var(--panelColor)
   );
+  --lineColor: color-mix(in srgb, var(--textColor) 12%, transparent);
+  --warnSurfaceColor: color-mix(
+    in srgb,
+    var(--warnColor) 12%,
+    var(--panelColor)
+  );
+  --switchTrackBgColor: #cfccc5;
+  --switchKnobBgColor: #ffffff;
+  --switchTrackShadow: inset 0 0 0 1px rgb(0 0 0 / 6%);
+  --elevationSm: 0 1px 2px rgb(0 0 0 / 10%);
+  --elevationMd: 0 6px 18px rgb(0 0 0 / 12%);
+  --elevationLg: 0 18px 48px rgb(0 0 0 / 16%);
 }
 
 :root {
@@ -123,6 +150,64 @@
   --durationSpin: 800ms;
   --easeStandard: cubic-bezier(0.2, 0, 0, 1);
   --easeEmphasized: cubic-bezier(0.3, 0, 0, 1.2);
+  --radiusSmall: 6px;
+  /* Shell geometry: the black base layer (rail + bezel), the pane tiles on it, the status bar. */
+  --railWidth: calc(var(--u) * 32); /* 64 */
+  --bezel: var(--s3);
+  --paneGap: var(--s3);
+  --dockGap: var(--paneGap);
+  --panePadding: var(--s3);
+  --paneHeaderHeight: calc(var(--u) * 20); /* 40 */
+  --paneHeaderGap: var(--s2);
+  --paneMinHeight: calc(var(--u) * 60);
+  --statusBarHeight: calc(var(--u) * 16); /* 32 */
+  --controlHeightCompact: calc(var(--u) * 14); /* 28 */
+  --iconSize: calc(var(--u) * 8); /* 16 */
+  --focusRingOffsetOutside: 2px;
+  /* Type roles. */
+  --textMeta: 12px;
+  --textBody: var(--textSize);
+  --textLead: 15px;
+  --textTitle: 18px;
+  --leadFlat: 1;
+  --leadTight: 1.2;
+  --leadSnug: 1.3;
+  /* Opacity steps. */
+  --opacityHidden: 0;
+  --opacityFaint: 0.5;
+  --opacityQuiet: 0.75;
+  --opacityNotice: 0.85;
+  --opacityVisible: 1;
+  --paneInertOpacity: 0.45;
+  --paneSegmentRecessedOpacity: 0.6;
+  --paneSegmentTextColor: var(--secondaryTextColor);
+  /* Veil a pane draws over a body that is out of reach. */
+  --blurScrim: blur(6px);
+  --paneVeilSaturate: 0.6;
+  --paneVeilShadeCentre: color-mix(in srgb, var(--panelColor) 70%, transparent);
+  --paneVeilShadeEdge: color-mix(in srgb, var(--panelColor) 90%, transparent);
+  --railAttentionTime: 1.4s;
+  /* Theme switch transition of colour properties. */
+  --themeTransition:
+    background-color var(--durationBase) var(--easeStandard),
+    color var(--durationBase) var(--easeStandard),
+    border-color var(--durationBase) var(--easeStandard);
+  /* Chips: status chips, filter tabs. */
+  --chipHeight: calc(var(--u) * 11); /* 22 */
+  --chipGap: var(--s1);
+  --chipDotSize: 6px;
+  /* One ladder of stacking layers, every surface ordered by what it is. */
+  --layerContent: 1;
+  --layerDockPane: 1;
+  --layerDockSeam: 2;
+  --layerDockRail: 3;
+  --layerDockHint: 4;
+  --layerDragShield: 5;
+  --layerCarriedPane: 6;
+  --layerPaneLock: 7;
+  --layerPopover: 20;
+  --layerPalette: 30;
+  --layerToast: 40;
   /* Dimmed controls. */
   --opacityDimmed: 0.25;
 }
@@ -188,4 +273,25 @@ body {
 .wrap {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/*
+ * Where an action landed (modules/surface): a soft accent ring that fades out. Any element with
+ * `data-surface` can carry it; the attribute lives for one pulse.
+ */
+[data-voice-pulse] {
+  animation: surfacePulse 900ms var(--easeStandard);
+}
+
+@keyframes surfacePulse {
+  from {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--accentColor) 70%, transparent),
+      0 0 24px color-mix(in srgb, var(--accentColor) 40%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 2px transparent,
+      0 0 24px transparent;
+  }
 }

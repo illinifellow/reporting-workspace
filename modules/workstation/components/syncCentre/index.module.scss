@@ -1,0 +1,63 @@
+/* The sync centre popover beside the rail: a raised card, one radius family, tokens only. */
+.syncCentre {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + var(--s2));
+  z-index: var(--layerPopover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  width: calc(var(--u) * 160);
+  padding: var(--s4);
+  border-radius: var(--radiusTile);
+  background: var(--cardColor);
+  box-shadow: var(--elevationLg);
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+
+  .title {
+    flex: 1;
+    margin: 0;
+    font-size: var(--textLead);
+    font-weight: 600;
+  }
+
+  .last {
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .state {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0;
+  }
+
+  .ok {
+    width: var(--iconSize);
+    height: var(--iconSize);
+    color: var(--infoColor);
+  }
+
+  .empty {
+    margin: 0;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+
+  .hint {
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+  }
+}

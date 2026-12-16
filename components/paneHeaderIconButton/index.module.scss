@@ -1,0 +1,29 @@
+/**
+ * paneHeaderIconButton — local sizing for every dock pane-header icon control
+ * (reload, pop-out, return-to-dock). The bare-glyph chrome (no border, no
+ * background, hover-only colour brighten, disabled dim) is inherited from the
+ * shared Button `icon` variant; only the header-tuned glyph size and the
+ * padding-free hug (siblings space themselves via the header's own gap) are set
+ * here as a local customisation.
+ */
+.paneHeaderIconButton {
+  flex: none;
+  line-height: 0;
+
+  // The pane-header glyph's original compact size; overrides the shared Button's
+  // default 1.25rem glyph so migrating to the unified control did not enlarge it.
+  //
+  // AND IT IS A BLOCK. An `svg` is inline by default, so with the zero line height above
+  // the button's box collapsed to 8.75px around a 14.7px glyph and the glyph hung nearly
+  // three pixels above the header's centre line — measured, and it is what a reader saw
+  // as the icons sitting too high. As a block box the glyph IS the button's height, and
+  // the header's own centring does the rest.
+  // The header-tuned glyph size, stated as the shared button's own hook so the BOX around
+  // the glyph is reserved at the same measure — otherwise the button shrinks to the busy
+  // spinner the moment it is pressed and the header shifts under the pointer.
+  --iconButtonGlyphSize: var(--iconSize);
+
+  svg {
+    display: block;
+  }
+}

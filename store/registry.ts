@@ -7,7 +7,14 @@
  */
 import type { Reducer } from "@reduxjs/toolkit";
 import type { ForkEffect } from "redux-saga/effects";
+import { caseStore } from "@/modules/case/registry";
+import { commandStore } from "@/modules/command/registry";
+import { settingsStore } from "@/modules/settings/registry";
+import { shortcutsStore } from "@/modules/shortcuts/registry";
+import { statusStore } from "@/modules/status/registry";
 import { userStore } from "@/modules/user/registry";
+import { winsyncStore } from "@/modules/winsync/registry";
+import { workstationStore } from "@/modules/workstation/registry";
 
 /** One store module. */
 export interface StoreModule {
@@ -20,9 +27,25 @@ export interface StoreModule {
 }
 
 /** Every store module. */
-export const STORE_MODULES: readonly StoreModule[] = [userStore];
+export const STORE_MODULES: readonly StoreModule[] = [
+  userStore,
+  workstationStore,
+  caseStore,
+  commandStore,
+  statusStore,
+  settingsStore,
+  shortcutsStore,
+  winsyncStore,
+];
 
 /** Every slice reducer by root key; a module's slices are spread in here once. */
 export const ROOT_REDUCERS = {
   ...userStore.reducers,
+  ...workstationStore.reducers,
+  ...caseStore.reducers,
+  ...commandStore.reducers,
+  ...statusStore.reducers,
+  ...settingsStore.reducers,
+  ...shortcutsStore.reducers,
+  ...winsyncStore.reducers,
 };
