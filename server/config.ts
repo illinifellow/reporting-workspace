@@ -77,10 +77,14 @@ const SERVER_CONFIG_SCHEMA = z
     report: z
       .object({
         holdSeconds: z.number().int().positive(),
-        maxNodes: z.number().int().positive(),
-        maxTextLength: z.number().int().positive(),
-        maxKeyImages: z.number().int().nonnegative(),
-        extraCharacters: z.string(),
+      })
+      .strict(),
+    keyImages: z
+      .object({
+        maxBytes: z.number().int().positive(),
+        minDimension: z.number().int().positive(),
+        maxDimension: z.number().int().positive(),
+        webpQuality: z.number().int().min(1).max(100),
       })
       .strict(),
     http: z

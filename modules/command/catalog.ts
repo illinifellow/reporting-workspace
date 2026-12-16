@@ -6,6 +6,7 @@
  * layer, Settings → Shortcuts and (later) the voice planner all read the same list.
  */
 import type { CommandDescriptor } from "@/modules/command/types";
+import { REPORT_COMMANDS } from "@/modules/report/commands";
 import { SETTINGS_COMMANDS } from "@/modules/settings/commands";
 import { WORKLIST_COMMANDS } from "@/modules/worklist/commands";
 import { WORKSTATION_COMMANDS } from "@/modules/workstation/commands";
@@ -14,6 +15,7 @@ import { WORKSTATION_COMMANDS } from "@/modules/workstation/commands";
 export const COMMANDS: readonly CommandDescriptor[] = [
   ...WORKSTATION_COMMANDS,
   ...WORKLIST_COMMANDS,
+  ...REPORT_COMMANDS,
   ...SETTINGS_COMMANDS,
 ];
 

@@ -9,7 +9,6 @@ import rawStrings from "@/modules/status/strings.yaml";
 /** Status-bar copy of one locale. */
 export interface StatusStrings {
   messages: Record<string, string>;
-  report: { noCase: string; nothingToSave: string };
   localResets: Record<string, string>;
   panes: Record<string, string>;
   counts: string;

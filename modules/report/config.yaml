@@ -1,0 +1,38 @@
+# The report editor and its saving, read through modules/report/config.ts.
+
+autosave:
+  # A change settles once no further change arrives for this long; the settled text becomes one
+  # version (fast typing piles up into one save instead of one per keystroke).
+  changeDebounceMs: 222
+  # The unsaved text is copied to IndexedDB this long after the last change.
+  draftWriteDebounceMs: 300
+  # A failed or offline save is tried again after this long (and at once when the network returns).
+  retryMs: 5000
+  # How long the "Saved" line stays in the strip over the footer.
+  savedStripMs: 1800
+
+# Heading levels of the toolbar's two heading buttons (the prefill uses 2 for a section, 3 for a part).
+headings:
+  section: 2
+  subsection: 3
+
+# Toolbar groups, left to right; each entry is a command id. A divider separates groups.
+toolbar:
+  - [report.undo, report.redo, report.clear]
+  - [report.heading.section, report.heading.subsection]
+  - [report.bold, report.italic, report.underline]
+  - [report.bulletList, report.orderedList]
+  - [report.clearFormatting, report.setCaption]
+  - [report.history]
+
+# Kinds of text highlight (decorations, never stored in the document).
+highlights:
+  # Text added by Generate conclusion, an AI review or a restored version: a soft tint that fades.
+  added:
+    className: added
+    fadeMs: 4000
+  # A phrase flagged by a check (laterality, validator, AI review): amber underline, kept until
+  # the remark is closed.
+  recheck:
+    className: recheck
+    fadeMs: 0

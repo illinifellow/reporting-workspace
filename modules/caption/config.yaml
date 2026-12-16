@@ -1,0 +1,33 @@
+# Captions of key images: the short line written under a frame when it is inserted.
+# Placeholders: {series} series description, {plane}, {level} vertebral level, {side},
+# {index} / {count} image number and images in the series, {date} study date.
+# A part whose placeholders are all empty for this frame is left out, so "{level}" disappears for a
+# series without a level map and "{side}" when the side is unknown.
+
+# Parts in order, joined by `separator`.
+parts:
+  - "{series}"
+  - "{side}"
+  - "{level}"
+  - "image {index}/{count}"
+# Appended for a prior study.
+priorPart: "prior {date}"
+separator: ", "
+
+# Used when the series has no description.
+seriesFallback: "{plane}"
+
+# Words for the plane and the side.
+planes:
+  sagittal: Sag
+  axial: Ax
+  coronal: Cor
+  oblique: Obl
+sides:
+  left: left parasagittal
+  right: right parasagittal
+  midline: midline
+
+# Date format of {date}: day, month name, year.
+months: [Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec]
+dateFormat: "{month} {day}, {year}"

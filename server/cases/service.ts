@@ -114,7 +114,7 @@ const assertEpoch = async (
  * @returns The case row.
  * @throws ApiError 404 NOT_FOUND (unknown or historical), 403 CASE_FORBIDDEN (another assignee).
  */
-const loadOwnedCase = async (
+export const loadOwnedCase = async (
   database: Database,
   caseId: string,
   userId: string,

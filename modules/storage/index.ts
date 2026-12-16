@@ -7,5 +7,7 @@ export {
   readSetting,
   writeSetting,
   WorkspaceDatabase,
+  type KeyImageOutboxRow,
+  type ReportDraftRow,
   type SettingRow,
 } from "@/modules/storage/db";

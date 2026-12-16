@@ -18,9 +18,6 @@ en:
     localDataReset: "{whatKey} reset"
     commandUnavailable: "{command}: {reason}"
     pushToTalkLater: Push-to-talk arrives with voice.
-  report:
-    noCase: No case open
-    nothingToSave: "Report · nothing to save yet"
   localResets:
     worklistView: Worklist view
     layout: Layout

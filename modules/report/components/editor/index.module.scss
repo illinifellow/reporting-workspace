@@ -1,0 +1,122 @@
+/*
+ * The report editor: toolbar row, then the document in a centred text column that scrolls. A
+ * read-only report (on hold, signed) has no toolbar and its text is slightly dimmed.
+ */
+.editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  .scroller {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--s2) var(--panePadding) var(--s6);
+  }
+
+  .column {
+    max-width: calc(var(--u) * 340);
+    margin: 0 auto;
+  }
+
+  &[data-editable="false"] .column {
+    opacity: var(--opacityNotice);
+  }
+}
+
+/* ProseMirror's root element (the editor sets this class on it). */
+.document {
+  min-height: 100%;
+  outline: none;
+  color: var(--textColor);
+  font-size: var(--textBody);
+  line-height: var(--lineHeight);
+  overflow-wrap: break-word;
+
+  p {
+    margin: 0 0 var(--s2);
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: var(--s4) 0 var(--s2);
+    line-height: var(--leadSnug);
+  }
+
+  h1 {
+    font-size: var(--textTitle);
+  }
+
+  h2 {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  h3 {
+    font-size: var(--textBody);
+    font-weight: 600;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 var(--s2);
+    padding-left: var(--s5);
+  }
+
+  li > p {
+    margin-bottom: var(--s1);
+  }
+
+  :global(.ProseMirror-selectednode) {
+    outline: none;
+  }
+
+  :global(.ProseMirror-gapcursor)::after {
+    border-top-color: var(--textColor);
+  }
+
+  /* Text added by a generator: a soft tint fading out over the kind's duration. */
+  .added {
+    border-radius: var(--radiusSmall);
+    animation: addedFade var(--highlightFadeMs) var(--easeStandard) forwards;
+  }
+
+  /* A phrase to re-check: amber underline and a faint warm ground, kept until dismissed. */
+  .recheck {
+    background: var(--warnSurfaceColor);
+    text-decoration: underline wavy var(--warnColor);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* Where a dragged frame would land. */
+  .dropIndicator {
+    height: 2px;
+    margin: -1px 0;
+    border-radius: var(--radiusRound);
+    background: var(--accentColor);
+    pointer-events: none;
+  }
+}
+
+/* The tint of added text, fading to nothing. */
+@keyframes addedFade {
+  from {
+    background: var(--accentSurfaceColor);
+  }
+
+  to {
+    background: transparent;
+  }
+}

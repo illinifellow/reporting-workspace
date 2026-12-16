@@ -13,6 +13,11 @@ import {
 } from "@/modules/worklist/selectors";
 import type { CommandContext } from "@/modules/command/types";
 import {
+  selectCaptionBlock,
+  selectKeyImageBlock,
+  selectReportEditBlock,
+} from "@/modules/report/selectors";
+import {
   selectClosedPanes,
   selectFocusedPane,
   selectFoldedPanes,
@@ -53,6 +58,9 @@ export const selectCommandContext = createSelector(
     selectVisibleCases,
     selectFirstUnreadId,
     selectWorklistSort,
+    selectReportEditBlock,
+    selectKeyImageBlock,
+    selectCaptionBlock,
   ],
   (
     focusedPane,
@@ -66,6 +74,9 @@ export const selectCommandContext = createSelector(
     visibleCases,
     worklistFirstUnreadId,
     worklistSort,
+    reportEditBlock,
+    reportKeyImageBlock,
+    reportCaptionBlock,
   ): CommandContext => ({
     focusedPane,
     screen,
@@ -79,6 +90,10 @@ export const selectCommandContext = createSelector(
     worklistFirstUnreadId,
     worklistSortKey: worklistSort.key,
     online: isOnline(),
+    reportEditBlock,
+    reportCanInsertKeyImage: reportKeyImageBlock === null,
+    reportKeyImageBlock,
+    reportCaptionBlock,
   }),
 );
 

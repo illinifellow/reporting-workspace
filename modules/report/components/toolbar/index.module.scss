@@ -1,0 +1,15 @@
+/* The formatting toolbar: one row of small icon buttons, groups split by a hairline. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+  padding: 0 var(--panePadding) var(--s2);
+
+  .divider {
+    width: 1px;
+    height: calc(var(--u) * 8);
+    margin: 0 var(--s1);
+    background: var(--lineColor);
+  }
+}

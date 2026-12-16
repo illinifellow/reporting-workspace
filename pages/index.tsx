@@ -2,6 +2,7 @@
  * `/`: the workstation. Decides what each pane holds, the
  * status bar's counts; the shell does the rest.
  */
+import { ReportPane } from "@/modules/report";
 import { Workstation } from "@/modules/workstation";
 import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
 import { Worklist } from "@/modules/worklist";
@@ -12,7 +13,7 @@ import { useUnreadFact } from "@/modules/worklist/useUnreadFact";
 const CONTENTS = {
   worklist: <Worklist />,
   viewer: <PanePlaceholder pane={"viewer"} />,
-  report: <PanePlaceholder pane={"report"} />,
+  report: <ReportPane />,
   voice: <PanePlaceholder pane={"voice"} />,
 };
 

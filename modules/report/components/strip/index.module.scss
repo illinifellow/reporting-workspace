@@ -1,0 +1,85 @@
+/*
+ * The strip: a rounded bar resting just above the pane footer, hidden below it at rest and sliding
+ * up when shown; reddish for errors. It floats, so showing it never moves the text.
+ */
+.strip {
+  position: absolute;
+  right: var(--panePadding);
+  bottom: var(--s2);
+  left: var(--panePadding);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--controlHeight);
+  padding: 0 var(--s3);
+  border: 1px solid var(--lineColor);
+  border-radius: var(--radiusControl);
+  background: var(--cardColor);
+  box-shadow: var(--elevationSm);
+  color: var(--textColor);
+  font-size: var(--textMeta);
+  opacity: 0;
+  transform: translateY(calc(100% + var(--s2)));
+  transition:
+    transform var(--durationBase) var(--easeEmphasized),
+    opacity var(--durationBase) var(--easeStandard);
+  pointer-events: none;
+
+  &._shown {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  &[data-tone="error"] {
+    background: var(--errorSurfaceColor);
+    border-color: transparent;
+  }
+
+  .icon {
+    width: calc(var(--u) * 7);
+    height: calc(var(--u) * 7);
+    flex: none;
+
+    &[data-busy="true"] {
+      animation: stripSpin var(--durationSpin) linear infinite;
+    }
+  }
+
+  .text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .retry {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    flex: none;
+    height: calc(var(--u) * 12);
+    padding: 0 var(--s2);
+    border: none;
+    border-radius: var(--radiusSmall);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--hoverColor);
+    }
+
+    svg {
+      width: calc(var(--u) * 6);
+      height: calc(var(--u) * 6);
+    }
+  }
+}
+
+/* The busy glyph's turn. */
+@keyframes stripSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

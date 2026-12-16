@@ -1,0 +1,180 @@
+/**
+ * The report editor: TipTap over the report document schema, with the key image node, the
+ * Latin-only filter, text highlights and the drop zone for frames dragged from a viewer.
+ *
+ * One editor per open case: it starts from the unsaved local text when there is one, else from the
+ * loaded version. Every change of the document goes to the store (`report/CHANGED`), where the
+ * autosave picks it up. The editor tells the store whether a caret was placed (key images go
+ * there), why "Set as caption" is unavailable for the current selection, and when a key image left
+ * the document (a toast offers Undo).
+ */
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { useStrings } from "@/modules/i18n";
+import { keyImageActions } from "@/modules/keyimage/reducer";
+import { uuidv7 } from "@/modules/keyimage/uuid";
+import { KeyImageView } from "@/modules/report/components/keyImageView";
+import styles from "@/modules/report/components/editor/index.module.scss";
+import { ReportToolbar } from "@/modules/report/components/toolbar";
+import {
+  registerEditor,
+  unregisterEditor,
+} from "@/modules/report/editor/bridge";
+import { DropZone } from "@/modules/report/editor/dropZone";
+import { Highlights } from "@/modules/report/editor/highlights";
+import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
+import {
+  captionBlockOf,
+  keyImageIdsOf,
+} from "@/modules/report/editor/keyImageRules";
+import { LatinFilter } from "@/modules/report/editor/latinFilter";
+import { reportActions } from "@/modules/report/reducer";
+import type { DocumentNode } from "@/modules/report/schema";
+import { selectReportEditable } from "@/modules/report/selectors";
+import { resolveReportStrings } from "@/modules/report/strings";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
+
+/** Props of {@link ReportEditor}. */
+export interface ReportEditorProps {
+  caseId: string;
+  /** The document the editor starts from. */
+  initialDocument: DocumentNode;
+}
+
+/**
+ * @param props - {@link ReportEditorProps}.
+ * @returns The toolbar and the editable document.
+ */
+export const ReportEditor = ({
+  caseId,
+  initialDocument,
+}: ReportEditorProps) => {
+  const dispatch = useAppDispatch();
+  const store = useAppStore();
+  const strings = useStrings(resolveReportStrings);
+  const editable = useAppSelector(selectReportEditable);
+  const captionBlock = useRef<string | null>(null);
+  const stringsRef = useRef(strings);
+  stringsRef.current = strings;
+  const editor = useEditor(
+    {
+      immediatelyRender: false,
+      shouldRerenderOnTransaction: false,
+      editable: selectReportEditable(store.getState()),
+      content: initialDocument,
+      editorProps: {
+        attributes: {
+          class: styles.document,
+          "aria-label": stringsRef.current.toolbarLabel,
+          spellcheck: "true",
+        },
+      },
+      extensions: [
+        StarterKit.configure({
+          heading: { levels: [1, 2, 3] },
+          code: false,
+          codeBlock: false,
+          blockquote: false,
+          strike: false,
+          horizontalRule: false,
+          link: false,
+          dropcursor: false,
+        }),
+        Caption,
+        KeyImage.configure({ view: KeyImageView }),
+        LatinFilter.configure({
+          onReject: () => {
+            if (store.getState().report.ui.latinHintShown) return;
+            dispatch(reportActions.LATIN_REJECTED());
+            dispatch(
+              reportActions.SET_STRIP({ key: "latinOnly", tone: "default" }),
+            );
+          },
+        }),
+        Highlights.configure({
+          classNames: { added: styles.added, recheck: styles.recheck },
+        }),
+        DropZone.configure({
+          indicatorClassName: styles.dropIndicator,
+          canDrop: () => selectReportEditable(store.getState()),
+          createRequestId: () => uuidv7(),
+          onDropFrame: (requestId, pos, viewport) =>
+            dispatch(
+              keyImageActions.CAPTURE_REQUESTED({
+                requestId,
+                target: { kind: "drop", pos },
+                ...(viewport ? { viewport } : {}),
+              }),
+            ),
+        }),
+      ],
+      onUpdate: ({ editor: updated }) =>
+        dispatch(
+          reportActions.CHANGED({
+            caseId,
+            document: updated.getJSON() as DocumentNode,
+          }),
+        ),
+      onFocus: () => dispatch(reportActions.FOCUS_CHANGED(true)),
+      onBlur: () => dispatch(reportActions.FOCUS_CHANGED(false)),
+      onSelectionUpdate: ({ editor: updated }) => {
+        const block = captionBlockOf(updated.state);
+        if (block === captionBlock.current) return;
+        captionBlock.current = block;
+        dispatch(reportActions.CAPTION_BLOCK_CHANGED(block));
+      },
+      onTransaction: ({ editor: updated, transaction }) => {
+        if (!transaction.docChanged || transaction.getMeta("history$")) return;
+        const before = new Set(keyImageIdsOf(transaction.before));
+        if (!before.size) return;
+        const after = new Set(keyImageIdsOf(updated.state.doc));
+        const removed = [...before].filter((id) => !after.has(id));
+        // A move deletes and reinserts in one transaction: the id is still there.
+        if (removed.length) announceRemoval(updated, stringsRef.current);
+      },
+    },
+    [caseId],
+  );
+  useEffect(() => {
+    if (!editor) return;
+    registerEditor(editor, caseId);
+    return () => unregisterEditor(editor);
+  }, [editor, caseId]);
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && editor.isEditable !== editable)
+      editor.setEditable(editable, false);
+  }, [editor, editable]);
+  return (
+    <div className={styles.editor} data-editable={editable}>
+      {editable ? <ReportToolbar editor={editor} /> : null}
+      <div className={styles.scroller}>
+        <EditorContent editor={editor} className={styles.column} />
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Shows the "Key image removed" toast with Undo.
+ *
+ * @param editor - The editor the image left.
+ * @param strings - Report copy.
+ */
+const announceRemoval = (
+  editor: Editor,
+  strings: ReturnType<typeof resolveReportStrings>,
+): void => {
+  toast(strings.toasts.keyImageRemoved, {
+    id: "report-key-image-removed",
+    action: {
+      label: strings.toasts.undo,
+      onClick: () => {
+        if (!editor.isDestroyed) editor.chain().focus().undo().run();
+      },
+    },
+  });
+};
+
+export default ReportEditor;

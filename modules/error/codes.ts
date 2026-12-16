@@ -47,6 +47,10 @@ export const ERROR_CODES = {
   NON_LATIN_TEXT: "NON_LATIN_TEXT",
   /** 422: the document references a key image unknown for this case. */
   UNKNOWN_KEY_IMAGE: "UNKNOWN_KEY_IMAGE",
+  /** 422: an uploaded key image is not a PNG or WebP, or its size or dimensions are out of range. */
+  INVALID_IMAGE: "INVALID_IMAGE",
+  /** 409: a key image id is already stored with other pixels or for another case. */
+  KEY_IMAGE_MISMATCH: "KEY_IMAGE_MISMATCH",
   /** 423: the report is on hold or signed and cannot change. */
   REPORT_LOCKED: "REPORT_LOCKED",
   /** 429: too many requests (`Retry-After` says when to retry). */

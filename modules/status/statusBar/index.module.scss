@@ -60,6 +60,10 @@
   }
 
   .segment {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
     max-width: calc(var(--u) * 120);
   }
 }

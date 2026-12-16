@@ -56,12 +56,16 @@ defaultUser:
 report:
   # How long a signed report stays on hold and can be reopened.
   holdSeconds: 600
-  # Limits of one report document.
-  maxNodes: 5000
-  maxTextLength: 100000
-  maxKeyImages: 60
-  # Characters allowed besides printable ASCII (and newline/tab).
-  extraCharacters: "°±×µ–—’“”…≤≥"
+  # The document schema and its limits live in modules/report/schema.yaml (shared with the editor).
+
+keyImages:
+  # Largest upload accepted, in bytes (before re-encoding).
+  maxBytes: 2097152
+  # Allowed width and height range of a key image, in pixels.
+  minDimension: 16
+  maxDimension: 4096
+  # WebP quality of the stored file (the server re-encodes every upload).
+  webpQuality: 85
 
 http:
   # Default byte cap of a request body; a route may set its own.

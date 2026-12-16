@@ -3,7 +3,10 @@
  *
  * Stores:
  * - `settings` — one row per setting key (`theme`, later the synced `user_state` keys);
- * - `meta` — bookkeeping rows (the stored epoch).
+ * - `meta` — bookkeeping rows (the stored epoch);
+ * - `reportDrafts` — per case, the report text typed since the last saved version and the version it
+ *   grew from (version 2);
+ * - `keyImageOutbox` — captured key images waiting for their upload, with their bytes (version 2).
  * Schema changes add a Dexie version below with an upgrade, so data written by every earlier version
  * opens cleanly. Raising `epoch` in `config.yaml` wipes every store once (an origin-wide reset).
  * Later steps add the outbox, report drafts and layouts as new versions.
@@ -35,6 +38,30 @@ export interface MetaRow {
   value: number;
 }
 
+/** Unsaved report text of one case. */
+export interface ReportDraftRow {
+  caseId: string;
+  /** The server version the text grew from. */
+  baseSeq: number;
+  /** Dataset epoch the base version belongs to. */
+  epoch: number;
+  /** ProseMirror JSON. */
+  document: unknown;
+  updatedAt: number;
+}
+
+/** A key image waiting for its upload. */
+export interface KeyImageOutboxRow {
+  /** The key image's UUIDv7. */
+  id: string;
+  caseId: string;
+  mime: "image/webp" | "image/png";
+  bytes: Blob;
+  /** Capture facts sent with the upload. */
+  meta: unknown;
+  createdAt: number;
+}
+
 /** Id of the meta row holding the stored epoch. */
 const EPOCH_ROW_ID = "epoch";
 
@@ -42,6 +69,8 @@ const EPOCH_ROW_ID = "epoch";
 export class WorkspaceDatabase extends Dexie {
   settings!: Table<SettingRow, string>;
   meta!: Table<MetaRow, string>;
+  reportDrafts!: Table<ReportDraftRow, string>;
+  keyImageOutbox!: Table<KeyImageOutboxRow, string>;
 
   /**
    * @param name - Database name (tests pass their own).
@@ -49,6 +78,10 @@ export class WorkspaceDatabase extends Dexie {
   constructor(name: string = STORAGE_CONFIG.databaseName) {
     super(name);
     this.version(1).stores({ settings: "key", meta: "id" });
+    this.version(2).stores({
+      reportDrafts: "caseId",
+      keyImageOutbox: "id, caseId",
+    });
   }
 }
 
@@ -79,10 +112,16 @@ export const getWorkspaceDatabase = (
     if ((stored?.value ?? 0) < STORAGE_CONFIG.epoch) {
       await database.transaction(
         "rw",
-        database.settings,
-        database.meta,
+        [
+          database.settings,
+          database.meta,
+          database.reportDrafts,
+          database.keyImageOutbox,
+        ],
         async () => {
           await database.settings.clear();
+          await database.reportDrafts.clear();
+          await database.keyImageOutbox.clear();
           await database.meta.put({
             id: EPOCH_ROW_ID,
             value: STORAGE_CONFIG.epoch,

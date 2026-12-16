@@ -8,6 +8,7 @@
  */
 import { useRouter } from "next/router";
 import { useEffect, type ReactNode } from "react";
+import { ReportPane } from "@/modules/report";
 import { PaneWindow } from "@/modules/winsync/paneWindow";
 import { isPaneId } from "@/modules/workstation/panes";
 import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
@@ -31,6 +32,7 @@ const WindowWorklist = () => {
 /** Bodies of the panes a window can hold. */
 const BODIES: Record<string, ReactNode> = {
   worklist: <WindowWorklist />,
+  report: <ReportPane />,
 };
 
 const PanePage = () => {

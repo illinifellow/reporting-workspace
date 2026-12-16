@@ -1,0 +1,97 @@
+/*
+ * A key image: the frame at its natural pixel size, shrunk proportionally only when wider than the
+ * text column; the caption under it in the meta size; handle and remove button in a column to the
+ * right of the frame, faint at rest and raised on hover.
+ */
+.keyImage {
+  margin: var(--s3) 0;
+  width: fit-content;
+  max-width: 100%;
+
+  .frame {
+    position: relative;
+    max-width: 100%;
+  }
+
+  .image {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radiusSmall);
+    user-select: none;
+  }
+
+  .missing {
+    width: calc(var(--u) * 120);
+    max-width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radiusSmall);
+    background: var(--skeletonColor);
+  }
+
+  .actions {
+    position: absolute;
+    top: 0;
+    left: calc(100% + var(--s2));
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    opacity: var(--opacityQuiet);
+    transition: opacity var(--durationFast) var(--easeStandard);
+  }
+
+  &:hover .actions,
+  &._selected .actions,
+  .actions:focus-within {
+    opacity: 1;
+  }
+
+  .handle,
+  .remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--u) * 12);
+    height: calc(var(--u) * 12);
+    padding: 0;
+    border: none;
+    border-radius: var(--radiusRound);
+    background: var(--cardColor);
+    color: var(--textColor);
+    cursor: pointer;
+
+    svg {
+      width: calc(var(--u) * 7);
+      height: calc(var(--u) * 7);
+    }
+
+    &:hover {
+      background: var(--hoverColor);
+    }
+  }
+
+  .handle {
+    cursor: grab;
+  }
+
+  .caption {
+    margin-top: var(--s2);
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    line-height: var(--lineHeight);
+
+    &:has(> :global(.ProseMirror-trailingBreak):only-child)::before {
+      content: attr(data-placeholder);
+      float: left;
+      height: 0;
+      opacity: var(--opacityQuiet);
+      pointer-events: none;
+    }
+  }
+
+  &._selected .image {
+    outline: var(--focusRingWidth) solid var(--accentColor);
+    outline-offset: 2px;
+  }
+}

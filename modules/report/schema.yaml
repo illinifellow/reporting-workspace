@@ -1,0 +1,20 @@
+# The report document schema shared by the editor and the server: what a report may hold.
+# The editor builds its TipTap schema from the same node and mark lists, the server checks every
+# saved version against these rules, the snapshot loader checks every prefill.
+
+# Limits of one document.
+limits:
+  # Nodes of every type, the document node included.
+  maxNodes: 5000
+  # Characters of text across the whole document, captions included.
+  maxTextLength: 100000
+  # Key image nodes.
+  maxKeyImages: 60
+  # Characters of one caption.
+  maxCaptionLength: 300
+
+# Heading levels the document may hold (the prefill uses 2 for a section, 3 for a part of it).
+headingLevels: [1, 2, 3]
+
+# Latin-only text: printable ASCII, tab and newline, plus these characters.
+extraCharacters: "°±×µ–—’“”…≤≥"

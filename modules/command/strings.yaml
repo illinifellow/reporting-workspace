@@ -16,6 +16,21 @@ en:
     dock.toggleRail: Expand or collapse the side bar
     voice.panel.toggle: Show or hide the voice pane
     voice.pushToTalk: Push to talk
+    report.undo: Undo
+    report.redo: Redo
+    report.clear: Clear the report
+    report.heading.section: Section heading
+    report.heading.subsection: Subsection heading
+    report.bold: Bold
+    report.italic: Italic
+    report.underline: Underline
+    report.bulletList: Bulleted list
+    report.orderedList: Numbered list
+    report.clearFormatting: Clear formatting
+    report.setCaption: Set as caption
+    report.keyImage.moveUp: Move the key image up
+    report.keyImage.moveDown: Move the key image down
+    report.history: Version history
     worklist.next: Next case in the list
     worklist.previous: Previous case in the list
     worklist.open: Open the selected case
@@ -54,6 +69,21 @@ en:
     dock.toggleRail: Side bar
     voice.panel.toggle: Voice pane
     voice.pushToTalk: Talk
+    report.undo: Undo
+    report.redo: Redo
+    report.clear: Clear
+    report.heading.section: Section
+    report.heading.subsection: Subsection
+    report.bold: Bold
+    report.italic: Italic
+    report.underline: Underline
+    report.bulletList: Bullets
+    report.orderedList: Numbers
+    report.clearFormatting: Plain text
+    report.setCaption: Caption
+    report.keyImage.moveUp: Image up
+    report.keyImage.moveDown: Image down
+    report.history: History
     worklist.next: Next
     worklist.previous: Previous
     worklist.open: Open case
@@ -98,4 +128,10 @@ en:
     alreadyOpen: This is already open.
     comesLater: This arrives in a later version of the workspace.
     noCase: Open a case from the worklist first.
+    reportLoading: The report is still loading.
+    reportSigned: The report is signed.
+    placeCaretFirst: Place the cursor in the report first.
+    captionNoImage: Select text in the paragraph right below a key image first.
+    captionManyParagraphs: Select text within one paragraph.
+    captionEmpty: Select the text that should become the caption.
   unknown: "Unknown command {id}"

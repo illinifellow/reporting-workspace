@@ -1,0 +1,43 @@
+/**
+ * The report module's config: autosave timings, toolbar layout, heading levels, highlight kinds.
+ */
+import { z } from "zod";
+import { parseConfig } from "@/config";
+import rawReportConfig from "@/modules/report/config.yaml";
+
+/** Validated `config.yaml`. */
+export const REPORT_CONFIG = parseConfig(
+  z
+    .object({
+      autosave: z
+        .object({
+          changeDebounceMs: z.number().int().positive(),
+          draftWriteDebounceMs: z.number().int().positive(),
+          retryMs: z.number().int().positive(),
+          savedStripMs: z.number().int().positive(),
+        })
+        .strict(),
+      headings: z
+        .object({
+          section: z.number().int().min(1).max(6),
+          subsection: z.number().int().min(1).max(6),
+        })
+        .strict(),
+      toolbar: z.array(z.array(z.string().min(1)).min(1)).min(1),
+      highlights: z.record(
+        z.string(),
+        z
+          .object({
+            className: z.string().min(1),
+            fadeMs: z.number().int().nonnegative(),
+          })
+          .strict(),
+      ),
+    })
+    .strict(),
+  rawReportConfig,
+  "modules/report/config.yaml",
+);
+
+/** One highlight kind's name. */
+export type HighlightKind = keyof typeof REPORT_CONFIG.highlights & string;

@@ -1,0 +1,51 @@
+# Copy of the report pane: the strip over the footer, the save segment of the status bar, hints and
+# toasts.
+en:
+  toolbarLabel: Formatting
+  loading: Loading the report…
+  loadFailed: The report could not be loaded. We'll try again when you open the case.
+  emptyCaption: Add a caption
+  keyImage:
+    alt: "Key image: {caption}"
+    move: Drag to move the image, or press Alt+Up / Alt+Down
+    remove: Remove the image
+    uploading: Uploading…
+  strip:
+    saving: Saving the report…
+    saved: Report saved
+    failed: "The report could not be saved: {reason}"
+    offline: "You're offline. Your changes are kept on this computer and will be saved when the connection returns."
+    conflict: "This report was changed in another window. Your text here is kept and not saved yet."
+    locked: This report was signed in another window, so it can't be changed here.
+    latinOnly: Only English characters can be used in the report.
+    capturing: Adding key image…
+    captureFailed: The key image could not be added. Please try again.
+    captureRefused: "The key image could not be added: {reason}"
+    uploadFailed: "The key image could not be uploaded yet. It stays in the report and we'll keep trying."
+    retry: Retry
+  reasons:
+    network: the server could not be reached
+    server: the server ran into a problem
+    rejected: the server refused the text
+    locked: the report is signed
+    conflict: it was changed in another window
+    noCase: open a case first
+    reportLoading: the report is still loading
+    reportSigned: the report is signed
+    placeCaretFirst: place the cursor in the report first
+    unknown: something went wrong
+  segment:
+    prefilled: Prefilled draft
+    saved: "Report saved at {time}"
+    savedNow: Report saved
+    saving: Saving report…
+    failed: Report not saved
+    offline: "Offline — changes kept on this computer"
+    conflict: Report changed in another window
+    loading: Loading report…
+    signed: Report signed
+  toasts:
+    keyImageRemoved: Key image removed
+    undo: Undo
+    keptLocally: "Your latest changes are kept on this computer but haven't reached the server yet. We'll keep trying."
+    reachedServer: Your changes reached the server.

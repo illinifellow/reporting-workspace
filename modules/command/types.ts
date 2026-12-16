@@ -56,6 +56,14 @@ export interface CommandContext {
   worklistSortKey: SortKey;
   /** Whether the browser reports a connection. */
   online: boolean;
+  /** Why the open report cannot be edited (reason key), or `null` when it can. */
+  reportEditBlock: string | null;
+  /** Whether a captured key image would be inserted into the report now. */
+  reportCanInsertKeyImage: boolean;
+  /** Why a key image cannot be inserted (reason key), or `null` when it can. */
+  reportKeyImageBlock: string | null;
+  /** Why "Set as caption" cannot apply to the selection (reason key), or `null`. */
+  reportCaptionBlock: string | null;
 }
 
 /** An icon component (react-icons). */
