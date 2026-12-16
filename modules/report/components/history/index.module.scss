@@ -1,0 +1,101 @@
+/*
+ * The History panel: session rows (a chevron opens a session into its saves), the picked row lit,
+ * Restore pinned at the bottom while a version is on view.
+ */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.empty {
+  margin: 0;
+  color: var(--mutedTextColor);
+  font-size: var(--textMeta);
+}
+
+.session {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+
+  .sessionHead {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s1);
+  }
+
+  .chevronSpace {
+    width: calc(var(--u) * 14);
+    flex: none;
+  }
+
+  .versions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    padding-left: calc(var(--u) * 15);
+  }
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: var(--s2) var(--s3);
+  border: none;
+  border-radius: var(--radiusControl);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hoverColor);
+  }
+
+  &[data-selected] {
+    background: var(--fieldColor);
+  }
+
+  .rowTitle {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    font-weight: 600;
+  }
+
+  .time {
+    font-family: var(--monoFont);
+    font-size: var(--textMeta);
+  }
+
+  .kind {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    font-weight: 500;
+
+    &[data-kind="signed"] {
+      color: var(--accentColor);
+    }
+
+    &[data-kind="conflict"] {
+      color: var(--warnColor);
+    }
+  }
+
+  .summary {
+    overflow: hidden;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.restore {
+  width: 100%;
+}

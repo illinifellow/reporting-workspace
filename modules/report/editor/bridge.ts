@@ -7,8 +7,11 @@
  * read-only, so a caller never needs to know whether the report pane is open.
  *
  * - `insertAtCaret(text)` — inserts text (or nodes) at the remembered caret;
- * - `selectByQuote(quote)` — selects the first occurrence of a phrase in the report text;
- * - `replaceQuote(quote, replacement, highlight?)` — replaces it, optionally highlighting the result;
+ * - `selectByQuote(quote, block?)` — selects the first occurrence of a phrase (optionally in one
+ *   top-level block); `rangeOfQuote` finds it without selecting;
+ * - `replaceQuote(quote, replacement, highlight?, block?)` — replaces it, optionally highlighting the
+ *   result;
+ * - `replaceDocument(caseId, document)` — swaps the whole text (a merge, a server version);
  * - `insertKeyImage(...)` — inserts a captured frame at the caret or at a drop position;
  * - `highlight(...)` / `removeHighlights(...)` — text highlights by kind (see `highlights.ts`);
  * - `runEditorCommand(name)` — toolbar and chord actions by name.
@@ -84,16 +87,26 @@ export const insertAtCaret = (content: string | DocumentNode[]): boolean => {
  *
  * @param editor - Editor.
  * @param quote - Exact phrase (case-sensitive).
+ * @param blockIndex - Index of the top-level block to search, or omitted for the whole document.
  * @returns `{ from, to }`, or `null` when absent. Phrases crossing block boundaries are not found.
  */
 const findQuote = (
   editor: Editor,
   quote: string,
+  blockIndex?: number,
 ): { from: number; to: number } | null => {
   if (!quote) return null;
   let found: { from: number; to: number } | null = null;
-  editor.state.doc.descendants((node, pos) => {
+  const { doc } = editor.state;
+  const scope =
+    blockIndex === undefined || blockIndex >= doc.childCount
+      ? null
+      : { from: positionOfChild(doc, blockIndex) };
+  doc.descendants((node, pos) => {
     if (found) return false;
+    if (scope && pos < scope.from) return true;
+    if (scope && pos >= scope.from + doc.child(blockIndex as number).nodeSize)
+      return false;
     if (!node.isTextblock) return true;
     const index = node.textContent.indexOf(quote);
     if (index < 0) return false;
@@ -116,14 +129,114 @@ const findQuote = (
 };
 
 /**
+ * The position where a top-level block starts.
+ *
+ * @param doc - Document node.
+ * @param index - Index of the block.
+ * @returns Its position.
+ */
+const positionOfChild = (
+  doc: Editor["state"]["doc"],
+  index: number,
+): number => {
+  let position = 0;
+  for (let child = 0; child < index; child += 1)
+    position += doc.child(child).nodeSize;
+  return position;
+};
+
+/**
+ * Finds a phrase, optionally inside one top-level block.
+ *
+ * @param quote - Exact phrase.
+ * @param blockIndex - Index of the top-level block to search, or omitted for the whole document.
+ * @returns `{ from, to }`, or `null` without an editor or when absent.
+ */
+export const rangeOfQuote = (
+  quote: string,
+  blockIndex?: number,
+): { from: number; to: number } | null =>
+  current && !current.editor.isDestroyed
+    ? findQuote(current.editor, quote, blockIndex)
+    : null;
+
+/**
+ * Puts the caret at the start of a top-level block and scrolls to it (a check pointing at a key
+ * image or a section).
+ *
+ * @param blockIndex - Index of the block.
+ * @returns Whether the block exists in the registered editor.
+ */
+export const focusBlock = (blockIndex: number): boolean => {
+  if (!current || current.editor.isDestroyed) return false;
+  const { doc } = current.editor.state;
+  if (blockIndex < 0 || blockIndex >= doc.childCount) return false;
+  const pos = positionOfChild(doc, blockIndex);
+  const node = doc.child(blockIndex);
+  const chain = current.editor.chain().focus();
+  return (
+    node.isTextblock
+      ? chain.setTextSelection(pos + 1)
+      : chain.setNodeSelection(pos)
+  )
+    .scrollIntoView()
+    .run();
+};
+
+/**
+ * Highlights the text of a run of top-level blocks (a section Generate conclusion wrote).
+ *
+ * @param kind - Highlight kind.
+ * @param fromBlock - First block index.
+ * @param toBlock - Index after the last block.
+ * @returns The highlight id, or `null` without an editor or for an empty run.
+ */
+export const highlightBlocks = (
+  kind: string,
+  fromBlock: number,
+  toBlock: number,
+): string | null => {
+  if (!current || current.editor.isDestroyed) return null;
+  const { doc } = current.editor.state;
+  const end = Math.min(toBlock, doc.childCount);
+  if (fromBlock >= end) return null;
+  const from = positionOfChild(doc, fromBlock) + 1;
+  const to = positionOfChild(doc, end) - 1;
+  return to > from ? highlight(kind, from, to) : null;
+};
+
+/**
+ * Replaces the whole document (a merge, a version from the server) without announcing a change:
+ * the caller already put the new text in the store.
+ *
+ * @param caseId - The case the document belongs to.
+ * @param document - The new document.
+ * @returns Whether an editor of that case took it.
+ */
+export const replaceDocument = (
+  caseId: string,
+  document: DocumentNode,
+): boolean => {
+  if (!current || current.editor.isDestroyed || current.caseId !== caseId)
+    return false;
+  const { editor } = current;
+  const { from } = editor.state.selection;
+  editor.commands.setContent(document, { emitUpdate: false });
+  const end = editor.state.doc.content.size;
+  editor.commands.setTextSelection(Math.min(from, end));
+  return true;
+};
+
+/**
  * Selects the first occurrence of a phrase and scrolls to it.
  *
  * @param quote - Exact phrase.
+ * @param blockIndex - Index of the top-level block to search, or omitted.
  * @returns Whether it was found.
  */
-export const selectByQuote = (quote: string): boolean => {
+export const selectByQuote = (quote: string, blockIndex?: number): boolean => {
   if (!current || current.editor.isDestroyed) return false;
-  const range = findQuote(current.editor, quote);
+  const range = findQuote(current.editor, quote, blockIndex);
   if (!range) return false;
   return current.editor
     .chain()
@@ -139,16 +252,18 @@ export const selectByQuote = (quote: string): boolean => {
  * @param quote - Exact phrase.
  * @param replacement - New text (Latin-only filtering applies).
  * @param highlightKind - Highlight kind to put over the new text (`added`), or omitted.
+ * @param blockIndex - Index of the top-level block to search, or omitted for the whole document.
  * @returns Whether it was replaced.
  */
 export const replaceQuote = (
   quote: string,
   replacement: string,
   highlightKind?: string,
+  blockIndex?: number,
 ): boolean => {
   const editor = editableEditor();
   if (!editor) return false;
-  const range = findQuote(editor, quote);
+  const range = findQuote(editor, quote, blockIndex);
   if (!range) return false;
   const replaced = editor.chain().insertContentAt(range, replacement).run();
   if (replaced && highlightKind && replacement)
@@ -162,17 +277,21 @@ export const replaceQuote = (
  * @param kind - Highlight kind from the config.
  * @param from - Start position.
  * @param to - End position.
+ * @param givenId - Id to use (a check's issue id, so a click finds the issue), or omitted.
  * @returns The highlight id, or `null` without an editor or for an unknown kind.
  */
 export const highlight = (
   kind: string,
   from: number,
   to: number,
+  givenId?: string,
 ): string | null => {
   if (!current || current.editor.isDestroyed) return null;
   const config = REPORT_CONFIG.highlights[kind];
   if (!config) return null;
-  const id = `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const id =
+    givenId ??
+    `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const { editor } = current;
   editor.commands.addHighlights([{ id, kind, from, to }]);
   if (config.fadeMs > 0)

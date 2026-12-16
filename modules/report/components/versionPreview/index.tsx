@@ -1,0 +1,148 @@
+/**
+ * A stored version shown read-only in the report area (picked in the History panel), with its
+ * difference to the version before: added text tinted, removed text struck through where it was,
+ * added key images outlined. A bar on top
+ * says which version is on view and leads back to the live report.
+ */
+import { Extension } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Button from "@/components/button";
+import { diffDocuments } from "@/modules/history/diff";
+import { historyActions, type HistoryPreview } from "@/modules/history/reducer";
+import { formatUiString, useStrings } from "@/modules/i18n";
+import editorStyles from "@/modules/report/components/editor/index.module.scss";
+import { KeyImageView } from "@/modules/report/components/keyImageView";
+import styles from "@/modules/report/components/versionPreview/index.module.scss";
+import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
+import { resolveReportStrings } from "@/modules/report/strings";
+import { useAppDispatch } from "@/store/hooks";
+
+/**
+ * Builds the extension drawing the difference.
+ *
+ * @param preview - The version and the one before it.
+ * @returns An extension whose plugin decorates the shown document once.
+ */
+const diffExtension = (preview: HistoryPreview) =>
+  Extension.create({
+    name: "versionDiff",
+    addProseMirrorPlugins() {
+      const key = new PluginKey("versionDiff");
+      return [
+        new Plugin({
+          key,
+          props: {
+            decorations: (state) => {
+              const cached = key.getState(state) as DecorationSet | undefined;
+              if (cached) return cached;
+              return null;
+            },
+          },
+          state: {
+            init: (_config, state) => {
+              if (!preview.previous) return DecorationSet.empty;
+              const diff = diffDocuments(
+                state.schema,
+                preview.previous,
+                preview.document,
+              );
+              const decorations: Decoration[] = diff.inserted.map((range) =>
+                Decoration.inline(range.from, range.to, {
+                  class: styles.inserted,
+                }),
+              );
+              for (const removed of diff.deleted)
+                decorations.push(
+                  Decoration.widget(
+                    removed.at,
+                    () => {
+                      const node = document.createElement("del");
+                      node.className = styles.deleted;
+                      node.textContent = removed.text;
+                      return node;
+                    },
+                    { side: -1 },
+                  ),
+                );
+              state.doc.descendants((node, pos) => {
+                if (
+                  node.type.name === "keyImage" &&
+                  diff.imagesAdded.includes(node.attrs.id)
+                )
+                  decorations.push(
+                    Decoration.node(pos, pos + node.nodeSize, {
+                      class: styles.imageAdded,
+                    }),
+                  );
+              });
+              return DecorationSet.create(state.doc, decorations);
+            },
+            apply: (_transaction, value) => value,
+          },
+        }),
+      ];
+    },
+  });
+
+/**
+ * @param props - The version on view.
+ * @param props.preview - The version and the one before it.
+ * @returns The read-only version with its difference.
+ */
+export const VersionPreview = ({ preview }: { preview: HistoryPreview }) => {
+  const dispatch = useAppDispatch();
+  const strings = useStrings(resolveReportStrings);
+  const editor = useEditor(
+    {
+      immediatelyRender: false,
+      editable: false,
+      content: preview.document,
+      editorProps: { attributes: { class: editorStyles.document } },
+      extensions: [
+        StarterKit.configure({
+          heading: { levels: [1, 2, 3] },
+          code: false,
+          codeBlock: false,
+          blockquote: false,
+          strike: false,
+          horizontalRule: false,
+          link: false,
+          dropcursor: false,
+        }),
+        Caption,
+        KeyImage.configure({ view: KeyImageView }),
+        diffExtension(preview),
+      ],
+    },
+    [preview],
+  );
+  const time = new Date(preview.createdAt).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  return (
+    <div className={styles.preview}>
+      <div className={styles.bar}>
+        <span className={styles.caption}>
+          {formatUiString(strings.history.viewing, { time })}
+        </span>
+        <Button
+          variant={"ghost"}
+          size={"small"}
+          onClick={() => dispatch(historyActions.CLOSE_PREVIEW())}
+        >
+          {strings.history.back}
+        </Button>
+      </div>
+      <div className={editorStyles.scroller}>
+        <EditorContent editor={editor} className={editorStyles.column} />
+      </div>
+    </div>
+  );
+};
+
+export default VersionPreview;

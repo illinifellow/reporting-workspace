@@ -1,0 +1,7 @@
+# Our own report checks: warnings only, they never block Sign (the blocking rules are the server's
+# sign checks in modules/signcheck). Each can be switched off.
+warnings:
+  # A key image whose caption is empty.
+  captionEmpty: true
+  # A key image with no text paragraph right before or right after it.
+  imageWithoutText: true

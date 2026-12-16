@@ -1,4 +1,7 @@
-/* The report pane: the editor fills it; the strip floats over its bottom edge. */
+/*
+ * The report pane: the body (the editor or a version on view, with a side panel flush at the right
+ * edge) over the bottom bar; the strip floats over the body's bottom edge, just above the bar.
+ */
 .report {
   position: relative;
   display: flex;
@@ -6,6 +9,34 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
+  container: report / inline-size;
+
+  .body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .live {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+
+    &[hidden] {
+      display: none;
+    }
+  }
 
   .loading {
     display: flex;

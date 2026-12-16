@@ -1,0 +1,6 @@
+# Version history of the report panel.
+
+# Saves closer than this to the previous one belong to one editing session.
+sessionGapMinutes: 10
+# Versions per page of `GET …/report/versions`.
+pageSize: 50

@@ -2,15 +2,17 @@
  * The report editor: TipTap over the report document schema, with the key image node, the
  * Latin-only filter, text highlights and the drop zone for frames dragged from a viewer.
  *
- * One editor per open case: it starts from the unsaved local text when there is one, else from the
- * loaded version. Every change of the document goes to the store (`report/CHANGED`), where the
+ * One editor per open case and load (`loadId`, raised by a reload): it starts from the unsaved local
+ * text when there is one, else from the loaded version. Mounting it asks for the case's
+ * single-editor lock (`report/EDITOR_MOUNTED`); a click on a "please re-check" phrase opens its
+ * remark in the Checks panel. Every change of the document goes to the store (`report/CHANGED`), where the
  * autosave picks it up. The editor tells the store whether a caret was placed (key images go
  * there), why "Set as caption" is unavailable for the current selection, and when a key image left
  * the document (a toast offers Undo).
  */
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { toast } from "sonner";
 import { useStrings } from "@/modules/i18n";
 import { keyImageActions } from "@/modules/keyimage/reducer";
@@ -56,6 +58,13 @@ export const ReportEditor = ({
   const strings = useStrings(resolveReportStrings);
   const editable = useAppSelector(selectReportEditable);
   const captionBlock = useRef<string | null>(null);
+  // A click on a "please re-check" phrase opens its remark in the Checks panel.
+  const openCheck = (event: MouseEvent<HTMLDivElement>) => {
+    const marked = (event.target as HTMLElement).closest("[data-highlight-id]");
+    const id = marked?.getAttribute("data-highlight-id");
+    if (id && marked?.getAttribute("data-highlight") === "recheck")
+      dispatch(reportActions.FOCUS_CHECK(id));
+  };
   const stringsRef = useRef(strings);
   stringsRef.current = strings;
   const editor = useEditor(
@@ -102,7 +111,7 @@ export const ReportEditor = ({
           createRequestId: () => uuidv7(),
           onDropFrame: (requestId, pos, viewport) =>
             dispatch(
-              keyImageActions.CAPTURE_REQUESTED({
+              keyImageActions.CAPTURE_ASKED({
                 requestId,
                 target: { kind: "drop", pos },
                 ...(viewport ? { viewport } : {}),
@@ -140,16 +149,20 @@ export const ReportEditor = ({
   useEffect(() => {
     if (!editor) return;
     registerEditor(editor, caseId);
-    return () => unregisterEditor(editor);
-  }, [editor, caseId]);
+    dispatch(reportActions.EDITOR_MOUNTED({ caseId }));
+    return () => {
+      unregisterEditor(editor);
+      dispatch(reportActions.EDITOR_UNMOUNTED({ caseId }));
+    };
+  }, [editor, caseId, dispatch]);
   useEffect(() => {
     if (editor && !editor.isDestroyed && editor.isEditable !== editable)
       editor.setEditable(editable, false);
   }, [editor, editable]);
   return (
     <div className={styles.editor} data-editable={editable}>
-      {editable ? <ReportToolbar editor={editor} /> : null}
-      <div className={styles.scroller}>
+      <ReportToolbar editor={editor} formatting={editable} />
+      <div className={styles.scroller} onClick={openCheck}>
         <EditorContent editor={editor} className={styles.column} />
       </div>
     </div>

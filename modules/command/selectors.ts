@@ -16,6 +16,7 @@ import type { CommandContext } from "@/modules/command/types";
 import {
   selectCaptionBlock,
   selectKeyImageBlock,
+  selectReportActionBlocks,
   selectReportEditBlock,
 } from "@/modules/report/selectors";
 import {
@@ -63,6 +64,7 @@ export const selectCommandContext = createSelector(
     selectReportEditBlock,
     selectKeyImageBlock,
     selectCaptionBlock,
+    selectReportActionBlocks,
   ],
   (
     viewerReady,
@@ -80,6 +82,7 @@ export const selectCommandContext = createSelector(
     reportEditBlock,
     reportKeyImageBlock,
     reportCaptionBlock,
+    reportActionBlocks,
   ): CommandContext => ({
     viewerReady,
     focusedPane,
@@ -98,6 +101,7 @@ export const selectCommandContext = createSelector(
     reportCanInsertKeyImage: reportKeyImageBlock === null,
     reportKeyImageBlock,
     reportCaptionBlock,
+    reportActionBlocks,
   }),
 );
 

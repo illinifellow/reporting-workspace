@@ -1,0 +1,76 @@
+/*
+ * The bottom bar of the report pane: helper icons on the left, the sign state on the right, one row
+ * at the control height. The icons are bare (no plate) and a step larger than toolbar glyphs.
+ */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  flex: none;
+  padding: var(--s2) var(--panePadding) var(--panePadding);
+
+  .helpers {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+
+  .helper {
+    --iconSize: calc(var(--u) * 9);
+
+    svg {
+      width: calc(var(--u) * 9);
+      height: calc(var(--u) * 9);
+    }
+  }
+
+  .sign {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+  }
+
+  .checks {
+    color: var(--warnColor);
+
+    &[data-blocking="true"] {
+      color: var(--errorColor);
+    }
+  }
+
+  .label {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Reopen: white, visible but quieter than the violet Sign. */
+  .reopen {
+    background: var(--textColor);
+    color: var(--panelColor);
+    font-variant-numeric: tabular-nums;
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--textColor) 88%, var(--panelColor));
+    }
+  }
+
+  /* A positive outcome: the one green line of the pane. */
+  .sent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    color: var(--infoColor);
+    font-size: var(--textMeta);
+    font-weight: 500;
+    white-space: nowrap;
+
+    svg {
+      width: var(--iconSize);
+      height: var(--iconSize);
+    }
+  }
+}

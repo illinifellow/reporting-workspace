@@ -40,11 +40,28 @@ export interface ReportStripMessage {
   params?: Record<string, string | number>;
 }
 
-/** The latest server version a conflict answered with (part B merges against it). */
+/** The latest server version a conflict answered with (merged against, or offered in the dialog). */
 export interface ConflictingVersion {
   seq: number;
   document: DocumentNode;
   createdAt: string;
+}
+
+/**
+ * Who edits the open case in this browser profile (the single-editor lock, see `sagas/tasklock`):
+ * `owner` — this window; `shadowed` — another tab opened the case later and took it, this one is
+ * read-only until that tab lets go; `none` — no lock held (no editor mounted here).
+ */
+export type ReportLockState = "none" | "owner" | "shadowed";
+
+/** A side panel inside the report pane (one at a time). */
+export type ReportPanel = "checks" | "history";
+
+/** A sign check the server refused the sign with. */
+export interface SignIssue {
+  code: string;
+  /** Index of the section heading among the document's top-level nodes, or `null`. */
+  blockIndex: number | null;
 }
 
 /** State of the `report` slice. */
@@ -66,8 +83,16 @@ export interface ReportState {
     keyImageUrls: Record<string, string>;
     /** When the last save landed, ms since epoch. */
     savedAt: number | null;
-    /** The version a 409 answered with, kept for the merge of part B. */
+    /** The version a 409 answered with, kept for the merge and the choice dialog. */
     conflict: ConflictingVersion | null;
+    /** End of the hold after signing (ISO time), or `null`. */
+    holdUntil: string | null;
+    /** When the report was signed (ISO time), or `null`. */
+    signedAt: string | null;
+    /** The patient's clinical history (the laterality check reads its side). */
+    clinicalHistory: string;
+    /** Raised whenever the editor must start over from the store's document (reload, choice). */
+    loadId: number;
   };
   ui: {
     save: ReportSaveState;
@@ -82,9 +107,31 @@ export interface ReportState {
     latinHintShown: boolean;
     /** Why "Set as caption" cannot apply to the selection now (reason key), or `null`. */
     captionBlock: string | null;
+    lock: ReportLockState;
+    /** Whether this window shows the report editor now. */
+    mounted: boolean;
+    /** Whether the choice dialog of an unmergeable conflict is open. */
+    conflictDialog: boolean;
+    panel: ReportPanel | null;
+    /** Sign checks the server refused the last sign with. */
+    signIssues: SignIssue[];
+    /** The check the reader clicked in the text (highlight id), shown in the Checks panel. */
+    focusedCheck: string | null;
+    /** The latest toast a saga asked for (copy key in `strings.yaml` → `toasts`), or `null`. */
+    notice: { key: string; at: number } | null;
   };
-  requests: { load: RequestState; save: RequestState };
-  errors: { load: RequestError; save: RequestError };
+  requests: {
+    load: RequestState;
+    save: RequestState;
+    sign: RequestState;
+    reopen: RequestState;
+  };
+  errors: {
+    load: RequestError;
+    save: RequestError;
+    sign: RequestError;
+    reopen: RequestError;
+  };
 }
 
 /** Initial state. */
@@ -100,6 +147,10 @@ export const REPORT_INITIAL_STATE: ReportState = {
     keyImageUrls: {},
     savedAt: null,
     conflict: null,
+    holdUntil: null,
+    signedAt: null,
+    clinicalHistory: "",
+    loadId: 0,
   },
   ui: {
     save: "idle",
@@ -109,9 +160,16 @@ export const REPORT_INITIAL_STATE: ReportState = {
     strip: null,
     latinHintShown: false,
     captionBlock: "captionNoImage",
+    lock: "none",
+    mounted: false,
+    conflictDialog: false,
+    panel: null,
+    signIssues: [],
+    notice: null,
+    focusedCheck: null,
   },
-  requests: { load: "idle", save: "idle" },
-  errors: { load: null, save: null },
+  requests: { load: "idle", save: "idle", sign: "idle", reopen: "idle" },
+  errors: { load: null, save: null, sign: null, reopen: null },
 };
 
 /** A loaded case report. */
@@ -125,6 +183,26 @@ export interface ReportLoadedPayload {
   keyImageUrls: Record<string, string>;
   /** Local text from IndexedDB that grew from this same `seq`, laid over the loaded one. */
   unsavedDocument: DocumentNode | null;
+  holdUntil: string | null;
+  signedAt: string | null;
+  clinicalHistory: string;
+}
+
+/** A new server version that replaces the editor's text (conclusion, restore, chosen side). */
+export interface ReportReplacedPayload {
+  caseId: string;
+  seq: number;
+  kind: ReportVersionKind;
+  document: DocumentNode;
+  caseStatus: ReportCaseStatus;
+}
+
+/** Case state a sign or reopen answered with. */
+export interface ReportCaseStatePayload {
+  caseId: string;
+  caseStatus: ReportCaseStatus;
+  holdUntil: string | null;
+  signedAt: string | null;
 }
 
 /** The slice. */
@@ -132,10 +210,20 @@ export const reportSlice = createSlice({
   name: "report",
   initialState: REPORT_INITIAL_STATE,
   reducers: {
-    GET_REPORT: (state, action: PayloadAction<{ caseId: string }>) => {
+    GET_REPORT: (
+      state,
+      action: PayloadAction<{ caseId: string; reload?: boolean }>,
+    ) => {
+      if (action.payload.reload && state.data.caseId === action.payload.caseId)
+        return;
+      const { lock, panel, mounted } = state.ui;
       Object.assign(state, structuredClone(REPORT_INITIAL_STATE));
       state.data.caseId = action.payload.caseId;
       state.requests.load = "pending";
+      // The lock and the open panel belong to the window, not to the case.
+      state.ui.lock = lock;
+      state.ui.panel = panel;
+      state.ui.mounted = mounted;
     },
     GET_REPORT_SUCCEEDED: (
       state,
@@ -149,7 +237,16 @@ export const reportSlice = createSlice({
       state.data.epoch = loaded.epoch;
       state.data.savedDocument = loaded.document;
       state.data.unsavedDocument = loaded.unsavedDocument;
-      state.data.keyImageUrls = loaded.keyImageUrls;
+      state.data.keyImageUrls = {
+        ...state.data.keyImageUrls,
+        ...loaded.keyImageUrls,
+      };
+      state.data.holdUntil = loaded.holdUntil;
+      state.data.signedAt = loaded.signedAt;
+      state.data.clinicalHistory = loaded.clinicalHistory;
+      state.data.conflict = null;
+      state.data.loadId += 1;
+      state.ui.conflictDialog = false;
       state.requests.load = "success";
       state.errors.load = null;
       state.ui.save = loaded.unsavedDocument
@@ -166,7 +263,10 @@ export const reportSlice = createSlice({
       state.requests.load = "failure";
       state.errors.load = action.payload.error;
     },
-    CLOSED: () => structuredClone(REPORT_INITIAL_STATE),
+    CLOSED: (state) => ({
+      ...structuredClone(REPORT_INITIAL_STATE),
+      ui: { ...REPORT_INITIAL_STATE.ui, mounted: state.ui.mounted },
+    }),
     /** The editor's document changed by the reader (or a command acting for them). */
     CHANGED: (
       state,
@@ -276,6 +376,159 @@ export const reportSlice = createSlice({
     EDITOR_COMMAND: {
       reducer: () => {},
       prepare: (payload: { name: string; args?: unknown }) => ({ payload }),
+    },
+    /** The single-editor lock moved (see `sagas/tasklock`). */
+    LOCK_CHANGED: (state, action: PayloadAction<ReportLockState>) => {
+      state.ui.lock = action.payload;
+    },
+    /** The editor of a case mounted in this window (it asks for the lock). */
+    EDITOR_MOUNTED: (state, _action: PayloadAction<{ caseId: string }>) => {
+      state.ui.mounted = true;
+    },
+    /** The editor unmounted (the lock is let go). */
+    EDITOR_UNMOUNTED: (state, _action: PayloadAction<{ caseId: string }>) => {
+      state.ui.mounted = false;
+    },
+    /** Reload the open report from the server, keeping the window's state (lock, panel). */
+    RELOAD: (_state, _action: PayloadAction<{ caseId: string }>) => undefined,
+    /** A 409 merged cleanly: the local text now grows from their version. */
+    MERGED: (
+      state,
+      action: PayloadAction<{
+        caseId: string;
+        seq: number;
+        theirs: DocumentNode;
+        merged: DocumentNode;
+      }>,
+    ) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.data.baseSeq = action.payload.seq;
+      state.data.baseKind = "edit";
+      state.data.savedDocument = action.payload.theirs;
+      state.data.unsavedDocument = action.payload.merged;
+      state.data.conflict = null;
+      state.ui.conflictDialog = false;
+      state.ui.save = "pending";
+      state.ui.saveReason = null;
+      state.errors.save = null;
+    },
+    /** A 409 could not be merged: the reader chooses which text to continue with. */
+    CONFLICT_UNRESOLVED: (state, action: PayloadAction<{ caseId: string }>) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.ui.conflictDialog = true;
+    },
+    /** The reader's choice in the conflict dialog. */
+    RESOLVE_CONFLICT: (
+      _state,
+      _action: PayloadAction<{ choice: "ours" | "theirs" }>,
+    ) => undefined,
+    /**
+     * A server version replaces the editor's text: Generate conclusion, Restore this version, or
+     * the chosen side of a conflict (the report saga puts it into the editor).
+     */
+    REPLACED: (state, action: PayloadAction<ReportReplacedPayload>) => {
+      const replaced = action.payload;
+      if (replaced.caseId !== state.data.caseId) return;
+      state.data.baseSeq = replaced.seq;
+      state.data.baseKind = replaced.kind;
+      state.data.savedDocument = replaced.document;
+      state.data.unsavedDocument = null;
+      state.data.caseStatus = replaced.caseStatus;
+      state.data.conflict = null;
+      state.data.savedAt = Date.now();
+      state.ui.conflictDialog = false;
+      state.ui.save = "saved";
+      state.ui.saveReason = null;
+      state.requests.save = "success";
+      state.errors.save = null;
+    },
+    /** The reader pressed Sign (the saga starts `POST_SIGN`). */
+    POST_SIGN_REQUESTED: () => undefined,
+    /** The reader pressed Reopen. */
+    POST_REOPEN_REQUESTED: () => undefined,
+    /** Sign: flush the pending save, then `POST …/report/sign` (see `sagas/sign`). */
+    POST_SIGN: (state) => {
+      state.requests.sign = "pending";
+      state.errors.sign = null;
+      state.ui.signIssues = [];
+    },
+    POST_SIGN_SUCCEEDED: (
+      state,
+      action: PayloadAction<ReportCaseStatePayload>,
+    ) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.data.caseStatus = action.payload.caseStatus;
+      state.data.holdUntil = action.payload.holdUntil;
+      state.data.signedAt = action.payload.signedAt;
+      state.requests.sign = "success";
+    },
+    POST_SIGN_FAILED: (
+      state,
+      action: PayloadAction<{
+        caseId: string;
+        error: RequestError;
+        issues: SignIssue[];
+      }>,
+    ) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.requests.sign = "failure";
+      state.errors.sign = action.payload.error;
+      state.ui.signIssues = action.payload.issues;
+    },
+    /** Reopen a report on hold: `POST …/report/reopen`. */
+    POST_REOPEN: (state) => {
+      state.requests.reopen = "pending";
+      state.errors.reopen = null;
+    },
+    POST_REOPEN_SUCCEEDED: (
+      state,
+      action: PayloadAction<ReportCaseStatePayload>,
+    ) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.data.caseStatus = action.payload.caseStatus;
+      state.data.holdUntil = action.payload.holdUntil;
+      state.data.signedAt = action.payload.signedAt;
+      state.requests.reopen = "success";
+    },
+    POST_REOPEN_FAILED: (
+      state,
+      action: PayloadAction<{
+        caseId: string;
+        error: RequestError;
+        caseStatus: ReportCaseStatus | null;
+      }>,
+    ) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.requests.reopen = "failure";
+      state.errors.reopen = action.payload.error;
+      if (action.payload.caseStatus)
+        state.data.caseStatus = action.payload.caseStatus;
+    },
+    /** Opens the Checks panel on the remark behind a highlight id. */
+    FOCUS_CHECK: (state, action: PayloadAction<string | null>) => {
+      state.ui.focusedCheck = action.payload;
+      if (action.payload) state.ui.panel = "checks";
+    },
+    /** Shows a toast (the report pane renders it). */
+    NOTIFY: {
+      reducer: (state, action: PayloadAction<{ key: string; at: number }>) => {
+        state.ui.notice = action.payload;
+      },
+      prepare: (key: string) => ({ payload: { key, at: Date.now() } }),
+    },
+    /** Opens a side panel, or closes it when it is the open one. */
+    TOGGLE_PANEL: (state, action: PayloadAction<ReportPanel>) => {
+      state.ui.panel =
+        state.ui.panel === action.payload ? null : action.payload;
+    },
+    SET_PANEL: (state, action: PayloadAction<ReportPanel | null>) => {
+      state.ui.panel = action.payload;
+    },
+    KEY_IMAGE_URLS_SET: (
+      state,
+      action: PayloadAction<Record<string, string>>,
+    ) => {
+      Object.assign(state.data.keyImageUrls, action.payload);
     },
     KEY_IMAGE_URL_SET: (
       state,

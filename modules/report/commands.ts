@@ -1,10 +1,17 @@
 /**
- * Commands of the report: the formatting toolbar's actions, key image moves and the History
- * placeholder. Every one runs through `report/EDITOR_COMMAND { name }`, which the report saga hands
- * to the editor (`editor/bridge`), so a toolbar button, a chord, the palette and voice do the same
- * thing and are unavailable for the same reason (no case, still loading, signed).
+ * Commands of the report: the formatting toolbar's actions and key image moves (each through
+ * `report/EDITOR_COMMAND { name }`, which the report saga hands to the editor, see `editor/bridge`),
+ * the History and Checks panels, Sign and Reopen, and the bottom bar's helpers (Generate conclusion,
+ * Review with AI, Download PDF). A toolbar button, a chord, the palette and voice do the same thing
+ * and are unavailable for the same reason (`context.reportActionBlocks`).
  */
 import {
+  LuFileDown,
+  LuListChecks,
+  LuPenLine,
+  LuRotateCcw,
+  LuShieldCheck,
+  LuWandSparkles,
   LuArrowDown,
   LuArrowUp,
   LuBold,
@@ -22,7 +29,35 @@ import {
   LuUndo2,
 } from "react-icons/lu";
 import type { CommandDescriptor, CommandIcon } from "@/modules/command/types";
+import { assistActions } from "@/modules/assist/reducer";
 import { reportActions } from "@/modules/report/reducer";
+
+/**
+ * Builds a report action command.
+ *
+ * @param id - Command id.
+ * @param block - Key of `context.reportActionBlocks`.
+ * @param icon - Glyph.
+ * @param run - The action it dispatches.
+ * @param online - Whether it needs a connection.
+ * @returns The descriptor.
+ */
+const actionCommand = (
+  id: string,
+  block: string,
+  icon: CommandIcon,
+  run: CommandDescriptor["run"],
+  online = false,
+): CommandDescriptor => ({
+  id,
+  area: "report",
+  icon,
+  surface: () => "pane.report",
+  when: (context) =>
+    context.reportActionBlocks[block] ??
+    (online && !context.online ? "needsConnection" : null),
+  run,
+});
 
 /**
  * Builds an editor command.
@@ -66,11 +101,45 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
   ),
   editorCommand("keyImage.moveUp", LuArrowUp),
   editorCommand("keyImage.moveDown", LuArrowDown),
-  {
-    id: "report.history",
-    area: "report",
-    icon: LuHistory,
-    when: () => "comesLater",
-    run: () => null,
-  },
+  actionCommand("report.history", "panels", LuHistory, () =>
+    reportActions.TOGGLE_PANEL("history"),
+  ),
+  actionCommand("report.checks.toggle", "panels", LuListChecks, () =>
+    reportActions.TOGGLE_PANEL("checks"),
+  ),
+  actionCommand(
+    "report.sign",
+    "sign",
+    LuPenLine,
+    () => reportActions.POST_SIGN_REQUESTED(),
+    true,
+  ),
+  actionCommand(
+    "report.reopen",
+    "reopen",
+    LuRotateCcw,
+    () => reportActions.POST_REOPEN_REQUESTED(),
+    true,
+  ),
+  actionCommand(
+    "report.conclusion",
+    "conclusion",
+    LuWandSparkles,
+    () => assistActions.CONCLUSION_REQUESTED(),
+    true,
+  ),
+  actionCommand(
+    "report.review",
+    "review",
+    LuShieldCheck,
+    () => assistActions.REVIEW_REQUESTED(),
+    true,
+  ),
+  actionCommand(
+    "report.pdf",
+    "pdf",
+    LuFileDown,
+    () => assistActions.PDF_REQUESTED(),
+    true,
+  ),
 ];

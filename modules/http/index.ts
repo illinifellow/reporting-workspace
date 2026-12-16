@@ -36,6 +36,8 @@ export interface ApiRequestOptions {
   body?: unknown;
   /** Sent as `Idempotency-Key` (actions replayed from the offline journal). */
   idempotencyKey?: string;
+  /** Sent as `X-Dataset-Epoch`: the dataset the write belongs to (a stale one answers 409). */
+  epoch?: number;
   signal?: AbortSignal;
 }
 
@@ -43,7 +45,7 @@ export interface ApiRequestOptions {
  * Calls the API.
  *
  * @param path - Same-origin path, e.g. `/api/me`.
- * @param options - Method, JSON body, idempotency key, abort signal.
+ * @param options - Method, JSON body, idempotency key, dataset epoch, abort signal.
  * @returns The parsed JSON body, or `undefined` for an empty answer.
  * @throws ApiRequestError for a non-2xx answer or a network failure (status 0).
  */
@@ -55,6 +57,8 @@ export const apiRequest = async <TResult>(
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (options.idempotencyKey)
     headers["Idempotency-Key"] = options.idempotencyKey;
+  if (options.epoch !== undefined)
+    headers["X-Dataset-Epoch"] = String(options.epoch);
   let response: Response;
   try {
     response = await fetch(path, {

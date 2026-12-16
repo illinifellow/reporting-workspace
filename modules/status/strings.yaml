@@ -2,6 +2,10 @@
 en:
   messages:
     signedIn: "Signed in as {name}"
+    reportSigned: Report signed. It can be reopened while it is on hold.
+    reportReopened: Report reopened
+    reportMerged: Merged changes from another window
+    reportRestored: "Version from {time} restored"
     worklistUpdated: "Worklist updated {time}"
     worklistFailed: "The worklist could not be loaded. We'll try again."
     caseOpened: "Opened {name}"

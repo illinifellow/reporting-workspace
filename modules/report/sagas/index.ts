@@ -9,13 +9,15 @@
  *   are uploaded first, since the server refuses a document naming an unknown image. A failure keeps
  *   the text, says why in the strip and the status bar, and is retried after `retryMs` or when the
  *   network returns; a 409 keeps the local text and stops saving until the conflict is resolved
- *   (merge and the choice dialog come with the next step: `report/VERSION_CONFLICT` carries the
- *   server's latest version for them); a 423 turns the report read-only;
+ *   (`report/VERSION_CONFLICT` carries the server's latest version to the merge in `conflict.ts`);
+ *   a 423 turns the report read-only;
  * - unsaved copy: written `draftWriteDebounceMs` after the last change, removed once saved;
  * - key images: `keyImage/CAPTURED` inserts the frame at the remembered caret or the drop position
  *   with its caption, queues its bytes and uploads them; a request unanswered for
  *   `CAPTURE_TIMEOUT_MS` fails;
- * - editor commands: `report/EDITOR_COMMAND { name }` runs on the registered editor.
+ * - editor commands: `report/EDITOR_COMMAND { name }` runs on the registered editor;
+ * - the single-editor lock (`tasklock.ts`), the merge and the choice after a 409 plus the notice
+ *   to other tabs (`conflict.ts`), sign, hold and reopen (`sign.ts`).
  */
 import { eventChannel, type Channel, type EventChannel } from "redux-saga";
 import type { UnknownAction } from "@reduxjs/toolkit";
@@ -37,11 +39,20 @@ import { caseActions } from "@/modules/case/reducer";
 import { ApiRequestError } from "@/modules/http";
 import { keyImageActions } from "@/modules/keyimage/reducer";
 import { uuidv7 } from "@/modules/keyimage/uuid";
+import { isRemoteAction } from "@/modules/winsync/mirrored";
 import { logger } from "@/modules/logger";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import {
+  conflictSaga,
+  reportChannelSaga,
+  resolveConflictSaga,
+} from "@/modules/report/sagas/conflict";
+import { reopenSaga, signSaga } from "@/modules/report/sagas/sign";
+import { caseLockSaga } from "@/modules/report/sagas/tasklock";
+import {
   forgetDrop,
   insertKeyImage,
+  replaceDocument,
   runEditorCommand,
 } from "@/modules/report/editor/bridge";
 import {
@@ -90,11 +101,23 @@ const selectReportState = (state: RootState): ReportState => state.report;
 /**
  * Loads the open case's report and lays the unsaved local text over it.
  *
- * @param action - `case/OPENED`.
+ * @param action - `case/OPENED`, or `report/RELOAD` (the same case again: the lock came back, another
+ *   tab saved or signed); a reload keeps the editor on screen until the new text arrives.
  */
-export function* loadReportSaga(action: ReturnType<typeof caseActions.OPENED>) {
-  const caseId = action.payload.id;
-  yield put(reportActions.GET_REPORT({ caseId }));
+export function* loadReportSaga(
+  action:
+    | ReturnType<typeof caseActions.OPENED>
+    | ReturnType<typeof reportActions.RELOAD>,
+) {
+  const reload = reportActions.RELOAD.match(action);
+  const caseId = reload ? action.payload.caseId : action.payload.id;
+  if (reload) {
+    const openId: string | null = yield select(
+      (state: RootState) => state.report.data.caseId,
+    );
+    if (openId !== caseId) return;
+  }
+  yield put(reportActions.GET_REPORT({ caseId, reload }));
   try {
     const detail: CaseDetailResponse = yield call(fetchCaseDetail, caseId);
     if (!detail.report) throw new Error(`Case ${caseId} has no report version`);
@@ -129,6 +152,9 @@ export function* loadReportSaga(action: ReturnType<typeof caseActions.OPENED>) {
         document: detail.report.document,
         keyImageUrls: detail.keyImageUrls,
         unsavedDocument,
+        holdUntil: detail.case.holdUntil,
+        signedAt: detail.case.signedAt,
+        clinicalHistory: detail.patient.clinicalHistory,
       }),
     );
     // Frames still waiting for their upload show from their kept bytes.
@@ -162,8 +188,19 @@ export function* flushKeyImagesSaga(caseId: string) {
 }
 
 /**
- * Turns a failed save into its state: offline, conflict, locked or failed with a reason; schedules
- * the retry when one makes sense.
+ * Whether a write was refused because the dataset moved on (a demo reset).
+ *
+ * @param error - What the request threw.
+ * @returns True for 409 DATASET_EPOCH_STALE.
+ */
+export const isEpochStale = (error: unknown): boolean =>
+  error instanceof ApiRequestError &&
+  (error.code as string | null) === "DATASET_EPOCH_STALE";
+
+/**
+ * Turns a failed save into its state: offline, conflict, locked, a stale dataset (the local text is
+ * dropped and the report read again) or failed with a reason; schedules the retry when one makes
+ * sense.
  *
  * @param caseId - Case.
  * @param error - What the save threw.
@@ -177,6 +214,12 @@ function* failSaveSaga(caseId: string, error: unknown) {
         yield put(reportActions.VERSION_CONFLICT({ caseId, latest }));
         return;
       }
+    }
+    // The demo data was reset: this text belongs to a dataset that no longer exists.
+    if (isEpochStale(error)) {
+      yield call(deleteDraft, caseId);
+      yield put(reportActions.RELOAD({ caseId }));
+      return;
     }
     if (error.code === "REPORT_LOCKED") {
       yield put(reportActions.LOCKED({ caseId, caseStatus: "on_hold" }));
@@ -225,15 +268,18 @@ function* retryLaterSaga(caseId: string) {
 
 /**
  * Saves the settled local text as a new version.
+ *
+ * @param options - `force`: save even though another tab took the case (its takeover flush).
  */
-export function* saveSaga() {
+export function* saveSaga(options: { force?: boolean } = {}) {
   const report: ReportState = yield select(selectReportState);
   const { caseId, unsavedDocument, baseSeq, epoch, savedDocument } =
     report.data;
   if (!caseId || !unsavedDocument) return;
   if (report.ui.save === "conflict") return;
+  // A tab that just lost the case to another tab still saves what it typed (`force`).
   const block: string | null = yield select(selectReportEditBlock);
-  if (block) return;
+  if (block && !(options.force && block === "reportOpenElsewhere")) return;
   if (sameDocument(unsavedDocument, savedDocument)) {
     yield put(reportActions.UNCHANGED({ caseId }));
     return;
@@ -325,6 +371,8 @@ export function* capturedSaga(
 ) {
   const { requestId, target, image, meta } = action.payload;
   const state = (yield select((root: RootState) => root)) as RootState;
+  // Every window hears a capture; the one showing the editor inserts it.
+  if (!state.report.ui.mounted) return;
   const caseId = state.case.data.openId;
   const editBlock = selectReportEditBlock(state);
   const block =
@@ -397,8 +445,12 @@ function* uploadNowSaga(row: KeyImageOutboxRow) {
  * @param action - `keyImage/CAPTURE_REQUESTED`.
  */
 export function* captureTimeoutSaga(
-  action: ReturnType<typeof keyImageActions.CAPTURE_REQUESTED>,
+  action:
+    | ReturnType<typeof keyImageActions.CAPTURE_REQUESTED>
+    | ReturnType<typeof keyImageActions.CAPTURE_FORWARDED>,
 ) {
+  // A request taken on from another window is timed by the window that asked.
+  if (isRemoteAction(action)) return;
   const { requestId } = action.payload;
   const { settled } = yield race({
     settled: take(
@@ -428,6 +480,10 @@ export function* captureFailedSaga(
   action: ReturnType<typeof keyImageActions.CAPTURE_FAILED>,
 ) {
   yield call(forgetDrop, action.payload.requestId);
+  const mounted: boolean = yield select(
+    (state: RootState) => state.report.ui.mounted,
+  );
+  if (!mounted) return;
   logger.warn("key image capture failed", {
     code: action.payload.code,
     debug: action.payload.debug,
@@ -468,9 +524,24 @@ export function* onlineSaga() {
   }
 }
 
+/**
+ * Puts a server version that replaced the text into the editor.
+ *
+ * @param action - `report/REPLACED`.
+ */
+export function* replacedSaga(
+  action: ReturnType<typeof reportActions.REPLACED>,
+) {
+  yield call(replaceDocument, action.payload.caseId, action.payload.document);
+  yield call(deleteDraft, action.payload.caseId);
+}
+
 /** @returns The report watchers. */
 export const reportEffects = (): ForkEffect[] => [
-  takeLatest(caseActions.OPENED.type, loadReportSaga),
+  takeLatest(
+    [caseActions.OPENED.type, reportActions.RELOAD.type],
+    loadReportSaga,
+  ),
   takeEvery(caseActions.CLOSED.type, function* closeSaga() {
     yield put(reportActions.CLOSED());
   }),
@@ -480,8 +551,21 @@ export const reportEffects = (): ForkEffect[] => [
     draftSaga,
   ),
   takeEvery(keyImageActions.CAPTURED.type, capturedSaga),
-  takeEvery(keyImageActions.CAPTURE_REQUESTED.type, captureTimeoutSaga),
+  takeEvery(
+    [
+      keyImageActions.CAPTURE_REQUESTED.type,
+      keyImageActions.CAPTURE_FORWARDED.type,
+    ],
+    captureTimeoutSaga,
+  ),
   takeEvery(keyImageActions.CAPTURE_FAILED.type, captureFailedSaga),
   takeEvery(reportActions.EDITOR_COMMAND.type, editorCommandSaga),
   fork(onlineSaga),
+  takeEvery(reportActions.EDITOR_MOUNTED.type, caseLockSaga),
+  takeEvery(reportActions.REPLACED.type, replacedSaga),
+  takeLatest(reportActions.VERSION_CONFLICT.type, conflictSaga),
+  takeLatest(reportActions.RESOLVE_CONFLICT.type, resolveConflictSaga),
+  fork(reportChannelSaga),
+  takeLatest(reportActions.POST_SIGN_REQUESTED.type, signSaga),
+  takeLatest(reportActions.POST_REOPEN_REQUESTED.type, reopenSaga),
 ];

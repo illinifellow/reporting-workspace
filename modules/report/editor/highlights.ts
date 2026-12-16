@@ -47,6 +47,7 @@ const decorationOf = (
     {
       class: classNames[kind.className] ?? kind.className,
       "data-highlight": highlight.kind,
+      "data-highlight-id": highlight.id,
       style: `--highlightFadeMs: ${kind.fadeMs}ms`,
     },
     { id: highlight.id, kind: highlight.kind },

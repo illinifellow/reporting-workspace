@@ -23,7 +23,7 @@ toolbar:
   - [report.bold, report.italic, report.underline]
   - [report.bulletList, report.orderedList]
   - [report.clearFormatting, report.setCaption]
-  - [report.history]
+  - [report.checks.toggle, report.history]
 
 # Kinds of text highlight (decorations, never stored in the document).
 highlights:

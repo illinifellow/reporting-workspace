@@ -1,0 +1,119 @@
+/*
+ * The Checks panel: groups of cards, a short legend of highlight kinds at the bottom. Error cards
+ * read red-tinted; the rest sit on the field colour.
+ */
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+
+  .empty {
+    margin: 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+
+  .groupTitle {
+    margin: 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s3);
+  border-radius: var(--radiusControl);
+  background: var(--fieldColor);
+  transition: box-shadow var(--durationFast) var(--easeStandard);
+
+  &[data-tone="error"] {
+    background: var(--errorSurfaceColor);
+  }
+
+  &[data-focused] {
+    box-shadow: 0 0 0 1.5px var(--accentColor);
+  }
+
+  .cardTitle {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0;
+    font-size: var(--textBody);
+    font-weight: 600;
+    line-height: var(--leadSnug);
+  }
+
+  .cardIcon {
+    width: var(--iconSize);
+    height: var(--iconSize);
+    flex: none;
+    color: var(--mutedTextColor);
+  }
+
+  &[data-tone="warning"] .cardIcon {
+    color: var(--warnColor);
+  }
+
+  &[data-tone="error"] .cardIcon {
+    color: var(--errorColor);
+  }
+
+  &[data-tone="suggestion"] .cardIcon {
+    color: var(--accentColor);
+  }
+
+  .cardBody {
+    margin: 0;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    line-height: var(--lineHeight);
+  }
+
+  .cardActions {
+    display: flex;
+    gap: var(--s1);
+    margin-top: var(--s1);
+  }
+
+  .show {
+    margin-left: auto;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  color: var(--mutedTextColor);
+  font-size: var(--textMeta);
+
+  .legendAdded,
+  .legendRecheck {
+    padding: 0 var(--s1);
+    border-radius: var(--radiusSmall);
+  }
+
+  .legendAdded {
+    background: var(--accentSurfaceColor);
+  }
+
+  .legendRecheck {
+    background: var(--warnSurfaceColor);
+    text-decoration: underline wavy var(--warnColor);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}

@@ -4,6 +4,7 @@
  * Breaks if every keystroke becomes a version, two saves race from one base, an offline save is
  * lost instead of retried, or a 409 overwrites the reader's text.
  */
+import { assistSlice } from "@/modules/assist/reducer";
 import { configureStore } from "@reduxjs/toolkit";
 import createSagaMiddleware from "redux-saga";
 import { caseActions, caseSlice } from "@/modules/case/reducer";
@@ -40,6 +41,7 @@ const startStore = () => {
       case: caseSlice.reducer,
       report: reportSlice.reducer,
       keyImage: keyImageSlice.reducer,
+      assist: assistSlice.reducer,
     },
     middleware: (defaults) =>
       defaults({ serializableCheck: false }).concat(saga),
@@ -57,6 +59,9 @@ const startStore = () => {
       document: docOf("prefill"),
       keyImageUrls: {},
       unsavedDocument: null,
+      holdUntil: null,
+      signedAt: null,
+      clinicalHistory: "",
     }),
   );
   return store;

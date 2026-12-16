@@ -31,6 +31,12 @@ en:
     report.keyImage.moveUp: Move the key image up
     report.keyImage.moveDown: Move the key image down
     report.history: Version history
+    report.checks.toggle: Show or hide the report checks
+    report.sign: Sign the report
+    report.reopen: Reopen the report while it is on hold
+    report.conclusion: Generate conclusion
+    report.review: Review with AI
+    report.pdf: Download PDF
     viewer.tool.stackScroll: Scroll through slices with the mouse
     viewer.tool.windowLevel: Adjust the window with the mouse
     viewer.tool.zoom: Zoom with the mouse
@@ -99,6 +105,12 @@ en:
     report.keyImage.moveUp: Image up
     report.keyImage.moveDown: Image down
     report.history: History
+    report.checks.toggle: Checks
+    report.sign: Sign
+    report.reopen: Reopen
+    report.conclusion: Conclusion
+    report.review: Review
+    report.pdf: PDF
     viewer.tool.stackScroll: Scroll
     viewer.tool.windowLevel: Window
     viewer.tool.zoom: Zoom
@@ -165,4 +177,12 @@ en:
     captionNoImage: Select text in the paragraph right below a key image first.
     captionManyParagraphs: Select text within one paragraph.
     captionEmpty: Select the text that should become the caption.
+    reportOpenElsewhere: This case is open for editing in another tab.
+    reportWritingConclusion: The conclusion is being written.
+    reportSigning: The report is being signed.
+    reportChecksFail: The report needs a fix before it can be signed. Open Checks to see what.
+    reportNotOnHold: Only a report on hold can be reopened.
+    reportBusy: This is already running.
+    notAvailableYet: This is not available on this server yet.
+    needsConnection: This needs a connection to the server.
   unknown: "Unknown command {id}"

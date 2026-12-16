@@ -1,0 +1,32 @@
+# Copy of the laterality check: titles and explanations of each remark.
+en:
+  group: Laterality
+  rules:
+    findingsConclusion:
+      title: Left and right disagree
+      body: "Findings say {expected} {structure} at {level}. {section} says {found}."
+      fix: "Change to {expected}"
+    bilateralMismatch:
+      title: Bilateral in one place, one side in another
+      body: "{level} {structure} is bilateral in one section and only {side} in another."
+    sentenceContradiction:
+      title: Both sides in one sentence
+      body: "This sentence gives {level} {structure} as left and as right."
+    captionText:
+      title: Image and text disagree
+      body: "The image is {captionSide}{captionLevel}, the text next to it says {textSide}{textLevel}."
+    historyNotAddressed:
+      title: Clinical history side not addressed
+      body: "The clinical history mentions the {side} side; the report never does."
+  sections:
+    findings: Findings
+    conclusion: Conclusion
+    history: Clinical history
+    other: The report
+  structures:
+    foramen: foraminal
+    recess: recess
+    facet: facet
+    root: nerve root
+    paracentral: paracentral
+    extremity: symptoms

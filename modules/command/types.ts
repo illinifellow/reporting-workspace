@@ -66,6 +66,11 @@ export interface CommandContext {
   reportKeyImageBlock: string | null;
   /** Why "Set as caption" cannot apply to the selection (reason key), or `null`. */
   reportCaptionBlock: string | null;
+  /**
+   * Why each report action cannot run (reason key), or `null`: `sign`, `reopen`, `conclusion`,
+   * `review`, `pdf`, `panels` (Checks and History).
+   */
+  reportActionBlocks: Readonly<Record<string, string | null>>;
 }
 
 /** An icon component (react-icons). */

@@ -1,0 +1,132 @@
+/**
+ * The `history` slice: the version list of the open report (pages of metadata) and the version the
+ * reader is looking at in the history view (with the one before it, for the difference).
+ */
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { DocumentNode } from "@/modules/report/schema";
+import type { VersionMeta } from "@/modules/report/services";
+import type { RequestError, RequestState } from "@/store/types";
+
+/** The version on view. */
+export interface HistoryPreview {
+  seq: number;
+  createdAt: string;
+  document: DocumentNode;
+  /** The version before it, or `null` for the first one. */
+  previous: DocumentNode | null;
+  keyImageUrls: Record<string, string>;
+}
+
+/** State of the `history` slice. */
+export interface HistoryState {
+  data: {
+    caseId: string | null;
+    versions: VersionMeta[];
+    /** Cursor of the next (older) page, or `null` when the list is complete. */
+    nextCursor: number | null;
+    preview: HistoryPreview | null;
+  };
+  ui: {
+    /** The version the reader picked (shown once loaded). */
+    selectedSeq: number | null;
+    /** Sessions the reader expanded, by their latest seq. */
+    expanded: number[];
+  };
+  requests: {
+    list: RequestState;
+    preview: RequestState;
+    restore: RequestState;
+  };
+  errors: { list: RequestError; preview: RequestError; restore: RequestError };
+}
+
+/** Initial state. */
+export const HISTORY_INITIAL_STATE: HistoryState = {
+  data: { caseId: null, versions: [], nextCursor: null, preview: null },
+  ui: { selectedSeq: null, expanded: [] },
+  requests: { list: "idle", preview: "idle", restore: "idle" },
+  errors: { list: null, preview: null, restore: null },
+};
+
+/** The slice. */
+export const historySlice = createSlice({
+  name: "history",
+  initialState: HISTORY_INITIAL_STATE,
+  reducers: {
+    /** Loads the newest page (`more`: the next older one). */
+    GET_VERSIONS: (
+      state,
+      action: PayloadAction<{ caseId: string; more?: boolean }>,
+    ) => {
+      if (state.data.caseId !== action.payload.caseId)
+        Object.assign(state, structuredClone(HISTORY_INITIAL_STATE));
+      state.data.caseId = action.payload.caseId;
+      state.requests.list = "pending";
+    },
+    GET_VERSIONS_SUCCEEDED: (
+      state,
+      action: PayloadAction<{
+        caseId: string;
+        versions: VersionMeta[];
+        nextCursor: number | null;
+        more: boolean;
+      }>,
+    ) => {
+      if (state.data.caseId !== action.payload.caseId) return;
+      state.data.versions = action.payload.more
+        ? [...state.data.versions, ...action.payload.versions]
+        : action.payload.versions;
+      state.data.nextCursor = action.payload.nextCursor;
+      state.requests.list = "success";
+    },
+    GET_VERSIONS_FAILED: (state, action: PayloadAction<RequestError>) => {
+      state.requests.list = "failure";
+      state.errors.list = action.payload;
+    },
+    /** Opens a version in the history view. */
+    SELECT: (state, action: PayloadAction<{ seq: number }>) => {
+      state.ui.selectedSeq = action.payload.seq;
+      state.requests.preview = "pending";
+    },
+    PREVIEW_LOADED: (state, action: PayloadAction<HistoryPreview>) => {
+      if (state.ui.selectedSeq !== action.payload.seq) return;
+      state.data.preview = action.payload;
+      state.requests.preview = "success";
+    },
+    PREVIEW_FAILED: (state, action: PayloadAction<RequestError>) => {
+      state.requests.preview = "failure";
+      state.errors.preview = action.payload;
+    },
+    /** Back to the live report. */
+    CLOSE_PREVIEW: (state) => {
+      state.ui.selectedSeq = null;
+      state.data.preview = null;
+      state.requests.preview = "idle";
+    },
+    TOGGLE_SESSION: (state, action: PayloadAction<number>) => {
+      state.ui.expanded = state.ui.expanded.includes(action.payload)
+        ? state.ui.expanded.filter((seq) => seq !== action.payload)
+        : [...state.ui.expanded, action.payload];
+    },
+    /** The reader pressed "Restore this version" (the saga runs it). */
+    RESTORE_REQUESTED: () => undefined,
+    /** Restore this version: a new `restore` version with its document. */
+    POST_RESTORE: (state) => {
+      state.requests.restore = "pending";
+      state.errors.restore = null;
+    },
+    POST_RESTORE_SUCCEEDED: (state) => {
+      state.requests.restore = "success";
+      state.ui.selectedSeq = null;
+      state.data.preview = null;
+    },
+    POST_RESTORE_FAILED: (state, action: PayloadAction<RequestError>) => {
+      state.requests.restore = "failure";
+      state.errors.restore = action.payload;
+    },
+    CLEARED: () => HISTORY_INITIAL_STATE,
+  },
+});
+
+/** Actions of the slice. */
+export const historyActions = historySlice.actions;

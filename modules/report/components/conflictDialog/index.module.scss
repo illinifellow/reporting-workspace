@@ -1,0 +1,157 @@
+/*
+ * The conflict dialog: a centred card over a dimmed workspace, two radio options, an optional
+ * side-by-side comparison (this window's additions tinted, the other version's struck through), and
+ * Compare / Continue at the bottom. Portalled, so its classes are top-level.
+ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--groundColor) 60%, transparent);
+  backdrop-filter: var(--blurScrim);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  width: min(calc(var(--u) * 220), calc(100vw - var(--s6) * 2));
+  max-height: calc(100vh - var(--s6) * 2);
+  padding: var(--s5);
+  border-radius: var(--radiusTile);
+  background: var(--panelColor);
+  box-shadow: var(--elevationLg);
+  color: var(--textColor);
+  transform: translate(-50%, -50%);
+  overflow-y: auto;
+
+  &[data-comparing] {
+    width: min(calc(var(--u) * 420), calc(100vw - var(--s6) * 2));
+  }
+
+  .head {
+    display: flex;
+    gap: var(--s3);
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    width: calc(var(--u) * 18);
+    height: calc(var(--u) * 18);
+    flex: none;
+    border-radius: var(--radiusControl);
+    background: var(--warnSurfaceColor);
+    color: var(--warnColor);
+  }
+
+  .title {
+    margin: 0 0 var(--s1);
+    font-size: var(--textLead);
+    font-weight: 600;
+  }
+
+  .body {
+    margin: 0;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    line-height: var(--lineHeight);
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s3);
+    padding: var(--s3);
+    border-radius: var(--radiusControl);
+    background: var(--cardColor);
+    cursor: pointer;
+
+    &[data-checked] {
+      box-shadow: 0 0 0 1.5px var(--accentColor);
+    }
+
+    input {
+      margin-top: 3px;
+      accent-color: var(--accentColor);
+    }
+
+    > span {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+  }
+
+  .optionTitle {
+    font-weight: 600;
+  }
+
+  .optionDetail {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s3);
+    min-height: 0;
+  }
+
+  .side {
+    min-width: 0;
+    padding: var(--s3);
+    border-radius: var(--radiusControl);
+    background: var(--fieldColor);
+  }
+
+  .sideTitle {
+    margin: 0 0 var(--s2);
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .text {
+    max-height: 40vh;
+    margin: 0;
+    overflow-y: auto;
+    font-size: var(--textMeta);
+    line-height: var(--lineHeight);
+    white-space: pre-wrap;
+
+    [data-run="added"] {
+      background: var(--accentSurfaceColor);
+    }
+
+    [data-run="removed"] {
+      color: var(--errorColor);
+      text-decoration: line-through;
+    }
+  }
+
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s2);
+  }
+
+  /* Continue: white, the dialog's answer (the violet stays with Sign). */
+  .continue {
+    background: var(--textColor);
+    color: var(--panelColor);
+  }
+}

@@ -1,0 +1,40 @@
+# The laterality check: a deterministic reading of the report for sides that disagree. Every word
+# it reads and every rule's switch lives here; modules/laterality/analyze.ts applies them.
+
+# The check runs this long after the last change of the report.
+debounceMs: 400
+
+# Section titles (case-insensitive, without a trailing colon or period). A section starts at a
+# heading, or at a paragraph that opens with the title followed by "." or ":" ("Clinical history.").
+sections:
+  history: [clinical history, history, indication, clinical information]
+  findings: [findings]
+  conclusion: [conclusion, impression]
+
+# Side words. "bilateral" covers both sides.
+sides:
+  left: [left]
+  right: [right]
+  bilateral: [bilateral, bilaterally, both sides]
+
+# Structures a side attaches to: the side word must sit within `sideReach` words of one of these
+# words (after it first, then before it); 4 reaches "right and mild-moderate left foraminal".
+structures:
+  foramen: [foramen, foramina, foraminal, neural foramen, neuroforaminal]
+  recess: [lateral recess, subarticular, recess]
+  facet: [facet, facets]
+  root: [nerve root, nerve roots, root, roots]
+  paracentral: [paracentral]
+  extremity: [leg, arm, buttock, extremity, hip, shoulder]
+sideReach: 4
+
+# Phrases that join two sides into "both" inside one sentence (no contradiction).
+joiners: [and, or, "/", both]
+
+# Rules on (true) or off (false).
+rules:
+  findingsConclusion: true
+  bilateralMismatch: true
+  sentenceContradiction: true
+  captionText: true
+  historyNotAddressed: true

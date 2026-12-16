@@ -1,8 +1,9 @@
 /**
  * The strip over the report's footer: it slides up while there is something to say — a key image
  * being added, a save that failed or waits for the network (with Retry), a conflict with another
- * window, the Latin-only hint — and slides away otherwise. Errors are reddish. In a narrow pane the
- * text ends with an ellipsis and the full text is in the tooltip.
+ * window, the case taken by another tab, a sign, review or conclusion step, the Latin-only hint — and
+ * slides away otherwise. Errors are reddish. In a narrow pane the text ends with an ellipsis and the
+ * full text is in the tooltip.
  */
 import classnames from "classnames";
 import { useEffect } from "react";
@@ -60,9 +61,12 @@ export const ReportStrip = () => {
         : save === "conflict"
           ? { key: "conflict", tone: "error" }
           : null;
+  // Another tab took the case: said for as long as this tab stays read-only.
+  const lockMessage: ReportStripMessage | null =
+    report.ui.lock === "shadowed" ? { key: "otherTab", tone: "default" } : null;
   const message: ReportStripMessage | null = capturing
     ? { key: "capturing", tone: "busy" }
-    : (strip ?? saveMessage);
+    : (strip ?? lockMessage ?? saveMessage);
   const params: Record<string, string | number> = { ...message?.params };
   if (typeof params.reasonKey === "string")
     params.reason =

@@ -14,12 +14,26 @@ export interface ReportStrings {
   strip: Record<string, string>;
   reasons: Record<string, string>;
   segment: Record<string, string>;
-  toasts: {
-    keyImageRemoved: string;
-    undo: string;
-    keptLocally: string;
-    reachedServer: string;
+  toasts: Record<string, string>;
+  footer: Record<string, string>;
+  panels: Record<string, string>;
+  history: {
+    loading: string;
+    empty: string;
+    failed: string;
+    more: string;
+    restore: string;
+    restoreSigned: string;
+    viewing: string;
+    back: string;
+    you: string;
+    session: string;
+    today: string;
+    yesterday: string;
+    kinds: Record<string, string>;
+    summary: Record<string, string>;
   };
+  conflict: Record<string, string>;
 }
 
 /** Resolver of the report copy. */

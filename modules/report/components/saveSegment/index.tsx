@@ -1,11 +1,17 @@
 /**
  * The report-save segment of the status bar: present while a case is open, whatever pane has the
  * focus — "Prefilled draft", "Report saved at 14:32", "Saving report…", "Offline — changes kept on
- * this computer", "Report not saved", "Report changed in another window", "Report signed".
+ * this computer", "Report not saved", "Report changed in another window", "On hold · 9:41" (ticking
+ * from the server's `holdUntil`), "Signed".
  */
 import { formatUiString, useStrings } from "@/modules/i18n";
-import { selectReport } from "@/modules/report/selectors";
+import {
+  formatHoldLeft,
+  holdStateOf,
+  selectReport,
+} from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
+import { useNow } from "@/modules/worklist/useNow";
 import { useAppSelector } from "@/store/hooks";
 
 /**
@@ -30,9 +36,18 @@ export const useReportSaveSegment = (): {
   const report = useAppSelector(selectReport);
   const { save } = report.ui;
   const { caseStatus, savedAt } = report.data;
+  const now = useNow(caseStatus === "on_hold");
   if (report.requests.load !== "success")
     return { text: strings.segment.loading, tone: "busy" };
-  if (caseStatus === "on_hold" || caseStatus === "signed")
+  const hold = holdStateOf(caseStatus, report.data.holdUntil, now);
+  if (hold.kind === "hold")
+    return {
+      text: formatUiString(strings.segment.onHold, {
+        left: formatHoldLeft(hold.leftMs),
+      }),
+      tone: "default",
+    };
+  if (hold.kind === "signed")
     return { text: strings.segment.signed, tone: "ok" };
   switch (save) {
     case "prefilled":

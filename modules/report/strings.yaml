@@ -23,17 +23,36 @@ en:
     captureRefused: "The key image could not be added: {reason}"
     uploadFailed: "The key image could not be uploaded yet. It stays in the report and we'll keep trying."
     retry: Retry
+    otherTab: This case is open for editing in another tab, so it is read-only here.
+    signBlocked: "The report could not be signed yet: {reason}"
+    signFailed: "The report could not be signed: {reason}"
+    signChecks: "The report can't be signed yet: {rule}"
+    holdExpired: The hold has ended, so the report is signed and can't be reopened.
+    reopenFailed: The report could not be reopened. Please try again.
+    notAvailableYet: This is not available on this server yet.
+    writingConclusion: Writing the conclusion…
+    conclusionWritten: The conclusion was added to the report.
+    conclusionFailed: "The conclusion could not be written: {reason}"
+    reviewing: Reviewing the report…
+    reviewDone: "The review has {count} suggestions. They are in Checks."
+    reviewClean: The review found nothing to change.
+    reviewFailed: "The review could not run: {reason}"
+    suggestionStale: That part of the report changed since the review, so the suggestion was removed.
+    pdfFailed: "The PDF could not be downloaded: {reason}"
   reasons:
     network: the server could not be reached
     server: the server ran into a problem
     rejected: the server refused the text
     locked: the report is signed
-    conflict: it was changed in another window
     noCase: open a case first
     reportLoading: the report is still loading
     reportSigned: the report is signed
     placeCaretFirst: place the cursor in the report first
     unknown: something went wrong
+    tooManyRequests: too many requests, please wait a little
+    llmFailed: the language model did not answer in time. Please try again
+    llmDailyCap: the daily limit of AI requests is reached. It resets tomorrow
+    conflict: it was changed in another window
   segment:
     prefilled: Prefilled draft
     saved: "Report saved at {time}"
@@ -43,9 +62,73 @@ en:
     offline: "Offline — changes kept on this computer"
     conflict: Report changed in another window
     loading: Loading report…
-    signed: Report signed
+    signed: Signed
+    onHold: "On hold · {left}"
   toasts:
     keyImageRemoved: Key image removed
     undo: Undo
     keptLocally: "Your latest changes are kept on this computer but haven't reached the server yet. We'll keep trying."
     reachedServer: Your changes reached the server.
+    merged: Merged with changes made in another window.
+    unsavedOnTakeover: "This case was opened in another tab. Your unsaved changes couldn't be saved, so they were kept on this computer."
+  footer:
+    sign: Sign
+    reopen: "Reopen · {left} left"
+    onHold: "On hold · {left}"
+    signed: Signed
+    sentToClinic: Sent to the clinic
+    readOnly: read-only
+    openChecks: "{count} to check"
+  panels:
+    close: Close
+    checks: Checks
+    history: History
+    emptyChecks: Nothing to check right now.
+    legendTitle: Highlights
+    legendAdded: Added by a helper
+    legendRecheck: Please re-check
+    fix: Fix
+    apply: Apply
+    dismiss: Dismiss
+    show: Show
+    aiGroup: AI review
+    errorsGroup: Needed before signing
+    warningsGroup: Worth a look
+  history:
+    loading: Loading the history…
+    empty: The history of this report is not available yet.
+    failed: The history could not be loaded.
+    more: Show older versions
+    restore: Restore this version
+    restoreSigned: A signed report can't be restored to an older version.
+    viewing: "Viewing the version from {time}, compared with the one before"
+    back: Back to the report
+    you: you
+    session: "{count} saves"
+    kinds:
+      prefill: Prefill
+      edit: Saved
+      restore: Restored
+      conflict: Not used
+      conclusion: Generate conclusion
+      signed: Signed
+    summary:
+      words: "{sign}{count} words"
+      imageAdded: 1 image added
+      imagesAdded: "{count} images added"
+      imageRemoved: 1 image removed
+      imagesRemoved: "{count} images removed"
+    today: Today
+    yesterday: Yesterday
+  conflict:
+    title: This report was edited in two places
+    body: "While you were working here, the same report was changed in another window or on another computer. The two versions are different and can't be combined automatically. Choose which one to continue with — the other one stays in the report history."
+    ours: Keep the text in this window
+    oursDetail: "Your latest edit at {time}, {count} changes not saved yet"
+    theirs: "Use the version saved at {time}"
+    theirsDetail: "Saved from another window, {words} words"
+    compare: Compare
+    hideCompare: Hide comparison
+    continue: Continue
+    thisWindow: This window
+    otherWindow: Saved elsewhere
