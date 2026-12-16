@@ -66,8 +66,6 @@ export interface ViewerState {
     levelsVisible: boolean;
     /** Mouse tool by instance id; an instance without an entry uses window/level. */
     tools: Record<string, ViewerTool>;
-    /** Instances showing their prior beside the target (the toolbar's compare toggle). */
-    comparing: Record<string, boolean>;
   };
   requests: { case: RequestState };
   errors: { case: RequestError; viewer: string | null };
@@ -82,7 +80,7 @@ export const VIEWER_INITIAL_STATE: ViewerState = {
     instances: {},
     activeInstanceId: null,
   },
-  ui: { levelsVisible: true, tools: {}, comparing: {} },
+  ui: { levelsVisible: true, tools: {} },
   requests: { case: "idle" },
   errors: { case: null, viewer: null },
 };
@@ -147,11 +145,9 @@ export const viewerSlice = createSlice({
       state.data.instances[action.payload.instanceId] = { ...EMPTY_INSTANCE };
       state.data.activeInstanceId ??= action.payload.instanceId;
     },
-    /** The reader pressed an instance's compare toggle. */
-    COMPARE_TOGGLED: (state, action: PayloadAction<{ instanceId: string }>) => {
-      const { instanceId } = action.payload;
-      state.ui.comparing[instanceId] = !state.ui.comparing[instanceId];
-    },
+    /** The reader pressed a compare toggle; the reader's compare preference flips (sagas). */
+    COMPARE_TOGGLED: (_state, _action: PayloadAction<{ instanceId: string }>) =>
+      undefined,
     INSTANCE_STOPPED: (
       state,
       action: PayloadAction<{ instanceId: string }>,
@@ -159,7 +155,6 @@ export const viewerSlice = createSlice({
       const { instanceId } = action.payload;
       delete state.data.instances[instanceId];
       delete state.ui.tools[instanceId];
-      delete state.ui.comparing[instanceId];
       if (state.data.activeInstanceId === instanceId)
         state.data.activeInstanceId =
           Object.keys(state.data.instances)[0] ?? null;

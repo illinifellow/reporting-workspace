@@ -1,14 +1,26 @@
-/* The glyph sits on the text's optical centre at the text's own size; the code is kept for
-   screen readers and copying, out of sight. */
+/* The glyph sits on the text's optical centre at the text's own size, coloured by sex from the
+   theme's tokens (the call site may override `--sexMarkColor`); the code is kept for screen
+   readers and copying, out of sight. */
 .sexmark {
   display: inline-flex;
   align-items: center;
+  gap: var(--s1);
+  min-width: 0;
   vertical-align: middle;
-  color: var(--sexMarkColor, var(--mutedTextColor));
 
   .glyph {
+    flex: none;
     width: 1em;
     height: 1em;
+    color: var(--sexMarkColor);
+  }
+
+  &[data-sex="M"] {
+    --sexMarkColor: var(--sexMaleColor);
+  }
+
+  &[data-sex="F"] {
+    --sexMarkColor: var(--sexFemaleColor);
   }
 
   .code {

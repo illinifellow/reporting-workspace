@@ -15,6 +15,8 @@ import {
   type OhifManagers,
 } from "@/modules/ohifext/adapter";
 import { registerInstance } from "@/modules/ohifext/instances";
+import { LabelButton } from "@/modules/ohifext/components/labelbutton";
+import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 
 /** Extension id, the prefix of every module it registers (`<id>.<moduleType>.<name>`). */
 export const OHIFEXT_ID = "reporting-workspace";
@@ -25,6 +27,13 @@ const releases = new WeakMap<object, () => void>();
 /** The extension object OHIF's `ExtensionManager` registers. */
 export const ohifExtension = {
   id: OHIFEXT_ID,
+  /** The toolbar's button kinds: the glyph-and-words button "Add key image" uses. */
+  getToolbarModule: () => [
+    {
+      name: OHIFEXT_CONFIG.keyImageButton.uiType,
+      defaultComponent: LabelButton,
+    },
+  ],
   /**
    * Wraps the instance and lists it (OHIF calls this when its mode enters).
    *

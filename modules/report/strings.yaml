@@ -3,7 +3,7 @@
 en:
   toolbarLabel: Formatting
   toolbarMore: More formatting
-  toolbarMoreHint: The formatting that does not fit in the pane right now
+  toolbarMoreHint: More formatting that doesn't fit in the pane right now
   loading: Loading the report…
   loadFailed: The report could not be loaded. We'll try again when you open the case.
   emptyCaption: Add a caption
@@ -60,9 +60,9 @@ en:
     saved: "Report saved at {time}"
     savedNow: Report saved
     saving: Saving report…
-    failed: Report not saved
-    offline: "Offline — changes kept on this computer"
-    conflict: Report changed in another window
+    failed: The report is not saved yet
+    offline: "You're offline. Changes are kept on this computer"
+    conflict: The report was changed in another window
     loading: Loading report…
     signed: Signed
     onHold: "On hold · {left}"
@@ -80,14 +80,14 @@ en:
     signed: Signed
     sentToClinic: Sent to the clinic
     readOnly: read-only
-    openChecks: "{count} to check"
+    openChecks: "{count} things to check"
   panels:
     close: Close
     checks: Checks
     history: History
     emptyChecks: Nothing to check right now.
     legendTitle: Highlights
-    legendAdded: Added by a helper
+    legendAdded: Text added by a helper
     legendRecheck: Please re-check
     fix: Fix
     apply: Apply
@@ -95,11 +95,11 @@ en:
     show: Show
     aiGroup: AI review
     errorsGroup: Needed before signing
-    warningsGroup: Worth a look
+    warningsGroup: Worth checking before you sign
   history:
     loading: Loading the history…
     empty: The history of this report is not available yet.
-    failed: The history could not be loaded.
+    failed: We couldn't load the history of this report. Please try again.
     more: Show older versions
     restore: Restore this version
     restoreSigned: A signed report can't be restored to an older version.

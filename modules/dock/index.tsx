@@ -42,7 +42,7 @@ import { renderDockChild } from "@/modules/dock/dockSplit";
 import { DockPaneHeader } from "@/modules/dock/dockPaneHeader";
 import { PaneNote } from "@/modules/dock/paneNote";
 import { DockPaneRail } from "@/modules/dock/dockPaneRail";
-import { useJustEnded, useMoveWindow } from "@/modules/dock/motion";
+import { glide, useJustEnded, useMoveWindow } from "@/modules/dock/motion";
 import {
   applyDrop,
   collapsePanel,
@@ -357,6 +357,13 @@ export interface DockRootProps {
   onFold?: (folded: PanelId[]) => void;
   /** A press anywhere in a pane (header or body): the host moves the keyboard focus to it. */
   onPanePress?: (panelId: PanelId) => void;
+  /**
+   * Any value whose change announces that the dock is about to be resized by an explicit move
+   * of the host (its side bar opening or closing): the relayout that follows glides every pane
+   * from where it stood to its new place instead of jumping there. Unchanged, a resize relayouts
+   * in place.
+   */
+  moveKey?: unknown;
 }
 
 /**
@@ -390,6 +397,7 @@ export const DockRoot = ({
   command = null,
   onFold,
   onPanePress,
+  moveKey,
   tuning = DOCK_TUNING,
 }: DockRootProps) => {
   const layoutKey = layoutPanelIds.join("|");
@@ -1015,6 +1023,59 @@ export const DockRoot = ({
       measureFrameRef.current = null;
     }
     measure();
+  });
+
+  /** The host's move announcement the boxes were last placed under. */
+  const moveKeyRef = useRef(moveKey);
+  /** Raised while a host move glides the boxes: the root stops clipping them. */
+  const [isGliding, setIsGliding] = useState(false);
+  // A HOST MOVE IS GLIDED, ALL OF IT AT ONCE. The side bar has already changed width in this
+  // commit and the root stands at its new place, while every box still holds the offsets it was
+  // written with against the old origin: that gives each box's old rect. The boxes are then
+  // written over their new slots in the same frame and each one is animated from the old rect
+  // to the new as one rect, on one clock, so no edge trails another and none overshoots.
+  useIsomorphicLayoutEffect(() => {
+    if (Object.is(moveKeyRef.current, moveKey)) return;
+    moveKeyRef.current = moveKey;
+    const root = rootRef.current;
+    if (!root || !animate || resizingRef.current) return;
+    const rootRect = root.getBoundingClientRect();
+    const shift = {
+      left: origin.left - rootRect.left,
+      top: origin.top - rootRect.top,
+    };
+    const elements = [
+      ...panelElementsRef.current.values(),
+      ...railElementsRef.current.values(),
+      ...(idleRegionRef.current ? [idleRegionRef.current] : []),
+    ].filter((element) => element.isConnected);
+    const place = (element: HTMLElement) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        top: rect.top - rootRect.top,
+        left: rect.left - rootRect.left,
+        width: rect.width,
+        height: rect.height,
+      };
+    };
+    const before = elements.map((element) => {
+      const rect = place(element);
+      return {
+        ...rect,
+        top: rect.top + shift.top,
+        left: rect.left + shift.left,
+      };
+    });
+    syncBoxesRef.current();
+    setIsGliding(true);
+    void glide(
+      elements.map((element, index) => ({
+        element,
+        from: before[index],
+        to: place(element),
+      })),
+      root,
+    ).then(() => setIsGliding(false));
   });
 
   useEffect(() => {
@@ -2141,6 +2202,7 @@ export const DockRoot = ({
         animate && !isResizing && (moving || landing || dragState !== null)
           ? styles._animated
           : null,
+        isGliding ? styles._gliding : null,
       ]
         .filter(Boolean)
         .join(" ")}

@@ -172,9 +172,9 @@ en:
     alreadyOpen: This is already open.
     comesLater: This arrives in a later version of the workspace.
     noCase: Open a case from the worklist first.
-    noViewer: The viewer is still starting.
+    noViewer: The viewer is still starting. Please wait a moment.
     reportLoading: The report is still loading.
-    reportSigned: The report is signed.
+    reportSigned: The report is signed, so it can't be changed.
     placeCaretFirst: Place the cursor in the report first.
     captionNoImage: Select text in the paragraph right below a key image first.
     captionManyParagraphs: Select text within one paragraph.
@@ -184,7 +184,7 @@ en:
     reportSigning: The report is being signed.
     reportChecksFail: The report needs a fix before it can be signed. Open Checks to see what.
     reportNotOnHold: Only a report on hold can be reopened.
-    reportBusy: This is already running.
+    reportBusy: This is already in progress. Please wait a moment.
     notAvailableYet: This is not available on this server yet.
     needsConnection: This needs a connection to the server.
   unknown: "Unknown command {id}"

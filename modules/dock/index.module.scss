@@ -17,6 +17,10 @@
   min-height: 0;
   overflow: hidden;
   isolation: isolate;
+  // A pane gliding in from beside the dock (the side bar opening under it) is shown whole.
+  &._gliding {
+    overflow: visible;
+  }
   // THE GAP THAT MAKES A PANE A CARD. Every seam between two panes is this wide, and
   // so is the margin the outermost panes keep from the dock's own edges — one number,
   // so the grid of panes reads as evenly spaced whichever way it is split. The seam

@@ -1,7 +1,7 @@
 # Copy of the report validator: the groups of the Checks panel and each warning.
 en:
   errorsGroup: Needed before signing
-  warningsGroup: Worth a look
+  warningsGroup: Worth checking before you sign
   warnings:
     captionEmpty:
       title: Key image without a caption
@@ -9,4 +9,4 @@ en:
     imageWithoutText:
       title: Key image without text around it
       body: No sentence before or after this image explains it.
-  goTo: Show
+  goTo: Show in the report

@@ -239,3 +239,112 @@ describe("cases", () => {
     });
   });
 });
+
+describe("worklist paging", () => {
+  type Page = {
+    cases: { id: string; status: string; patientName: string }[];
+    nextCursor: string | null;
+    totals: Record<string, number>;
+    unfilteredTotals: Record<string, number>;
+    datasetEpoch: number;
+  };
+
+  const page = async (query: Record<string, string | string[]>) => {
+    const answer = await callEndpoint(casesEndpoint, {
+      method: "GET",
+      url: "/api/cases",
+      query,
+      cookie,
+    });
+    return { status: answer.status, body: answer.json as Page };
+  };
+
+  /** Walks every page of a sort, returning the ids in order. */
+  const walk = async (query: Record<string, string | string[]>) => {
+    const ids: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const { body }: { body: Page } = await page({
+        ...query,
+        ...(cursor ? { cursor } : {}),
+      });
+      ids.push(...body.cases.map((row) => row.id));
+      cursor = body.nextCursor;
+    } while (cursor);
+    return ids;
+  };
+
+  it("pages through every sort by keyset without losing or repeating a case", async () => {
+    for (const sort of [
+      "patientName",
+      "ageYears",
+      "region",
+      "studyDate",
+      "priorsCount",
+      "status",
+      "updatedAt",
+    ])
+      for (const order of ["asc", "desc"]) {
+        const whole = await page({ sort, order, limit: "50" });
+        const paged = await walk({ sort, order, limit: "3" });
+        expect(paged).toEqual(whole.body.cases.map((row) => row.id));
+      }
+  });
+
+  it("pages ten cases by default and counts every status with every page", async () => {
+    const { body } = await page({});
+    const all = Object.values(body.unfilteredTotals).reduce(
+      (sum, value) => sum + value,
+      0,
+    );
+    expect(body.cases.length).toBe(Math.min(10, all));
+    expect(body.nextCursor === null).toBe(all <= 10);
+    expect(body.totals).toEqual(body.unfilteredTotals);
+    expect(body.datasetEpoch).toBeGreaterThanOrEqual(1);
+  });
+
+  it("filters by several statuses and by every word of the search, and counts the matches", async () => {
+    const { body: everything } = await page({ limit: "50" });
+    const target = everything.cases[0];
+    const word = target.patientName.split(" ")[0];
+    const { body: found } = await page({ q: ` ${word.toLowerCase()} ` });
+    expect(found.cases.map((row) => row.id)).toContain(target.id);
+    expect(
+      found.cases.every((row) =>
+        row.patientName.toLowerCase().includes(word.toLowerCase()),
+      ),
+    ).toBe(true);
+    expect(Object.values(found.totals).reduce((a, b) => a + b, 0)).toBe(
+      found.cases.length,
+    );
+    expect(found.unfilteredTotals).toEqual(everything.unfilteredTotals);
+    const { body: none } = await page({ q: "100%_\\" });
+    expect(none.cases).toEqual([]);
+    const { body: two } = await page({
+      status: ["draft", "unread"],
+      limit: "50",
+    });
+    expect(two.cases.length).toBe(
+      everything.unfilteredTotals.draft + everything.unfilteredTotals.unread,
+    );
+  });
+
+  it("refuses a cursor of another sort, a forged cursor and a page above the limit", async () => {
+    const { body } = await page({ sort: "patientName", limit: "1" });
+    expect(body.nextCursor).not.toBeNull();
+    expect(
+      (await page({ sort: "studyDate", cursor: body.nextCursor as string }))
+        .status,
+    ).toBe(422);
+    const forged = Buffer.from(
+      JSON.stringify({
+        sort: "ageYears",
+        order: "desc",
+        values: ["x", "2026", "y"],
+      }),
+    ).toString("base64url");
+    expect((await page({ sort: "ageYears", cursor: forged })).status).toBe(422);
+    expect((await page({ cursor: "%%%" })).status).toBe(422);
+    expect((await page({ limit: "51" })).status).toBe(422);
+  });
+});

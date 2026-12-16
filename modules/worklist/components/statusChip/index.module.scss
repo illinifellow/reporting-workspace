@@ -1,12 +1,13 @@
-/* A status chip: a word with a glyph, tinted by status; the word always carries the meaning. */
+/* A status chip: a pill with a word and a glyph, tinted by status in the brand's own palette (an
+   unread case in the soft violet); the word always carries the meaning. */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: var(--chipGap);
   max-width: 100%;
   height: var(--chipHeight);
-  padding: 0 var(--s2);
-  border-radius: var(--radiusSmall);
+  padding: 0 var(--s2) 0 calc(var(--s2) - var(--u));
+  border-radius: var(--radiusRound);
   background: var(--hoverColor);
   color: var(--secondaryTextColor);
   font-size: var(--textMeta);
@@ -32,7 +33,8 @@
   }
 
   &[data-status="unread"] {
-    color: var(--textColor);
+    background: var(--accentTintColor);
+    color: var(--accentSoftColor);
   }
 
   &[data-status="draft"] {

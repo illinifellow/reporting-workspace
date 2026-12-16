@@ -4,7 +4,7 @@ en:
     signedIn: "Signed in as {name}"
     reportSigned: Report signed. It can be reopened while it is on hold.
     reportReopened: Report reopened
-    reportMerged: Merged changes from another window
+    reportMerged: Changes from another window were merged into the report
     reportRestored: "Version from {time} restored"
     worklistUpdated: "Worklist updated {time}"
     worklistFailed: "The worklist could not be loaded. We'll try again."
@@ -12,18 +12,18 @@ en:
     statsFailed: "Some stats could not be loaded. Open Stats again to try once more."
     caseOpened: "Opened {name}"
     settingSaved: Setting saved
-    settingFailed: "The setting could not be saved on this computer."
-    shortcutChanged: Shortcut changed
+    settingFailed: "We couldn't save this setting on this computer. Please try again."
+    shortcutChanged: The shortcut was changed
     shortcutsReset: Shortcuts reset to their defaults
-    layoutReset: Layout reset
+    layoutReset: The layout is back to its default
     paneClosed: "{paneKey} closed. Show it again from the side bar."
-    paneShown: "{paneKey} shown"
+    paneShown: "{paneKey} is shown again"
     panePopped: "{paneKey} opened in its own window"
     paneReturned: "{paneKey} returned to the workspace"
     popupBlocked: "The browser blocked the new window. Allow pop-ups for this site and try again."
     localDataReset: "{whatKey} reset"
     commandUnavailable: "{command}: {reason}"
-    pushToTalkLater: Push-to-talk arrives with voice.
+    pushToTalkLater: Push-to-talk will work once voice is connected.
     viewerCaseFailed: "We could not load this case's studies. Open the case again to retry."
     viewerFailed: "The viewer ran into a problem. If the images look wrong, open the case again."
     viewerImageFailed: "Some images could not be loaded. Scroll away and back to retry them."

@@ -176,3 +176,7 @@ export const selectReportActionBlocks = createSelector(
     };
   },
 );
+
+/** @returns When the report was last saved to the server (epoch ms), or `null`. */
+export const selectReportSavedAt = (state: RootState) =>
+  state.report.data.savedAt;

@@ -69,6 +69,7 @@ import {
   selectViewerStudies,
 } from "@/modules/ohifext/selectors";
 import { SETTINGS_CONFIG, type Preferences } from "@/modules/settings/config";
+import { settingsActions } from "@/modules/settings/reducer";
 import { selectPreferences } from "@/modules/settings/selectors";
 import { statusActions } from "@/modules/status/reducer";
 import { toRequestError } from "@/modules/user/sagas";
@@ -222,7 +223,7 @@ function* hangSaga(instanceId: string, again = false) {
   const instances: Record<string, ViewerInstanceState> = yield select(
     selectViewerInstances,
   );
-  const comparing: boolean = yield select(selectComparing, instanceId);
+  const comparing: boolean = yield select(selectComparing);
   if (!handle || !isPaneId(instanceId) || !instances[instanceId]) return;
   const paneStudies = studiesOfPane(
     instanceId,
@@ -260,11 +261,39 @@ function* hangSaga(instanceId: string, again = false) {
   );
 }
 
-/** Hangs an instance again after its compare toggle changed. */
-function* compareSaga(
-  action: ReturnType<typeof viewerActions.COMPARE_TOGGLED>,
-) {
-  yield call(hangSaga, action.payload.instanceId, true);
+/** Flips the reader's compare preference on a toggle press; the preference is stored and synced. */
+function* compareSaga() {
+  const comparing: boolean = yield select(selectComparing);
+  yield put(
+    settingsActions.SET_PREFERENCE({
+      section: "viewer",
+      key: "autoCompare",
+      value: !comparing,
+    }),
+  );
+}
+
+/**
+ * Hangs every viewer again when the compare preference changed (a toggle, the settings screen, a
+ * reset, a load from storage); other preference changes leave the hanging alone.
+ */
+function* compareFollowSaga() {
+  let last: boolean = yield select(selectComparing);
+  while (true) {
+    yield take([
+      settingsActions.SET_PREFERENCE.type,
+      settingsActions.RESET_PREFERENCES.type,
+      settingsActions.READ_PREFERENCES_SUCCESS.type,
+    ]);
+    const comparing: boolean = yield select(selectComparing);
+    if (comparing === last) continue;
+    last = comparing;
+    const instances: Record<string, ViewerInstanceState> = yield select(
+      selectViewerInstances,
+    );
+    for (const instanceId of Object.keys(instances))
+      yield fork(hangSaga, instanceId, true);
+  }
 }
 
 /** Pushes the level maps and the labels switch to one instance, or to all. */
@@ -476,6 +505,7 @@ export const viewerEffects = (): ForkEffect[] => [
   ),
   takeEvery(viewerActions.RUN.type, runSaga),
   takeEvery(viewerActions.COMPARE_TOGGLED.type, compareSaga),
+  fork(compareFollowSaga),
   takeEvery(viewerActions.ERROR.type, errorSaga),
   takeEvery(workstationActions.FOCUS_PANE.type, focusSaga),
   takeEvery(keyImageActions.CAPTURE_REQUESTED.type, captureSaga),

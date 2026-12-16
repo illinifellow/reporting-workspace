@@ -9,12 +9,15 @@
  */
 import { useEffect, useRef } from "react";
 import { EmptyState } from "@/components/emptyState";
-import { Skeleton } from "@/components/skeleton";
 import { useStrings } from "@/modules/i18n";
 import { noticesActions } from "@/modules/notices/reducer";
 import { ChecksPanel } from "@/modules/report/components/checks";
 import { ConflictDialog } from "@/modules/report/components/conflictDialog";
 import { ReportEditor } from "@/modules/report/components/editor";
+import {
+  ReportFooterSketch,
+  ReportSketch,
+} from "@/modules/report/components/sketch";
 import { ReportFooter } from "@/modules/report/components/footer";
 import { HistoryPanel } from "@/modules/report/components/history";
 import { ReportStrip } from "@/modules/report/components/strip";
@@ -90,22 +93,14 @@ export const ReportPane = () => {
               </div>
             </>
           ) : (
-            <div
-              className={styles.loading}
-              aria-label={strings.loading}
-              aria-busy={"true"}
-            >
-              <Skeleton shape={"bar"} />
-              <Skeleton shape={"bar"} />
-              <Skeleton shape={"bar"} />
-            </div>
+            <ReportSketch label={strings.loading} />
           )}
           <ReportStrip />
         </div>
         {loaded && panel === "checks" ? <ChecksPanel /> : null}
         {loaded && panel === "history" ? <HistoryPanel /> : null}
       </div>
-      {loaded ? <ReportFooter /> : null}
+      {loaded ? <ReportFooter /> : <ReportFooterSketch />}
       <ConflictDialog />
     </div>
   );

@@ -1,21 +1,52 @@
 /**
- * The sync centre: a popover beside the Sync item of the side bar.
- *
- * Shows the overall state and the time of the last sync, the journal of actions waiting to be
- * sent grouped by case (details of an entry open inline, in its own row), what the server
- * refused, and "Retry now". Escape or a press outside closes it.
+ * The sync centre: a popover beside the Sync item of the side bar, in one of three states.
+ * - Saved: one line, "Everything is saved", with the time of the last save.
+ * - Waiting or failing: one summary line, the waiting changes (each opens to its reason) and
+ *   "Retry now".
+ * - Offline: one line saying the changes are kept on this computer.
+ * Escape or a press outside closes it.
  */
-import { useEffect, useRef } from "react";
-import { LuCircleCheck, LuX } from "react-icons/lu";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  LuCircleCheck,
+  LuCloudOff,
+  LuTriangleAlert,
+  LuX,
+} from "react-icons/lu";
 import Button from "@/components/button";
 import { formatUiString, useStrings } from "@/modules/i18n";
-import { readSyncSnapshot } from "@/modules/workstation/components/syncCentre/source";
+import {
+  readSyncSnapshot,
+  type JournalEntry,
+} from "@/modules/workstation/components/syncCentre/source";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 import styles from "@/modules/workstation/components/syncCentre/index.module.scss";
-import { useAppDispatch } from "@/store/hooks";
+import { selectReportSavedAt } from "@/modules/report/selectors";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
-/** @returns The sync centre popover. */
+/** States of a change the server did not take. */
+const FAILED: readonly JournalEntry["state"][] = ["refused", "conflict"];
+
+/** @param notify - Called when the browser goes on- or offline. @returns The unsubscribe. */
+const subscribeOnline = (notify: () => void) => {
+  window.addEventListener("online", notify);
+  window.addEventListener("offline", notify);
+  return () => {
+    window.removeEventListener("online", notify);
+    window.removeEventListener("offline", notify);
+  };
+};
+
+/** @param at - Epoch ms. @returns The time as `HH:MM`. */
+const clock = (at: number) =>
+  new Date(at).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+
+/** @returns The popover. */
 export const SyncCentre = () => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveWorkstationStrings);
@@ -37,7 +68,15 @@ export const SyncCentre = () => {
       document.removeEventListener("keydown", onKey);
     };
   }, [dispatch]);
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  const reportSavedAt = useAppSelector(selectReportSavedAt);
+  const savedAt = snapshot.lastSyncAt ?? reportSavedAt;
   const waiting = snapshot.entries.filter((entry) => entry.state !== "sent");
+  const failed = waiting.filter((entry) => FAILED.includes(entry.state));
   return (
     <div
       ref={ref}
@@ -48,48 +87,70 @@ export const SyncCentre = () => {
     >
       <header className={styles.header}>
         <h2 className={styles.title}>{strings.sync.title}</h2>
-        <span className={`${styles.last} mono`}>
-          {snapshot.lastSyncAt
-            ? formatUiString(strings.sync.lastSync, {
-                time: new Date(snapshot.lastSyncAt).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hourCycle: "h23",
-                }),
-              })
-            : strings.sync.neverSynced}
-        </span>
         <Button
           variant={"icon"}
-          size={"small"}
           Icon={LuX}
           aria-label={strings.sync.close}
           title={strings.sync.close}
           onClick={() => dispatch(workstationActions.SET_SYNC_OPEN(false))}
         />
       </header>
-      <p className={styles.state}>
-        <LuCircleCheck className={styles.ok} aria-hidden={"true"} />
-        <span>{strings.sync.allSaved}</span>
-      </p>
-      {waiting.length === 0 ? (
-        <p className={`${styles.empty} wrap`}>{strings.sync.empty}</p>
-      ) : null}
-      <footer className={styles.footer}>
-        <Button
-          variant={"secondary"}
-          size={"small"}
-          disabled={waiting.length === 0}
-          title={
-            waiting.length === 0
-              ? strings.sync.retryDisabled
-              : strings.sync.retryHint
-          }
-        >
-          {strings.sync.retryNow}
-        </Button>
-        <span className={styles.hint}>{strings.sync.retryHint}</span>
-      </footer>
+      {!online ? (
+        <p className={styles.state}>
+          <LuCloudOff className={styles.glyph} aria-hidden={"true"} />
+          <span>{strings.sync.offline}</span>
+        </p>
+      ) : waiting.length === 0 ? (
+        <p className={styles.state}>
+          <LuCircleCheck className={styles.ok} aria-hidden={"true"} />
+          <span>
+            {strings.sync.allSaved}
+            {savedAt ? (
+              <span className={`${styles.time} mono`}>
+                {formatUiString(strings.sync.savedAt, {
+                  time: clock(savedAt),
+                })}
+              </span>
+            ) : null}
+          </span>
+        </p>
+      ) : (
+        <>
+          <p className={styles.state} data-failed={failed.length > 0}>
+            <LuTriangleAlert className={styles.glyph} aria-hidden={"true"} />
+            <span>
+              {formatUiString(
+                failed.length ? strings.sync.failed : strings.sync.waiting,
+                { count: failed.length || waiting.length },
+              )}
+            </span>
+          </p>
+          <ul className={styles.entries}>
+            {waiting.map((entry) => (
+              <li key={entry.id}>
+                <details className={styles.entry}>
+                  <summary className={"truncate"}>
+                    {entry.caseLabel
+                      ? `${entry.caseLabel} · ${entry.label}`
+                      : entry.label}
+                  </summary>
+                  {entry.reason ? (
+                    <p className={styles.reason}>{entry.reason}</p>
+                  ) : null}
+                </details>
+              </li>
+            ))}
+          </ul>
+          <Button
+            variant={"secondary"}
+            size={"small"}
+            className={styles.retry}
+            title={strings.sync.retryHint}
+          >
+            {strings.sync.retryNow}
+          </Button>
+        </>
+      )}
     </div>
   );
 };

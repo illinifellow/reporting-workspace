@@ -74,9 +74,7 @@ export const resolvePatientFacts = (
     ["sex", strings.sexes[sex] ?? sex, false],
     [
       "age",
-      patient.ageYears > 0
-        ? formatUiString(strings.age, { value: String(patient.ageYears) })
-        : "",
+      patient.ageYears > 0 ? formatAge(patient.ageYears, strings) : "",
       true,
     ],
     ["birthDate", formatBirthDate(patient.birthDate), true],
@@ -108,3 +106,15 @@ export const studyShortId = (
   study: Pick<CaseStudy, "accession" | "studyInstanceUid">,
 ): string =>
   study.accession.trim() || study.studyInstanceUid.split(".").pop() || "";
+
+/**
+ * The one way a patient's age is written ("46y"), everywhere it appears.
+ *
+ * @param years - Age in whole years.
+ * @param strings - The patient copy (its `age` template).
+ * @returns The age as text.
+ */
+export const formatAge = (
+  years: number,
+  strings: Pick<PatientStrings, "age">,
+): string => formatUiString(strings.age, { value: String(years) });

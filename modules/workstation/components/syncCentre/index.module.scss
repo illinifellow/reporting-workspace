@@ -26,38 +26,60 @@
     font-weight: 600;
   }
 
-  .last {
-    color: var(--mutedTextColor);
-    font-size: var(--textMeta);
-  }
-
   .state {
     display: flex;
     align-items: center;
     gap: var(--s2);
     margin: 0;
+
+    &[data-failed="true"] .glyph {
+      color: var(--errorColor);
+    }
+  }
+
+  .ok,
+  .glyph {
+    width: var(--iconSize);
+    height: var(--iconSize);
+    flex: none;
   }
 
   .ok {
-    width: var(--iconSize);
-    height: var(--iconSize);
     color: var(--infoColor);
   }
 
-  .empty {
-    margin: 0;
-    color: var(--secondaryTextColor);
-    font-size: var(--textMeta);
+  .glyph {
+    color: var(--warnColor);
   }
 
-  .footer {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-  }
-
-  .hint {
+  .time {
     color: var(--mutedTextColor);
     font-size: var(--textMeta);
+  }
+
+  .entries {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .entry {
+    font-size: var(--textMeta);
+
+    summary {
+      cursor: pointer;
+    }
+  }
+
+  .reason {
+    margin: var(--s1) 0 0;
+    color: var(--secondaryTextColor);
+  }
+
+  .retry {
+    align-self: flex-start;
   }
 }

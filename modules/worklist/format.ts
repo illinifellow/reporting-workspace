@@ -19,43 +19,51 @@ const dayStart = (at: number): number => {
 };
 
 /**
- * When a case was last updated, relative to now.
+ * When a case's report was last edited, relative to now: "just now", "5 min ago", "2 h ago",
+ * "yesterday", "3 days ago".
  *
- * @param iso - ISO time.
- * @param now - Now, ms.
- * @param strings - Worklist copy.
- * @returns `14:32` today, `yesterday`, else `n days ago`.
+ * @param iso - The edit time.
+ * @param now - The current time, epoch ms.
+ * @param strings - The worklist copy.
+ * @returns The relative time.
  */
-export const formatUpdated = (
+export const formatEdited = (
   iso: string,
   now: number,
-  strings: Pick<WorklistStrings, "yesterday" | "daysAgo">,
+  strings: Pick<
+    WorklistStrings,
+    "justNow" | "minutesAgo" | "hoursAgo" | "yesterday" | "daysAgo"
+  >,
 ): string => {
   const at = Date.parse(iso);
+  const minutes = Math.floor((now - at) / 60_000);
+  if (minutes < 1) return strings.justNow;
+  if (minutes < 60)
+    return formatUiString(strings.minutesAgo, { count: minutes });
   const days = Math.round((dayStart(now) - dayStart(at)) / DAY_MS);
   if (days <= 0)
-    return new Date(at).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
+    return formatUiString(strings.hoursAgo, {
+      count: Math.floor(minutes / 60),
     });
   if (days === 1) return strings.yesterday;
   return formatUiString(strings.daysAgo, { count: days });
 };
 
 /**
- * A study date as the worklist shows it.
+ * A study date, always with its year ("9 Jul 2025"); `exact` gives the full form for a tooltip
+ * ("Wednesday, 9 July 2025").
  *
  * @param isoDate - `YYYY-MM-DD`.
- * @param long - With the year (the table) or without (cards).
- * @returns `16 Dec` or `16 Dec 2026`.
+ * @param exact - The full form.
+ * @returns The date.
  */
-export const formatStudyDate = (isoDate: string, long = false): string =>
-  new Date(`${isoDate}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(long ? { year: "numeric" } : {}),
-  });
+export const formatStudyDate = (isoDate: string, exact = false): string =>
+  new Date(`${isoDate}T00:00:00`).toLocaleDateString(
+    "en-GB",
+    exact
+      ? { weekday: "long", day: "numeric", month: "long", year: "numeric" }
+      : { day: "numeric", month: "short", year: "numeric" },
+  );
 
 /**
  * Time left of a hold.
@@ -85,3 +93,13 @@ export const formatPriors = (
     : count === 1
       ? strings.onePrior
       : formatUiString(strings.priors, { count });
+
+/**
+ * @param iso - A moment.
+ * @returns It in full for a tooltip ("16 Dec 2026, 13:00").
+ */
+export const formatExactTime = (iso: string): string =>
+  new Date(iso).toLocaleString("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });

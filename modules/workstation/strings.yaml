@@ -79,12 +79,12 @@ en:
   sync:
     title: Sync
     allSaved: Everything is saved
-    lastSync: "Last sync {time}"
-    neverSynced: Nothing has been sent yet
-    empty: Nothing is waiting to be sent.
+    savedAt: " · saved {time}"
+    waiting: "{count} changes are waiting to be sent"
+    failed: "We couldn't send {count} changes"
+    offline: You're offline. Your changes are kept on this computer and sent when the connection returns.
     retryNow: Retry now
-    retryHint: Sends everything waiting at once
-    retryDisabled: Nothing is waiting to be sent.
+    retryHint: Send every waiting change again now
     close: Close
   window:
     returnPane: Return to the workspace

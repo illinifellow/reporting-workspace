@@ -5,18 +5,20 @@
  * The toolbar (its own row under the pane header) holds the search and the status tabs with
  * their counts (Today, Drafts, On hold, Signed). A case opens with a press, or with ↑ ↓ and
  * Enter while the pane has the focus; the row under the keyboard cursor is outlined, the open
- * case lit. Table headers sort (a second press flips the direction). While the list loads for
- * the first time, skeletons hold the rows' places; a failed load says so and offers to try again.
+ * case lit. Table headers sort (a second press flips the direction). Cases arrive in batches:
+ * the next batch is asked for as the end of the list comes within `preloadPx` of view (or the
+ * keyboard cursor moves past the last loaded row), and while a batch loads, skeletons stand in
+ * for exactly the rows it will bring. A failed first load says so and offers to try again.
  */
 import classnames from "classnames";
 import { SexMark } from "@/components/sexmark";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
-import FloatingScrollbar from "@/components/scrollbar";
+import Scroller from "@/components/scroller";
 import SearchBox from "@/components/searchbox";
 import FilterChips from "@/components/filterchips";
-import { SkeletonGrid } from "@/components/skeleton";
+import { Skeleton, SkeletonGrid } from "@/components/skeleton";
 import { DataGrid, type DataGridColumn } from "@/components/datagrid";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -27,12 +29,17 @@ import { WORKLIST_CONFIG, type SortKey } from "@/modules/worklist/config";
 import {
   formatPriors,
   formatStudyDate,
-  formatUpdated,
+  formatEdited,
+  formatExactTime,
 } from "@/modules/worklist/format";
 import { worklistActions } from "@/modules/worklist/reducer";
 import {
+  selectCurrentList,
   selectFetchedAt,
   selectGetCasesRequest,
+  selectGetMoreCasesRequest,
+  selectHasMoreCases,
+  selectPlaceholderCount,
   selectTabCounts,
   selectVisibleCases,
   selectWorklistCursorId,
@@ -40,6 +47,8 @@ import {
   selectWorklistSort,
   selectWorklistTab,
 } from "@/modules/worklist/selectors";
+import { formatAge } from "@/modules/patient/format";
+import { resolvePatientStrings } from "@/modules/patient/strings";
 import { resolveWorklistStrings } from "@/modules/worklist/strings";
 import type { WorklistCase } from "@/modules/worklist/types";
 import { useNow } from "@/modules/worklist/useNow";
@@ -53,6 +62,9 @@ const TAB_ACCENTS = {
   hold: "info",
   signed: "success",
 } as const;
+
+/** Height of a placeholder: the case card's own height token (`--caseCardHeight`). */
+const PLACEHOLDER_HEIGHT = "var(--caseCardHeight)";
 
 /**
  * Follows an element's width.
@@ -79,6 +91,7 @@ const useWidth = () => {
 export const Worklist = () => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveWorklistStrings);
+  const patientStrings = useStrings(resolvePatientStrings);
   const cases = useAppSelector(selectVisibleCases);
   const tab = useAppSelector(selectWorklistTab);
   const query = useAppSelector(selectWorklistQuery);
@@ -88,6 +101,14 @@ export const Worklist = () => {
   const openId = useAppSelector(selectOpenCaseId);
   const request = useAppSelector(selectGetCasesRequest);
   const fetchedAt = useAppSelector(selectFetchedAt);
+  const list = useAppSelector(selectCurrentList);
+  const placeholders = useAppSelector(selectPlaceholderCount);
+  const hasMore = useAppSelector(selectHasMoreCases);
+  const moreRequest = useAppSelector(selectGetMoreCasesRequest);
+  const reachEnd = useCallback(
+    () => dispatch(worklistActions.GET_MORE_CASES()),
+    [dispatch],
+  );
   const now = useNow(cases.some((item) => item.status === "on_hold"));
   const [bodyRef, width] = useWidth();
   const wide = width >= WORKLIST_CONFIG.tableMinWidth;
@@ -143,7 +164,8 @@ export const Worklist = () => {
       width: 72,
       cell: (item) => (
         <span className={"mono"}>
-          {item.ageYears} · <SexMark sex={item.sex} />
+          {formatAge(item.ageYears, patientStrings)} ·{" "}
+          <SexMark sex={item.sex} />
         </span>
       ),
     },
@@ -160,7 +182,9 @@ export const Worklist = () => {
       heading: sortHeader("studyDate"),
       width: 104,
       cell: (item) => (
-        <span className={"mono"}>{formatStudyDate(item.studyDate, true)}</span>
+        <span className={"mono"} title={formatStudyDate(item.studyDate, true)}>
+          {formatStudyDate(item.studyDate)}
+        </span>
       ),
     },
     {
@@ -189,15 +213,21 @@ export const Worklist = () => {
       heading: sortHeader("updatedAt"),
       width: 88,
       cell: (item) => (
-        <span className={`${styles.muted} mono`}>
-          {formatUpdated(item.updatedAt, now, strings)}
+        <span className={styles.muted} title={formatExactTime(item.updatedAt)}>
+          {WORKLIST_CONFIG.editedShownFor.includes(item.status)
+            ? formatEdited(item.updatedAt, now, strings)
+            : "–"}
         </span>
       ),
     },
   ];
-  const loading = fetchedAt === null && request !== "failure";
-  const failed = request === "failure" && fetchedAt === null;
-  const empty = !loading && !failed && cases.length === 0;
+  const failed = !list && request === "failure";
+  const empty = !failed && !placeholders && cases.length === 0;
+  const mayLoadMore =
+    hasMore &&
+    request !== "pending" &&
+    moreRequest !== "pending" &&
+    moreRequest !== "failure";
   return (
     <div className={styles.worklist} data-surface={"worklist"}>
       <div className={styles.toolbar} data-pane-toolbar>
@@ -219,19 +249,14 @@ export const Worklist = () => {
           onPick={(key) => dispatch(worklistActions.SET_TAB(key as typeof tab))}
         />
       </div>
-      <div
-        ref={bodyRef}
-        className={classnames(styles.body, "paneScrollArea", {
-          [styles._wide]: wide,
-        })}
+      <Scroller
+        boxRef={bodyRef}
+        casts
+        className={classnames(styles.body, { [styles._wide]: wide })}
+        onReachEnd={mayLoadMore ? reachEnd : undefined}
+        reachEndMargin={WORKLIST_CONFIG.preloadPx}
       >
-        {loading ? (
-          <SkeletonGrid
-            count={8}
-            shape={wide ? "row" : "plate"}
-            height={"5.4rem"}
-          />
-        ) : failed ? (
+        {failed ? (
           <EmptyState title={strings.failed.title} body={strings.failed.body}>
             <Button
               variant={"secondary"}
@@ -262,7 +287,15 @@ export const Worklist = () => {
             }
             empty={null}
           />
-        ) : (
+        ) : null}
+        {wide && !failed && placeholders ? (
+          <SkeletonGrid
+            count={placeholders}
+            shape={"row"}
+            height={PLACEHOLDER_HEIGHT}
+          />
+        ) : null}
+        {!wide && !failed && !empty ? (
           <ul className={styles.cards}>
             {cases.map((item) => (
               <li key={item.id}>
@@ -278,10 +311,14 @@ export const Worklist = () => {
                 )}
               </li>
             ))}
+            {Array.from({ length: placeholders }, (_unused, index) => (
+              <li key={`placeholder${index}`} data-placeholder>
+                <Skeleton shape={"plate"} height={PLACEHOLDER_HEIGHT} />
+              </li>
+            ))}
           </ul>
-        )}
-        <FloatingScrollbar scrollRef={bodyRef} axes={"vertical"} />
-      </div>
+        ) : null}
+      </Scroller>
     </div>
   );
 };

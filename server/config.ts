@@ -158,6 +158,16 @@ const SERVER_CONFIG_SCHEMA = z
       .strict(),
     demo: z.object({ resetEnabled: z.boolean() }).strict(),
     voice: z.object({ pageSize: z.number().int().positive() }).strict(),
+    worklist: z
+      .object({
+        pageSize: z.number().int().positive(),
+        maxPageSize: z.number().int().positive(),
+        searchMaxLength: z.number().int().positive(),
+      })
+      .strict()
+      .refine((value) => value.pageSize <= value.maxPageSize, {
+        message: "pageSize must not exceed maxPageSize",
+      }),
   })
   .strict();
 

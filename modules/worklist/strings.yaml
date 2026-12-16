@@ -26,11 +26,16 @@ en:
     studyDate: Study date
     priorsCount: Priors
     status: Status
-    updatedAt: Updated
+    updatedAt: Edited
   sortBy: "Sort by {column}"
   open: "Open the case of {name}"
   yesterday: yesterday
   daysAgo: "{count} days ago"
+  justNow: just now
+  minutesAgo: "{count} min ago"
+  hoursAgo: "{count} h ago"
+  edited: "Edited {when}"
+  scanned: "Scanned {date}"
   empty:
     title: No cases here
     body: Cases assigned to you show up in this list.
@@ -39,6 +44,6 @@ en:
     body: Check the spelling or search by part of a name or accession. The case may also be in another tab.
   failed:
     title: The worklist could not be loaded
-    body: We'll try again. You can also try now.
+    body: We'll try again shortly, or you can try now.
     retry: Try again
   unreadFact: "{count} unread"

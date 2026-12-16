@@ -47,7 +47,7 @@ describe("resolvePatientFacts", () => {
     expect(facts.map((fact) => [fact.key, fact.value])).toEqual([
       ["name", "Jane Doe"],
       ["sex", "Female"],
-      ["age", "54 years"],
+      ["age", "54y"],
       ["birthDate", "12 Mar 1970"],
       ["weight", "72 kg"],
     ]);

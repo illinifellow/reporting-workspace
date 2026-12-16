@@ -4,6 +4,7 @@
  * after a vertebra or a disc too far from the slice, or the wrong study's map is read.
  */
 import {
+  clearOfText,
   labelsOfImage,
   nearestDiscLevel,
   placeLevelLabels,
@@ -88,5 +89,55 @@ describe("labelsOfImage", () => {
     expect(labelsOfImage({ "1.1.1": map }, "1.1.1", "1.1")).toBe(LABELS);
     expect(labelsOfImage({ "1.1.1": map }, "1.1.2", "1.1")).toEqual(LABELS);
     expect(labelsOfImage({ "1.1.1": map }, "2.2.1", "2.2")).toEqual([]);
+  });
+
+  // Two sagittal maps of one study place the same levels a little apart; read together they drew
+  // every label twice on a series without a map of its own.
+  it("reads one map of the study for a series without its own, never their union", () => {
+    const shifted: LevelMap = {
+      studyInstanceUid: "1.1",
+      seriesInstanceUid: "1.1.0",
+      labels: LABELS.slice(0, 3).map((entry) => ({
+        ...entry,
+        position: [entry.position[0] + 1, entry.position[1], entry.position[2]],
+      })),
+    };
+    const maps = { "1.1.0": shifted, "1.1.1": map };
+    expect(labelsOfImage(maps, "1.1.9", "1.1")).toBe(LABELS);
+    expect(
+      labelsOfImage(
+        { ...maps, "1.1.2": { ...map, seriesInstanceUid: "1.1.2" } },
+        "1.1.9",
+        "1.1",
+      ),
+    ).toBe(LABELS);
+  });
+});
+
+describe("clearOfText", () => {
+  const label = (name: string, x: number, y: number) => ({
+    label: name,
+    kind: "level" as const,
+    x,
+    y,
+    distanceMm: 0,
+  });
+  const boxOf = ({ x, y }: { x: number; y: number }) => ({
+    left: x,
+    top: y - 5,
+    right: x + 30,
+    bottom: y + 5,
+  });
+
+  // A label drawn over the viewport's corner text made both unreadable.
+  it("leaves out the labels that would cover corner text and keeps the rest", () => {
+    const corner = { left: 0, top: 0, right: 120, bottom: 80 };
+    expect(
+      clearOfText(
+        [label("T11", 100, 40), label("L1", 200, 40), label("L2", 100, 120)],
+        boxOf,
+        [corner],
+      ).map((entry) => entry.label),
+    ).toEqual(["L1", "L2"]);
   });
 });

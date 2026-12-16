@@ -7,7 +7,7 @@ import { selectOpenCaseId } from "@/modules/case/selectors";
 import { selectViewerReady } from "@/modules/ohifext/selectors";
 import { findCommand } from "@/modules/command/catalog";
 import {
-  selectFirstUnreadId,
+  selectStatusCounts,
   selectVisibleCases,
   selectWorklistCursorId,
   selectWorklistSort,
@@ -59,7 +59,7 @@ export const selectCommandContext = createSelector(
     selectOpenCaseId,
     selectWorklistCursorId,
     selectVisibleCases,
-    selectFirstUnreadId,
+    selectStatusCounts,
     selectWorklistSort,
     selectReportEditBlock,
     selectKeyImageBlock,
@@ -77,7 +77,7 @@ export const selectCommandContext = createSelector(
     openCaseId,
     worklistCursorId,
     visibleCases,
-    worklistFirstUnreadId,
+    worklistStatusCounts,
     worklistSort,
     reportEditBlock,
     reportKeyImageBlock,
@@ -94,7 +94,7 @@ export const selectCommandContext = createSelector(
     openCaseId,
     worklistCursorId,
     worklistCount: visibleCases.length,
-    worklistFirstUnreadId,
+    worklistUnreadCount: worklistStatusCounts.unread,
     worklistSortKey: worklistSort.key,
     online: isOnline(),
     reportEditBlock,

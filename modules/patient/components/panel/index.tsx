@@ -8,8 +8,8 @@
  * Without `info` the same sections are drawn as a sketch of the same size.
  */
 import classnames from "classnames";
+import { SexMark } from "@/components/sexmark";
 import type { ReactNode } from "react";
-import { IoMdFemale, IoMdMale } from "react-icons/io";
 import { LuChevronRight } from "react-icons/lu";
 import Button from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
@@ -41,26 +41,6 @@ export interface PatientPanelProps {
   strings: PatientStrings;
   className?: string;
 }
-
-/** Glyph per DICOM sex code, drawn before the printed sex. */
-const SEX_GLYPHS: Readonly<Record<string, ReactNode>> = {
-  F: <IoMdFemale aria-hidden={"true"} />,
-  M: <IoMdMale aria-hidden={"true"} />,
-};
-
-/**
- * The one place the panel draws a patient's sex: glyph, then the copyable word.
- *
- * @param code - DICOM sex code.
- * @param word - Its printed name, already a copy control.
- * @returns The mark; a code without a glyph shows the word alone.
- */
-const SexMark = ({ code, word }: { code: string; word: ReactNode }) => (
-  <span className={styles.sex}>
-    {SEX_GLYPHS[code.trim().toUpperCase()]}
-    {word}
-  </span>
-);
 
 /** Fact rows and study rows the sketch draws. */
 const SKETCH_FACTS = 5;
@@ -113,7 +93,9 @@ export const PatientPanel = ({
               <dt className={styles.label}>{fact.label}</dt>
               <dd className={classnames(styles.value, { mono: fact.mono })}>
                 {fact.value && fact.key === "sex" ? (
-                  <SexMark code={info.patient.sex} word={copy(fact.value)} />
+                  <SexMark sex={info.patient.sex} className={styles.sex}>
+                    {copy(fact.value)}
+                  </SexMark>
                 ) : fact.value ? (
                   copy(fact.value)
                 ) : (
@@ -174,7 +156,7 @@ export const PatientPanel = ({
                   classnames(styles.accession, "mono"),
                 )}
                 <span className={classnames(styles.date, "mono")}>
-                  {formatStudyDate(study.studyDate, true)}
+                  {formatStudyDate(study.studyDate)}
                 </span>
               </span>
               <span className={classnames(styles.description, "truncate")}>

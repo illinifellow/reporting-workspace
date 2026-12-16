@@ -63,12 +63,12 @@ export interface WorkstationStrings {
   sync: {
     title: string;
     allSaved: string;
-    lastSync: string;
-    neverSynced: string;
-    empty: string;
+    savedAt: string;
+    waiting: string;
+    failed: string;
+    offline: string;
     retryNow: string;
     retryHint: string;
-    retryDisabled: string;
     close: string;
   };
   window: { returnPane: string };

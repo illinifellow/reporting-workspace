@@ -12,7 +12,7 @@ import type { CSSProperties } from "react";
 import styles from "@/components/skeleton/index.module.scss";
 
 /** Skeleton shape. */
-export type SkeletonShape = "plate" | "bar" | "chip" | "row";
+export type SkeletonShape = "plate" | "bar" | "chip" | "row" | "square";
 
 /** Props of {@link Skeleton}. */
 export interface SkeletonProps {

@@ -44,4 +44,4 @@ en:
     command: Command
     chord: Shortcut
     leader: Leader
-    noMatches: No command matches.
+    noMatches: No command matches your search.

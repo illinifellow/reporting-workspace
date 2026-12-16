@@ -9,16 +9,16 @@ import { commandActions } from "@/modules/command/reducer";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { StatusChip } from "@/modules/worklist/components/statusChip";
 import { Worklist } from "@/modules/worklist";
-import { formatHoldLeft, formatUpdated } from "@/modules/worklist/format";
+import { formatEdited, formatHoldLeft } from "@/modules/worklist/format";
 import { worklistActions } from "@/modules/worklist/reducer";
-import { parseView, DEFAULT_VIEW } from "@/modules/worklist/sagas";
+import { casesPath, parseView, DEFAULT_VIEW } from "@/modules/worklist/sagas";
+import { listKey, WORKLIST_INITIAL_STATE } from "@/modules/worklist/reducer";
 import {
-  compareCases,
-  selectFirstUnreadId,
+  selectPlaceholderCount,
   selectTabCounts,
   selectVisibleCases,
 } from "@/modules/worklist/selectors";
-import type { WorklistCase } from "@/modules/worklist/types";
+import type { StatusTotals, WorklistCase } from "@/modules/worklist/types";
 import { createStore } from "@/store/configureStore";
 import { renderWithStore } from "@/test/renderWithStore";
 
@@ -66,20 +66,36 @@ const CASES = [
   }),
 ];
 
-const loaded = () => {
+const TOTALS: StatusTotals = { unread: 1, draft: 1, on_hold: 1, signed: 1 };
+
+/** A store holding one received list of `cases` for the default view and a blank search. */
+const loaded = (
+  cases: WorklistCase[] = CASES,
+  nextCursor: string | null = null,
+  totals: StatusTotals = TOTALS,
+) => {
   const store = createStore();
   store.dispatch(
-    worklistActions.GET_CASES_SUCCESS({ cases: CASES, at: Date.now() }),
+    worklistActions.GET_CASES_SUCCESS({
+      key: listKey(WORKLIST_INITIAL_STATE.ui, ""),
+      query: "",
+      cases,
+      nextCursor,
+      totals,
+      unfilteredTotals: totals,
+      datasetEpoch: 1,
+      refresh: true,
+      at: Date.now(),
+    }),
   );
   return store;
 };
 
 describe("worklist selectors", () => {
-  it("shows a tab's statuses only, and counts every tab", () => {
+  it("counts every tab from the totals and shows the list in server order", () => {
     const store = loaded();
-    store.dispatch(worklistActions.SET_TAB("drafts"));
     expect(selectVisibleCases(store.getState()).map((item) => item.id)).toEqual(
-      ["a"],
+      ["a", "b", "c", "d"],
     );
     expect(selectTabCounts(store.getState())).toEqual({
       today: 4,
@@ -89,44 +105,53 @@ describe("worklist selectors", () => {
     });
   });
 
-  it("finds a case by every word of the search, in name or accession", () => {
-    const store = loaded();
-    store.dispatch(worklistActions.SET_QUERY("xyz7"));
-    expect(selectVisibleCases(store.getState()).map((item) => item.id)).toEqual(
-      ["d"],
-    );
-    store.dispatch(worklistActions.SET_QUERY("jane doe"));
-    expect(selectVisibleCases(store.getState()).map((item) => item.id)).toEqual(
-      ["a"],
-    );
+  it("stands placeholders in for exactly the cases the next batch brings", () => {
+    const totals = { unread: 13, draft: 0, on_hold: 0, signed: 0 };
+    const store = loaded(CASES.slice(0, 1), "next", totals);
+    expect(selectPlaceholderCount(store.getState())).toBe(0);
+    store.dispatch(worklistActions.GET_MORE_CASES_STARTED());
+    expect(selectPlaceholderCount(store.getState())).toBe(10);
+    const nearEnd = loaded(CASES, "next", totals);
+    nearEnd.dispatch(worklistActions.GET_MORE_CASES_STARTED());
+    expect(selectPlaceholderCount(nearEnd.getState())).toBe(9);
   });
 
-  it("sorts by a column and flips on a second press", () => {
-    const store = loaded();
-    store.dispatch(worklistActions.SORT_BY("patientName"));
-    expect(selectVisibleCases(store.getState())[0].patientName).toBe(
-      "Emma Stone",
+  it("appends a batch without repeating a case and drops lists of an older dataset", () => {
+    const store = loaded(CASES.slice(0, 2), "next");
+    const key = listKey(WORKLIST_INITIAL_STATE.ui, "");
+    store.dispatch(
+      worklistActions.GET_MORE_CASES_SUCCESS({
+        key,
+        query: "",
+        cases: CASES.slice(1),
+        nextCursor: null,
+        totals: TOTALS,
+        unfilteredTotals: TOTALS,
+        datasetEpoch: 1,
+      }),
     );
-    store.dispatch(worklistActions.SORT_BY("patientName"));
-    expect(selectVisibleCases(store.getState())[0].patientName).toBe(
-      "Tom Cruise",
-    );
-  });
-
-  it("puts what needs work first when sorting by status", () => {
-    const sorted = [...CASES].sort(
-      compareCases({ key: "status", direction: "asc" }),
-    );
-    expect(sorted.map((item) => item.status)).toEqual([
-      "unread",
-      "draft",
-      "on_hold",
-      "signed",
+    expect(store.getState().worklist.data.lists[key].ids).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
     ]);
-  });
-
-  it("finds the first unread case", () => {
-    expect(selectFirstUnreadId(loaded().getState())).toBe("b");
+    store.dispatch(
+      worklistActions.GET_CASES_SUCCESS({
+        key: "other",
+        query: "",
+        cases: [],
+        nextCursor: null,
+        totals: TOTALS,
+        unfilteredTotals: TOTALS,
+        datasetEpoch: 2,
+        refresh: false,
+        at: Date.now(),
+      }),
+    );
+    expect(Object.keys(store.getState().worklist.data.lists)).toEqual([
+      "other",
+    ]);
   });
 
   it("keeps a usable stored view and the default for junk", () => {
@@ -138,6 +163,20 @@ describe("worklist selectors", () => {
     });
     expect(parseView({ tab: "nowhere", sort: { key: "x" } })).toEqual(
       DEFAULT_VIEW,
+    );
+  });
+
+  it("asks for every status of a tab, the search and the cursor", () => {
+    expect(
+      casesPath({
+        statuses: ["draft", "on_hold"],
+        query: "jane",
+        sort: { key: "patientName", direction: "asc" },
+        cursor: "abc",
+        limit: 3,
+      }),
+    ).toBe(
+      "/api/cases?status=draft&status=on_hold&q=jane&sort=patientName&order=asc&cursor=abc&limit=3",
     );
   });
 });
@@ -162,15 +201,37 @@ describe("keyboard and opening", () => {
     );
   });
 
-  it("opens the first unread case from anywhere", () => {
+  it("opens the first unread case from anywhere, asking the server for it", async () => {
     const store = loaded();
-    store.dispatch(
-      commandActions.INVOKE({
-        id: "worklist.openFirstUnread",
-        source: "keyboard",
-      }),
-    );
-    expect(store.getState().case.data.openId).toBe("b");
+    const body = JSON.stringify({
+      cases: [CASES[1]],
+      nextCursor: null,
+      totals: TOTALS,
+      unfilteredTotals: TOTALS,
+      datasetEpoch: 1,
+    });
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      text: async () => body,
+    });
+    const original = globalThis.fetch;
+    globalThis.fetch = fetchMock;
+    try {
+      store.dispatch(
+        commandActions.INVOKE({
+          id: "worklist.openFirstUnread",
+          source: "keyboard",
+        }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(String(fetchMock.mock.calls[0][0])).toContain("status=unread");
+      expect(store.getState().case.data.openId).toBe("b");
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 
   it("refuses Enter with no row under the cursor", () => {
@@ -194,13 +255,20 @@ describe("formats", () => {
     );
   });
 
-  it("writes an update from an earlier day in words", () => {
-    const strings = { yesterday: "yesterday", daysAgo: "{count} days ago" };
+  it("writes when a report was edited relative to now, in minutes, hours or days", () => {
+    const strings = {
+      justNow: "just now",
+      minutesAgo: "{count} min ago",
+      hoursAgo: "{count} h ago",
+      yesterday: "yesterday",
+      daysAgo: "{count} days ago",
+    };
     const now = Date.parse("2026-12-16T12:00:00");
-    expect(formatUpdated("2026-12-15T09:00:00", now, strings)).toBe(
-      "yesterday",
-    );
-    expect(formatUpdated("2026-12-12T09:00:00", now, strings)).toBe(
+    expect(formatEdited("2026-12-16T11:59:40", now, strings)).toBe("just now");
+    expect(formatEdited("2026-12-16T11:55:00", now, strings)).toBe("5 min ago");
+    expect(formatEdited("2026-12-16T09:30:00", now, strings)).toBe("2 h ago");
+    expect(formatEdited("2026-12-15T09:00:00", now, strings)).toBe("yesterday");
+    expect(formatEdited("2026-12-12T09:00:00", now, strings)).toBe(
       "4 days ago",
     );
   });
@@ -222,7 +290,7 @@ describe("worklist pane", () => {
   it("shows skeletons until the list arrives, and switches tabs", () => {
     const store = createStore();
     const { container } = renderWithStore(<Worklist />, store);
-    expect(container.querySelector('[data-skeleton="grid"]')).not.toBeNull();
+    expect(container.querySelectorAll("[data-placeholder]").length).toBe(10);
     fireEvent.click(screen.getByRole("tab", { name: /Drafts/ }));
     expect(store.getState().worklist.ui.tab).toBe("drafts");
   });

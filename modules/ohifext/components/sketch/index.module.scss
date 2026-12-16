@@ -5,12 +5,49 @@
  * Shapes nest two levels deep so their sizes outrank the skeleton primitive's own.
  */
 .sketch {
+  /* The viewer toolbar's row, as measured on the viewer itself: its height, its start inset and
+     the width of its "Add key image" text button. */
+  --sketchToolbarHeight: 39px;
+  --sketchToolbarTop: 5px;
+  --sketchToolbarInset: 16px;
+  --sketchTextButtonWidth: 138px;
+
   position: absolute;
   inset: 0;
   z-index: 1;
   display: flex;
-  gap: var(--s1);
+  flex-direction: column;
   background: var(--panelColor);
+
+  .toolbar {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 1px;
+    height: var(--sketchToolbarHeight);
+    padding: calc(
+        (var(--sketchToolbarHeight) - var(--iconButtonBox)) / 2 - 0.5px
+      )
+      var(--sketchToolbarInset) 0;
+
+    .textButton {
+      --skeletonWidth: var(--sketchTextButtonWidth);
+      margin-inline-end: calc(var(--iconButtonGap) - 1px);
+      border-radius: var(--radiusControl);
+    }
+
+    .toolbarGroup {
+      display: flex;
+      gap: var(--iconButtonGap);
+    }
+  }
+
+  .body {
+    display: flex;
+    flex: 1;
+    gap: var(--s1);
+    min-height: 0;
+  }
 
   &[data-revealed] {
     opacity: 0;

@@ -126,8 +126,11 @@ export const nearestDiscLevel = (
     .sort((a, b) => a.distance - b.distance)[0]?.label;
 
 /**
- * The labels an image is read against: its own series' map, else every map of its study (labels
- * are patient positions of the study's frame of reference, so one sagittal map serves the study).
+ * The labels an image is read against: its own series' map, else ONE map of its study (labels are
+ * patient positions of the study's frame of reference, so one sagittal map serves the study). Maps
+ * of different series of one study place the same levels a little apart, so their union would draw
+ * every label twice; the study's map with the most labels is read, the lowest series UID breaking a
+ * tie, so every image of the study reads the same one.
  *
  * @param maps - Level maps by SeriesInstanceUID.
  * @param seriesInstanceUid - The image's series.
@@ -142,4 +145,42 @@ export const labelsOfImage = (
   maps[seriesInstanceUid]?.labels ??
   Object.values(maps)
     .filter((map) => map.studyInstanceUid === studyInstanceUid)
-    .flatMap((map) => map.labels);
+    .sort(
+      (a, b) =>
+        b.labels.length - a.labels.length ||
+        a.seriesInstanceUid.localeCompare(b.seriesInstanceUid),
+    )[0]?.labels ??
+  [];
+
+/** A box on the canvas, CSS px. */
+export interface CanvasBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Leaves out the labels whose box would cover text already on the image (the viewport's corner
+ * text).
+ *
+ * @param placed - Placed labels.
+ * @param boxOf - The box a label draws (marker and text).
+ * @param taken - Boxes of the text on the image.
+ * @returns The labels clear of every taken box, in their order.
+ */
+export const clearOfText = (
+  placed: readonly PlacedLabel[],
+  boxOf: (label: PlacedLabel) => CanvasBox,
+  taken: readonly CanvasBox[],
+): PlacedLabel[] =>
+  placed.filter((label) => {
+    const box = boxOf(label);
+    return !taken.some(
+      (area) =>
+        box.left < area.right &&
+        box.right > area.left &&
+        box.top < area.bottom &&
+        box.bottom > area.top,
+    );
+  });

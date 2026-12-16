@@ -18,6 +18,12 @@ import styles from "@/modules/ohifext/components/sketch/index.module.scss";
  */
 export const SERIES_SKETCH_COUNT = 4;
 
+/**
+ * The viewer toolbar's icon buttons after its "Add key image" text button, as the groups it draws
+ * them in (the measure tool with its menu caret, the tools, the overflow caret).
+ */
+export const TOOLBAR_SKETCH_GROUPS: readonly number[] = [1, 9, 1];
+
 /** Inputs of {@link sketchShapeOf}. */
 export interface ViewerSketchInput {
   /** Studies the pane's panel will list (target and priors); below one reads as one. */
@@ -134,39 +140,51 @@ export const ViewerSketch = ({
       data-viewer-sketch={""}
       data-revealed={revealed ? "" : undefined}
     >
-      <div className={styles.panel}>
-        <span className={styles.tabs}>
-          <Skeleton shape={"bar"} width={"5rem"} />
-          <Skeleton shape={"chip"} className={styles.glyph} />
-        </span>
-        <span className={styles.filters}>
-          <Skeleton shape={"chip"} className={styles.glyph} />
-          <Skeleton shape={"chip"} className={styles.glyph} />
-          <Skeleton shape={"chip"} className={styles.glyph} />
-        </span>
-        <span className={styles.studies}>
-          {shape.studies.map((series, index) => (
-            <StudySketch key={index} series={series} />
+      <div className={styles.toolbar}>
+        <Skeleton shape={"square"} className={styles.textButton} />
+        {TOOLBAR_SKETCH_GROUPS.map((count, group) => (
+          <span key={group} className={styles.toolbarGroup}>
+            {Array.from({ length: count }, (_unused, index) => (
+              <Skeleton key={index} shape={"square"} />
+            ))}
+          </span>
+        ))}
+      </div>
+      <div className={styles.body}>
+        <div className={styles.panel}>
+          <span className={styles.tabs}>
+            <Skeleton shape={"bar"} width={"5rem"} />
+            <Skeleton shape={"chip"} className={styles.glyph} />
+          </span>
+          <span className={styles.filters}>
+            <Skeleton shape={"chip"} className={styles.glyph} />
+            <Skeleton shape={"chip"} className={styles.glyph} />
+            <Skeleton shape={"chip"} className={styles.glyph} />
+          </span>
+          <span className={styles.studies}>
+            {shape.studies.map((series, index) => (
+              <StudySketch key={index} series={series} />
+            ))}
+          </span>
+        </div>
+        <div
+          className={styles.grid}
+          style={
+            {
+              "--sketchRows": shape.rows,
+              "--sketchColumns": shape.columns,
+            } as CSSProperties
+          }
+        >
+          {Array.from({ length: shape.viewports }, (_unused, index) => (
+            <Skeleton key={index} shape={"plate"} className={styles.viewport} />
           ))}
-        </span>
-      </div>
-      <div
-        className={styles.grid}
-        style={
-          {
-            "--sketchRows": shape.rows,
-            "--sketchColumns": shape.columns,
-          } as CSSProperties
-        }
-      >
-        {Array.from({ length: shape.viewports }, (_unused, index) => (
-          <Skeleton key={index} shape={"plate"} className={styles.viewport} />
-        ))}
-      </div>
-      <div className={styles.rail}>
-        {Array.from({ length: 3 }, (_unused, index) => (
-          <Skeleton key={index} shape={"chip"} className={styles.glyph} />
-        ))}
+        </div>
+        <div className={styles.rail}>
+          {Array.from({ length: 3 }, (_unused, index) => (
+            <Skeleton key={index} shape={"chip"} className={styles.glyph} />
+          ))}
+        </div>
       </div>
     </div>
   );

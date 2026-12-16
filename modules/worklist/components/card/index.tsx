@@ -11,8 +11,12 @@ import { StatusChip } from "@/modules/worklist/components/statusChip";
 import {
   formatPriors,
   formatStudyDate,
-  formatUpdated,
+  formatEdited,
+  formatExactTime,
 } from "@/modules/worklist/format";
+import { formatAge } from "@/modules/patient/format";
+import { resolvePatientStrings } from "@/modules/patient/strings";
+import { WORKLIST_CONFIG } from "@/modules/worklist/config";
 import { resolveWorklistStrings } from "@/modules/worklist/strings";
 import type { WorklistCase } from "@/modules/worklist/types";
 import styles from "@/modules/worklist/components/card/index.module.scss";
@@ -35,6 +39,7 @@ export interface CaseCardProps {
 export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
   function CaseCard({ item, current, open, now, onOpen }, ref) {
     const strings = useStrings(resolveWorklistStrings);
+    const patientStrings = useStrings(resolvePatientStrings);
     return (
       <button
         ref={ref}
@@ -50,12 +55,20 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
       >
         <span className={styles.top}>
           <span className={`${styles.name} truncate`}>{item.patientName}</span>
-          <span className={`${styles.time} mono`}>
-            {formatUpdated(item.updatedAt, now, strings)}
-          </span>
+          {WORKLIST_CONFIG.editedShownFor.includes(item.status) ? (
+            <span
+              className={styles.time}
+              title={formatExactTime(item.updatedAt)}
+            >
+              {formatUiString(strings.edited, {
+                when: formatEdited(item.updatedAt, now, strings),
+              })}
+            </span>
+          ) : null}
         </span>
         <span className={`${styles.meta} clamp2`}>
-          {item.ageYears} · <SexMark sex={item.sex} />
+          {formatAge(item.ageYears, patientStrings)} ·{" "}
+          <SexMark sex={item.sex} />
           {` · ${[
             `${strings.regions[item.region]} ${strings.modality}`,
             formatPriors(item.priorsCount, strings),
@@ -67,8 +80,13 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
             holdUntil={item.holdUntil}
             now={now}
           />
-          <span className={`${styles.date} mono`}>
-            {formatStudyDate(item.studyDate)}
+          <span
+            className={styles.date}
+            title={formatStudyDate(item.studyDate, true)}
+          >
+            {formatUiString(strings.scanned, {
+              date: formatStudyDate(item.studyDate),
+            })}
           </span>
         </span>
       </button>

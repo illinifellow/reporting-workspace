@@ -1,6 +1,7 @@
 /**
  * Case and report routes:
- * - `GET /api/cases` — worklist, filtered by status and sorted;
+ * - `GET /api/cases` — one worklist page by keyset cursor, filtered by statuses and search, sorted,
+ *   with per-status totals;
  * - `GET /api/cases/{id}` — case, patient, target, priors, latest report, history, key image URLs;
  * - `GET /api/cases/{id}/report/versions` — version metadata, newest first, by cursor;
  * - `POST /api/cases/{id}/report/versions` — new version from `baseSeq` (201 / 409 / 423);
@@ -14,11 +15,12 @@ import {
   appendVersion,
   getCaseDetail,
   getVersion,
-  listCases,
   listVersions,
   reopenReport,
   signReport,
 } from "@/server/cases/service";
+import { CASE_SORT_KEYS, listCases } from "@/server/cases/worklist";
+import { SERVER_CONFIG } from "@/server/config";
 import { createEndpoint, defineRoute } from "@/server/http/route";
 import {
   errorResponse,
@@ -127,27 +129,53 @@ const REPORT_WRITE_ERRORS = {
   423: errorResponse("Report on hold or signed (REPORT_LOCKED)."),
 };
 
+/** Case count per status. */
+const STATUS_TOTALS_SCHEMA = z
+  .object({
+    unread: z.number().int(),
+    draft: z.number().int(),
+    on_hold: z.number().int(),
+    signed: z.number().int(),
+  })
+  .strict();
+
+/** Paging settings of the worklist. */
+const WORKLIST_PAGING = SERVER_CONFIG.worklist;
+
 /** `GET /api/cases`. */
 export const listCasesRoute = defineRoute({
   id: "cases.list",
   method: "GET",
   path: "/api/cases",
-  summary: "Worklist: the user's cases, filtered by status and sorted.",
+  summary:
+    "Worklist: one page of the user's cases, filtered by statuses and search, sorted; the next page starts at `cursor` (the previous page's `nextCursor`). Totals per status come with every page.",
   tags: ["cases"],
   access: { kind: "session", capability: "cases.read" },
   rateLimit: { routeClass: "read", by: "user" },
   query: z
     .object({
-      status: CASE_STATUS_SCHEMA.optional(),
-      sort: z
-        .enum(["updatedAt", "studyDate", "patientName"])
-        .default("updatedAt"),
+      /** One status, or the parameter repeated for several; every status when absent. */
+      status: z
+        .union([CASE_STATUS_SCHEMA, z.array(CASE_STATUS_SCHEMA).max(4)])
+        .optional(),
+      /** Every word must appear in the patient name or the accession. */
+      q: z.string().max(WORKLIST_PAGING.searchMaxLength).optional(),
+      sort: z.enum(CASE_SORT_KEYS).default("updatedAt"),
       order: z.enum(["asc", "desc"]).default("desc"),
+      /** Opaque keyset cursor from the previous page of the same sort. */
+      cursor: z.string().min(1).max(1024).optional(),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(WORKLIST_PAGING.maxPageSize)
+        .default(WORKLIST_PAGING.pageSize),
     })
     .strict(),
   responses: {
     200: {
-      description: "Cases.",
+      description:
+        "A page of cases, the next page's cursor (`null` on the last page), per-status totals of the cases matching the search and of all the user's cases, and the dataset epoch.",
       schema: z
         .object({
           cases: z.array(
@@ -170,15 +198,36 @@ export const listCasesRoute = defineRoute({
               })
               .strict(),
           ),
+          nextCursor: z.string().nullable(),
+          totals: STATUS_TOTALS_SCHEMA,
+          unfilteredTotals: STATUS_TOTALS_SCHEMA,
+          datasetEpoch: EPOCH_SCHEMA,
         })
         .strict(),
     },
-    422: errorResponse("Query does not match the schema (VALIDATION_FAILED)."),
+    422: errorResponse(
+      "Query does not match the schema, or the cursor belongs to another sort (VALIDATION_FAILED).",
+    ),
     ...SESSION_ERRORS,
   },
   handler: async ({ query, session, database, now }) => ({
     status: 200,
-    body: { cases: await listCases(database, session.userId, query, now) },
+    body: await listCases(
+      database,
+      session.userId,
+      {
+        statuses:
+          query.status === undefined
+            ? undefined
+            : [query.status].flat(),
+        search: query.q,
+        sort: query.sort,
+        order: query.order,
+        cursor: query.cursor,
+        limit: query.limit,
+      },
+      now,
+    ),
   }),
 });
 

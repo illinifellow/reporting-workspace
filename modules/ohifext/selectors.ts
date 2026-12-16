@@ -4,6 +4,7 @@
 import { createSelector } from "@reduxjs/toolkit";
 import type { ViewerTool } from "@/modules/ohifext/handle";
 import type { ViewerStudy } from "@/modules/ohifext/reducer";
+import { selectPreferences } from "@/modules/settings/selectors";
 import type { RootState } from "@/store/state";
 
 /** Mouse tool of a viewer with no choice yet (OHIF's default primary tool). */
@@ -97,8 +98,8 @@ export const selectActiveImage = createSelector(
 
 /**
  * @param state - Root state.
- * @param instanceId - Viewer instance id.
- * @returns Whether the instance shows its prior beside the target.
+ * @returns Whether viewers show the prior beside the target: the reader's stored compare
+ *   preference, the same for every viewer and every case.
  */
-export const selectComparing = (state: RootState, instanceId: string) =>
-  state.viewer.ui.comparing[instanceId] ?? false;
+export const selectComparing = (state: RootState) =>
+  selectPreferences(state).viewer.autoCompare;

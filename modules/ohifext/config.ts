@@ -62,6 +62,7 @@ export const OHIFEXT_CONFIG = parseConfig(
           id: z.string().regex(/^[A-Za-z]+$/),
           icon: z.string().min(1),
           section: z.string().min(1),
+          uiType: z.string().min(1),
         })
         .strict(),
       cornerText: z

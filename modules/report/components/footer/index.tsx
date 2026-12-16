@@ -25,7 +25,11 @@ import { useNow } from "@/modules/worklist/useNow";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 /** The helpers on the left, in order. */
-const HELPERS = ["report.conclusion", "report.review", "report.pdf"] as const;
+export const FOOTER_HELPERS = [
+  "report.conclusion",
+  "report.review",
+  "report.pdf",
+] as const;
 
 /** @returns The bottom bar. */
 export const ReportFooter = () => {
@@ -47,7 +51,7 @@ export const ReportFooter = () => {
   return (
     <footer className={styles.footer}>
       <div className={styles.helpers}>
-        {HELPERS.map((id) => (
+        {FOOTER_HELPERS.map((id) => (
           <CommandButton key={id} id={id} />
         ))}
       </div>

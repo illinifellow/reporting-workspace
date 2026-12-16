@@ -25,6 +25,7 @@ export const VIEWER_CONFIG = parseConfig(
       dataSourceName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       modeRoute: z.string().regex(/^[a-z][a-z0-9-]*$/),
       maxWebWorkers: z.number().int().min(1).max(16),
+      webGlContextCount: z.number().int().min(1).max(8),
     })
     .strict(),
   rawViewerConfig,
@@ -93,8 +94,8 @@ export interface AppConfigInput {
 
 /**
  * Builds the OHIF app config of one viewer: the same-origin static DICOMweb data source, no study
- * list, no sign-in routes, no investigational-use dialog, the decode worker count and the viewer's
- * customizations (`modules/ohifext/customizations.ts`).
+ * list, no sign-in routes, no investigational-use dialog, the decode worker count, the WebGL
+ * contexts of its rendering engine and the viewer's customizations (`modules/ohifext/customizations.ts`).
  *
  * @param input - See `AppConfigInput`.
  * @returns The plain config object OHIF's `App` takes as `config`.
@@ -126,6 +127,7 @@ export const buildAppConfig = ({
       Math.max(1, Math.floor(hardwareConcurrency / 2)),
       VIEWER_CONFIG.maxWebWorkers,
     ),
+    webGlContextCount: VIEWER_CONFIG.webGlContextCount,
     extensions: [],
     modes: [],
     customizationService: buildViewerCustomizations(),

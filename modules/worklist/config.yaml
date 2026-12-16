@@ -14,5 +14,19 @@ tableMinWidth: 560
 # How often the list is fetched again while the workspace is open, ms.
 refreshMs: 60000
 
+# Cases per batch: the first batch of a list, then one more each time the reader scrolls near the
+# end (or moves the keyboard cursor past the last loaded row). At most 50.
+pageSize: 10
+
+# How far below the visible end of the list the next batch is asked for, px.
+preloadPx: 480
+
+# Quiet time after the last keystroke of a search before the list is asked for, ms.
+searchDelayMs: 250
+
+# Statuses whose cards and rows say when the report was last edited ("Edited 5 min ago"); for the
+# others that time says nothing the reader acts on.
+editedShownFor: [draft, on_hold]
+
 # Sort of a first visit, and the columns a sort can use.
 defaultSort: { key: updatedAt, direction: desc }

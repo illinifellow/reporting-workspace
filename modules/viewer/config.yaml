@@ -12,3 +12,7 @@ dataSourceName: workspace
 modeRoute: workspace
 # Upper bound of DICOM decode workers, shared by every viewer on the page.
 maxWebWorkers: 4
+# WebGL contexts of each viewer's rendering engine. Every viewer has its own engine and the browser
+# keeps about 16 contexts per page (the oldest is lost beyond that, leaving its viewport blank), so
+# one context per viewer leaves room for a viewer per prior.
+webGlContextCount: 1

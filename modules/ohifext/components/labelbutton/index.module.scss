@@ -1,0 +1,25 @@
+// "Add key image" in the viewer's toolbar: glyph and words, as tall as the icon buttons beside it.
+// Its ink, fill and inset are the viewer look's (`look.scss`, `[data-label-button]`), since the look
+// paints every header button.
+.labelButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  border: 0;
+  border-radius: var(--radiusControl);
+  font: 500 var(--textMeta) var(--textFont);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--durationFast) var(--easeStandard);
+
+  &:disabled {
+    opacity: var(--opacityDimmed);
+    cursor: default;
+  }
+
+  .icon {
+    width: var(--iconButtonGlyph, var(--iconSize));
+    height: var(--iconButtonGlyph, var(--iconSize));
+    flex: none;
+  }
+}

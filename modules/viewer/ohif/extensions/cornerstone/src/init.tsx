@@ -123,6 +123,9 @@ export default async function init({
       // paths while keeping the legacy public API via compatibility adapters.
       // No-op on cornerstone builds that predate the GenericViewport architecture.
       useGenericViewport: Boolean(appConfig.useGenericViewport),
+      // WebGL contexts of each rendering engine's pool; a page holds about 16 in all, so pages
+      // with several viewers keep this low.
+      ...(appConfig.webGlContextCount ? { webGlContextCount: appConfig.webGlContextCount } : {}),
     },
   });
 

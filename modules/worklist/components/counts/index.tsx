@@ -4,7 +4,6 @@
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { resolveStatusStrings } from "@/modules/status/strings";
 import {
-  selectCases,
   selectFetchedAt,
   selectStatusCounts,
 } from "@/modules/worklist/selectors";
@@ -13,8 +12,8 @@ import { useAppSelector } from "@/store/hooks";
 /** @returns The counts, or nothing before the first load. */
 export const WorklistCounts = () => {
   const strings = useStrings(resolveStatusStrings);
-  const total = useAppSelector(selectCases).length;
   const counts = useAppSelector(selectStatusCounts);
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   const fetchedAt = useAppSelector(selectFetchedAt);
   if (fetchedAt === null) return null;
   return (

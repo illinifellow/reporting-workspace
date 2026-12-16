@@ -1,0 +1,74 @@
+/* The report sketch mirrors the pane's real geometry: the toolbar's and footer's insets, the
+   shared icon-button box and gap, and the editor's text column across the full width. */
+.sketch {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--iconButtonGap);
+    padding: 0 var(--panePadding) var(--s2);
+  }
+
+  .group {
+    display: flex;
+    gap: var(--iconButtonGap);
+
+    &[data-pinned] {
+      margin-inline-start: auto;
+    }
+  }
+
+  .divider {
+    width: 1px;
+    height: calc(var(--u) * 8);
+    margin: 0 var(--s1);
+    background: var(--lineColor);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    padding: var(--s2) var(--panePadding) var(--s6);
+    overflow: hidden;
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+
+  .heading {
+    --skeletonWidth: 18%;
+    --skeletonHeight: var(--textMeta);
+  }
+
+  .line {
+    --skeletonHeight: calc(var(--u) * 6);
+  }
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  padding: var(--s2) var(--panePadding) var(--panePadding);
+
+  .group {
+    display: flex;
+    gap: var(--iconButtonGap);
+  }
+
+  /* The compact Sign button: its control height, about its label's width. */
+  .sign {
+    --skeletonWidth: calc(var(--u) * 38);
+    --skeletonHeight: var(--controlHeightCompact);
+    border-radius: var(--radiusControl);
+  }
+}

@@ -6,7 +6,7 @@
  * disables it. The labels are redrawn after every render of the viewport (new slice, window, zoom,
  * pan, resize) from the series' level map: each label within the configured distance of the slice
  * plane, projected to the canvas (`placeLevelLabels`), from the series' own map or else the study's
- * (`labelsOfImage`). Sizes come from `config.yaml` `levels`, inks and font from the look's
+ * (`labelsOfImage`), less any label that would cover the viewport's corner text (`clearOfText`). Sizes come from `config.yaml` `levels`, inks and font from the look's
  * `--viewerLevel*` tokens. The layer lives beside Cornerstone's own canvas and SVG annotation layer,
  * so a captured frame (rendered from those) never holds it.
  */
@@ -14,8 +14,10 @@ import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import type { StackViewportLike } from "@/modules/ohifext/cornerstone";
 import { readImageFacts } from "@/modules/ohifext/cornerstone";
 import {
+  clearOfText,
   labelsOfImage,
   placeLevelLabels,
+  type CanvasBox,
   type LevelMap,
 } from "@/modules/ohifext/levelmap";
 import styles from "@/modules/ohifext/overlay.module.scss";
@@ -54,6 +56,28 @@ const readToken = (element: HTMLElement, name: string) => {
       `Level labels need the look's ${name} token; it is not defined on the viewport`,
     );
   return value;
+};
+
+/** The viewer's corner text blocks, siblings of the viewport element in its wrapper. */
+const CORNER_TEXT = '[data-cy^="viewport-overlay-"]';
+
+/**
+ * Boxes of the corner text drawn over a viewport, relative to the viewport element.
+ *
+ * @param element - The viewport element.
+ * @returns One box per corner block holding text; none when the wrapper has no overlay.
+ */
+const cornerTextBoxes = (element: HTMLElement): CanvasBox[] => {
+  const origin = element.getBoundingClientRect();
+  return [...(element.parentElement?.querySelectorAll(CORNER_TEXT) ?? [])]
+    .map((block) => block.getBoundingClientRect())
+    .filter((rect) => rect.width > 0 && rect.height > 0)
+    .map((rect) => ({
+      left: rect.left - origin.left,
+      top: rect.top - origin.top,
+      right: rect.right - origin.left,
+      bottom: rect.bottom - origin.top,
+    }));
 };
 
 /**
@@ -108,7 +132,19 @@ const drawLabels = (
   context.lineJoin = "round";
   context.lineWidth = levels.haloWidthPx;
   context.strokeStyle = readToken(element, "--viewerLevelHalo");
-  for (const label of placed) {
+  const halfLine = levels.fontSizePx / 2;
+  const shown = clearOfText(
+    placed,
+    (label) => ({
+      left: label.x - levels.markerRadiusPx,
+      top: label.y - halfLine,
+      right:
+        label.x + levels.labelOffsetPx + context.measureText(label.label).width,
+      bottom: label.y + halfLine,
+    }),
+    cornerTextBoxes(element),
+  );
+  for (const label of shown) {
     context.fillStyle = ink[label.kind];
     context.beginPath();
     context.arc(label.x, label.y, levels.markerRadiusPx, 0, Math.PI * 2);

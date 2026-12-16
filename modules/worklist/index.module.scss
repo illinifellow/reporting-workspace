@@ -4,6 +4,10 @@
  * row), the row under the keyboard cursor outlined, the open case lit.
  */
 .worklist {
+  /* One case card's height: the card holds at least it, and its placeholder is drawn at it, so
+     a loaded card replaces its placeholder without a jump. */
+  --caseCardHeight: calc(var(--u) * 48); /* 96 */
+
   display: flex;
   flex-direction: column;
   height: 100%;

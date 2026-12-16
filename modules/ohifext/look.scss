@@ -139,7 +139,8 @@
   --viewerTypeSmall: 10.08px;
   --viewerTypeTiny: 8.4px;
   --viewerExamTargetTag: #6fbf8a;
-  --viewerExamPriorTag: #7fc0d8;
+  /* A prior study's tag is neutral: the viewer carries no blue. */
+  --viewerExamPriorTag: #b7b7b7;
   --viewerExamTagPlatePart: 28%;
   --viewerSidePaneInset: 11px;
   --viewerExamThreadCenter: calc(
@@ -594,8 +595,10 @@
 :where(.ohifViewer) [data-panel-id="viewerLayoutResizableViewportGridPanel"] {
   box-sizing: border-box !important;
   padding-top: 0 !important;
-  padding-bottom: 0 !important;
+  /* The viewport grid stops short of the pane's bottom edge by the same inset as its sides. */
+  padding-bottom: var(--viewerSidePaneInset) !important;
   background-color: var(--viewerViewportStageFill) !important;
+  background-clip: content-box !important;
 }
 :where(.ohifViewer) .group-hover\/pane\:border-highlight\/50 {
   border-color: transparent !important;
@@ -4490,7 +4493,7 @@
   --viewerHighlightLight: #1395fc;
   --viewerPurple: #9544a9;
   --viewerExamTargetTag: #2f7a4d;
-  --viewerExamPriorTag: #3d7f97;
+  --viewerExamPriorTag: #5c5a56;
   --viewerExamTagPlatePart: 14%;
   --viewerHaze: rgb(64 50 24);
   --viewerFillStrong: #ecebe6;
@@ -4728,8 +4731,9 @@
   width: var(--viewerToolbarInk) !important;
   height: var(--viewerToolbarInk) !important;
 }
-:where(.ohifViewer) .bg-popover.z-20 .gap-\[4px\] {
-  gap: var(--iconButtonGap, var(--s1));
+:where(.ohifViewer) .bg-popover.z-20 .gap-\[4px\],
+:where(.ohifViewer) .bg-popover.z-20 .absolute.left-1\/2 .flex.justify-center {
+  gap: var(--iconButtonGap, var(--s1)) !important;
 }
 /* No plate under an icon at rest: the side panels' collapse buttons are bare glyphs. */
 :where(.ohifViewer) [data-cy^="side-panel-header"] {
@@ -4804,4 +4808,44 @@
 :where(.ohifViewer) [data-side].bg-muted.border-input.text-primary-foreground {
   background-color: var(--viewerFillPane) !important;
   border-color: var(--viewerHighlight) !important;
+}
+/* The toolbar's one text button ("Add key image", `components/labelbutton`): the workstation's soft
+   violet, a faint violet wash on hover, the only colour of the toolbar. */
+:where(.ohifViewer) .bg-popover.z-20 button[data-label-button] {
+  padding: 0 var(--s2) !important;
+  color: var(--accentSoftColor) !important;
+  background: transparent !important;
+}
+:where(.ohifViewer)
+  .bg-popover.z-20
+  button[data-label-button]:hover:not(:disabled) {
+  background: var(--accentTintColor) !important;
+}
+/* OHIF 3.13's measurements panel (one tab, so its header names the tab): the collapse glyph and the
+   tab's name start at the panel's inset, the name in the panel's small mono caps; the empty notice
+   keeps the same inset. */
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  [data-cy="panelMeasurement-btn"] {
+  justify-content: flex-start !important;
+  gap: var(--viewerSpacingSm);
+  padding-inline: var(--viewerSidePaneInset);
+  font-family: var(--viewerFixedFont);
+  font-size: var(--viewerTypeSmall);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--viewerTypeDim) !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  > .bg-background
+  > span {
+  display: block;
+  padding: var(--viewerSpacingMd) var(--viewerSidePaneInset);
+  font-size: var(--viewerTypeBody);
+  color: var(--viewerTypeSubtle) !important;
+}
+/* The series list's modality keeps its whole word; the description takes what is left. */
+:where(.ohifViewer) [data-cy="series-modality-label"] {
+  flex: none;
 }

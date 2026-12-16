@@ -155,3 +155,11 @@ demo:
 voice:
   # Utterances per page of a voice session log.
   pageSize: 50
+
+worklist:
+  # Cases per page of GET /api/cases when the client names no limit.
+  pageSize: 10
+  # The largest page a client may ask for.
+  maxPageSize: 50
+  # The longest search text GET /api/cases accepts, in characters.
+  searchMaxLength: 200

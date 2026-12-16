@@ -104,16 +104,6 @@
 
   .sex {
     display: flex;
-    align-items: center;
-    gap: var(--s1);
-    min-width: 0;
-
-    svg {
-      flex: none;
-      width: 12px;
-      height: 12px;
-      color: var(--secondaryTextColor);
-    }
   }
 
   .history {

@@ -51,3 +51,7 @@ bionic:
   headShare: 0.4
   # A word this long or shorter gets a one-letter head.
   shortWord: 3
+
+# The loading sketch of the report body: lines of text per section, in the order of the prefilled
+# template (exam, history, comparison, technique, findings, conclusion).
+sketchSections: [1, 2, 1, 2, 6, 3]

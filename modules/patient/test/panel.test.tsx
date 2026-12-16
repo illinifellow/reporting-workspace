@@ -57,7 +57,7 @@ describe("PatientPanel", () => {
     for (const text of [
       "Jane Doe",
       "Female",
-      "54 years",
+      "54y",
       "12 Mar 1970",
       "70 kg",
       "Low back pain",

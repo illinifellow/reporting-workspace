@@ -29,7 +29,7 @@ en:
       graphite: Graphite
       milk: Milk
     textSize: Text size
-    textSizeDescription: Size of the text across the workspace.
+    textSizeDescription: The size of the text across the workspace.
     textSizes:
       small: Small
       medium: Medium
@@ -92,7 +92,7 @@ en:
   voice:
     later: Voice arrives in a later version of the workspace.
     microphone: Microphone
-    microphoneDescription: The microphone voice listens to.
+    microphoneDescription: The microphone the workspace listens to.
     systemDefault: System default
     mode: Default mode
     modeDescription: What speech becomes when you start talking.
@@ -102,21 +102,21 @@ en:
     pushToTalk: Push-to-talk key
     pushToTalkDescription: Hold it to talk; let go to run what you said. Tap it for the leader.
     pause: End-of-speech pause
-    pauseDescription: How long a silence ends a phrase.
+    pauseDescription: How long you pause before the workspace treats a phrase as finished.
     provider: AI provider
     providerDescription: Understands commands with details, like a patient's name or a date.
     notConnected: Not connected
   data:
     heading: Stored on this computer
     worklistView: Worklist view
-    worklistViewDescription: Tab, sort and column widths of the worklist.
+    worklistViewDescription: Forgets the worklist's tab, sort order and column widths.
     layout: Layout
-    layoutDescription: Where the panes are, their sizes, and which are closed.
+    layoutDescription: Forgets where the panes are, their sizes and which ones are closed.
     popped: Detached panes
-    poppedDescription: Panes open in their own windows come back to the workspace.
+    poppedDescription: Brings panes that are open in their own windows back to the workspace.
     poppedNone: No pane is in its own window.
     shortcuts: All shortcuts
-    shortcutsDescription: Every shortcut goes back to its default.
+    shortcutsDescription: Puts every shortcut back to its default.
     reset: Reset
     demoHeading: Demo
     demo: Reset demo data

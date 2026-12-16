@@ -54,6 +54,11 @@
     var(--accentSoftColor) 35%,
     var(--textColor)
   );
+  /* Patient sex glyphs: a muted blue and a muted pink, readable at text size. */
+  --sexMaleColor: #7fa6d6;
+  --sexFemaleColor: #d993b4;
+  /* The product's name on the welcome screen: violet into lilac. */
+  --wordmarkGradient: linear-gradient(100deg, #8f83e0, #cdb8f0);
   --accentSurfaceColor: color-mix(
     in srgb,
     var(--accentSoftColor) 14%,
@@ -113,6 +118,9 @@
     var(--accentColor) 40%,
     var(--textColor)
   );
+  --wordmarkGradient: linear-gradient(100deg, #5a4cb8, #9a6fc8);
+  --sexMaleColor: #3f6ea8;
+  --sexFemaleColor: #b0567f;
   --accentSurfaceColor: color-mix(
     in srgb,
     var(--accentColor) 12%,

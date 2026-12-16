@@ -1,7 +1,7 @@
 /**
  * Setup of the client (jsdom) test project: DOM matchers, and the browser pieces jsdom lacks
- * (`ResizeObserver`, `matchMedia`, `BroadcastChannel`, IndexedDB), so components and sagas mount
- * as they do in a browser.
+ * (`ResizeObserver`, `IntersectionObserver`, `matchMedia`, `BroadcastChannel`, IndexedDB), so
+ * components and sagas mount as they do in a browser.
  */
 import "@testing-library/jest-dom";
 import "fake-indexeddb/auto";
@@ -12,6 +12,16 @@ if (typeof globalThis.ResizeObserver === "undefined")
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+
+if (typeof globalThis.IntersectionObserver === "undefined")
+  globalThis.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
 
 if (typeof window !== "undefined" && !window.matchMedia)
   window.matchMedia = (query: string) =>

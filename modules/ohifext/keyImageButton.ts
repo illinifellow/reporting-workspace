@@ -1,6 +1,6 @@
 /**
- * "Add key image" as a button of OHIF's own toolbar, drawn like its neighbours (OHIF's tool button),
- * at the head of the primary section.
+ * "Add key image" as a button of OHIF's own toolbar: its glyph and its words in the workstation's
+ * accent (`components/labelbutton`), at the head of the primary section.
  *
  * Its label and hint come from the command copy of the default locale (OHIF's toolbar has no
  * locale of the workspace's); a press asks the platform to run the `viewer.keyImage` command,
@@ -45,11 +45,11 @@ export const addKeyImageButton = (
   toolbarService: ToolbarServiceLike,
   onPress: () => void,
 ) => {
-  const { id, icon, section } = OHIFEXT_CONFIG.keyImageButton;
+  const { id, icon, section, uiType } = OHIFEXT_CONFIG.keyImageButton;
   toolbarService.addButtons([
     {
       id,
-      uiType: "ohif.toolButton",
+      uiType,
       props: {
         icon,
         label:

@@ -41,6 +41,7 @@ import {
   selectLayoutReset,
   selectNarrow,
   selectPoppedPanes,
+  selectRailExpanded,
   selectSavedLayout,
   selectScreen,
   selectShellHydrated,
@@ -94,6 +95,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
   const hydrated = useAppSelector(selectShellHydrated);
   const command = useAppSelector(selectDockCommand);
   const reset = useAppSelector(selectLayoutReset);
+  const railExpanded = useAppSelector(selectRailExpanded);
   const present = useMemo<PaneId[]>(
     () => [
       ...PANE_IDS.filter((pane) => openCaseId || !CASE_PANES.includes(pane)),
@@ -204,6 +206,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
       onLayout={onLayout}
       onFold={onFold}
       onPanePress={onPanePress}
+      moveKey={railExpanded}
       place={placePane}
       target={"worklist"}
       idleHint={(target) => <Welcome target={target} />}

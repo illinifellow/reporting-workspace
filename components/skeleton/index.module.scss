@@ -24,6 +24,14 @@
     width: 60%;
   }
 
+  /* An icon button's place: the shared icon-button box, slightly rounded. */
+  &._square {
+    flex: none;
+    width: var(--skeletonWidth, var(--iconButtonBox));
+    height: var(--skeletonHeight, var(--iconButtonBox));
+    border-radius: var(--radiusSmall);
+  }
+
   &._chip {
     width: var(--skeletonWidth, calc(var(--u) * 30));
     height: var(--skeletonHeight, calc(var(--u) * 11));

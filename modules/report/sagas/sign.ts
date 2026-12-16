@@ -32,12 +32,6 @@ import { SIGN_CHECK_CONFIG } from "@/modules/signcheck";
 import { statusActions } from "@/modules/status/reducer";
 import { toRequestError } from "@/modules/user/sagas";
 import { worklistActions } from "@/modules/worklist/reducer";
-import {
-  selectCases,
-  compareCases,
-  selectWorklistSort,
-} from "@/modules/worklist/selectors";
-import type { WorklistCase } from "@/modules/worklist/types";
 import type { RootState } from "@/store/state";
 
 /** How long a sign waits for the pending save to land. */
@@ -102,24 +96,6 @@ export const signIssuesOf = (error: ApiRequestError): SignIssue[] => {
     });
 };
 
-/**
- * Picks the case Auto Next opens after a sign.
- *
- * @param cases - The worklist.
- * @param sort - Its order.
- * @param signedId - The case just signed.
- * @returns The first unread case other than `signedId` in the worklist's order, or `null`.
- */
-export const nextUnreadCase = (
-  cases: readonly WorklistCase[],
-  sort: ReturnType<typeof selectWorklistSort>,
-  signedId: string,
-): string | null =>
-  [...cases]
-    .sort(compareCases(sort))
-    .find((item) => item.status === "unread" && item.id !== signedId)?.id ??
-  null;
-
 /** Signs the open report. */
 export function* signSaga() {
   const report: ReportState = yield select(selectReportState);
@@ -180,15 +156,7 @@ export function* signSaga() {
     );
     yield put(worklistActions.GET_CASES());
     const autoNext: boolean = yield select(selectAutoNext);
-    if (autoNext) {
-      const after: RootState = yield select((root: RootState) => root);
-      const next = nextUnreadCase(
-        selectCases(after),
-        selectWorklistSort(after),
-        caseId,
-      );
-      if (next) yield put(worklistActions.OPEN_CASE(next));
-    }
+    if (autoNext) yield put(worklistActions.OPEN_FIRST_UNREAD());
   } catch (error) {
     yield call(signFailedSaga, caseId, error);
   }

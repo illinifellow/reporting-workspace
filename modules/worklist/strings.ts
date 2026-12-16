@@ -21,6 +21,11 @@ export interface WorklistStrings {
   open: string;
   yesterday: string;
   daysAgo: string;
+  justNow: string;
+  minutesAgo: string;
+  hoursAgo: string;
+  edited: string;
+  scanned: string;
   empty: { title: string; body: string };
   noMatches: { title: string; body: string };
   failed: { title: string; body: string; retry: string };

@@ -1,6 +1,7 @@
 /**
- * Selectors of the worklist: the visible list (tab, search, sort, the pinned open case), the
- * per-status counts behind the tabs and the welcome screen's chips, and the cursor.
+ * Selectors of the worklist: the current list (its loaded rows, the pinned open case first), its
+ * totals, how many placeholder rows stand for the batch being loaded, the per-status counts behind
+ * the tabs and the status bar, and the cursor.
  */
 import { createSelector } from "@reduxjs/toolkit";
 import { selectOpenCaseId } from "@/modules/case/selectors";
@@ -10,12 +11,39 @@ import {
   WORKLIST_CONFIG,
   type WorklistTab,
 } from "@/modules/worklist/config";
-import type { WorklistSort } from "@/modules/worklist/reducer";
-import type { CaseStatus, WorklistCase } from "@/modules/worklist/types";
+import {
+  listKey,
+  normalizeQuery,
+  type WorklistList,
+  type WorklistState,
+} from "@/modules/worklist/reducer";
+import type {
+  CaseStatus,
+  StatusTotals,
+  WorklistCase,
+} from "@/modules/worklist/types";
 import type { RootState } from "@/store/state";
 
-/** @returns Every case. */
-export const selectCases = (state: RootState) => state.worklist.data.cases;
+/** Every loaded case, by id. */
+const selectCaseMap = (state: RootState): WorklistState["data"]["cases"] =>
+  state.worklist.data.cases;
+
+/** Every loaded list, by key. */
+const selectLists = (state: RootState): WorklistState["data"]["lists"] =>
+  state.worklist.data.lists;
+
+/** @returns Per status, every case of the reader; `null` before the first page. */
+export const selectUnfilteredTotals = (state: RootState): StatusTotals | null =>
+  state.worklist.data.unfilteredTotals;
+
+/** @returns The dataset epoch of the loaded pages, or `null`. */
+export const selectWorklistEpoch = (state: RootState): number | null =>
+  state.worklist.data.epoch;
+
+/** Every loaded case, in no particular order. */
+export const selectCases = createSelector([selectCaseMap], (cases) =>
+  Object.values(cases),
+);
 
 /** @returns The open tab. */
 export const selectWorklistTab = (state: RootState) => state.worklist.ui.tab;
@@ -27,56 +55,27 @@ export const selectWorklistQuery = (state: RootState) =>
 /** @returns The sort. */
 export const selectWorklistSort = (state: RootState) => state.worklist.ui.sort;
 
-/** @returns The list request state. */
+/** @returns The state of the request that reads a list from its start. */
 export const selectGetCasesRequest = (state: RootState) =>
   state.worklist.requests.getCases;
 
-/** @returns When the list was fetched, or `null`. */
+/** @returns The state of the request that reads the next batch. */
+export const selectGetMoreCasesRequest = (state: RootState) =>
+  state.worklist.requests.getMoreCases;
+
+/** @returns When a list was last fetched from its start, or `null`. */
 export const selectFetchedAt = (state: RootState) =>
   state.worklist.data.fetchedAt;
 
-/** Order of statuses when sorting by status: what needs work first. */
-const STATUS_ORDER: Readonly<Record<CaseStatus, number>> = {
-  unread: 0,
-  draft: 1,
-  on_hold: 2,
-  signed: 3,
-};
+/** The key of the list the view shows now. */
+export const selectCurrentListKey = createSelector(
+  [selectWorklistTab, selectWorklistSort, selectWorklistQuery],
+  (tab, sort, query) => listKey({ tab, sort }, query),
+);
 
-/**
- * Compares two cases on a sort.
- *
- * @param sort - The sort.
- * @returns A comparator; ties keep the newest update first.
- */
-export const compareCases =
-  (sort: WorklistSort) => (one: WorklistCase, other: WorklistCase) => {
-    const sign = sort.direction === "asc" ? 1 : -1;
-    const value = (item: WorklistCase) =>
-      sort.key === "status" ? STATUS_ORDER[item.status] : item[sort.key];
-    const left = value(one);
-    const right = value(other);
-    const order =
-      typeof left === "number" && typeof right === "number"
-        ? left - right
-        : String(left).localeCompare(String(right));
-    return order !== 0
-      ? order * sign
-      : other.updatedAt.localeCompare(one.updatedAt);
-  };
-
-/**
- * Whether a case matches every word of a search.
- *
- * @param item - The case.
- * @param query - The search text.
- * @returns True when the name or the accession holds every word.
- */
-export const matchesQuery = (item: WorklistCase, query: string): boolean => {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const haystack = `${item.patientName} ${item.accession}`.toLowerCase();
-  return words.every((word) => haystack.includes(word));
-};
+/** The list the view shows now, or `undefined` before its first batch arrives. */
+export const selectCurrentList = (state: RootState): WorklistList | undefined =>
+  selectLists(state)[selectCurrentListKey(state)];
 
 /**
  * Statuses a tab shows.
@@ -84,25 +83,52 @@ export const matchesQuery = (item: WorklistCase, query: string): boolean => {
  * @param tab - Tab id.
  * @returns Its statuses.
  */
-const tabStatuses = (tab: WorklistTab): readonly CaseStatus[] =>
+export const tabStatuses = (tab: WorklistTab): readonly CaseStatus[] =>
   WORKLIST_CONFIG.tabs.find((entry) => entry.id === tab)?.statuses ?? [];
+
+/**
+ * Per-status totals of the current search: the current list's, else any loaded list's of the same
+ * search (another tab's), else the unfiltered totals when the search is blank.
+ *
+ * @returns The totals, or `null` while nothing of this search has arrived.
+ */
+export const selectSearchTotals = createSelector(
+  [
+    selectCurrentList,
+    selectLists,
+    selectWorklistQuery,
+    selectUnfilteredTotals,
+  ],
+  (current, lists, query, unfiltered): StatusTotals | null => {
+    if (current) return current.totals;
+    const normalized = normalizeQuery(query);
+    return (
+      Object.values(lists).find((list) => list.query === normalized)?.totals ??
+      (normalized ? null : unfiltered)
+    );
+  },
+);
+
+/**
+ * Sums the totals of a tab's statuses.
+ *
+ * @param totals - Per-status totals.
+ * @param tab - Tab id.
+ * @returns The tab's case count.
+ */
+export const tabTotal = (totals: StatusTotals, tab: WorklistTab): number =>
+  tabStatuses(tab).reduce((sum, status) => sum + totals[status], 0);
 
 /** The cases the list shows now, in order; the open case first while it is pinned. */
 export const selectVisibleCases = createSelector(
   [
-    selectCases,
-    selectWorklistTab,
-    selectWorklistQuery,
-    selectWorklistSort,
+    selectCurrentList,
+    selectCaseMap,
     selectOpenCaseId,
     (state: RootState) => selectPreferences(state).workflow.pinActiveCase,
   ],
-  (cases, tab, query, sort, openCaseId, pin): WorklistCase[] => {
-    const statuses = tabStatuses(tab);
-    const shown = cases
-      .filter((item) => statuses.includes(item.status))
-      .filter((item) => matchesQuery(item, query))
-      .sort(compareCases(sort));
+  (list, cases, openCaseId, pin): WorklistCase[] => {
+    const shown = (list?.ids ?? []).map((id) => cases[id]);
     const open = pin ? shown.findIndex((item) => item.id === openCaseId) : -1;
     return open > 0
       ? [shown[open], ...shown.slice(0, open), ...shown.slice(open + 1)]
@@ -110,26 +136,54 @@ export const selectVisibleCases = createSelector(
   },
 );
 
-/** How many cases each status holds. */
-export const selectStatusCounts = createSelector(
-  [selectCases],
-  (cases): Record<CaseStatus, number> =>
-    Object.fromEntries(
-      CASE_STATUSES.map((status) => [
-        status,
-        cases.filter((item) => item.status === status).length,
-      ]),
-    ) as Record<CaseStatus, number>,
+/**
+ * How many placeholder rows stand for the batch being loaded: as many cases as will arrive, at most
+ * one batch. A list with no batch yet counts as loading unless its fetch failed; while the totals of
+ * its search are unknown, a whole batch is assumed.
+ *
+ * @returns The count; 0 while nothing loads.
+ */
+export const selectPlaceholderCount = createSelector(
+  [
+    selectCurrentList,
+    selectSearchTotals,
+    selectWorklistTab,
+    selectGetCasesRequest,
+    selectGetMoreCasesRequest,
+  ],
+  (list, totals, tab, getCases, getMoreCases): number => {
+    const loading = list
+      ? getMoreCases === "pending" && list.nextCursor !== null
+      : getCases !== "failure";
+    if (!loading) return 0;
+    if (!totals) return WORKLIST_CONFIG.pageSize;
+    const left = tabTotal(totals, tab) - (list?.ids.length ?? 0);
+    return Math.max(0, Math.min(WORKLIST_CONFIG.pageSize, left));
+  },
 );
 
-/** How many cases each tab holds. */
+/** Whether the current list has more cases than are loaded. */
+export const selectHasMoreCases = (state: RootState): boolean =>
+  Boolean(selectCurrentList(state)?.nextCursor);
+
+/** How many cases each status holds among all the reader's cases (zeros before the first page). */
+export const selectStatusCounts = createSelector(
+  [selectUnfilteredTotals],
+  (totals): StatusTotals =>
+    totals ??
+    (Object.fromEntries(
+      CASE_STATUSES.map((status) => [status, 0]),
+    ) as StatusTotals),
+);
+
+/** How many cases each tab holds under the current search (zeros until known). */
 export const selectTabCounts = createSelector(
-  [selectStatusCounts],
-  (counts): Record<WorklistTab, number> =>
+  [selectSearchTotals],
+  (totals): Record<WorklistTab, number> =>
     Object.fromEntries(
       WORKLIST_CONFIG.tabs.map((tab) => [
         tab.id,
-        tab.statuses.reduce((sum, status) => sum + counts[status], 0),
+        totals ? tabTotal(totals, tab.id) : 0,
       ]),
     ) as Record<WorklistTab, number>,
 );
@@ -141,14 +195,6 @@ export const selectWorklistCursorId = createSelector(
     cursorId && visible.some((item) => item.id === cursorId) ? cursorId : null,
 );
 
-/** The first unread case in the worklist's order, or `null`. */
-export const selectFirstUnreadId = createSelector(
-  [selectCases, selectWorklistSort],
-  (cases, sort) =>
-    [...cases].sort(compareCases(sort)).find((item) => item.status === "unread")
-      ?.id ?? null,
-);
-
 /**
  * Builds a selector of one case.
  *
@@ -156,4 +202,4 @@ export const selectFirstUnreadId = createSelector(
  * @returns The selector; `undefined` for an unknown id.
  */
 export const selectCaseById = (id: string | null) => (state: RootState) =>
-  id ? selectCases(state).find((item) => item.id === id) : undefined;
+  id ? selectCaseMap(state)[id] : undefined;

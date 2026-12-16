@@ -51,11 +51,8 @@ export const WORKLIST_COMMANDS: readonly CommandDescriptor[] = [
     area: "worklist",
     icon: LuInbox,
     surface: () => "pane.worklist",
-    when: (context) => (context.worklistFirstUnreadId ? null : "noUnread"),
-    run: (_args, context) =>
-      context.worklistFirstUnreadId
-        ? worklistActions.OPEN_CASE(context.worklistFirstUnreadId)
-        : null,
+    when: (context) => (context.worklistUnreadCount ? null : "noUnread"),
+    run: () => worklistActions.OPEN_FIRST_UNREAD(),
   },
   {
     id: "worklist.refresh",

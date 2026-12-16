@@ -47,6 +47,7 @@ export const REPORT_CONFIG = parseConfig(
           })
           .strict(),
       ),
+      sketchSections: z.array(z.number().int().positive()).min(1),
       bionic: z
         .object({
           headShare: z.number().gt(0).lt(1),

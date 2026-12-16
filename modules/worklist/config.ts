@@ -38,6 +38,10 @@ export const WORKLIST_CONFIG = parseConfig(
         .min(1),
       tableMinWidth: z.number().int().positive(),
       refreshMs: z.number().int().positive(),
+      pageSize: z.number().int().min(1).max(50),
+      preloadPx: z.number().int().min(0),
+      searchDelayMs: z.number().int().min(0),
+      editedShownFor: z.array(z.enum(CASE_STATUSES)),
       defaultSort: z
         .object({
           key: z.enum(SORT_KEYS),

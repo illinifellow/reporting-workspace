@@ -1,8 +1,9 @@
 /**
  * @file dock/motion — the dock's move window. Pane boxes tween their rects only while an
  * explicit move runs (the arrangement changed, a carried pane lands); a resize of the dock itself
- * (the side bar opening, the window resizing) relayouts in place, so no edge chases a size that
- * keeps changing under it.
+ * (the window resizing) relayouts in place, so no edge chases a size that keeps changing under it.
+ * A move the host announces (the side bar opening or closing) glides every box from its old rect
+ * to its new one ({@link glide}).
  */
 import {
   useCallback,
@@ -14,6 +15,8 @@ import {
 
 /** The token naming how long one move lasts. */
 const MOVE_DURATION_TOKEN = "--durationBase";
+/** The token naming the curve one move follows. */
+const MOVE_EASING_TOKEN = "--easeStandard";
 
 /**
  * @param value - A CSS time (`200ms`, `0.2s`).
@@ -72,4 +75,55 @@ export const useJustEnded = (active: boolean): boolean => {
     previousRef.current = active;
   });
   return ended;
+};
+
+/** An element's rect in the dock's own space (offsets from the dock's top-left corner). */
+export interface GlideRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+/** One element of a glide: where it stood before the move and where it stands now. */
+export interface Glide {
+  element: HTMLElement;
+  from: GlideRect;
+  to: GlideRect;
+}
+
+/**
+ * Glides each element from its old rect to its new one, its whole rect in ONE animation, so
+ * all four edges of a box move together and every box shares one clock and one curve: the
+ * shared edges of neighbours stay shared and no box leaves the hull of its two rects. The
+ * elements already stand at `to`; the animation only overrides them while it runs, so nothing
+ * jumps when it ends.
+ *
+ * @param glides - The elements and their rects; an element that did not move is skipped.
+ * @param root - The dock's root, where the duration and easing tokens are read.
+ * @returns A promise settled when every glide has ended (finished or cancelled).
+ * @throws When the duration token is not a CSS time.
+ */
+export const glide = (glides: Glide[], root: HTMLElement): Promise<void> => {
+  const style = getComputedStyle(root);
+  const duration = parseCssTime(style.getPropertyValue(MOVE_DURATION_TOKEN));
+  const easing = style.getPropertyValue(MOVE_EASING_TOKEN).trim();
+  const toFrame = ({ top, left, width, height }: GlideRect): Keyframe => ({
+    top: `${top}px`,
+    left: `${left}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  });
+  const animations = glides
+    .filter(({ from, to }) =>
+      (["top", "left", "width", "height"] as const).some(
+        (edge) => Math.abs(from[edge] - to[edge]) >= 0.5,
+      ),
+    )
+    .map(({ element, from, to }) =>
+      element.animate([toFrame(from), toFrame(to)], { duration, easing }),
+    );
+  return Promise.allSettled(
+    animations.map((animation) => animation.finished),
+  ).then(() => undefined);
 };

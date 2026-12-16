@@ -13,7 +13,7 @@
  * stale dataset epoch (409). Two tabs saving from the same version cannot both win: the case row is
  * locked for the transaction and `(case_id, seq)` is unique.
  */
-import { and, asc, count, desc, eq, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lt, lte } from "drizzle-orm";
 import { ERROR_CODES } from "@/modules/error/codes";
 import { SERVER_CONFIG } from "@/server/config";
 import { isUniqueViolation, type Database } from "@/server/db";
@@ -118,73 +118,6 @@ const readVersion = async (database: Database, caseId: string, seq: number) => {
     .from(reportVersions)
     .where(and(eq(reportVersions.caseId, caseId), eq(reportVersions.seq, seq)));
   return row;
-};
-
-/** Worklist filters. */
-export interface CaseListQuery {
-  status?: CaseStatus;
-  sort: "updatedAt" | "studyDate" | "patientName";
-  order: "asc" | "desc";
-}
-
-/**
- * The worklist: the user's non-historical cases.
- *
- * @param database - Database.
- * @param userId - Session user.
- * @param query - Status filter and sort.
- * @param now - Current time (expired holds are finalized first).
- * @returns Case rows with patient and target study summaries.
- */
-export const listCases = async (
-  database: Database,
-  userId: string,
-  query: CaseListQuery,
-  now: Date,
-) => {
-  await finalizeExpiredHolds(database, now);
-  const sortColumn = {
-    updatedAt: cases.updatedAt,
-    studyDate: studies.studyDate,
-    patientName: patients.displayName,
-  }[query.sort];
-  const priorCounts = database
-    .select({ caseId: casePriors.caseId, priors: count().as("priors") })
-    .from(casePriors)
-    .groupBy(casePriors.caseId)
-    .as("prior_counts");
-  return database
-    .select({
-      id: cases.id,
-      status: cases.status,
-      holdUntil: cases.holdUntil,
-      signedAt: cases.signedAt,
-      updatedAt: cases.updatedAt,
-      latestSeq: cases.latestSeq,
-      patientName: patients.displayName,
-      sex: patients.sex,
-      ageYears: patients.ageYears,
-      accession: studies.accession,
-      studyDate: studies.studyDate,
-      region: studies.region,
-      description: studies.description,
-      priorsCount: sql<number>`coalesce(${priorCounts.priors}, 0)::int`,
-    })
-    .from(cases)
-    .innerJoin(studies, eq(studies.id, cases.targetStudyId))
-    .innerJoin(patients, eq(patients.id, studies.patientId))
-    .leftJoin(priorCounts, eq(priorCounts.caseId, cases.id))
-    .where(
-      and(
-        eq(cases.assigneeId, userId),
-        eq(cases.isHistorical, false),
-        query.status ? eq(cases.status, query.status) : undefined,
-      ),
-    )
-    .orderBy(
-      query.order === "asc" ? asc(sortColumn) : desc(sortColumn),
-      asc(cases.id),
-    );
 };
 
 /**

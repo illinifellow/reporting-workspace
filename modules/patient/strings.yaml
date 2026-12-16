@@ -18,7 +18,7 @@ en:
     F: Female
     M: Male
     O: Other
-  age: "{value} years"
+  age: "{value}y"
   weight: "{value} kg"
   notAvailable: "N/A"
   noHistory: No clinical history came with this case.

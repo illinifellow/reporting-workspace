@@ -50,8 +50,8 @@ export interface CommandContext {
   worklistCursorId: string | null;
   /** How many cases the worklist shows. */
   worklistCount: number;
-  /** The first unread case, or `null`. */
-  worklistFirstUnreadId: string | null;
+  /** How many of the reader's cases are unread, loaded or not. */
+  worklistUnreadCount: number;
   /** The worklist's sort column. */
   worklistSortKey: SortKey;
   /** Whether the browser reports a connection. */

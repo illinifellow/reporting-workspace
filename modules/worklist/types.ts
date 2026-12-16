@@ -1,5 +1,5 @@
 /**
- * The worklist's case, as `GET /api/cases` returns it.
+ * The worklist's case and page, as `GET /api/cases` returns them.
  */
 import type { CASE_STATUSES } from "@/modules/worklist/config";
 
@@ -24,4 +24,21 @@ export interface WorklistCase {
   region: "cervical" | "lumbar";
   description: string;
   priorsCount: number;
+}
+
+/** Case count per status. */
+export type StatusTotals = Record<CaseStatus, number>;
+
+/** One page of `GET /api/cases`. */
+export interface WorklistPage {
+  /** The page's cases, in the list's order. */
+  cases: WorklistCase[];
+  /** Cursor of the next page, `null` on the last one. */
+  nextCursor: string | null;
+  /** Per status: the cases matching the page's search. */
+  totals: StatusTotals;
+  /** Per status: every case of the reader, whatever the search. */
+  unfilteredTotals: StatusTotals;
+  /** The dataset the page was read from; a new one means the demo data was reset. */
+  datasetEpoch: number;
 }
