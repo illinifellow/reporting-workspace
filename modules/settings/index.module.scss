@@ -93,6 +93,10 @@
     gap: var(--s2);
     padding: var(--s4) var(--s5) var(--s5);
     overflow-y: auto;
+    --scrollCastGap: var(--s2);
+    --scrollCastInsetX: var(--s5);
+    --scrollCastInsetTop: var(--s4);
+    --scrollCastInsetBottom: var(--s5);
 
     > * {
       width: 100%;

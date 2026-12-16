@@ -453,14 +453,14 @@
 // inside it — but at the SAME depth, over the SAME travel and in the SAME colour as every
 // other scroll edge in the product, because those three numbers are tokens and this rule
 // reads them rather than restating them.
-// THE FLOOR CAST IS THE SCROLLER'S OWN: see `.uiPaneScroller::after` in `pages/styles.scss`.
+// THE FLOOR CAST IS THE SCROLLER'S OWN: see `.paneScrollArea::after` in `pages/scroll.scss`.
 // It sits at the scrolling region's bottom edge — the pane's floor when the pane has no
 // footer, the footer's top when it has one — so nothing here needs to know which.
 .panelBody {
   // THE NAME IS NOT CLAIMED HERE, THOUGH THIS BOX CAN SCROLL. `overflow-y: auto` is the
   // fallback for content that manages no scrolling of its own; content that does — the
   // worklist's list, the structured form, the report editor — claims `--paneScroll` on ITS
-  // scroller by composing `uiPaneScroller`, and that is the box whose progress the pane's
+  // scroller by composing `paneScrollArea`, and that is the box whose progress the pane's
   // header and footer casts read. A second claimant of the same name inside one
   // `timeline-scope` (declared on `.panelBox`) makes the name ambiguous and kills those
   // casts in every pane, so this box must never compose the utility.
@@ -749,4 +749,14 @@
   to {
     opacity: 1;
   }
+}
+
+// The cast under a pane's header. Declared at the foot because `composes` must open a block of
+// its own. NAMED, because this bar is a SIBLING of the pane's scrollport and not inside it: the
+// default walk would go past that scrollport to the box around both, which never scrolls; the
+// dock publishes `--paneScroll` over the pane (`timeline-scope` on `.panelBox`) and the pane's
+// scrolling region claims it by composing `paneScrollArea`.
+.paneHeader {
+  composes: castsBelow from global;
+  --castTimeline: --paneScroll;
 }

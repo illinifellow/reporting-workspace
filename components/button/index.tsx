@@ -7,6 +7,7 @@
  * A disabled button stays in place, dimmed, and its `title` says why (the caller's words).
  */
 import classnames from "classnames";
+import { forwardRef } from "react";
 import type {
   ButtonHTMLAttributes,
   ComponentType,
@@ -40,40 +41,48 @@ export interface ButtonProps extends Omit<
 
 /**
  * @param props - {@link ButtonProps}.
+ * @param ref - The `<button>` element, for a caller that anchors something to it (a menu, a popover).
  * @returns The button.
  */
-const Button = ({
-  Icon,
-  variant,
-  size,
-  state = null,
-  active = false,
-  type = "button",
-  className,
-  disabled,
-  children,
-  ...rest
-}: ButtonProps) => (
-  <button
-    {...rest}
-    type={type}
-    className={classnames(styles.button, className, {
-      [styles._small]: size === COMPACT,
-      [styles._iconOnly]: !!Icon && !children,
-    })}
-    data-variant={variant}
-    data-state={state ?? undefined}
-    data-active={active || undefined}
-    disabled={disabled || state === "loading"}
-    aria-busy={state === "loading" || undefined}
-  >
-    {state === "loading" ? (
-      <span className={styles.spinner} aria-hidden={"true"} />
-    ) : Icon ? (
-      <Icon className={styles.icon} aria-hidden={"true"} />
-    ) : null}
-    {children}
-  </button>
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {
+      Icon,
+      variant,
+      size,
+      state = null,
+      active = false,
+      type = "button",
+      className,
+      disabled,
+      children,
+      ...rest
+    },
+    ref,
+  ) => (
+    <button
+      ref={ref}
+      {...rest}
+      type={type}
+      className={classnames(styles.button, className, {
+        [styles._small]: size === COMPACT,
+        [styles._iconOnly]: !!Icon && !children,
+      })}
+      data-variant={variant}
+      data-state={state ?? undefined}
+      data-active={active || undefined}
+      disabled={disabled || state === "loading"}
+      aria-busy={state === "loading" || undefined}
+    >
+      {state === "loading" ? (
+        <span className={styles.spinner} aria-hidden={"true"} />
+      ) : Icon ? (
+        <Icon className={styles.icon} aria-hidden={"true"} />
+      ) : null}
+      {children}
+    </button>
+  ),
 );
+Button.displayName = "Button";
 
 export default Button;

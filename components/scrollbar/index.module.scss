@@ -1,0 +1,150 @@
+// The floating scrollbar: a translucent thumb in the manner of macOS, drawn out of flow over a
+// scroll box whose own bar is hidden. Geometry lives here as component tokens; colours and motion
+// come from the global tokens, so the bar follows both themes and the product's one speed.
+// Markup: layer → stage → rail → grip, mirrored below.
+.scrollbar {
+  // Sizes in rem against the 14px root. Resting and grown widths plus the side gap fit inside the
+  // narrowest gutter a layout leaves at a scroller's edge (7px): 4px + 2px at rest, 5px + 2px when
+  // grown, so the bar never lands on neighbouring content.
+  --gripWidth: 0.29rem;
+  --gripWidthGrown: 0.36rem;
+  --gripSideGap: 0.14rem;
+  --railEndGap: 0.29rem;
+  --railHitWidth: 0.86rem;
+  --gripShortest: 1.71rem;
+  --gripFadeIn: var(--durationFast);
+  --gripFadeOut: var(--durationFast);
+  // A ZERO-SIZE BOX OUT OF FLOW. An absolute or sticky child of the scroller counts as its content,
+  // and a stage as tall as the client area hung off it props the scroll area open below the last
+  // row (a list of 579px reported 1134px of scroll height against 816px of client area). `fixed`
+  // leaves the scroller's overflow alone; where the box lands does not matter, because the engine
+  // moves the stage by the measured distance from this box to the client area, which also covers a
+  // transformed ancestor turning `fixed` into `absolute`.
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  flex: none;
+  z-index: var(--layerScrollbar);
+  pointer-events: none;
+
+  .stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  .rail {
+    position: absolute;
+    pointer-events: none;
+
+    &._axisY {
+      top: var(--railEndGap);
+      bottom: var(--railEndGap);
+      right: 0;
+      width: var(--railHitWidth);
+    }
+
+    &._axisX {
+      left: var(--railEndGap);
+      right: var(--railEndGap);
+      bottom: 0;
+      height: var(--railHitWidth);
+    }
+
+    .grip {
+      position: absolute;
+      border-radius: var(--radiusRound);
+      background: var(--scrollGripColor);
+      opacity: 0;
+      // No `pointer-events` of its own: the grip inherits the rail's, `none` until the bar is shown.
+      // A grip answering the pointer at rest was an invisible strip down every scroller that took
+      // presses meant for the content under it. Fading out is the resting transition; showing
+      // overrides it below.
+      transition:
+        opacity var(--gripFadeOut) var(--easeStandard),
+        width var(--durationFast) var(--easeStandard),
+        height var(--durationFast) var(--easeStandard),
+        background-color var(--durationFast) var(--easeStandard);
+
+      &._axisY {
+        top: 0;
+        right: var(--gripSideGap);
+        width: var(--gripWidth);
+        min-height: var(--gripShortest);
+      }
+
+      &._axisX {
+        left: 0;
+        bottom: var(--gripSideGap);
+        height: var(--gripWidth);
+        min-width: var(--gripShortest);
+      }
+    }
+  }
+
+  // State classes (`_shown`, `_grabbed`, `_scrollsY`, `_scrollsX`) are set by the engine through
+  // `classList`, so they arrive unhashed and are matched as `:global`; every rule stays anchored
+  // under the local root. A thumb shows while scrolling or dragging and only on an axis that
+  // overflows; the rail answers the pointer only while shown. The layer is promoted to its own
+  // compositor layer only while on screen.
+  &:global(._shown),
+  &:global(._grabbed) {
+    will-change: transform;
+  }
+
+  &:global(._shown) {
+    .rail {
+      pointer-events: auto;
+    }
+
+    &:global(._scrollsY) .rail._axisY .grip._axisY,
+    &:global(._scrollsX) .rail._axisX .grip._axisX {
+      opacity: 1;
+      transition:
+        opacity var(--gripFadeIn) var(--easeStandard),
+        width var(--durationFast) var(--easeStandard),
+        height var(--durationFast) var(--easeStandard),
+        background-color var(--durationFast) var(--easeStandard);
+    }
+
+    // The pointer on a rail lays a faint bed and grows and darkens the grip, anchored at the outer
+    // edge so that edge stays put.
+    .rail._axisY:hover {
+      background: var(--scrollRailColor);
+      border-radius: var(--radiusRound);
+
+      .grip._axisY {
+        width: var(--gripWidthGrown);
+        background: var(--scrollGripHoverColor);
+      }
+    }
+
+    .rail._axisX:hover {
+      background: var(--scrollRailColor);
+      border-radius: var(--radiusRound);
+
+      .grip._axisX {
+        height: var(--gripWidthGrown);
+        background: var(--scrollGripHoverColor);
+      }
+    }
+  }
+
+  // A dragged grip keeps its grown, darkened look wherever the pointer wanders.
+  &:global(._grabbed) {
+    .grip {
+      background: var(--scrollGripPressedColor);
+    }
+
+    .grip._axisY {
+      width: var(--gripWidthGrown);
+    }
+
+    .grip._axisX {
+      height: var(--gripWidthGrown);
+    }
+  }
+}

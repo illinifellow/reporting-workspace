@@ -7,6 +7,10 @@ import rawStrings from "@/modules/report/strings.yaml";
 /** Report copy of one locale. */
 export interface ReportStrings {
   toolbarLabel: string;
+  /** Accessible name of the toolbar's three-dot menu, where the groups the pane cannot hold go. */
+  toolbarMore: string;
+  /** Hover hint of that menu. */
+  toolbarMoreHint: string;
   loading: string;
   loadFailed: string;
   emptyCaption: string;

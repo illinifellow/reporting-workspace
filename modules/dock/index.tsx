@@ -57,6 +57,7 @@ import {
   type DockPlace,
   resizeSplit,
 } from "@/modules/dock/layoutModel";
+import FloatingScrollbar from "@/components/scrollbar";
 import { joinPaneSegments } from "@/components/paneSegments";
 import { PaneVeil, type PaneVeilNotice } from "@/components/paneVeil";
 import { areRectMapsEqual } from "@/modules/dock/rectGeometry";
@@ -210,7 +211,7 @@ const useIsomorphicLayoutEffect =
 
 /**
  * A single pane's scrolling body. Owns its own scroll ref so the shared
- * {@link OverlayScrollbar} can decorate it, and keeps the carpet-effect fixed
+ * {@link FloatingScrollbar} can decorate it, and keeps the carpet-effect fixed
  * width: while the box tweens its width on minify/restore the content never
  * re-wraps to intermediate widths — it is simply revealed/clipped.
  *
@@ -247,6 +248,7 @@ const DockPanelBody = ({
           content and leaves the header — drag, minify, pop out, close — reachable, which
           is what keeps a reader from being shut inside a pane they cannot put back. */}
       <PaneVeil active={blur} notice={notice} />
+      <FloatingScrollbar scrollRef={bodyRef} />
     </div>
   );
 };

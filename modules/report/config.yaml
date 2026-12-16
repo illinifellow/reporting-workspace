@@ -16,14 +16,22 @@ headings:
   section: 2
   subsection: 3
 
-# Toolbar groups, left to right; each entry is a command id. A divider separates groups.
+# Toolbar groups, left to right; a divider separates groups. A group the pane cannot hold folds
+# into the toolbar's three-dot menu as one unit: `foldRank` 1 leaves first. A `pinned` group stays
+# at every width, at the toolbar's trailing end.
 toolbar:
-  - [report.undo, report.redo, report.clear]
-  - [report.heading.section, report.heading.subsection]
-  - [report.bold, report.italic, report.underline]
-  - [report.bulletList, report.orderedList]
-  - [report.clearFormatting, report.setCaption]
-  - [report.checks.toggle, report.history]
+  - commands: [report.undo, report.redo, report.clear]
+    foldRank: 4
+  - commands: [report.heading.section, report.heading.subsection]
+    foldRank: 3
+  - commands: [report.bold, report.italic, report.underline]
+    foldRank: 5
+  - commands: [report.bulletList, report.orderedList]
+    foldRank: 2
+  - commands: [report.clearFormatting, report.setCaption]
+    foldRank: 1
+  - commands: [report.checks.toggle, report.history]
+    pinned: true
 
 # Kinds of text highlight (decorations, never stored in the document).
 highlights:

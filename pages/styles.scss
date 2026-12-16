@@ -13,6 +13,8 @@
  * avatars. Focus is a 1.5 px violet ring. Motion uses three durations and two easings.
  */
 
+@use "scroll";
+
 :root,
 :root[data-theme="graphite"] {
   color-scheme: dark;
@@ -228,6 +230,8 @@
   --layerPaneLock: 7;
   --layerPopover: 20;
   --layerPalette: 30;
+  /* A dialog and its scrim: above the palette, below toasts. */
+  --layerDialog: 35;
   --layerToast: 40;
   /* Dimmed controls. */
   --opacityDimmed: 0.25;

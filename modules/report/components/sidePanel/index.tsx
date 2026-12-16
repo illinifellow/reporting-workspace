@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { LuX } from "react-icons/lu";
 import Button from "@/components/button";
 import styles from "@/modules/report/components/sidePanel/index.module.scss";
+import Scroller from "@/components/scroller";
 
 /** Props of {@link SidePanel}. */
 export interface SidePanelProps {
@@ -48,7 +49,9 @@ export const SidePanel = ({
         onClick={onClose}
       />
     </header>
-    <div className={styles.body}>{children}</div>
+    <Scroller className={styles.body} casts>
+      {children}
+    </Scroller>
     {footer ? <div className={styles.footer}>{footer}</div> : null}
   </aside>
 );

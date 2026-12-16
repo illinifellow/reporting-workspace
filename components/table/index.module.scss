@@ -129,8 +129,8 @@
   padding-inline: var(--tableStickyReach, 0rem);
   // THE FROZEN HEAD MARKS THE EDGE ROWS PASS UNDER. Held flat, the column labels and the
   // first visible row met on one plane and read as one block. The shared utility draws that
-  // edge and only while something IS underneath it — see `pages/styles.scss`.
-  composes: uiScrollLiftDown from global;
+  // edge and only while something IS underneath it — see `pages/scroll.scss`.
+  composes: castsBelow from global;
 
   // Extends the opaque backing upward from this block's OWN top edge, covering the
   // seam between it and whatever sits above — most often the scroll container's

@@ -1,0 +1,106 @@
+// The action menu: a trigger in the icon-button look and a floating sheet of entries. Every size,
+// colour and step comes from the global tokens; a call site tunes only through `className`.
+.trigger {
+  flex: none;
+}
+
+// The sheet is portalled to the body, so it is a root of its own rather than a child of the trigger.
+.sheet {
+  z-index: var(--layerPopover);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  gap: var(--s1);
+  min-width: calc(var(--u) * 80);
+  padding: var(--s1);
+  overflow-y: auto;
+  border: 1px solid var(--lineColor);
+  border-radius: var(--radiusTile);
+  background-color: var(--popoverColor);
+  box-shadow: var(--elevationLg);
+
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+    min-height: var(--controlHeightCompact);
+    padding: 0 var(--s3);
+    border: none;
+    border-radius: var(--radiusControl);
+    background: none;
+    color: var(--textColor);
+    font: inherit;
+    font-size: var(--textBody);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover:not(:disabled):not([aria-disabled="true"]) {
+      background-color: var(--hoverColor);
+    }
+
+    &._chosen {
+      color: var(--accentSoftColor);
+    }
+
+    &._danger {
+      color: var(--errorColor);
+
+      &:hover:not(:disabled):not([aria-disabled="true"]) {
+        background-color: var(--errorSurfaceColor);
+      }
+    }
+
+    &:disabled,
+    &[aria-disabled="true"] {
+      opacity: var(--opacityDimmed);
+      cursor: not-allowed;
+    }
+
+    .glyph {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+
+      svg {
+        width: var(--iconSize);
+        height: var(--iconSize);
+      }
+    }
+
+    .label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .trailing {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s1);
+      flex: none;
+      margin-left: auto;
+
+      svg {
+        width: var(--iconSize);
+        height: var(--iconSize);
+      }
+
+      .value {
+        color: var(--mutedTextColor);
+      }
+
+      .tick {
+        color: var(--accentSoftColor);
+      }
+    }
+  }
+
+  .rule {
+    height: 1px;
+    margin: var(--s1);
+    background: var(--lineColor);
+  }
+}

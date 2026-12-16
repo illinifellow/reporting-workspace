@@ -1,0 +1,179 @@
+/*
+ * Scroll surface: every scrolling area of the app looks and behaves one way.
+ *
+ * - The browser's own scrollbar is never drawn. Every scroller is decorated by the shared floating
+ *   scrollbar (`components/scrollbar`), whose hook stamps `data-floating-scrollbar` on the
+ *   element; `html` is hidden unconditionally so the document bar never appears either. Killing the
+ *   native bar in both engines guarantees it neither reserves layout width nor paints: the floating
+ *   thumb is drawn out of flow on top.
+ * - Scroll shadows ("casts"): a scroller composing `paneScrollArea` draws a cast under its top edge
+ *   once content has passed under it and over its bottom edge while content remains below. A bar
+ *   outside the scroller (a pane header, a toolbar) composes `castsBelow` / `castsAbove`
+ *   and names the timeline it watches through `--castTimeline`.
+ *
+ * Colours come from the theme's wash (the tone a fill lifts toward) and cast (the tone a shadow sinks
+ * toward); geometry and alphas are the product's, identical in both themes except where noted.
+ */
+
+:root,
+:root[data-theme="graphite"] {
+  /* The dark family lifts a wash toward white and sinks a cast toward black. */
+  --washColor: rgb(255 255 255);
+  --castColor: rgb(0 0 0);
+  --scrollGripColor: rgb(from var(--washColor) r g b / 0.35);
+  --scrollGripHoverColor: rgb(from var(--washColor) r g b / 0.5);
+  --scrollGripPressedColor: rgb(from var(--washColor) r g b / 0.6);
+  --scrollRailColor: rgb(from var(--washColor) r g b / 0.06);
+  /* A cast on near-black needs more weight than on milk to read at all. */
+  --scrollCastColor: rgb(from var(--castColor) r g b / 0.18);
+  --sectionCastColor: rgb(from var(--castColor) r g b / 0.09);
+}
+
+:root[data-theme="milk"] {
+  /* The light family draws wash and cast from one warm neutral. */
+  --washColor: rgb(64 50 24);
+  --castColor: var(--washColor);
+  --scrollGripColor: rgb(from var(--washColor) r g b / 0.32);
+  --scrollGripHoverColor: rgb(from var(--washColor) r g b / 0.45);
+  --scrollGripPressedColor: rgb(from var(--washColor) r g b / 0.55);
+  --scrollRailColor: rgb(from var(--washColor) r g b / 0.06);
+  --scrollCastColor: rgb(from var(--castColor) r g b / 0.12);
+  --sectionCastColor: rgb(from var(--castColor) r g b / 0.06);
+}
+
+:root {
+  /* Depth of a scroll cast, and the scroll travel over which it fades in. */
+  --scrollCastDepth: 0.86rem;
+  --scrollCastRamp: 1rem;
+  /* The floating thumb: above everything inside its scroller (sticky headings included), below the
+     veil a pane draws over a body out of reach. */
+  --layerScrollbar: 6;
+}
+
+html,
+[data-floating-scrollbar] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+[data-floating-scrollbar]::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/*
+ * A pane's own scrolling region. It claims `--paneScroll`, the name the dock publishes over a pane's
+ * header, body and footer (`timeline-scope`), so the header cast watches the box that moves; exactly
+ * one region per pane claims it. `container-type: scroll-state` answers whether anything is left to
+ * scroll on each side, which a scroll timeline alone cannot: a timeline that stops scrolling goes
+ * inactive and leaves its last frame painted, so a list that shortens under a lit strip would keep
+ * the strip burning over empty space.
+ */
+.paneScrollArea {
+  scroll-timeline-name: --paneScroll;
+  container-type: scroll-state;
+
+  /* Two sticky strips of zero layout height, one glued to each edge of the scrollport, fade in with
+     the scroller's own progress (`scroll(nearest block)` of a pseudo-element of the scroller is the
+     scroller itself). */
+  &::before,
+  &::after {
+    content: "";
+    position: sticky;
+    /* A strip is a block: inline, it takes no height and the cast disappears. */
+    display: block;
+    /* The cast runs the scroller's whole width: a padded scroller names its side padding through
+       `--scrollCastInsetX` and the strip is pulled back over it. */
+    margin-inline: calc(-1 * var(--scrollCastInsetX, 0rem));
+    /* Painted only while there is something to scroll to on that strip's side. Visibility, never
+       `display`: a box rebuilt mid-life is never sampled by its scroll-driven animation again. */
+    visibility: hidden;
+    height: var(--scrollCastDepth);
+    /* A flex-column scroller would shrink an empty strip to nothing. One that spaces its children
+       with `gap` names it in `--scrollCastGap`, and each strip's negative margin takes that gap
+       back too, so the strips move no child. */
+    flex: none;
+    pointer-events: none;
+    opacity: 0;
+    z-index: var(--layerContent);
+    animation: scrollCastFade linear both;
+    animation-timeline: scroll(nearest block);
+  }
+
+  &::before {
+    @container scroll-state(scrollable: top) {
+      visibility: visible;
+    }
+
+    /* A sticky strip stops at the content edge; a padded scroller names its top and bottom padding
+       through these hooks so the strips reach the true edge. */
+    top: calc(-1 * var(--scrollCastInsetTop, 0rem));
+    margin-bottom: calc(
+      -1 * (var(--scrollCastDepth) + var(--scrollCastGap, 0rem))
+    );
+    background: linear-gradient(to bottom, var(--scrollCastColor), transparent);
+    animation-range: 0 var(--scrollCastRamp);
+  }
+
+  &::after {
+    @container scroll-state(scrollable: bottom) {
+      visibility: visible;
+    }
+
+    bottom: calc(-1 * var(--scrollCastInsetBottom, 0rem));
+    margin-top: calc(
+      -1 * (var(--scrollCastDepth) + var(--scrollCastGap, 0rem))
+    );
+    background: linear-gradient(to top, var(--scrollCastColor), transparent);
+    animation-range: calc(100% - var(--scrollCastRamp)) 100%;
+    animation-direction: reverse;
+  }
+}
+
+/*
+ * A bar outside a scroller that casts onto it: `castsBelow` below a header, `castsAbove`
+ * above a footer. The bar out-ranks what scrolls under it; a bar that must stand higher raises
+ * `--castLayer` at its own site.
+ */
+.castsBelow,
+.castsAbove {
+  position: relative;
+  z-index: var(--castLayer, var(--layerContent));
+}
+
+.castsBelow::after,
+.castsAbove::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--scrollCastDepth);
+  pointer-events: none;
+  opacity: 0;
+  animation: scrollCastFade linear both;
+  animation-timeline: var(--castTimeline, scroll(nearest block));
+}
+
+.castsBelow::after {
+  top: 100%;
+  background: linear-gradient(to bottom, var(--scrollCastColor), transparent);
+  animation-range: 0 var(--scrollCastRamp);
+}
+
+.castsAbove::before {
+  bottom: 100%;
+  background: linear-gradient(to top, var(--scrollCastColor), transparent);
+  animation-range: calc(100% - var(--scrollCastRamp)) 100%;
+  animation-direction: reverse;
+}
+
+@keyframes scrollCastFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

@@ -3,6 +3,7 @@
  * reason, its shortcut, and an `invoke` that sends it down the one path (`command/INVOKE`).
  */
 import { useCallback } from "react";
+import { shallowEqual } from "react-redux";
 import { findCommand } from "@/modules/command/catalog";
 import { commandActions } from "@/modules/command/reducer";
 import { selectCommandBlock } from "@/modules/command/selectors";
@@ -47,18 +48,23 @@ export const leaderKeysOf = (
 };
 
 /**
+ * Builds a command's view from what the store and the strings say about it. One rule for every
+ * control that shows a command, single or in a list.
+ *
  * @param id - Command id.
- * @param args - Arguments it is invoked with.
- * @returns The command's view.
+ * @param strings - The command strings.
+ * @param reasonKey - Why it is blocked (`selectCommandBlock`), `null` when it can run.
+ * @param binding - Its key binding, when it has one.
+ * @param invoke - Sends it down the command path.
+ * @returns The view.
  */
-export const useCommand = (id: string, args?: unknown): CommandView => {
-  const dispatch = useAppDispatch();
-  const strings = useStrings(resolveCommandStrings);
-  const command = findCommand(id);
-  const reasonKey = useAppSelector((state) =>
-    selectCommandBlock(state, id, args),
-  );
-  const binding = useAppSelector(selectBinding(id));
+const describeCommand = (
+  id: string,
+  strings: ReturnType<typeof resolveCommandStrings>,
+  reasonKey: string | null,
+  binding: ReturnType<ReturnType<typeof selectBinding>>,
+  invoke: CommandView["invoke"],
+): CommandView => {
   const title = strings.titles[id];
   const blocked = reasonKey
     ? reasonKey === "unknown"
@@ -68,22 +74,70 @@ export const useCommand = (id: string, args?: unknown): CommandView => {
   const keys = binding?.chord ? chordKeys(binding.chord) : null;
   const leader = leaderKeysOf(id, binding?.leader ?? null);
   const shortcut = keys?.join("") ?? leader?.join(" ");
-  const invoke = useCallback(
-    (source: CommandSource = "pointer") =>
-      dispatch(commandActions.INVOKE({ id, args, source })),
-    [dispatch, id, args],
+  const gesture = SHORTCUTS_CONFIG.gestures.find(
+    (entry) => entry.command === id,
   );
+  const ready = shortcut ? `${title} (${shortcut})` : title;
   return {
     title,
-    icon: command?.icon,
+    icon: findCommand(id)?.icon,
     blocked,
     chordKeys: keys,
     leaderKeys: leader,
     hint: blocked
       ? `${title} — ${blocked}`
-      : shortcut
-        ? `${title} (${shortcut})`
-        : title,
+      : gesture
+        ? `${ready} · ${strings.gesture.replace("{modifier}", gesture.modifier)}`
+        : ready,
     invoke,
   };
+};
+
+/**
+ * @param id - Command id.
+ * @param args - Arguments it is invoked with.
+ * @returns The command's view.
+ */
+export const useCommand = (id: string, args?: unknown): CommandView => {
+  const dispatch = useAppDispatch();
+  const strings = useStrings(resolveCommandStrings);
+  const reasonKey = useAppSelector((state) =>
+    selectCommandBlock(state, id, args),
+  );
+  const binding = useAppSelector(selectBinding(id));
+  const invoke = useCallback(
+    (source: CommandSource = "pointer") =>
+      dispatch(commandActions.INVOKE({ id, args, source })),
+    [dispatch, id, args],
+  );
+  return describeCommand(id, strings, reasonKey, binding, invoke);
+};
+
+/**
+ * The views of several commands at once (a toolbar folding its buttons into a menu needs them as
+ * data). Invoked without arguments.
+ *
+ * @param ids - Command ids, in order.
+ * @returns One view per id, in the same order.
+ */
+export const useCommandViews = (ids: readonly string[]): CommandView[] => {
+  const dispatch = useAppDispatch();
+  const strings = useStrings(resolveCommandStrings);
+  const reasonKeys = useAppSelector(
+    (state) => ids.map((id) => selectCommandBlock(state, id)),
+    shallowEqual,
+  );
+  const bindings = useAppSelector(
+    (state) => ids.map((id) => selectBinding(id)(state)),
+    shallowEqual,
+  );
+  return ids.map((id, index) =>
+    describeCommand(
+      id,
+      strings,
+      reasonKeys[index],
+      bindings[index],
+      (source = "pointer") => dispatch(commandActions.INVOKE({ id, source })),
+    ),
+  );
 };

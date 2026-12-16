@@ -37,6 +37,7 @@ import type { DocumentNode } from "@/modules/report/schema";
 import { selectReportEditable } from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
+import Scroller from "@/components/scroller";
 
 /** Props of {@link ReportEditor}. */
 export interface ReportEditorProps {
@@ -162,9 +163,9 @@ export const ReportEditor = ({
   return (
     <div className={styles.editor} data-editable={editable}>
       <ReportToolbar editor={editor} formatting={editable} />
-      <div className={styles.scroller} onClick={openCheck}>
+      <Scroller className={styles.scroller} onClick={openCheck} casts>
         <EditorContent editor={editor} className={styles.column} />
-      </div>
+      </Scroller>
     </div>
   );
 };

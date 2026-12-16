@@ -56,6 +56,9 @@
     min-height: 0;
     padding: 0 var(--panePadding) var(--panePadding);
     overflow-y: auto;
+    // The scroll casts reach the pane's walls and floor over this padding.
+    --scrollCastInsetX: var(--panePadding);
+    --scrollCastInsetBottom: var(--panePadding);
   }
 
   .cards {

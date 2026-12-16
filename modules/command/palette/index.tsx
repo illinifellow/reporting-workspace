@@ -27,6 +27,7 @@ import { selectKeymap } from "@/modules/shortcuts/selectors";
 import rawStrings from "@/modules/command/palette/strings.yaml";
 import styles from "@/modules/command/palette/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import Scroller from "@/components/scroller";
 
 /** Palette copy. */
 interface PaletteStrings {
@@ -148,39 +149,41 @@ export const CommandPalette = () => {
             }}
           />
         </label>
-        <ul className={styles.list} role={"listbox"}>
-          {shown.length === 0 ? (
-            <li className={styles.empty}>{copy.noMatches}</li>
-          ) : null}
-          {shown.map((row, index) => (
-            <li
-              key={row.id}
-              role={"option"}
-              aria-selected={index === cursor}
-              aria-disabled={row.reason !== null || undefined}
-              className={classnames(styles.row, {
-                [styles._current]: index === cursor,
-                [styles._disabled]: row.reason !== null,
-              })}
-              title={row.reason ?? row.title}
-              onPointerEnter={() => setCursor(index)}
-              onClick={() => run(row)}
-            >
-              {row.icon ? (
-                <row.icon className={styles.rowIcon} aria-hidden={"true"} />
-              ) : (
-                <span className={styles.rowIcon} aria-hidden={"true"} />
-              )}
-              <span className={styles.titleCell}>
-                <span className={"truncate"}>{row.title}</span>
-                <span className={`${styles.meta} truncate`}>
-                  {row.reason ?? row.area}
+        <Scroller className={styles.list} casts>
+          <ul className={styles.options} role={"listbox"}>
+            {shown.length === 0 ? (
+              <li className={styles.empty}>{copy.noMatches}</li>
+            ) : null}
+            {shown.map((row, index) => (
+              <li
+                key={row.id}
+                role={"option"}
+                aria-selected={index === cursor}
+                aria-disabled={row.reason !== null || undefined}
+                className={classnames(styles.row, {
+                  [styles._current]: index === cursor,
+                  [styles._disabled]: row.reason !== null,
+                })}
+                title={row.reason ?? row.title}
+                onPointerEnter={() => setCursor(index)}
+                onClick={() => run(row)}
+              >
+                {row.icon ? (
+                  <row.icon className={styles.rowIcon} aria-hidden={"true"} />
+                ) : (
+                  <span className={styles.rowIcon} aria-hidden={"true"} />
+                )}
+                <span className={styles.titleCell}>
+                  <span className={"truncate"}>{row.title}</span>
+                  <span className={`${styles.meta} truncate`}>
+                    {row.reason ?? row.area}
+                  </span>
                 </span>
-              </span>
-              <KeyBadge keys={row.keys} />
-            </li>
-          ))}
-        </ul>
+                <KeyBadge keys={row.keys} />
+              </li>
+            ))}
+          </ul>
+        </Scroller>
         <p className={styles.footer}>{copy.hint}</p>
       </div>
     </div>,

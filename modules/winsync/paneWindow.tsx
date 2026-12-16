@@ -16,6 +16,7 @@ import { paneFamily, type PaneId } from "@/modules/workstation/panes";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 import styles from "@/modules/winsync/paneWindow.module.scss";
 import { useAppDispatch } from "@/store/hooks";
+import Scroller from "@/components/scroller";
 
 /**
  * @param props.pane - The pane this window shows.
@@ -57,7 +58,9 @@ export const PaneWindow = ({
               {strings.window.returnPane}
             </Button>
           </header>
-          <div className={styles.body}>{children}</div>
+          <Scroller className={styles.body} axes={"both"} casts>
+            {children}
+          </Scroller>
         </section>
       </div>
     </HoverHintProvider>

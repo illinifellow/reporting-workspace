@@ -1,20 +1,26 @@
 /**
  * The report's formatting toolbar: groups of command buttons from `config.yaml` → `toolbar`, each
- * lit while its format applies at the selection. A read-only report keeps only the last group (the
- * History and Checks panels). Statuses never live here (the strip over the footer and the status bar
- * carry them).
+ * lit while its format applies at the selection. It is a folding bar: a group the pane cannot hold
+ * moves, whole, into the three-dot menu in its `foldRank` order, and a pinned group stays at every
+ * width. A read-only report keeps only the pinned groups (the History and Checks panels). Statuses
+ * never live here (the strip over the footer and the status bar carry them).
  */
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
-import { Fragment } from "react";
+import FoldingBar, { type BarControl } from "@/components/foldbar";
 import { CommandButton } from "@/modules/command/commandButton";
+import { useCommandViews } from "@/modules/command/useCommand";
 import { useStrings } from "@/modules/i18n";
 import styles from "@/modules/report/components/toolbar/index.module.scss";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { resolveReportStrings } from "@/modules/report/strings";
 
-/** The toolbar of a read-only report: only the last group (the History and Checks panels). */
-const READ_ONLY_TOOLBAR = REPORT_CONFIG.toolbar.slice(-1);
+/** The toolbar of a read-only report: only the pinned groups (the History and Checks panels). */
+const READ_ONLY_TOOLBAR = REPORT_CONFIG.toolbar.filter(({ pinned }) => pinned);
+/** Every command id of the toolbar, in display order. */
+const TOOLBAR_COMMANDS = REPORT_CONFIG.toolbar.flatMap(
+  ({ commands }) => commands,
+);
 
 /** What lights each toggle button. */
 const ACTIVE_RULES: Readonly<Record<string, (editor: Editor) => boolean>> = {
@@ -42,6 +48,8 @@ export const ReportToolbar = ({
   formatting: boolean;
 }) => {
   const strings = useStrings(resolveReportStrings);
+  const views = useCommandViews(TOOLBAR_COMMANDS);
+  const viewOf = (id: string) => views[TOOLBAR_COMMANDS.indexOf(id)];
   const active =
     useEditorState({
       editor,
@@ -55,31 +63,59 @@ export const ReportToolbar = ({
             )
           : {},
     }) ?? {};
+  const controls = (formatting ? REPORT_CONFIG.toolbar : READ_ONLY_TOOLBAR).map(
+    ({ commands, foldRank, pinned }): BarControl => {
+      const id = commands.join();
+      const node = (
+        <>
+          {/* A pinned group stands across the free space, which already parts it. */}
+          {!pinned && <span className={styles.divider} aria-hidden={"true"} />}
+          {commands.map((command) => (
+            <CommandButton
+              key={command}
+              id={command}
+              size={"small"}
+              active={active[command]}
+            />
+          ))}
+        </>
+      );
+      return pinned
+        ? { id, node, pinned }
+        : {
+            id,
+            node,
+            foldRank: foldRank ?? 0,
+            menuEntries: commands.map((command) => {
+              const {
+                title,
+                icon: Icon,
+                blocked,
+                hint,
+                invoke,
+              } = viewOf(command);
+              return {
+                id: command,
+                label: title,
+                icon: Icon && <Icon aria-hidden={"true"} />,
+                disabled: blocked !== null,
+                hint,
+                onSelect: () => invoke("pointer"),
+              };
+            }),
+          };
+    },
+  );
   return (
-    <div
+    <FoldingBar
       className={styles.toolbar}
       role={"toolbar"}
       aria-label={strings.toolbarLabel}
+      menuLabel={strings.toolbarMore}
+      menuHint={strings.toolbarMoreHint}
+      controls={controls}
       onMouseDown={(event) => event.preventDefault()}
-    >
-      {(formatting ? REPORT_CONFIG.toolbar : READ_ONLY_TOOLBAR).map(
-        (group, index) => (
-          <Fragment key={group.join()}>
-            {index ? (
-              <span className={styles.divider} aria-hidden={"true"} />
-            ) : null}
-            {group.map((id) => (
-              <CommandButton
-                key={id}
-                id={id}
-                size={"small"}
-                active={active[id]}
-              />
-            ))}
-          </Fragment>
-        ),
-      )}
-    </div>
+    />
   );
 };
 

@@ -23,7 +23,20 @@ export const REPORT_CONFIG = parseConfig(
           subsection: z.number().int().min(1).max(6),
         })
         .strict(),
-      toolbar: z.array(z.array(z.string().min(1)).min(1)).min(1),
+      toolbar: z
+        .array(
+          z
+            .object({
+              commands: z.array(z.string().min(1)).min(1),
+              foldRank: z.number().int().positive().optional(),
+              pinned: z.literal(true).optional(),
+            })
+            .strict()
+            .refine(({ foldRank, pinned }) => !pinned !== !foldRank, {
+              message: "a toolbar group is either pinned or has a foldRank",
+            }),
+        )
+        .min(1),
       highlights: z.record(
         z.string(),
         z

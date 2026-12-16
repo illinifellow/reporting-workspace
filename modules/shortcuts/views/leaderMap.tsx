@@ -8,6 +8,7 @@ import classnames from "classnames";
 import { useMemo, useState, type DragEvent } from "react";
 import { LuRotateCcw, LuX } from "react-icons/lu";
 import Button from "@/components/button";
+import Scroller from "@/components/scroller";
 import { COMMANDS, findCommand } from "@/modules/command/catalog";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -72,7 +73,7 @@ export const LeaderMapView = () => {
   };
   return (
     <div className={styles.leaderView}>
-      <div className={styles.matrixColumn}>
+      <Scroller className={styles.matrixColumn} axes={"horizontal"}>
         <div className={styles.matrix} role={"grid"}>
           <div className={styles.matrixHead} role={"row"}>
             <span />
@@ -165,7 +166,7 @@ export const LeaderMapView = () => {
             leader: SHORTCUTS_CONFIG.leader.label,
           })}
         </p>
-      </div>
+      </Scroller>
       <aside className={styles.unplaced}>
         <input
           className={styles.search}

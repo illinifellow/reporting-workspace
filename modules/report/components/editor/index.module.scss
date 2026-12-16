@@ -14,6 +14,9 @@
     min-height: 0;
     overflow-y: auto;
     padding: var(--s2) var(--panePadding) var(--s6);
+    --scrollCastInsetX: var(--panePadding);
+    --scrollCastInsetTop: var(--s2);
+    --scrollCastInsetBottom: var(--s6);
   }
 
   .column {

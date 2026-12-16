@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { LuSearch } from "react-icons/lu";
 import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
+import FloatingScrollbar from "@/components/scrollbar";
 import SegmentTabs from "@/components/segmentTabs";
 import { SkeletonGrid } from "@/components/skeleton";
 import Table, { type TableColumnDefinition } from "@/components/table";
@@ -223,7 +224,9 @@ export const Worklist = () => {
       </div>
       <div
         ref={bodyRef}
-        className={classnames(styles.body, { [styles._wide]: wide })}
+        className={classnames(styles.body, "paneScrollArea", {
+          [styles._wide]: wide,
+        })}
       >
         {loading ? (
           <SkeletonGrid
@@ -272,6 +275,7 @@ export const Worklist = () => {
             ))}
           </ul>
         )}
+        <FloatingScrollbar scrollRef={bodyRef} axes={"vertical"} />
       </div>
     </div>
   );

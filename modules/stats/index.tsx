@@ -32,6 +32,7 @@ import {
 import { resolveStatsStrings } from "@/modules/stats/strings";
 import styles from "@/modules/stats/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import Scroller from "@/components/scroller";
 
 /** Body and icon of each sub-screen. */
 const SECTIONS: Readonly<
@@ -125,9 +126,9 @@ export const StatsScreen = () => {
           </div>
           <CommandButton id={"settings.close"} />
         </header>
-        <div className={styles.body} key={section}>
+        <Scroller className={styles.body} key={section} casts>
           <Body />
-        </div>
+        </Scroller>
       </section>
     </div>
   );

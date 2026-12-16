@@ -1,9 +1,6 @@
-/* The formatting toolbar: one row of small icon buttons, groups split by a hairline. */
+/* The formatting toolbar: one row of small icon buttons, groups split by a hairline; what the pane
+   cannot hold folds into the three-dot menu (`components/foldbar` owns the arrangement). */
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s1);
   padding: 0 var(--panePadding) var(--s2);
 
   .divider {
@@ -11,5 +8,10 @@
     height: calc(var(--u) * 8);
     margin: 0 var(--s1);
     background: var(--lineColor);
+
+    /* The row's first group needs no rule before it. */
+    &:first-child {
+      display: none;
+    }
   }
 }

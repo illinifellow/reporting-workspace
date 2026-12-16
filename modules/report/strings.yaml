@@ -2,6 +2,8 @@
 # toasts.
 en:
   toolbarLabel: Formatting
+  toolbarMore: More formatting
+  toolbarMoreHint: The formatting that does not fit in the pane right now
   loading: Loading the report…
   loadFailed: The report could not be loaded. We'll try again when you open the case.
   emptyCaption: Add a caption

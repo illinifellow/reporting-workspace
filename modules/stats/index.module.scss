@@ -176,7 +176,12 @@
     gap: var(--s3);
     padding: var(--s4) var(--s5) var(--s5);
     overflow-y: auto;
-    container: statsBody / inline-size;
+    // Also a scroll-state container: the scroll casts ask it whether anything is left to scroll.
+    container: statsBody / inline-size scroll-state;
+    --scrollCastGap: var(--s3);
+    --scrollCastInsetX: var(--s5);
+    --scrollCastInsetTop: var(--s4);
+    --scrollCastInsetBottom: var(--s5);
   }
 }
 

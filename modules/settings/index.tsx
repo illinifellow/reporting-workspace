@@ -24,6 +24,7 @@ import { resolveSettingsStrings } from "@/modules/settings/strings";
 import { ShortcutsSection } from "@/modules/shortcuts/views";
 import styles from "@/modules/settings/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import Scroller from "@/components/scroller";
 
 /** The body of each section. */
 const SECTIONS: Readonly<Record<SettingsSection, ComponentType>> = {
@@ -71,9 +72,9 @@ export const SettingsScreen = () => {
           </h1>
           <CommandButton id={"settings.close"} />
         </header>
-        <div className={styles.body} key={section}>
+        <Scroller className={styles.body} key={section} casts>
           <Section />
-        </div>
+        </Scroller>
       </section>
     </div>
   );

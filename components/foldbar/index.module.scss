@@ -1,0 +1,48 @@
+// The folding bar: pinned controls at one end, foldable controls and the overflow menu at the
+// other, one line at every width. The call site's class draws the bar; this states only the
+// arrangement, so no surface can lose it.
+.bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s1);
+
+  > * {
+    flex: none;
+  }
+
+  // A control marked shrinkable yields width down to its own floor before anything folds.
+  > [data-shrinkable] {
+    flex: 0 1 auto;
+  }
+
+  // With pinned controls an overflowing row spills past its leading edge, never past the pinned end.
+  &:has(> .pinned) {
+    justify-content: flex-end;
+  }
+
+  // A pinned group draws no box (`display: contents`): its controls are the row's own items, so a
+  // shrinkable one yields in the same line and the row measures each of them. An auto margin on
+  // the group's outer control holds its end, leaving the free space between the groups.
+  > .pinned {
+    display: contents;
+
+    // Lowest specificity that reaches them, so a surface may still let its own pinned control yield.
+    > :where(:not([data-shrinkable])) {
+      flex: none;
+    }
+
+    &._start > :last-child {
+      margin-inline-end: auto;
+    }
+
+    &._end > :first-child {
+      margin-inline-start: auto;
+    }
+  }
+
+  &:has(> .pinned._start) > .pinned._end > :first-child {
+    margin-inline-start: 0;
+  }
+}
