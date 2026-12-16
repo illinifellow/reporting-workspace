@@ -1,6 +1,10 @@
 # Monospace font of technical text (UIDs, accession numbers, measurements, durations, key chips,
 # error codes). Files are woff2 under public/fonts, served from this origin.
 family: Decima Mono X
+# Vertical metrics the face is laid out with: the text font's (Inter: ascender 2728, descender 680 of
+# 2816 units), so a mono run beside sans text sits on the same baseline in any row that centres
+# its items, and its line box is as tall as the sans one.
+metrics: { ascent: "96.875%", descent: "24.148%", lineGap: "0%" }
 faces:
   - { url: /fonts/decimaMonoXLight.woff2, weight: "300", style: normal }
   - { url: /fonts/decimaMonoXRegular.woff2, weight: "400", style: normal }

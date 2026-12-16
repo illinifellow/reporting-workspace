@@ -126,7 +126,7 @@ export const VersionPreview = ({ preview }: { preview: HistoryPreview }) => {
   });
   return (
     <div className={styles.preview}>
-      <div className={styles.bar}>
+      <div className={styles.bar} data-pane-toolbar>
         <span className={styles.caption}>
           {formatUiString(strings.history.viewing, { time })}
         </span>
@@ -138,6 +138,12 @@ export const VersionPreview = ({ preview }: { preview: HistoryPreview }) => {
           {strings.history.back}
         </Button>
       </div>
+      {preview.previous ? (
+        <p className={styles.legend}>
+          <span className={styles.inserted}>{strings.history.added}</span>
+          <del className={styles.deleted}>{strings.history.removed}</del>
+        </p>
+      ) : null}
       <div className={editorStyles.scroller}>
         <EditorContent editor={editor} className={editorStyles.column} />
       </div>

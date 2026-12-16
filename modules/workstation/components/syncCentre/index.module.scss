@@ -70,8 +70,26 @@
     font-size: var(--textMeta);
 
     summary {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
       cursor: pointer;
     }
+
+    &[data-state="failed"] .entryState {
+      color: var(--errorColor);
+    }
+  }
+
+  .entryState {
+    margin-left: auto;
+    flex: none;
+    color: var(--mutedTextColor);
+  }
+
+  .meta {
+    margin: var(--s1) 0 0;
+    color: var(--mutedTextColor);
   }
 
   .reason {

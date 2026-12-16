@@ -7,7 +7,8 @@
  * - `reportDrafts` — per case, the report text typed since the last saved version and the version it
  *   grew from (version 2);
  * - `keyImageOutbox` — captured key images waiting for their upload, with their bytes (version 2);
- * - `readingIntervals` — intervals of active reading waiting to reach the server (version 3).
+ * - `outbox` — the outbound journal: every write the client makes, in order, until the server has it
+ *   (version 4; the reading intervals version 3 kept in `readingIntervals` move into it).
  * Schema changes add a Dexie version below with an upgrade, so data written by every earlier version
  * opens cleanly. Raising `epoch` in `config.yaml` wipes every store once (an origin-wide reset).
  */
@@ -62,15 +63,63 @@ export interface KeyImageOutboxRow {
   createdAt: number;
 }
 
-/** An interval of active reading waiting for `POST /api/reading-intervals`. */
-export interface ReadingIntervalRow {
-  /** UUIDv7 (the server ignores a repeat). */
+/** An interval of active reading as version 3 queued it (read once, by the version 4 upgrade). */
+interface ReadingIntervalRow {
   id: string;
   caseId: string;
   startedAt: string;
   endedAt: string;
   activeMs: number;
 }
+
+/** State of an outbound journal row. */
+export type OutboxRowState = "waiting" | "sending" | "failed";
+
+/** Why the server did not take a journal row (kept for the sync centre). */
+export interface OutboxRowError {
+  /** HTTP status, `0` when no answer came. */
+  status: number;
+  /** Error code of the contract, or `null`. */
+  code: string | null;
+  requestId: string | null;
+}
+
+/** One write in the outbound journal. */
+export interface OutboxRow {
+  /** Auto-incremented position: the journal is sent in this order. */
+  seq?: number;
+  /** UUIDv7 identity of the write (also its default Idempotency-Key). */
+  id: string;
+  /** Writes of one lane go strictly in order; a refused write holds the rest of its lane back. */
+  lane: string;
+  /** What the write is, as a copy key (`report.version`, `report.sign`, `settings.state`…). */
+  kind: string;
+  /** Case the write belongs to, or `null`. */
+  caseId: string | null;
+  /** What the reader knows the case by (its accession), or `null`. */
+  subject: string | null;
+  /** Dataset epoch the write belongs to, or `null` for writes outside the dataset. */
+  epoch: number | null;
+  /** A later write with the same key replaces this one while it waits or failed. */
+  supersedeKey: string | null;
+  request: {
+    path: string;
+    method: "POST" | "PUT" | "PATCH" | "DELETE";
+    body: unknown;
+    idempotencyKey: string;
+  };
+  state: OutboxRowState;
+  attempts: number;
+  createdAt: number;
+  lastAttemptAt: number | null;
+  error: OutboxRowError | null;
+}
+
+/** Lane and kind of reading-interval writes (the tracker's, and the version 4 upgrade's). */
+export const READING_INTERVALS_LANE = "tracker.intervals";
+
+/** Route reading intervals are sent to. */
+export const READING_INTERVALS_PATH = "/api/reading-intervals";
 
 /** Id of the meta row holding the stored epoch. */
 const EPOCH_ROW_ID = "epoch";
@@ -81,7 +130,7 @@ export class WorkspaceDatabase extends Dexie {
   meta!: Table<MetaRow, string>;
   reportDrafts!: Table<ReportDraftRow, string>;
   keyImageOutbox!: Table<KeyImageOutboxRow, string>;
-  readingIntervals!: Table<ReadingIntervalRow, string>;
+  outbox!: Table<OutboxRow, number>;
 
   /**
    * @param name - Database name (tests pass their own).
@@ -94,6 +143,36 @@ export class WorkspaceDatabase extends Dexie {
       keyImageOutbox: "id, caseId",
     });
     this.version(3).stores({ readingIntervals: "id" });
+    this.version(4)
+      .stores({ outbox: "++seq, id, lane", readingIntervals: null })
+      .upgrade(async (transaction) => {
+        const intervals: ReadingIntervalRow[] = await transaction
+          .table("readingIntervals")
+          .orderBy("id")
+          .toArray();
+        await transaction.table("outbox").bulkAdd(
+          intervals.map((interval): OutboxRow => ({
+            id: interval.id,
+            lane: READING_INTERVALS_LANE,
+            kind: READING_INTERVALS_LANE,
+            caseId: interval.caseId,
+            subject: null,
+            epoch: null,
+            supersedeKey: null,
+            request: {
+              path: READING_INTERVALS_PATH,
+              method: "POST",
+              body: { intervals: [interval] },
+              idempotencyKey: `reading-interval-${interval.id}`,
+            },
+            state: "waiting",
+            attempts: 0,
+            createdAt: Date.parse(interval.endedAt) || Date.now(),
+            lastAttemptAt: null,
+            error: null,
+          })),
+        );
+      });
   }
 }
 
@@ -129,13 +208,13 @@ export const getWorkspaceDatabase = (
           database.meta,
           database.reportDrafts,
           database.keyImageOutbox,
-          database.readingIntervals,
+          database.outbox,
         ],
         async () => {
           await database.settings.clear();
           await database.reportDrafts.clear();
           await database.keyImageOutbox.clear();
-          await database.readingIntervals.clear();
+          await database.outbox.clear();
           await database.meta.put({
             id: EPOCH_ROW_ID,
             value: STORAGE_CONFIG.epoch,

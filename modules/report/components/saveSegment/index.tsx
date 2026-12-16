@@ -1,10 +1,12 @@
 /**
  * The report-save segment of the status bar: present while a case is open, whatever pane has the
- * focus — "Prefilled draft", "Report saved at 14:32", "Saving report…", "Offline — changes kept on
- * this computer", "Report not saved", "Report changed in another window", "On hold · 9:41" (ticking
- * from the server's `holdUntil`), "Signed".
+ * focus — "Prefilled draft", "Report saved at 14:32", "Saving report…", "Offline — 3 changes
+ * waiting" (the outbound journal's count), "Report not saved", "Report changed in another window",
+ * "Signed — waiting for connection" (a sign in the journal), "On hold · 9:41" (ticking from the
+ * server's `holdUntil`), "Signed".
  */
 import { formatUiString, useStrings } from "@/modules/i18n";
+import { selectOutboxCounts } from "@/modules/outbox";
 import {
   formatHoldLeft,
   holdStateOf,
@@ -35,6 +37,7 @@ export const useReportSaveSegment = (): {
   const strings = useStrings(resolveReportStrings);
   const report = useAppSelector(selectReport);
   const { save } = report.ui;
+  const journal = useAppSelector(selectOutboxCounts);
   const { caseStatus, savedAt } = report.data;
   const now = useNow(caseStatus === "on_hold");
   if (report.requests.load !== "success")
@@ -49,6 +52,8 @@ export const useReportSaveSegment = (): {
     };
   if (hold.kind === "signed")
     return { text: strings.segment.signed, tone: "ok" };
+  if (report.data.signQueued)
+    return { text: strings.segment.signQueued, tone: "warn" };
   switch (save) {
     case "prefilled":
       return { text: strings.segment.prefilled, tone: "default" };
@@ -63,7 +68,14 @@ export const useReportSaveSegment = (): {
     case "saving":
       return { text: strings.segment.saving, tone: "busy" };
     case "offline":
-      return { text: strings.segment.offline, tone: "warn" };
+      return {
+        text: journal.total
+          ? formatUiString(strings.segment.offlineWaiting, {
+              count: journal.total,
+            })
+          : strings.segment.offline,
+        tone: "warn",
+      };
     case "conflict":
       return { text: strings.segment.conflict, tone: "error" };
     case "failed":

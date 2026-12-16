@@ -33,6 +33,8 @@
 .document {
   min-height: 100%;
   outline: none;
+  /* Report text is copied, read-only previews included. */
+  user-select: text;
   color: var(--textColor);
   font-size: var(--textBody);
   line-height: var(--lineHeight);

@@ -70,6 +70,18 @@ export interface WorkstationStrings {
     retryNow: string;
     retryHint: string;
     close: string;
+    /** "{what} · {subject}" line of one change. */
+    entry: string;
+    /** When the change was made and how many times it was tried. */
+    entryMeta: string;
+    discard: string;
+    discardHint: string;
+    /** What a change is, by journal kind. */
+    kinds: Record<string, string>;
+    /** Where a change is, by journal state. */
+    states: Record<string, string>;
+    /** Why the server did not take a change, by error code, else by `status5xx`, `status4xx`, `network`. */
+    reasons: Record<string, string>;
   };
   window: { returnPane: string };
 }

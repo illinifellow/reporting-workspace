@@ -1,11 +1,13 @@
 /**
  * The report's I/O: the case detail and report versions on the API, the unsaved text and the key
- * image outbox in IndexedDB, key image uploads.
+ * image bytes in IndexedDB, and the report's writes as the outbound journal takes them.
  *
- * Uploads of one key image never run twice at once (a save flushing the outbox and the upload
- * started right after the capture share one request).
+ * Every write of a case goes through one journal lane (`report:<caseId>`), in the order the reader
+ * made it: a key image upload before the version that shows it, a version before the sign of it.
+ * A newer version replaces an older one still waiting in the lane.
  */
 import { apiRequest } from "@/modules/http";
+import type { OutboxWrite } from "@/modules/outbox";
 import type { KeyImageMeta } from "@/modules/keyimage/types";
 import type {
   ReportCaseStatus,
@@ -161,54 +163,108 @@ export const fetchVersionPage = (
     `/api/cases/${caseId}/report/versions${cursor ? `?cursor=${cursor}` : ""}`,
   );
 
+/** Kinds of the report's journal writes (copy keys of the sync centre). */
+export const REPORT_WRITE_KINDS = {
+  version: "report.version",
+  keyImage: "report.keyImage",
+  sign: "report.sign",
+  reopen: "report.reopen",
+} as const;
+
 /**
- * Signs the latest version: the report goes on hold.
+ * @param caseId - Case.
+ * @returns The journal lane of the case's writes.
+ */
+export const reportLane = (caseId: string): string => `report:${caseId}`;
+
+/**
+ * A new version as a journal write (it replaces a version of the case still waiting).
  *
  * @param caseId - Case.
+ * @param subject - What the reader knows the case by, or `null`.
+ * @param body - `baseSeq`, `epoch` and the document.
+ * @returns The write; the server answers {@link AppendVersionResponse} or 409
+ *   REPORT_VERSION_CONFLICT (with `latest`), 423 REPORT_LOCKED, 422.
+ */
+export const versionWrite = (
+  caseId: string,
+  subject: string | null,
+  body: { baseSeq: number; epoch: number; document: DocumentNode },
+): OutboxWrite => ({
+  lane: reportLane(caseId),
+  kind: REPORT_WRITE_KINDS.version,
+  caseId,
+  subject,
+  epoch: body.epoch,
+  supersedeKey: REPORT_WRITE_KINDS.version,
+  request: {
+    path: `/api/cases/${caseId}/report/versions`,
+    method: "POST",
+    body: { ...body, kind: "edit" },
+  },
+});
+
+/**
+ * A sign as a journal write: the report goes on hold once it lands.
+ *
+ * @param caseId - Case.
+ * @param subject - What the reader knows the case by, or `null`.
  * @param body - The signed seq, the dataset epoch, the SHA-256 of the signed document and what the
  *   client knows about the read (open laterality remarks, applied AI suggestions).
- * @param idempotencyKey - One key per press, so a retried request signs once.
- * @returns The case state (`on_hold`, `holdUntil`).
- * @throws ApiRequestError: 409 REPORT_VERSION_CONFLICT / SIGN_HASH_MISMATCH (with `latest`), 422
- *   REPORT_VALIDATION_FAILED (with `issues`), 423 REPORT_LOCKED.
+ * @returns The write; the server answers {@link CaseStateResponse} or 409
+ *   REPORT_VERSION_CONFLICT / SIGN_HASH_MISMATCH (with `latest`), 422 REPORT_VALIDATION_FAILED (with
+ *   `issues`), 423 REPORT_LOCKED.
  */
-export const postSign = (
+export const signWrite = (
   caseId: string,
+  subject: string | null,
   body: {
     seq: number;
     epoch: number;
     documentHash: string;
-    signals: { lateralityFlags: number; aiSuggestionsAccepted: number };
+    signals: {
+      lateralityFlags: number;
+      aiSuggestionsAccepted: number;
+    };
   },
-  idempotencyKey: string,
-): Promise<CaseStateResponse> =>
-  apiRequest<CaseStateResponse>(`/api/cases/${caseId}/report/sign`, {
+): OutboxWrite => ({
+  lane: reportLane(caseId),
+  kind: REPORT_WRITE_KINDS.sign,
+  caseId,
+  subject,
+  epoch: body.epoch,
+  request: {
+    path: `/api/cases/${caseId}/report/sign`,
     method: "POST",
     body,
-    idempotencyKey,
-    epoch: body.epoch,
-  });
+  },
+});
 
 /**
- * Reopens a report on hold.
+ * A reopen of a report on hold as a journal write.
  *
  * @param caseId - Case.
+ * @param subject - What the reader knows the case by, or `null`.
  * @param epoch - Dataset epoch.
- * @param idempotencyKey - One key per press.
- * @returns The case state (`draft`).
- * @throws ApiRequestError: 409 HOLD_EXPIRED after `holdUntil`.
+ * @returns The write; the server answers {@link CaseStateResponse} or 409 HOLD_EXPIRED after
+ *   `holdUntil`.
  */
-export const postReopen = (
+export const reopenWrite = (
   caseId: string,
+  subject: string | null,
   epoch: number,
-  idempotencyKey: string,
-): Promise<CaseStateResponse> =>
-  apiRequest<CaseStateResponse>(`/api/cases/${caseId}/report/reopen`, {
+): OutboxWrite => ({
+  lane: reportLane(caseId),
+  kind: REPORT_WRITE_KINDS.reopen,
+  caseId,
+  subject,
+  epoch,
+  request: {
+    path: `/api/cases/${caseId}/report/reopen`,
     method: "POST",
     body: { epoch },
-    idempotencyKey,
-    epoch,
-  });
+  },
+});
 
 /**
  * Generates the Conclusion of version `baseSeq`; the server stores it as a new version.
@@ -356,35 +412,46 @@ export const toBase64 = (bytes: Uint8Array): string => {
   return btoa(binary);
 };
 
-const inflight = new Map<string, Promise<void>>();
+/** Route prefix of key image uploads; the image id follows. */
+export const KEY_IMAGE_PATH = "/api/key-images/";
 
 /**
- * Uploads one queued key image and removes it from the outbox.
+ * A queued key image's upload as a journal write.
  *
- * @param row - The outbox row.
- * @returns Resolves once stored on the server (a repeat of a stored id resolves too).
- * @throws ApiRequestError when the upload fails (the row stays queued).
+ * @param row - The key image row (bytes as a Blob).
+ * @param subject - What the reader knows the case by, or `null`.
+ * @returns The write (a repeat of a stored id is answered 2xx too).
  */
-export const uploadKeyImage = (row: KeyImageOutboxRow): Promise<void> => {
-  const running = inflight.get(row.id);
-  if (running) return running;
-  const upload = (async () => {
-    const bytes = new Uint8Array(await row.bytes.arrayBuffer());
-    await apiRequest(`/api/key-images/${row.id}`, {
-      method: "PUT",
-      body: {
-        caseId: row.caseId,
-        mime: row.mime,
-        data: toBase64(bytes),
-        meta: row.meta,
-      },
-      idempotencyKey: `key-image-${row.id}`,
-    });
-    if (isIndexedDbAvailable())
-      await (await getWorkspaceDatabase()).keyImageOutbox.delete(row.id);
-  })().finally(() => inflight.delete(row.id));
-  inflight.set(row.id, upload);
-  return upload;
+export const keyImageWrite = async (
+  row: KeyImageOutboxRow,
+  subject: string | null,
+): Promise<OutboxWrite> => ({
+  lane: reportLane(row.caseId),
+  kind: REPORT_WRITE_KINDS.keyImage,
+  caseId: row.caseId,
+  subject,
+  epoch: null,
+  request: {
+    path: `${KEY_IMAGE_PATH}${row.id}`,
+    method: "PUT",
+    body: {
+      caseId: row.caseId,
+      mime: row.mime,
+      data: toBase64(new Uint8Array(await row.bytes.arrayBuffer())),
+      meta: row.meta,
+    },
+    idempotencyKey: `key-image-${row.id}`,
+  },
+});
+
+/**
+ * Forgets a key image's kept bytes once the server has it.
+ *
+ * @param id - Key image id.
+ */
+export const forgetKeyImage = async (id: string): Promise<void> => {
+  if (isIndexedDbAvailable())
+    await (await getWorkspaceDatabase()).keyImageOutbox.delete(id);
 };
 
 /**

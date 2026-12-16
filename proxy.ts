@@ -24,5 +24,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/|dicom-web/|fonts/|_next/|favicon\\.ico).*)"],
+  matcher: [
+    "/((?!login|api/|dicom-web/|fonts/|_next/|favicon\\.ico|sw\\.js).*)",
+  ],
 };

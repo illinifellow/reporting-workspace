@@ -3,17 +3,29 @@
  * it back to draft until the hold ends, then it is signed for good).
  *
  * - sign: waits for the pending save to land (a failed or conflicting save stops the sign and says
- *   why), then `POST …/report/sign` with the saved seq, the SHA-256 of the saved document and what
- *   the client knows about the read (open laterality remarks, applied AI suggestions). A 422 lists
- *   the sign checks the report breaks (shown red by Sign and in the Checks panel); a 409 with the
- *   server's latest goes through the conflict flow; a 423 reloads (signed elsewhere). After a sign
- *   the worklist refreshes and, with Auto Next on, the next unread case opens;
- * - reopen: `POST …/report/reopen`; a 409 HOLD_EXPIRED means the hold ran out: the report is signed.
+ *   why; an offline one does not), then hands `POST …/report/sign` to the outbound journal with the
+ *   seq the last version gets, the SHA-256 of that document and what the client knows about the read
+ *   (open laterality remarks, applied AI suggestions). The server signs only when the hash matches
+ *   its latest version, so the signed report says exactly what the reader signed. Without a network
+ *   the sign waits in the journal: the report reads "Signed — waiting for connection" and the hold
+ *   starts when the server takes it. A 422 lists the sign checks the report breaks (shown red by
+ *   Sign and in the Checks panel); a 409 with the server's latest goes through the conflict flow; a
+ *   423 reloads (signed elsewhere). After a sign the worklist refreshes and, when the reader was
+ *   waiting for it with Auto Next on, the next unread case opens;
+ * - reopen: a sign still waiting in the journal is withdrawn from it; otherwise
+ *   `POST …/report/reopen` goes through the journal and needs the connection (a hold has a deadline);
+ *   a 409 HOLD_EXPIRED means the hold ran out: the report is signed.
  */
 import { call, delay, put, race, select, take } from "redux-saga/effects";
 import { ApiRequestError } from "@/modules/http";
-import { uuidv7 } from "@/modules/keyimage/uuid";
 import { logger } from "@/modules/logger";
+import {
+  appendWrite,
+  discardRows,
+  outboxActions,
+  waitForWriteSaga,
+  type WriteFate,
+} from "@/modules/outbox";
 import {
   reportActions,
   type ConflictingVersion,
@@ -22,11 +34,14 @@ import {
 } from "@/modules/report/reducer";
 import {
   documentHash,
-  postReopen,
-  postSign,
+  REPORT_WRITE_KINDS,
+  reopenWrite,
+  reportLane,
+  signWrite,
   type CaseStateResponse,
 } from "@/modules/report/services";
-import { isEpochStale } from "@/modules/report/sagas";
+import { isEpochStale, selectCaseSubject } from "@/modules/report/sagas";
+import type { OutboxRow } from "@/modules/storage";
 import { selectAutoNext } from "@/modules/settings/selectors";
 import { SIGN_CHECK_CONFIG } from "@/modules/signcheck";
 import { statusActions } from "@/modules/status/reducer";
@@ -100,7 +115,8 @@ export const signIssuesOf = (error: ApiRequestError): SignIssue[] => {
 export function* signSaga() {
   const report: ReportState = yield select(selectReportState);
   const { caseId } = report.data;
-  if (!caseId || report.requests.sign === "pending") return;
+  if (!caseId || report.requests.sign === "pending" || report.data.signQueued)
+    return;
   if (
     report.data.caseStatus === "on_hold" ||
     report.data.caseStatus === "signed"
@@ -108,7 +124,8 @@ export function* signSaga() {
     return;
   yield put(reportActions.POST_SIGN());
   const stop: string | null = yield call(flushSaga);
-  if (stop) {
+  // Offline the text waits in the journal, and the sign waits behind it.
+  if (stop && stop !== "network") {
     yield put(
       reportActions.POST_SIGN_FAILED({ caseId, error: null, issues: [] }),
     );
@@ -122,16 +139,22 @@ export function* signSaga() {
     return;
   }
   const saved: ReportState = yield select(selectReportState);
-  const document = saved.data.savedDocument;
+  const document = saved.data.unsavedDocument ?? saved.data.savedDocument;
   if (!document) return;
   const state: RootState = yield select((root: RootState) => root);
+  // A version still waiting in the journal lands as `baseSeq + 1`: the sign names that one.
+  const versionWaiting = state.outbox.data.items.some(
+    (item) =>
+      item.caseId === caseId &&
+      item.kind === REPORT_WRITE_KINDS.version &&
+      item.state !== "failed",
+  );
   try {
     const hash: string = yield call(documentHash, document);
-    const answer: CaseStateResponse = yield call(
-      postSign,
-      caseId,
-      {
-        seq: saved.data.baseSeq,
+    const row: OutboxRow = yield call(
+      appendWrite,
+      signWrite(caseId, selectCaseSubject(caseId)(state), {
+        seq: saved.data.baseSeq + (versionWaiting ? 1 : 0),
         epoch: saved.data.epoch,
         documentHash: hash,
         signals: {
@@ -140,35 +163,62 @@ export function* signSaga() {
           ).length,
           aiSuggestionsAccepted: state.assist.data.accepted,
         },
-      },
-      uuidv7(),
-    );
-    yield put(
-      reportActions.POST_SIGN_SUCCEEDED({
-        caseId,
-        caseStatus: answer.status,
-        holdUntil: answer.holdUntil ?? null,
-        signedAt: answer.signedAt ?? null,
       }),
     );
-    yield put(
-      statusActions.POST({ source: "report", key: "reportSigned", tone: "ok" }),
-    );
-    yield put(worklistActions.GET_CASES());
-    const autoNext: boolean = yield select(selectAutoNext);
-    if (autoNext) yield put(worklistActions.OPEN_FIRST_UNREAD());
+    yield put(outboxActions.KICK());
+    const fate: WriteFate = yield call(waitForWriteSaga, row.id);
+    if (fate === "held") {
+      yield put(
+        reportActions.POST_SIGN_FAILED({ caseId, error: null, issues: [] }),
+      );
+      yield put(
+        reportActions.SET_STRIP({
+          key: "signBlocked",
+          tone: "error",
+          params: { reasonKey: "held" },
+        }),
+      );
+    }
   } catch (error) {
+    logger.error("report sign could not be queued", { caseId }, error);
     yield call(signFailedSaga, caseId, error);
   }
+}
+
+/**
+ * Settles a sign the server took.
+ *
+ * @param caseId - Case.
+ * @param answer - The case state (`on_hold`, `holdUntil`).
+ */
+export function* signLandedSaga(caseId: string, answer: CaseStateResponse) {
+  const report: ReportState = yield select(selectReportState);
+  yield put(worklistActions.GET_CASES());
+  if (report.data.caseId !== caseId) return;
+  // The reader pressed Sign and is waiting for it (not a sign sent later from the journal).
+  const waited = report.requests.sign === "pending";
+  yield put(
+    reportActions.POST_SIGN_SUCCEEDED({
+      caseId,
+      caseStatus: answer.status,
+      holdUntil: answer.holdUntil ?? null,
+      signedAt: answer.signedAt ?? null,
+    }),
+  );
+  yield put(
+    statusActions.POST({ source: "report", key: "reportSigned", tone: "ok" }),
+  );
+  const autoNext: boolean = yield select(selectAutoNext);
+  if (waited && autoNext) yield put(worklistActions.OPEN_FIRST_UNREAD());
 }
 
 /**
  * Turns a refused sign into its state.
  *
  * @param caseId - Case.
- * @param error - What the sign threw.
+ * @param error - Why the sign failed.
  */
-function* signFailedSaga(caseId: string, error: unknown) {
+export function* signFailedSaga(caseId: string, error: unknown) {
   const issues = error instanceof ApiRequestError ? signIssuesOf(error) : [];
   yield put(
     reportActions.POST_SIGN_FAILED({
@@ -224,53 +274,97 @@ function* signFailedSaga(caseId: string, error: unknown) {
   );
 }
 
-/** Reopens the open report while it is on hold. */
+/** Reopens the open report while it is on hold, or withdraws a sign still waiting to be sent. */
 export function* reopenSaga() {
   const report: ReportState = yield select(selectReportState);
   const { caseId, epoch } = report.data;
-  if (!caseId || report.data.caseStatus !== "on_hold") return;
+  if (!caseId) return;
+  if (report.data.signQueued) {
+    const withdrawn: OutboxRow[] = yield call(
+      discardRows,
+      (row: OutboxRow) =>
+        row.lane === reportLane(caseId) && row.kind === REPORT_WRITE_KINDS.sign,
+    );
+    if (!withdrawn.length) return;
+    yield put(reportActions.SIGN_WITHDRAWN({ caseId }));
+    yield put(
+      reportActions.SET_STRIP({ key: "signCancelled", tone: "default" }),
+    );
+    yield put(outboxActions.KICK());
+    return;
+  }
+  if (report.data.caseStatus !== "on_hold") return;
   if (report.requests.reopen === "pending") return;
   yield put(reportActions.POST_REOPEN());
   try {
-    const answer: CaseStateResponse = yield call(
-      postReopen,
-      caseId,
-      epoch,
-      uuidv7(),
+    const subject: string | null = yield select(selectCaseSubject(caseId));
+    const row: OutboxRow = yield call(
+      appendWrite,
+      reopenWrite(caseId, subject, epoch),
     );
-    yield put(
-      reportActions.POST_REOPEN_SUCCEEDED({
-        caseId,
-        caseStatus: answer.status,
-        holdUntil: answer.holdUntil ?? null,
-        signedAt: answer.signedAt ?? null,
-      }),
-    );
-    yield put(
-      statusActions.POST({
-        source: "report",
-        key: "reportReopened",
-        tone: "ok",
-      }),
-    );
-    yield put(worklistActions.GET_CASES());
+    yield put(outboxActions.KICK());
+    const fate: WriteFate = yield call(waitForWriteSaga, row.id);
+    if (fate === "held")
+      yield call(reopenFailedSaga, caseId, null, "reopenFailed");
   } catch (error) {
-    const expired =
-      error instanceof ApiRequestError &&
-      (error.code as string | null) === "HOLD_EXPIRED";
-    if (!expired) logger.error("report reopen failed", { caseId }, error);
-    yield put(
-      reportActions.POST_REOPEN_FAILED({
-        caseId,
-        error: toRequestError(error),
-        caseStatus: expired ? "signed" : null,
-      }),
-    );
-    yield put(
-      reportActions.SET_STRIP({
-        key: expired ? "holdExpired" : "reopenFailed",
-        tone: "error",
-      }),
-    );
+    logger.error("report reopen could not be queued", { caseId }, error);
+    yield call(reopenFailedSaga, caseId, error, "reopenFailed");
   }
+}
+
+/**
+ * Settles a reopen the server took.
+ *
+ * @param caseId - Case.
+ * @param answer - The case state (`draft`).
+ */
+export function* reopenLandedSaga(caseId: string, answer: CaseStateResponse) {
+  yield put(
+    reportActions.POST_REOPEN_SUCCEEDED({
+      caseId,
+      caseStatus: answer.status,
+      holdUntil: answer.holdUntil ?? null,
+      signedAt: answer.signedAt ?? null,
+    }),
+  );
+  yield put(
+    statusActions.POST({
+      source: "report",
+      key: "reportReopened",
+      tone: "ok",
+    }),
+  );
+  yield put(worklistActions.GET_CASES());
+}
+
+/**
+ * Turns a reopen that did not happen into its state.
+ *
+ * @param caseId - Case.
+ * @param error - Why it failed, or `null`.
+ * @param stripKey - Strip copy when the hold has not ended (`reopenFailed`, `reopenOffline`).
+ */
+export function* reopenFailedSaga(
+  caseId: string,
+  error: unknown,
+  stripKey: "reopenFailed" | "reopenOffline",
+) {
+  const expired =
+    error instanceof ApiRequestError &&
+    (error.code as string | null) === "HOLD_EXPIRED";
+  if (error && !expired)
+    logger.error("report reopen failed", { caseId }, error);
+  yield put(
+    reportActions.POST_REOPEN_FAILED({
+      caseId,
+      error: toRequestError(error),
+      caseStatus: expired ? "signed" : null,
+    }),
+  );
+  yield put(
+    reportActions.SET_STRIP({
+      key: expired ? "holdExpired" : stripKey,
+      tone: "error",
+    }),
+  );
 }

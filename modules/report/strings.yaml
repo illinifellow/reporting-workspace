@@ -31,6 +31,8 @@ en:
     signChecks: "The report can't be signed yet: {rule}"
     holdExpired: The hold has ended, so the report is signed and can't be reopened.
     reopenFailed: The report could not be reopened. Please try again.
+    reopenOffline: The report can be reopened only while the connection works. Please try again once you're back online.
+    signCancelled: The signature waiting on this computer was withdrawn, so the report can be edited again.
     notAvailableYet: This is not available on this server yet.
     writingConclusion: Writing the conclusion…
     conclusionWritten: The conclusion was added to the report.
@@ -55,6 +57,7 @@ en:
     llmFailed: the language model did not answer in time. Please try again
     llmDailyCap: the daily limit of AI requests is reached. It resets tomorrow
     conflict: it was changed in another window
+    held: an earlier change of this report wasn't accepted. Open Sync to retry or discard it
   segment:
     prefilled: Prefilled draft
     saved: "Report saved at {time}"
@@ -62,6 +65,8 @@ en:
     saving: Saving report…
     failed: The report is not saved yet
     offline: "You're offline. Changes are kept on this computer"
+    offlineWaiting: "Offline — {count} changes waiting"
+    signQueued: Signed — waiting for connection
     conflict: The report was changed in another window
     loading: Loading report…
     signed: Signed
@@ -71,12 +76,15 @@ en:
     undo: Undo
     keptLocally: "Your latest changes are kept on this computer but haven't reached the server yet. We'll keep trying."
     reachedServer: Your changes reached the server.
+    signQueued: The report is signed on this computer and will be submitted as soon as the connection is back.
     merged: Merged with changes made in another window.
     unsavedOnTakeover: "This case was opened in another tab. Your unsaved changes couldn't be saved, so they were kept on this computer."
   footer:
     sign: Sign
     reopen: "Reopen · {left} left"
     onHold: "On hold · {left}"
+    signQueued: Signed — waiting for connection
+    withdraw: Reopen
     signed: Signed
     sentToClinic: Sent to the clinic
     readOnly: read-only
@@ -105,6 +113,8 @@ en:
     restoreSigned: A signed report can't be restored to an older version.
     viewing: "Viewing the version from {time}, compared with the one before"
     back: Back to the report
+    added: Added text
+    removed: Removed text
     you: you
     session: "{count} saves"
     kinds:

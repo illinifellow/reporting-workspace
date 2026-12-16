@@ -47,9 +47,20 @@
     padding: 0;
     list-style: none;
 
-    /* The open card's patient sheet sits just under it, closer than the next card. */
+    /* The open card's patient sheet slides out from under it: its plate starts behind the card's
+       bottom edge (the tuck) and grows to its height once, as it opens. */
     .cardSheet {
-      margin-top: var(--s1);
+      position: relative;
+      z-index: 0;
+      margin-top: calc(-1 * var(--sheetTuck));
+      padding-top: calc(var(--s3) + var(--sheetTuck));
+      overflow: hidden;
+      interpolate-size: allow-keywords;
+      transition: height var(--durationBase) var(--easeStandard);
+
+      @starting-style {
+        height: var(--sheetTuck);
+      }
     }
   }
 
@@ -70,9 +81,16 @@
     }
   }
 
-  /* The open row's patient sheet, between it and the next row. */
+  /* The open row's patient sheet, between it and the next row, sliding open from under the row. */
   .rowSheet {
     padding: var(--s1) 0 var(--s2);
+    overflow: hidden;
+    interpolate-size: allow-keywords;
+    transition: height var(--durationBase) var(--easeStandard);
+
+    @starting-style {
+      height: 0;
+    }
   }
 
   /* The patient's button covers its whole row, so the row is one target. */

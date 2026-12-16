@@ -30,6 +30,17 @@
     white-space: nowrap;
   }
 
+  /* What each mark means, above the text, only while there is a version to compare with. */
+  .legend {
+    display: flex;
+    gap: var(--s3);
+    flex: none;
+    margin: var(--s2) var(--panePadding) 0;
+    font-size: var(--textMeta);
+  }
+
+  /* Marks read by tint and line, not by colour alone: added text on an accent tint, underlined;
+     removed text on an error tint, struck through. */
   .inserted {
     border-radius: var(--radiusSmall);
     background: var(--accentSurfaceColor);
@@ -39,6 +50,8 @@
   }
 
   .deleted {
+    border-radius: var(--radiusSmall);
+    background: var(--errorSurfaceColor);
     color: var(--errorColor);
     text-decoration: line-through;
   }

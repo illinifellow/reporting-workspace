@@ -6,7 +6,7 @@
   gap: var(--chipGap);
   max-width: 100%;
   height: var(--chipHeight);
-  padding: 0 var(--s2) 0 calc(var(--s2) - var(--u));
+  padding: 0 var(--chipInset) 0 calc(var(--chipInset) - var(--u));
   border-radius: var(--radiusRound);
   background: var(--hoverColor);
   color: var(--secondaryTextColor);

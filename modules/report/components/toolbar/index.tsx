@@ -110,6 +110,7 @@ export const ReportToolbar = ({
     <FoldingBar
       className={styles.toolbar}
       role={"toolbar"}
+      data-pane-toolbar
       aria-label={strings.toolbarLabel}
       menuLabel={strings.toolbarMore}
       menuHint={strings.toolbarMoreHint}

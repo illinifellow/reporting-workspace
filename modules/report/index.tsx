@@ -41,8 +41,9 @@ export const ReportPane = () => {
   const { save, notice, panel, lock } = report.ui;
   const wasStuck = useRef(false);
   useEffect(() => {
-    // One toast per outage, one when the changes reach the server again.
-    const stuck = save === "offline" || save === "failed";
+    // One toast while the server fails the save, one when the changes reach it again (an outage
+    // has the journal's own notices).
+    const stuck = save === "failed";
     // The first stays until the changes reach the server, then gives way to the second.
     if (stuck && !wasStuck.current)
       dispatch(

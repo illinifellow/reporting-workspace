@@ -3,8 +3,9 @@
  * Download PDF (name and chord in the hover hint from the command registry); on the right the sign
  * state — the violet Sign (with the count of open checks beside it), "On hold · m:ss" with the white
  * "Reopen · m:ss left" while the hold runs, and "Signed" with the green "Sent to the clinic" once it
- * ended. The countdown ticks on the client from the server's `holdUntil`; when it runs out the
- * report looks signed at once (the server treats it so).
+ * ended; "Signed — waiting for connection" with "Reopen" (it withdraws the sign) while a sign waits
+ * in the outbound journal. The countdown ticks on the client from the server's `holdUntil`; when it
+ * runs out the report looks signed at once (the server treats it so).
  */
 import { LuCheck, LuTriangleAlert } from "react-icons/lu";
 import Button from "@/components/button";
@@ -55,8 +56,27 @@ export const ReportFooter = () => {
           <CommandButton key={id} id={id} />
         ))}
       </div>
-      <div className={styles.sign} data-hold={hold.kind}>
-        {hold.kind === "draft" ? (
+      <div
+        className={styles.sign}
+        data-hold={report.data.signQueued ? "queued" : hold.kind}
+      >
+        {report.data.signQueued ? (
+          <>
+            <span className={styles.label}>{strings.footer.signQueued}</span>
+            <Button
+              variant={"secondary"}
+              size={"small"}
+              Icon={reopen.icon}
+              className={styles.reopen}
+              disabled={reopen.blocked !== null}
+              title={reopen.hint}
+              data-command={"report.reopen"}
+              onClick={() => reopen.invoke("pointer")}
+            >
+              {strings.footer.withdraw}
+            </Button>
+          </>
+        ) : hold.kind === "draft" ? (
           <>
             {openChecks ? (
               <Button

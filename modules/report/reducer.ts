@@ -87,6 +87,8 @@ export interface ReportState {
     conflict: ConflictingVersion | null;
     /** End of the hold after signing (ISO time), or `null`. */
     holdUntil: string | null;
+    /** A sign waits in the outbound journal for the connection (the report reads as signed). */
+    signQueued: boolean;
     /** When the report was signed (ISO time), or `null`. */
     signedAt: string | null;
     /** The patient's clinical history (the laterality check reads its side). */
@@ -148,6 +150,7 @@ export const REPORT_INITIAL_STATE: ReportState = {
     savedAt: null,
     conflict: null,
     holdUntil: null,
+    signQueued: false,
     signedAt: null,
     clinicalHistory: "",
     loadId: 0,
@@ -184,6 +187,8 @@ export interface ReportLoadedPayload {
   /** Local text from IndexedDB that grew from this same `seq`, laid over the loaded one. */
   unsavedDocument: DocumentNode | null;
   holdUntil: string | null;
+  /** A sign of this case waits in the outbound journal (absent: none). */
+  signQueued?: boolean;
   signedAt: string | null;
   clinicalHistory: string;
 }
@@ -242,6 +247,7 @@ export const reportSlice = createSlice({
         ...loaded.keyImageUrls,
       };
       state.data.holdUntil = loaded.holdUntil;
+      state.data.signQueued = loaded.signQueued ?? false;
       state.data.signedAt = loaded.signedAt;
       state.data.clinicalHistory = loaded.clinicalHistory;
       state.data.conflict = null;
@@ -460,7 +466,19 @@ export const reportSlice = createSlice({
       state.data.caseStatus = action.payload.caseStatus;
       state.data.holdUntil = action.payload.holdUntil;
       state.data.signedAt = action.payload.signedAt;
+      state.data.signQueued = false;
       state.requests.sign = "success";
+    },
+    /** The sign waits in the outbound journal for the connection; the report reads as signed. */
+    SIGN_QUEUED: (state, action: PayloadAction<{ caseId: string }>) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.data.signQueued = true;
+      state.requests.sign = "idle";
+    },
+    /** The queued sign left the journal before it was sent (Reopen, or a refusal). */
+    SIGN_WITHDRAWN: (state, action: PayloadAction<{ caseId: string }>) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.data.signQueued = false;
     },
     POST_SIGN_FAILED: (
       state,
@@ -471,6 +489,7 @@ export const reportSlice = createSlice({
       }>,
     ) => {
       if (action.payload.caseId !== state.data.caseId) return;
+      state.data.signQueued = false;
       state.requests.sign = "failure";
       state.errors.sign = action.payload.error;
       state.ui.signIssues = action.payload.issues;

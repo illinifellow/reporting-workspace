@@ -84,7 +84,15 @@ export const historySlice = createSlice({
       state.errors.list = action.payload;
     },
     /** Opens a version in the history view. */
-    SELECT: (state, action: PayloadAction<{ seq: number }>) => {
+    /**
+     * Opens a version. `baseSeq` is the version its difference is drawn against: the one before
+     * the row's whole session for a session row, so the marks show what the row's summary counts;
+     * omitted, the version just before it.
+     */
+    SELECT: (
+      state,
+      action: PayloadAction<{ seq: number; baseSeq?: number }>,
+    ) => {
       state.ui.selectedSeq = action.payload.seq;
       state.requests.preview = "pending";
     },

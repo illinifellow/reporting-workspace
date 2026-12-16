@@ -54,7 +54,12 @@ export const CopyText = ({
   return (
     <button
       type={"button"}
-      className={classnames(styles.copytext, "truncate", className)}
+      className={classnames(
+        styles.copytext,
+        "truncate",
+        "selectable",
+        className,
+      )}
       title={copied ? copiedLabel : label}
       aria-label={label}
       data-copied={copied || undefined}

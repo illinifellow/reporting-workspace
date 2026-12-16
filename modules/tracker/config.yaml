@@ -1,5 +1,5 @@
 # The activity tracker: active reading time per case (the tab visible, the window focused, input
-# within the idle threshold), sent to the server in batches through a local queue.
+# within the idle threshold), sent to the server in batches through the outbound journal.
 
 # Without keyboard, mouse or wheel input for this long the reader counts as away.
 idleMs: 60000
@@ -7,7 +7,5 @@ idleMs: 60000
 tickMs: 1000
 # An interval is closed (and a new one started) once it spans this long.
 maxIntervalMs: 300000
-# Queued intervals are sent this often (and at once when the network returns or the case changes).
-flushMs: 30000
 # Intervals per request (the server takes up to 200).
 batchSize: 100

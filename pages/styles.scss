@@ -20,6 +20,9 @@
   color-scheme: dark;
   /* Surfaces, darkest to lightest. */
   --groundColor: #000000;
+  // A soft teal wash over the black ground: a glow from the top right and a faint fade down.
+  --groundWash: radial-gradient(110% 85% at 90% 0%, #1425296b 0%, #14252930 45%, transparent 75%),
+    linear-gradient(180deg, #14252947 0%, transparent 70%);
   --shellColor: #191919;
   --panelColor: #141414;
   --cardColor: #191919;
@@ -59,10 +62,6 @@
   --sexFemaleColor: #d993b4;
   /* The product's name on the welcome screen: violet into lilac. */
   --wordmarkGradient: linear-gradient(100deg, #8a6cff, #e6d9ff);
-  /* The workstation's ground: a teal wash from the top right and a faint fade down, over black. */
-  --groundWash:
-    radial-gradient(120% 90% at 100% 0%, #14252947 0%, transparent 70%),
-    linear-gradient(180deg, rgb(20 37 41 / 12%), transparent 60%);
   --accentSurfaceColor: color-mix(
     in srgb,
     var(--accentSoftColor) 14%,
@@ -95,6 +94,7 @@
 :root[data-theme="milk"] {
   color-scheme: light;
   --groundColor: #dad7d0;
+  --groundWash: radial-gradient(110% 85% at 90% 0%, #14252914 0%, transparent 70%);
   --shellColor: #ecebe6;
   --panelColor: #f4f2ec;
   --cardColor: #fbf9f3;
@@ -123,13 +123,6 @@
     var(--textColor)
   );
   --wordmarkGradient: linear-gradient(100deg, #4b2fd6, #a771e0);
-  --groundWash:
-    radial-gradient(
-      120% 90% at 100% 0%,
-      rgb(20 37 41 / 6%) 0%,
-      transparent 70%
-    ),
-    linear-gradient(180deg, rgb(20 37 41 / 3%), transparent 60%);
   --sexMaleColor: #3f6ea8;
   --sexFemaleColor: #b0567f;
   --accentSurfaceColor: color-mix(
@@ -200,7 +193,13 @@
   /* Type. */
   --textFont:
     "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
-  /* Technical text: UIDs, accession numbers, measurements, durations, key chips, error codes. */
+  /* Which face a text takes. MONO: values the eye scans and compares (numbers, dates, times,
+     durations, counts, ages, weights, accession numbers, UIDs and ids, versions, keycaps, window
+     and level, coordinates, sync times, stats figures and axes, the whole status bar). SANS (the
+     text face): words to read (names, titles, headings, prose, clinical descriptions, button and
+     menu labels, status chip words, empty states, hints). A label with a value keeps the label in
+     the text face and sets only the value in mono (`ValueText`); both share one baseline, the mono
+     face being laid out with the text face's vertical metrics (`modules/monoFont`). */
   --monoFont:
     "Decima Mono X", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   /* Mono text is set tighter than the face's own metrics: its letters close up slightly and
@@ -272,7 +271,13 @@
   /* Chips: status chips, filter tabs. */
   --chipHeight: calc(var(--u) * 11); /* 22 */
   --chipGap: var(--s1);
+  /* A chip's text stands this far from its ends (a leading dot or glyph a unit closer). */
+  --chipInset: var(--s3); /* 12 */
   --chipDotSize: 6px;
+  /* An open case's patient sheet slides out from under its card: it starts this far up, behind
+     the card, and the card casts this shadow over it. */
+  --sheetTuck: var(--radiusControl);
+  --sheetCast: 0 3px 8px rgb(0 0 0 / 35%);
   /* One ladder of stacking layers, every surface ordered by what it is. */
   --layerContent: 1;
   --layerDockPane: 1;
@@ -307,6 +312,17 @@ body {
   font-size: var(--textSize);
   line-height: var(--lineHeight);
   -webkit-font-smoothing: antialiased;
+  /* The app's chrome is not text to select; content meant to be copied opts in with `.selectable`. */
+  user-select: none;
+}
+
+/* Text meant to be selected and copied: report text, clinical history, patient values, ids,
+   error details. Fields and editable text always are. */
+.selectable,
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
 }
 
 :focus-visible {

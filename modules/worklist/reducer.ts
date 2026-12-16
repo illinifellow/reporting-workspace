@@ -257,6 +257,20 @@ export const worklistSlice = createSlice({
     CASE_RECEIVED: (state, action: PayloadAction<WorklistCase>) => {
       state.data.cases[action.payload.id] = action.payload;
     },
+    /**
+     * A write the server took changed a case's state (first save, sign, reopen): the row shows it at
+     * once; the saga reads the totals again.
+     */
+    CASE_STATE_CHANGED: (
+      state,
+      action: PayloadAction<
+        Pick<WorklistCase, "id" | "status"> &
+          Partial<Pick<WorklistCase, "holdUntil" | "signedAt">>
+      >,
+    ) => {
+      const known = state.data.cases[action.payload.id];
+      if (known) Object.assign(known, action.payload);
+    },
   },
 });
 

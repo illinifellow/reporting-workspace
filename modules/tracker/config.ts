@@ -1,5 +1,5 @@
 /**
- * The tracker's config: idle threshold, tick, interval length, flush timing, batch size.
+ * The tracker's config: idle threshold, tick, interval length, batch size.
  */
 import { z } from "zod";
 import { parseConfig } from "@/config";
@@ -12,7 +12,6 @@ export const TRACKER_CONFIG = parseConfig(
       idleMs: z.number().int().positive(),
       tickMs: z.number().int().positive(),
       maxIntervalMs: z.number().int().positive(),
-      flushMs: z.number().int().positive(),
       batchSize: z.number().int().min(1).max(200),
     })
     .strict(),

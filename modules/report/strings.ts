@@ -30,6 +30,9 @@ export interface ReportStrings {
     restoreSigned: string;
     viewing: string;
     back: string;
+    /** Legend of the preview's marks. */
+    added: string;
+    removed: string;
     you: string;
     session: string;
     today: string;

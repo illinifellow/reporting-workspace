@@ -23,7 +23,14 @@
   }
 
   &._open {
+    position: relative;
+    z-index: 1;
     background: color-mix(in srgb, var(--accentTintColor), var(--cardColor));
+    box-shadow: var(--sheetCast);
+  }
+
+  &._open._current {
+    box-shadow: var(--focusRingInset), var(--sheetCast);
   }
 
   &._current {

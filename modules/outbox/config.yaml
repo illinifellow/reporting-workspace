@@ -1,0 +1,28 @@
+# The outbound journal: every write the client makes waits in IndexedDB and is sent in order.
+
+# After a failed attempt (no network, 5xx, 429) the next one waits this long, growing by `factor`
+# up to `maxMs`; a `Retry-After` from the server wins when it is longer.
+retry:
+  firstMs: 2000
+  factor: 2
+  maxMs: 60000
+# While offline the client asks this route whether the server answers again (a public, empty probe).
+probePath: /api/health
+# Name of the Web Lock that keeps one tab of the browser sending at a time.
+lockName: reporting-workspace.outbox
+# BroadcastChannel on which a tab tells the others that the journal changed.
+channelName: reporting-workspace.outbox
+# The write kind whose arrival the "back online" notice names as the reader's signature.
+signatureKind: report.sign
+
+# The service worker keeps the app shell (pages, scripts, styles, fonts) for opening offline. It
+# never stores answers under these prefixes: API answers live in the journal or nowhere, and image
+# frames are not kept.
+serviceWorker:
+  scriptUrl: /sw.js
+  cacheName: reporting-workspace-shell
+  bypassPrefixes:
+    - /api/
+    - /dicom-web/
+    - /_next/webpack-hmr
+    - /_next/static/webpack/

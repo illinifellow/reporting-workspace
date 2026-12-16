@@ -79,7 +79,7 @@ export function* refreshSaga() {
 }
 
 /**
- * Loads a version and the one before it.
+ * Loads a version and the one its difference is drawn against (`baseSeq`, else the one before it).
  *
  * @param action - `history/SELECT`.
  */
@@ -88,12 +88,12 @@ export function* selectSaga(action: ReturnType<typeof historyActions.SELECT>) {
     (state: RootState) => state.report.data.caseId,
   );
   if (!caseId) return;
-  const { seq } = action.payload;
+  const { seq, baseSeq = seq - 1 } = action.payload;
   try {
     const [version, previous]: [VersionResponse, VersionResponse | null] =
       yield all([
         call(fetchVersion, caseId, seq),
-        seq > 1 ? call(fetchVersion, caseId, seq - 1) : null,
+        baseSeq >= 1 ? call(fetchVersion, caseId, baseSeq) : null,
       ]);
     yield put(
       reportActions.KEY_IMAGE_URLS_SET({

@@ -17,7 +17,7 @@ en:
     lumbar: Lumbar
   modality: MRI
   priors: "{count} priors"
-  onePrior: 1 prior
+  onePrior: "{count} prior"
   noPriors: no priors
   columns:
     patientName: Patient

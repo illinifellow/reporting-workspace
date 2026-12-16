@@ -14,7 +14,6 @@ export const REPORT_CONFIG = parseConfig(
         .object({
           changeDebounceMs: z.number().int().positive(),
           draftWriteDebounceMs: z.number().int().positive(),
-          retryMs: z.number().int().positive(),
           savedStripMs: z.number().int().positive(),
         })
         .strict(),

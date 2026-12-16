@@ -55,7 +55,7 @@ const DetailFold = ({
   return (
     <details className={styles.detail}>
       <summary className={styles.summary}>{detail.label}</summary>
-      <pre ref={textRef} className={styles.text}>
+      <pre ref={textRef} className={`${styles.text} selectable`}>
         {detail.text}
       </pre>
       <FloatingScrollbar scrollRef={textRef} axes={"vertical"} />

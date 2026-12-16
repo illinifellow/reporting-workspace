@@ -105,7 +105,15 @@ export const HistoryPanel = () => {
       className={styles.row}
       data-selected={selected === version.seq || undefined}
       title={new Date(version.createdAt).toLocaleString()}
-      onClick={() => dispatch(historyActions.SELECT({ seq: version.seq }))}
+      onClick={() =>
+        dispatch(
+          historyActions.SELECT({
+            seq: version.seq,
+            // A session row is compared with the version before its first save, as its summary is.
+            baseSeq: (session?.versions.at(-1)?.seq ?? version.seq) - 1,
+          }),
+        )
+      }
     >
       <span className={styles.rowTitle}>
         <span className={styles.time}>

@@ -2,7 +2,7 @@
  * Application shell: the store, the theme, the locale and the global styles around every page.
  *
  * The theme starts from what the server rendered (`data-theme`); the store is created once per page
- * load.
+ * load; the service worker that keeps the app shell for offline use is registered once mounted.
  */
 import NextApp, { type AppContext, type AppProps } from "next/app";
 import Head from "next/head";
@@ -11,6 +11,7 @@ import { Provider } from "react-redux";
 import { APP_CONFIG } from "@/config";
 import { LocaleProvider } from "@/modules/i18n";
 import { ensureMonoFontLoaded } from "@/modules/monoFont";
+import { registerServiceWorker } from "@/modules/outbox";
 import { THEME_CONFIG, ThemeProvider, themeFromCookie } from "@/modules/theme";
 import { createStore } from "@/store/configureStore";
 import "@/pages/styles.scss";
@@ -32,6 +33,7 @@ const App = ({ Component, pageProps }: AppProps) => {
   const [initialTheme] = useState(readRenderedTheme);
   useEffect(() => {
     ensureMonoFontLoaded();
+    registerServiceWorker();
   }, []);
   return (
     <Provider store={store}>

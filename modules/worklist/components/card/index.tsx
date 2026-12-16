@@ -5,11 +5,11 @@
  */
 import classnames from "classnames";
 import { forwardRef } from "react";
-import { formatUiString, useStrings } from "@/modules/i18n";
+import { formatUiString, useStrings, ValueText } from "@/modules/i18n";
 import { SexMark } from "@/components/sexmark";
 import { StatusChip } from "@/modules/worklist/components/statusChip";
 import {
-  formatPriors,
+  priorsTemplate,
   formatStudyDate,
   formatEdited,
   formatExactTime,
@@ -54,25 +54,32 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
         onClick={() => onOpen(item.id)}
       >
         <span className={styles.top}>
-          <span className={`${styles.name} truncate`}>{item.patientName}</span>
+          <span className={`${styles.name} truncate selectable`}>
+            {item.patientName}
+          </span>
           {WORKLIST_CONFIG.editedShownFor.includes(item.status) ? (
             <span
               className={styles.time}
               title={formatExactTime(item.updatedAt)}
             >
-              {formatUiString(strings.edited, {
-                when: formatEdited(item.updatedAt, now, strings),
-              })}
+              <ValueText
+                template={strings.edited}
+                values={{ when: formatEdited(item.updatedAt, now, strings) }}
+              />
             </span>
           ) : null}
         </span>
         <span className={`${styles.meta} clamp2`}>
-          {formatAge(item.ageYears, patientStrings)} ·{" "}
+          <span className={"mono"}>
+            {formatAge(item.ageYears, patientStrings)}
+          </span>
+          {" · "}
           <SexMark sex={item.sex} />
-          {` · ${[
-            `${strings.regions[item.region]} ${strings.modality}`,
-            formatPriors(item.priorsCount, strings),
-          ].join(" · ")}`}
+          {` · ${strings.regions[item.region]} ${strings.modality} · `}
+          <ValueText
+            template={priorsTemplate(item.priorsCount, strings)}
+            values={{ count: item.priorsCount }}
+          />
         </span>
         <span className={styles.bottom}>
           <StatusChip
@@ -84,9 +91,10 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
             className={styles.date}
             title={formatStudyDate(item.studyDate, true)}
           >
-            {formatUiString(strings.scanned, {
-              date: formatStudyDate(item.studyDate),
-            })}
+            <ValueText
+              template={strings.scanned}
+              values={{ date: formatStudyDate(item.studyDate) }}
+            />
           </span>
         </span>
       </button>

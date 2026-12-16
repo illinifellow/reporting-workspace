@@ -86,5 +86,31 @@ en:
     retryNow: Retry now
     retryHint: Send every waiting change again now
     close: Close
+    entry: "{what} · {subject}"
+    entryMeta: "Made at {time} · tried {attempts} times"
+    discard: Discard
+    discardHint: Remove this change from this computer. It will not be sent.
+    kinds:
+      report.version: Report text
+      report.keyImage: Key image
+      report.sign: Signature
+      report.reopen: Reopen
+      settings.state: Settings
+      tracker.intervals: Reading time
+    states:
+      waiting: Waiting to be sent
+      sending: Sending…
+      failed: Not accepted by the server
+    reasons:
+      network: The server could not be reached.
+      status5xx: The server ran into a problem. We'll keep trying.
+      status4xx: The server refused this change.
+      REPORT_VERSION_CONFLICT: The report was changed in another window. Open the case to choose which text to keep.
+      SIGN_HASH_MISMATCH: The report changed after it was signed. Open the case and sign it again.
+      REPORT_LOCKED: The report is already signed.
+      REPORT_VALIDATION_FAILED: The report doesn't pass the sign checks yet. Open the case to see them.
+      HOLD_EXPIRED: The hold had already ended.
+      VALIDATION_FAILED: The server couldn't read this change.
+      UNKNOWN_KEY_IMAGE: A key image of the report hasn't reached the server yet.
   window:
     returnPane: Return to the workspace

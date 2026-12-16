@@ -120,7 +120,7 @@ export const PatientPanel = ({
       count: history ? history.split("\n").length : 0,
       body: info ? (
         history ? (
-          <p className={styles.history}>{history}</p>
+          <p className={classnames(styles.history, "selectable")}>{history}</p>
         ) : (
           <p className={styles.muted}>{strings.noHistory}</p>
         )

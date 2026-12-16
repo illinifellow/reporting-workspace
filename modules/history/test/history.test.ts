@@ -1,12 +1,15 @@
 /**
  * The version history: saves grouped into editing sessions, and the difference between two versions
  * shown in the history view. Breaks if a burst of autosaves floods the list, a sign or a conclusion
- * hides inside a session, or the difference misses changed words or swapped key images.
+ * hides inside a session, the difference misses changed words or swapped key images, or a session
+ * row's preview is compared with a save inside its own session.
  */
 import { getSchema } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { diffDocuments } from "@/modules/history/diff";
 import { groupSessions } from "@/modules/history/group";
+import { historyActions } from "@/modules/history/reducer";
+import { selectSaga } from "@/modules/history/sagas";
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
 import type { DocumentNode } from "@/modules/report/schema";
 import type { VersionMeta } from "@/modules/report/services";
@@ -114,5 +117,23 @@ describe("diffDocuments", () => {
       imagesAdded: [],
       imagesRemoved: [],
     });
+  });
+});
+
+describe("selectSaga", () => {
+  // A session row summed every save of its session while its preview was compared with the save
+  // just before it, so the marks showed a few characters or nothing at all.
+  it("compares a version with the base the row asks for, else the version before it", () => {
+    const baseOf = (payload: { seq: number; baseSeq?: number }) => {
+      const saga = selectSaga(historyActions.SELECT(payload));
+      saga.next();
+      const step = saga.next("case-1" as never).value as {
+        payload: { [index: number]: { payload: { args: unknown[] } } | null };
+      };
+      return step.payload[1]?.payload.args[1] ?? null;
+    };
+    expect(baseOf({ seq: 9, baseSeq: 5 })).toBe(5);
+    expect(baseOf({ seq: 9 })).toBe(8);
+    expect(baseOf({ seq: 1 })).toBeNull();
   });
 });

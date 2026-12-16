@@ -1,39 +1,67 @@
 /**
- * Autosave scheduling: a burst of edits settles into one version, saves run one after another from
- * the latest base, failures keep the text and come back, a conflict stops saving and keeps the text.
- * Breaks if every keystroke becomes a version, two saves race from one base, an offline save is
- * lost instead of retried, or a 409 overwrites the reader's text.
+ * Autosave through the outbound journal: a burst of edits settles into one version, saves run one
+ * after another from the latest base, an offline save stays in the journal and goes once the server
+ * answers again, a conflict stops saving and keeps the text. Breaks if every keystroke becomes a
+ * version, two saves race from one base, an offline save is lost instead of replayed, a 409
+ * overwrites the reader's text, or the worklist keeps showing a case as unread after its first save.
  */
-import { assistSlice } from "@/modules/assist/reducer";
 import { configureStore } from "@reduxjs/toolkit";
-import createSagaMiddleware from "redux-saga";
+import createSagaMiddleware, { type Task } from "redux-saga";
+import { all, fork } from "redux-saga/effects";
+import { assistSlice } from "@/modules/assist/reducer";
 import { caseActions, caseSlice } from "@/modules/case/reducer";
+import * as http from "@/modules/http";
 import { ApiRequestError } from "@/modules/http";
 import { keyImageSlice } from "@/modules/keyimage/reducer";
+import { lateralitySlice } from "@/modules/laterality/reducer";
+import { OUTBOX_CONFIG } from "@/modules/outbox/config";
+import { outboxSlice } from "@/modules/outbox/reducer";
+import { drainLoopSaga } from "@/modules/outbox/sagas";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { reportActions, reportSlice } from "@/modules/report/reducer";
 import type { DocumentNode } from "@/modules/report/schema";
 import { autosaveSaga } from "@/modules/report/sagas";
-import * as services from "@/modules/report/services";
+import { reportOutboxEffects } from "@/modules/report/sagas/outbox";
+import { getWorkspaceDatabase } from "@/modules/storage";
+import { worklistActions, worklistSlice } from "@/modules/worklist/reducer";
 
-jest.mock("@/modules/report/services", () => ({
-  ...jest.requireActual("@/modules/report/services"),
-  postVersion: jest.fn(),
-  pendingKeyImages: jest.fn(async () => []),
+jest.mock("@/modules/http", () => ({
+  ...jest.requireActual("@/modules/http"),
+  apiRequest: jest.fn(),
 }));
 
-const postVersion = services.postVersion as jest.MockedFunction<
-  typeof services.postVersion
+const apiRequest = http.apiRequest as jest.MockedFunction<
+  typeof http.apiRequest
 >;
 const CASE = "c0000000-0000-4000-8000-000000000001";
-const { changeDebounceMs, retryMs } = REPORT_CONFIG.autosave;
+const { changeDebounceMs } = REPORT_CONFIG.autosave;
+
+/** Answers of the versions route, in order; every other route (the probe) answers `{}`. */
+let versionAnswers: (() => unknown)[] = [];
+
+/** @returns The bodies posted to the versions route. */
+const postedVersions = () =>
+  apiRequest.mock.calls
+    .filter(([path]) => path.endsWith("/report/versions"))
+    .map(
+      ([, options]) => options?.body as { baseSeq: number; document: unknown },
+    );
 
 const docOf = (text: string): DocumentNode => ({
   type: "doc",
   content: [{ type: "paragraph", content: [{ type: "text", text }] }],
 });
 
-/** A store with the report's slices and only the autosave loop running. */
+/** A version answer. */
+const versionAnswer = (seq: number) => () => ({
+  version: { seq, kind: "edit", createdAt: "2026-12-16T10:00:00Z" },
+  status: "draft",
+});
+
+/** The sagas of the current test (cancelled after it, so no loop outlives its test). */
+let running: Task | null = null;
+
+/** A store with the report's slices, the autosave loop, the journal and its report side. */
 const startStore = () => {
   const saga = createSagaMiddleware();
   const store = configureStore({
@@ -42,11 +70,20 @@ const startStore = () => {
       report: reportSlice.reducer,
       keyImage: keyImageSlice.reducer,
       assist: assistSlice.reducer,
+      laterality: lateralitySlice.reducer,
+      worklist: worklistSlice.reducer,
+      outbox: outboxSlice.reducer,
     },
     middleware: (defaults) =>
       defaults({ serializableCheck: false }).concat(saga),
   });
-  saga.run(autosaveSaga);
+  running = saga.run(function* root() {
+    yield all([
+      fork(autosaveSaga),
+      fork(drainLoopSaga),
+      ...reportOutboxEffects(),
+    ]);
+  });
   store.dispatch(caseActions.OPENED({ id: CASE }));
   store.dispatch(reportActions.GET_REPORT({ caseId: CASE }));
   store.dispatch(
@@ -67,39 +104,76 @@ const startStore = () => {
   return store;
 };
 
-/** Lets timers and the promises they release run. */
-const advance = async (ms: number) => {
-  await jest.advanceTimersByTimeAsync(ms);
-};
+/** Time IndexedDB and a pass of the journal take after a timer fires. */
+const SETTLE_MS = 150;
 
-beforeEach(() => {
-  jest.useFakeTimers();
-  postVersion.mockReset();
+/**
+ * Lets `ms` of real time pass and the journal settle. The test runs on the real clock: IndexedDB
+ * transactions (Dexie over fake-indexeddb) do not complete under fake timers.
+ *
+ * @param ms - Milliseconds.
+ */
+const advance = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms + SETTLE_MS));
+
+beforeEach(async () => {
+  await (await getWorkspaceDatabase()).outbox.clear();
+  versionAnswers = [];
+  apiRequest.mockReset();
+  apiRequest.mockImplementation(async (path) => {
+    if (!path.endsWith("/report/versions")) return {} as never;
+    const answer = versionAnswers.shift();
+    if (!answer) throw new Error(`No answer for ${path}`);
+    return answer() as never;
+  });
 });
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => running?.cancel());
 
 describe("autosave", () => {
+  it("shows the case as a draft in the worklist once the first save lands", async () => {
+    versionAnswers = [versionAnswer(2)];
+    const store = startStore();
+    store.dispatch(
+      worklistActions.CASE_RECEIVED({
+        id: CASE,
+        status: "unread",
+        holdUntil: null,
+        signedAt: null,
+        updatedAt: "2026-12-16T09:00:00Z",
+        latestSeq: 1,
+        patientName: "Test Patient",
+        sex: "F",
+        ageYears: 50,
+        accession: "ACC-1",
+        studyDate: "2026-12-16",
+        region: "lumbar",
+        description: "MR lumbar spine",
+        priorsCount: 0,
+      }),
+    );
+    store.dispatch(
+      reportActions.CHANGED({ caseId: CASE, document: docOf("first words") }),
+    );
+    await advance(changeDebounceMs + 1);
+    expect(store.getState().worklist.data.cases[CASE].status).toBe("draft");
+    expect(store.getState().outbox.data.items).toEqual([]);
+  });
+
   it("settles a burst of edits into one version with the last text", async () => {
-    postVersion.mockResolvedValue({
-      version: { seq: 2, kind: "edit", createdAt: "2026-12-16T10:00:00Z" },
-      status: "draft",
-    });
+    versionAnswers = [versionAnswer(2)];
     const store = startStore();
     for (const text of ["a", "ab", "abc", "abcd"]) {
       store.dispatch(
         reportActions.CHANGED({ caseId: CASE, document: docOf(text) }),
       );
-      await advance(changeDebounceMs / 2);
+      await new Promise((resolve) => setTimeout(resolve, changeDebounceMs / 3));
     }
-    expect(postVersion).not.toHaveBeenCalled();
+    expect(postedVersions()).toEqual([]);
     await advance(changeDebounceMs);
-    expect(postVersion).toHaveBeenCalledTimes(1);
-    expect(postVersion).toHaveBeenCalledWith(CASE, {
-      baseSeq: 1,
-      epoch: 1,
-      document: docOf("abcd"),
-    });
+    expect(postedVersions()).toEqual([
+      { baseSeq: 1, epoch: 1, document: docOf("abcd"), kind: "edit" },
+    ]);
     expect(store.getState().report).toMatchObject({
       data: { baseSeq: 2, caseStatus: "draft", unsavedDocument: null },
       ui: { save: "saved" },
@@ -107,15 +181,7 @@ describe("autosave", () => {
   });
 
   it("saves the next burst from the version the first one created", async () => {
-    postVersion
-      .mockResolvedValueOnce({
-        version: { seq: 2, kind: "edit", createdAt: "x" },
-        status: "draft",
-      })
-      .mockResolvedValueOnce({
-        version: { seq: 3, kind: "edit", createdAt: "x" },
-        status: "draft",
-      });
+    versionAnswers = [versionAnswer(2), versionAnswer(3)];
     const store = startStore();
     store.dispatch(
       reportActions.CHANGED({ caseId: CASE, document: docOf("one") }),
@@ -125,18 +191,16 @@ describe("autosave", () => {
       reportActions.CHANGED({ caseId: CASE, document: docOf("two") }),
     );
     await advance(changeDebounceMs + 1);
-    expect(postVersion.mock.calls.map(([, body]) => body.baseSeq)).toEqual([
-      1, 2,
-    ]);
+    expect(postedVersions().map((body) => body.baseSeq)).toEqual([1, 2]);
   });
 
-  it("keeps the text offline and saves it once the retry comes", async () => {
-    postVersion
-      .mockRejectedValueOnce(new ApiRequestError(0, null, null, null, null))
-      .mockResolvedValueOnce({
-        version: { seq: 2, kind: "edit", createdAt: "x" },
-        status: "draft",
-      });
+  it("keeps the text offline in the journal and sends it once the server answers", async () => {
+    versionAnswers = [
+      () => {
+        throw new ApiRequestError(0, null, null, null, null);
+      },
+      versionAnswer(2),
+    ];
     const store = startStore();
     store.dispatch(
       reportActions.CHANGED({ caseId: CASE, document: docOf("kept") }),
@@ -144,20 +208,24 @@ describe("autosave", () => {
     await advance(changeDebounceMs + 1);
     expect(store.getState().report.ui.save).toBe("offline");
     expect(store.getState().report.data.unsavedDocument).toEqual(docOf("kept"));
-    await advance(retryMs + changeDebounceMs + 1);
-    expect(postVersion).toHaveBeenCalledTimes(2);
+    expect(await (await getWorkspaceDatabase()).outbox.count()).toBe(1);
+    await advance(OUTBOX_CONFIG.retry.firstMs + 1);
+    expect(postedVersions()).toHaveLength(2);
+    expect(await (await getWorkspaceDatabase()).outbox.count()).toBe(0);
     expect(store.getState().report.ui.save).toBe("saved");
   });
 
   it("stops saving on a conflict and keeps the reader's text", async () => {
-    postVersion.mockRejectedValue(
-      new ApiRequestError(409, "REPORT_VERSION_CONFLICT", null, null, {
-        error: {
-          code: "REPORT_VERSION_CONFLICT",
-          latest: { seq: 5, document: docOf("other window"), createdAt: "x" },
-        },
-      }),
-    );
+    versionAnswers = [
+      () => {
+        throw new ApiRequestError(409, "REPORT_VERSION_CONFLICT", null, null, {
+          error: {
+            code: "REPORT_VERSION_CONFLICT",
+            latest: { seq: 5, document: docOf("other window"), createdAt: "x" },
+          },
+        });
+      },
+    ];
     const store = startStore();
     store.dispatch(
       reportActions.CHANGED({ caseId: CASE, document: docOf("mine") }),
@@ -166,8 +234,8 @@ describe("autosave", () => {
     store.dispatch(
       reportActions.CHANGED({ caseId: CASE, document: docOf("mine 2") }),
     );
-    await advance(changeDebounceMs + retryMs);
-    expect(postVersion).toHaveBeenCalledTimes(1);
+    await advance(changeDebounceMs + OUTBOX_CONFIG.retry.firstMs);
+    expect(postedVersions()).toHaveLength(1);
     expect(store.getState().report).toMatchObject({
       data: { unsavedDocument: docOf("mine 2"), conflict: { seq: 5 } },
       ui: { save: "conflict" },
@@ -180,7 +248,7 @@ describe("autosave", () => {
       reportActions.CHANGED({ caseId: CASE, document: docOf("prefill") }),
     );
     await advance(changeDebounceMs + 1);
-    expect(postVersion).not.toHaveBeenCalled();
+    expect(postedVersions()).toEqual([]);
     expect(store.getState().report.ui.save).toBe("prefilled");
   });
 });

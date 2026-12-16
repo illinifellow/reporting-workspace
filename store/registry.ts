@@ -15,6 +15,7 @@ import { historyStore } from "@/modules/history/registry";
 import { keyImageStore } from "@/modules/keyimage/registry";
 import { lateralityStore } from "@/modules/laterality/registry";
 import { noticesStore } from "@/modules/notices/registry";
+import { outboxStore } from "@/modules/outbox/registry";
 import { patientStore } from "@/modules/patient/registry";
 import { reportStore } from "@/modules/report/registry";
 import { settingsStore } from "@/modules/settings/registry";
@@ -46,6 +47,7 @@ export const STORE_MODULES: readonly StoreModule[] = [
   commandStore,
   statusStore,
   noticesStore,
+  outboxStore,
   settingsStore,
   shortcutsStore,
   winsyncStore,
@@ -69,6 +71,7 @@ export const ROOT_REDUCERS = {
   ...commandStore.reducers,
   ...statusStore.reducers,
   ...noticesStore.reducers,
+  ...outboxStore.reducers,
   ...settingsStore.reducers,
   ...shortcutsStore.reducers,
   ...winsyncStore.reducers,

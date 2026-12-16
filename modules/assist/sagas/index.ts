@@ -31,7 +31,11 @@ import {
   removeHighlights,
   replaceQuote,
 } from "@/modules/report/editor/bridge";
-import { reportActions, type ReportState } from "@/modules/report/reducer";
+import {
+  reportActions,
+  type ConflictingVersion,
+  type ReportState,
+} from "@/modules/report/reducer";
 import type { DocumentNode } from "@/modules/report/schema";
 import {
   postConclusion,
@@ -39,6 +43,7 @@ import {
   type ConclusionResponse,
   type ReviewResponse,
 } from "@/modules/report/services";
+import { sameDocument } from "@/modules/report/sagas";
 import { flushSaga } from "@/modules/report/sagas/sign";
 import { toRequestError } from "@/modules/user/sagas";
 import type { RootState } from "@/store/state";
@@ -110,14 +115,57 @@ function* failedStripSaga(error: unknown, key: string) {
               ? "llmDailyCap"
               : code === "LLM_FAILED"
                 ? "llmFailed"
-                : status === 429
-                  ? "tooManyRequests"
-                  : status >= 500
-                    ? "server"
-                    : "rejected",
+                : code === "REPORT_VERSION_CONFLICT"
+                  ? "conflict"
+                  : code === "REPORT_LOCKED"
+                    ? "locked"
+                    : status === 429
+                      ? "tooManyRequests"
+                      : status >= 500
+                        ? "server"
+                        : "rejected",
       },
     }),
   );
+}
+
+/**
+ * Calls a helper on the saved version; when the server holds a newer version with the same text
+ * (the seq moved under the reader, nothing to merge), calls it once more on that version. A newer
+ * version with other text goes to the conflict flow and the error is rethrown.
+ *
+ * @param caseId - Case.
+ * @param request - The call, given the version number to work from.
+ * @returns What the call answered.
+ * @throws ApiRequestError of the call (after a second failure, or a real conflict).
+ */
+export function* onLatestSeqSaga<TAnswer>(
+  caseId: string,
+  request: (baseSeq: number, epoch: number) => Promise<TAnswer>,
+) {
+  const saved: ReportState = yield select(selectReportState);
+  try {
+    const answer: TAnswer = yield call(
+      request,
+      saved.data.baseSeq,
+      saved.data.epoch,
+    );
+    return answer;
+  } catch (error) {
+    const latest =
+      error instanceof ApiRequestError &&
+      error.code === "REPORT_VERSION_CONFLICT"
+        ? (error.body as { error?: { latest?: ConflictingVersion } })?.error
+            ?.latest
+        : undefined;
+    if (!latest) throw error;
+    if (!sameDocument(latest.document, saved.data.savedDocument)) {
+      yield put(reportActions.VERSION_CONFLICT({ caseId, latest }));
+      throw error;
+    }
+    const answer: TAnswer = yield call(request, latest.seq, saved.data.epoch);
+    return answer;
+  }
 }
 
 /** Generates the Conclusion. */
@@ -143,13 +191,11 @@ export function* conclusionSaga() {
     );
     return;
   }
-  const saved: ReportState = yield select(selectReportState);
   try {
     const answer: ConclusionResponse = yield call(
-      postConclusion,
+      onLatestSeqSaga<ConclusionResponse>,
       caseId,
-      { baseSeq: saved.data.baseSeq, epoch: saved.data.epoch },
-      uuidv7(),
+      (baseSeq, epoch) => postConclusion(caseId, { baseSeq, epoch }, uuidv7()),
     );
     yield put(assistActions.POST_CONCLUSION_SUCCEEDED());
     yield put(
@@ -226,12 +272,12 @@ export function* reviewSaga() {
     );
     return;
   }
-  const saved: ReportState = yield select(selectReportState);
   try {
-    const answer: ReviewResponse = yield call(postReview, caseId, {
-      baseSeq: saved.data.baseSeq,
-      epoch: saved.data.epoch,
-    });
+    const answer: ReviewResponse = yield call(
+      onLatestSeqSaga<ReviewResponse>,
+      caseId,
+      (baseSeq, epoch) => postReview(caseId, { baseSeq, epoch }),
+    );
     const suggestions: AssistSuggestion[] = answer.suggestions.map(
       (suggestion, index) => ({
         ...suggestion,

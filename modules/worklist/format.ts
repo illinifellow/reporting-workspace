@@ -78,6 +78,23 @@ export const formatHoldLeft = (holdUntil: string, now: number): string => {
 };
 
 /**
+ * The template of a case's priors count: a fixed phrase for none, else a `{count}` template.
+ *
+ * @param count - Prior studies.
+ * @param strings - Worklist strings.
+ * @returns The template, to fill with `{ count }`.
+ */
+export const priorsTemplate = (
+  count: number,
+  strings: Pick<WorklistStrings, "priors" | "onePrior" | "noPriors">,
+): string =>
+  count === 0
+    ? strings.noPriors
+    : count === 1
+      ? strings.onePrior
+      : strings.priors;
+
+/**
  * The priors part of a case's line.
  *
  * @param count - Number of priors.
@@ -87,12 +104,7 @@ export const formatHoldLeft = (holdUntil: string, now: number): string => {
 export const formatPriors = (
   count: number,
   strings: Pick<WorklistStrings, "priors" | "onePrior" | "noPriors">,
-): string =>
-  count === 0
-    ? strings.noPriors
-    : count === 1
-      ? strings.onePrior
-      : formatUiString(strings.priors, { count });
+): string => formatUiString(priorsTemplate(count, strings), { count });
 
 /**
  * @param iso - A moment.

@@ -6,8 +6,6 @@ autosave:
   changeDebounceMs: 222
   # The unsaved text is copied to IndexedDB this long after the last change.
   draftWriteDebounceMs: 300
-  # A failed or offline save is tried again after this long (and at once when the network returns).
-  retryMs: 5000
   # How long the "Saved" line stays in the strip over the footer.
   savedStripMs: 1800
 

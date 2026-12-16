@@ -1,5 +1,6 @@
 /**
- * Monospace font loader: registers the configured Decima Mono X faces with the FontFace API.
+ * Monospace font loader: registers the configured Decima Mono X faces with the FontFace API, laid out
+ * with the text font's vertical metrics so mono and sans runs share one baseline.
  *
  * `--monoFont` in `pages/styles.scss` names the family first and falls back to the system monospace,
  * so text renders at once and switches when the faces arrive (`display: swap`). Loading happens once
@@ -15,6 +16,13 @@ export const MONO_FONT_CONFIG = parseConfig(
   z
     .object({
       family: z.string().min(1),
+      metrics: z
+        .object({
+          ascent: z.string().endsWith("%"),
+          descent: z.string().endsWith("%"),
+          lineGap: z.string().endsWith("%"),
+        })
+        .strict(),
       faces: z
         .array(
           z
@@ -57,6 +65,9 @@ export const ensureMonoFontLoaded = (): Promise<void> => {
             weight: face.weight,
             style: face.style,
             display: "swap",
+            ascentOverride: MONO_FONT_CONFIG.metrics.ascent,
+            descentOverride: MONO_FONT_CONFIG.metrics.descent,
+            lineGapOverride: MONO_FONT_CONFIG.metrics.lineGap,
           },
         );
         document.fonts.add(await fontFace.load());

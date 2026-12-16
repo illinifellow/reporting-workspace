@@ -5,21 +5,23 @@
  *   (same dataset epoch) is laid over the loaded version and saved at once; key images still in the
  *   outbox show from their kept bytes and are uploaded;
  * - autosave: changes settle for `changeDebounceMs` (a burst of typing becomes one save),
- *   saves run one after another, each a new version from `baseSeq`; key images queued for the case
- *   are uploaded first, since the server refuses a document naming an unknown image. A failure keeps
- *   the text, says why in the strip and the status bar, and is retried after `retryMs` or when the
- *   network returns; a 409 keeps the local text and stops saving until the conflict is resolved
+ *   saves run one after another, each a new version from `baseSeq` handed to the outbound journal
+ *   (`modules/outbox`), which sends it after the case's key images (the server refuses a document
+ *   naming an unknown image) and retries it while the network or the server is away. The journal's
+ *   events settle the state (`sagas/outbox.ts`): a failure keeps the text and says why in the strip
+ *   and the status bar; a 409 keeps the local text and stops saving until the conflict is resolved
  *   (`report/VERSION_CONFLICT` carries the server's latest version to the merge in `conflict.ts`);
  *   a 423 turns the report read-only;
  * - unsaved copy: written `draftWriteDebounceMs` after the last change, removed once saved;
  * - key images: `keyImage/CAPTURED` inserts the frame at the remembered caret or the drop position
- *   with its caption, queues its bytes and uploads them; a request unanswered for
+ *   with its caption, keeps its bytes and hands the upload to the journal; a request unanswered for
  *   `CAPTURE_TIMEOUT_MS` fails;
  * - editor commands: `report/EDITOR_COMMAND { name }` runs on the registered editor;
  * - the single-editor lock (`tasklock.ts`), the merge and the choice after a 409 plus the notice
- *   to other tabs (`conflict.ts`), sign, hold and reopen (`sign.ts`).
+ *   to other tabs (`conflict.ts`), sign, hold and reopen (`sign.ts`), the journal's events
+ *   (`outbox.ts`).
  */
-import { eventChannel, type Channel, type EventChannel } from "redux-saga";
+import type { Channel } from "redux-saga";
 import type { UnknownAction } from "@reduxjs/toolkit";
 import {
   actionChannel,
@@ -34,6 +36,14 @@ import {
   takeLatest,
   type ForkEffect,
 } from "redux-saga/effects";
+import {
+  appendWrite,
+  discardRows,
+  listRows,
+  outboxActions,
+  waitForWriteSaga,
+  type WriteFate,
+} from "@/modules/outbox";
 import { buildCaption } from "@/modules/caption";
 import { caseActions } from "@/modules/case/reducer";
 import { ApiRequestError } from "@/modules/http";
@@ -47,6 +57,7 @@ import {
   reportChannelSaga,
   resolveConflictSaga,
 } from "@/modules/report/sagas/conflict";
+import { reportOutboxEffects } from "@/modules/report/sagas/outbox";
 import { reopenSaga, signSaga } from "@/modules/report/sagas/sign";
 import { caseLockSaga } from "@/modules/report/sagas/tasklock";
 import {
@@ -65,19 +76,25 @@ import { selectReportEditBlock } from "@/modules/report/selectors";
 import {
   deleteDraft,
   fetchCaseDetail,
+  KEY_IMAGE_PATH,
+  keyImageWrite,
   pendingKeyImages,
-  postVersion,
   queueKeyImage,
   readCapturedPng,
   readDraft,
-  uploadKeyImage,
+  REPORT_WRITE_KINDS,
+  reportLane,
   uploadMeta,
+  versionWrite,
   writeDraft,
-  type AppendVersionResponse,
   type CaseDetailResponse,
 } from "@/modules/report/services";
 import { toRequestError } from "@/modules/user/sagas";
-import type { ReportDraftRow, KeyImageOutboxRow } from "@/modules/storage";
+import type {
+  KeyImageOutboxRow,
+  OutboxRow,
+  ReportDraftRow,
+} from "@/modules/storage";
 import type { RootState } from "@/store/state";
 
 /** A capture request the viewer has not answered within this long fails. */
@@ -97,6 +114,15 @@ export const sameDocument = (
 
 /** @returns The report slice. */
 const selectReportState = (state: RootState): ReportState => state.report;
+
+/**
+ * @param caseId - Case.
+ * @returns A selector of what the reader knows the case by (its accession), or `null`.
+ */
+export const selectCaseSubject =
+  (caseId: string) =>
+  (state: RootState): string | null =>
+    state.worklist.data.cases[caseId]?.accession ?? null;
 
 /**
  * Loads the open case's report and lays the unsaved local text over it.
@@ -142,9 +168,15 @@ export function* loadReportSaga(
       // a conflict, and the local text is never overwritten.
       seq = draft.baseSeq;
     }
+    const journal: OutboxRow[] = yield call(listRows);
+    const lane = journal.filter((row) => row.lane === reportLane(caseId));
     yield put(
       reportActions.GET_REPORT_SUCCEEDED({
         caseId,
+        signQueued: lane.some(
+          (row) =>
+            row.kind === REPORT_WRITE_KINDS.sign && row.state !== "failed",
+        ),
         caseStatus: detail.case.status,
         seq,
         kind: detail.report.kind,
@@ -157,9 +189,11 @@ export function* loadReportSaga(
         clinicalHistory: detail.patient.clinicalHistory,
       }),
     );
-    // Frames still waiting for their upload show from their kept bytes.
+    // Frames still waiting for their upload show from their kept bytes; one the journal lost
+    // (kept before the journal existed) is handed to it again.
     const queued: KeyImageOutboxRow[] = yield call(pendingKeyImages, caseId);
-    for (const row of queued)
+    const subject: string | null = yield select(selectCaseSubject(caseId));
+    for (const row of queued) {
       if (!detail.keyImageUrls[row.id])
         yield put(
           reportActions.KEY_IMAGE_URL_SET({
@@ -167,24 +201,17 @@ export function* loadReportSaga(
             url: URL.createObjectURL(row.bytes),
           }),
         );
-    if (unsavedDocument || queued.length) yield put(reportActions.RETRY_SAVE());
+      if (!lane.some((write) => write.request.path === KEY_IMAGE_PATH + row.id))
+        yield call(appendWrite, yield call(keyImageWrite, row, subject));
+    }
+    if (unsavedDocument) yield put(reportActions.RETRY_SAVE());
+    else if (queued.length) yield put(outboxActions.KICK());
   } catch (error) {
     logger.error("report load failed", { caseId }, error);
     yield put(
       reportActions.GET_REPORT_FAILED({ caseId, error: toRequestError(error) }),
     );
   }
-}
-
-/**
- * Uploads every key image queued for a case.
- *
- * @param caseId - Case.
- * @throws ApiRequestError of the first failed upload.
- */
-export function* flushKeyImagesSaga(caseId: string) {
-  const rows: KeyImageOutboxRow[] = yield call(pendingKeyImages, caseId);
-  for (const row of rows) yield call(uploadKeyImage, row);
 }
 
 /**
@@ -199,13 +226,13 @@ export const isEpochStale = (error: unknown): boolean =>
 
 /**
  * Turns a failed save into its state: offline, conflict, locked, a stale dataset (the local text is
- * dropped and the report read again) or failed with a reason; schedules the retry when one makes
- * sense.
+ * dropped and the report read again) or failed with a reason. The journal retries what is worth
+ * retrying.
  *
  * @param caseId - Case.
- * @param error - What the save threw.
+ * @param error - Why the save failed.
  */
-function* failSaveSaga(caseId: string, error: unknown) {
+export function* failSaveSaga(caseId: string, error: unknown) {
   if (error instanceof ApiRequestError) {
     if (error.code === "REPORT_VERSION_CONFLICT") {
       const latest = (error.body as { error?: { latest?: ConflictingVersion } })
@@ -247,23 +274,26 @@ function* failSaveSaga(caseId: string, error: unknown) {
       reason,
     }),
   );
-  // A refused document (422) stays refused until it changes; everything else is tried again.
-  if (reason !== "rejected") yield fork(retryLaterSaga, caseId);
 }
 
 /**
- * Tries a failed save again after `retryMs`, if it is still failed for the same case.
+ * Waits until no version of the case is on its way to the server (the next one grows from it).
  *
  * @param caseId - Case.
  */
-function* retryLaterSaga(caseId: string) {
-  yield delay(REPORT_CONFIG.autosave.retryMs);
-  const report: ReportState = yield select(selectReportState);
-  if (
-    report.data.caseId === caseId &&
-    (report.ui.save === "failed" || report.ui.save === "offline")
-  )
-    yield put(reportActions.RETRY_SAVE());
+function* versionInFlightSaga(caseId: string) {
+  for (;;) {
+    const sending: boolean = yield select((state: RootState) =>
+      state.outbox.data.items.some(
+        (item) =>
+          item.caseId === caseId &&
+          item.kind === REPORT_WRITE_KINDS.version &&
+          item.state === "sending",
+      ),
+    );
+    if (!sending) return;
+    yield take(outboxActions.LOADED.type);
+  }
 }
 
 /**
@@ -273,8 +303,7 @@ function* retryLaterSaga(caseId: string) {
  */
 export function* saveSaga(options: { force?: boolean } = {}) {
   const report: ReportState = yield select(selectReportState);
-  const { caseId, unsavedDocument, baseSeq, epoch, savedDocument } =
-    report.data;
+  const { caseId, unsavedDocument, savedDocument } = report.data;
   if (!caseId || !unsavedDocument) return;
   if (report.ui.save === "conflict") return;
   // A tab that just lost the case to another tab still saves what it typed (`force`).
@@ -286,25 +315,49 @@ export function* saveSaga(options: { force?: boolean } = {}) {
   }
   yield put(reportActions.POST_VERSION());
   try {
-    yield call(flushKeyImagesSaga, caseId);
-    const saved: AppendVersionResponse = yield call(postVersion, caseId, {
-      baseSeq,
-      epoch,
-      document: unsavedDocument,
-    });
-    const after: ReportState = yield select(selectReportState);
-    yield put(
-      reportActions.POST_VERSION_SUCCEEDED({
-        caseId,
-        seq: saved.version.seq,
-        caseStatus: saved.status,
-        document: unsavedDocument,
-        stillDirty: after.data.unsavedDocument !== unsavedDocument,
-        at: Date.now(),
+    yield call(versionInFlightSaga, caseId);
+    const current: ReportState = yield select(selectReportState);
+    if (current.data.caseId !== caseId) return;
+    const document = current.data.unsavedDocument ?? unsavedDocument;
+    // A new text makes a sign or reopen the server refused moot: they leave the lane.
+    yield call(
+      discardRows,
+      (row: OutboxRow) =>
+        row.lane === reportLane(caseId) &&
+        row.state === "failed" &&
+        (row.kind === REPORT_WRITE_KINDS.sign ||
+          row.kind === REPORT_WRITE_KINDS.reopen),
+    );
+    const subject: string | null = yield select(selectCaseSubject(caseId));
+    const row: OutboxRow = yield call(
+      appendWrite,
+      versionWrite(caseId, subject, {
+        baseSeq: current.data.baseSeq,
+        epoch: current.data.epoch,
+        document,
       }),
     );
+    yield put(outboxActions.KICK());
+    const fate: WriteFate = yield call(waitForWriteSaga, row.id);
+    if (fate === "held")
+      yield put(
+        reportActions.POST_VERSION_FAILED({
+          caseId,
+          error: null,
+          save: "failed",
+          reason: "held",
+        }),
+      );
   } catch (error) {
-    yield call(failSaveSaga, caseId, error);
+    logger.error("report save could not be queued", { caseId }, error);
+    yield put(
+      reportActions.POST_VERSION_FAILED({
+        caseId,
+        error: null,
+        save: "failed",
+        reason: "unknown",
+      }),
+    );
   }
 }
 
@@ -415,27 +468,12 @@ export function* capturedSaga(
       createdAt: Date.now(),
     };
     yield call(queueKeyImage, row);
-    yield fork(uploadNowSaga, row);
+    const subject: string | null = yield select(selectCaseSubject(caseId));
+    yield call(appendWrite, yield call(keyImageWrite, row, subject));
+    yield put(outboxActions.KICK());
   } catch (error) {
     logger.error("key image queue failed", { caseId }, error);
     yield put(reportActions.SET_STRIP({ key: "uploadFailed", tone: "error" }));
-  }
-}
-
-/**
- * Uploads a fresh capture at once (the next save would do it anyway).
- *
- * @param row - The outbox row.
- */
-function* uploadNowSaga(row: KeyImageOutboxRow) {
-  try {
-    yield call(uploadKeyImage, row);
-  } catch (error) {
-    if (!(error instanceof ApiRequestError && error.status === 0))
-      logger.error("key image upload failed", { caseId: row.caseId }, error);
-    yield put(
-      reportActions.SET_STRIP({ key: "uploadFailed", tone: "default" }),
-    );
   }
 }
 
@@ -503,28 +541,6 @@ export function* editorCommandSaga(
 }
 
 /**
- * @returns A channel emitting when the browser goes back online.
- */
-const onlineChannel = (): EventChannel<true> =>
-  eventChannel((emit) => {
-    const onOnline = () => emit(true);
-    window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
-  });
-
-/** Retries a waiting save the moment the network returns. */
-export function* onlineSaga() {
-  if (typeof window === "undefined") return;
-  const channel: EventChannel<true> = yield call(onlineChannel);
-  while (true) {
-    yield take(channel);
-    const report: ReportState = yield select(selectReportState);
-    if (report.ui.save === "offline" || report.ui.save === "failed")
-      yield put(reportActions.RETRY_SAVE());
-  }
-}
-
-/**
  * Puts a server version that replaced the text into the editor.
  *
  * @param action - `report/REPLACED`.
@@ -560,7 +576,7 @@ export const reportEffects = (): ForkEffect[] => [
   ),
   takeEvery(keyImageActions.CAPTURE_FAILED.type, captureFailedSaga),
   takeEvery(reportActions.EDITOR_COMMAND.type, editorCommandSaga),
-  fork(onlineSaga),
+  ...reportOutboxEffects(),
   takeEvery(reportActions.EDITOR_MOUNTED.type, caseLockSaga),
   takeEvery(reportActions.REPLACED.type, replacedSaga),
   takeLatest(reportActions.VERSION_CONFLICT.type, conflictSaga),

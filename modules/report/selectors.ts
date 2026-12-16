@@ -33,7 +33,11 @@ export const selectReportEditBlock = (state: RootState): string | null => {
   if (!state.case.data.openId || data.caseId !== state.case.data.openId)
     return "noCase";
   if (requests.load !== "success") return "reportLoading";
-  if (data.caseStatus === "on_hold" || data.caseStatus === "signed")
+  if (
+    data.caseStatus === "on_hold" ||
+    data.caseStatus === "signed" ||
+    data.signQueued
+  )
     return "reportSigned";
   if (ui.lock === "shadowed") return "reportOpenElsewhere";
   if (state.assist.requests.conclusion === "pending")
@@ -128,6 +132,7 @@ export const selectReportActionBlocks = createSelector(
   [
     selectReportEditBlock,
     (state: RootState) => state.report.data.caseStatus,
+    (state: RootState) => state.report.data.signQueued,
     (state: RootState) => state.report.requests,
     (state: RootState) => state.report.ui.lock,
     (state: RootState) => state.assist.ui.unavailable,
@@ -137,6 +142,7 @@ export const selectReportActionBlocks = createSelector(
   (
     editBlock,
     caseStatus,
+    signQueued,
     requests,
     lock,
     unavailable,
@@ -157,7 +163,7 @@ export const selectReportActionBlocks = createSelector(
         (validation.errors.length ? "reportChecksFail" : null),
       reopen:
         opened ??
-        (caseStatus !== "on_hold" ? "reportNotOnHold" : null) ??
+        (caseStatus !== "on_hold" && !signQueued ? "reportNotOnHold" : null) ??
         (lock === "shadowed" ? "reportOpenElsewhere" : null) ??
         (requests.reopen === "pending" ? "reportBusy" : null),
       conclusion:

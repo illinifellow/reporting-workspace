@@ -107,19 +107,11 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
   actionCommand("report.checks.toggle", "panels", LuListChecks, () =>
     reportActions.TOGGLE_PANEL("checks"),
   ),
-  actionCommand(
-    "report.sign",
-    "sign",
-    LuPenLine,
-    () => reportActions.POST_SIGN_REQUESTED(),
-    true,
+  actionCommand("report.sign", "sign", LuPenLine, () =>
+    reportActions.POST_SIGN_REQUESTED(),
   ),
-  actionCommand(
-    "report.reopen",
-    "reopen",
-    LuRotateCcw,
-    () => reportActions.POST_REOPEN_REQUESTED(),
-    true,
+  actionCommand("report.reopen", "reopen", LuRotateCcw, () =>
+    reportActions.POST_REOPEN_REQUESTED(),
   ),
   actionCommand(
     "report.conclusion",
