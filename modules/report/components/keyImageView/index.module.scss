@@ -91,7 +91,7 @@
   }
 
   &._selected .image {
-    outline: var(--focusRingWidth) solid var(--accentColor);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--focusRingColor);
+    outline-offset: var(--focusRingOffsetOutside);
   }
 }

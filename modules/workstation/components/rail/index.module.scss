@@ -116,14 +116,21 @@
       color: var(--textColor);
 
       .tile {
-        background: var(--cardColor);
+        background: var(--accentTintColor);
       }
     }
   }
 
-  &._expanded .item._active,
   &._expanded .item:hover:not(:disabled) {
-    background: var(--cardColor);
+    background: var(--hoverColor);
+
+    .tile {
+      background: transparent;
+    }
+  }
+
+  &._expanded .item._active {
+    background: var(--accentTintColor);
 
     .tile {
       background: transparent;
@@ -193,7 +200,7 @@
       z-index: var(--layerPopover);
       padding: var(--s1);
       border-radius: var(--radiusControl);
-      background: var(--cardColor);
+      background: var(--popoverColor);
       box-shadow: var(--elevationMd);
     }
   }

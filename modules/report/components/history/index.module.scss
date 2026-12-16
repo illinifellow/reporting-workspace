@@ -70,6 +70,8 @@
 
   .time {
     font-family: var(--monoFont);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
     font-size: var(--textMeta);
   }
 

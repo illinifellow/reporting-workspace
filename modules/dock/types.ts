@@ -112,9 +112,7 @@ export interface DockTuning {
  * without them would label its controls in a language the host never chose.
  */
 export interface DockCopy {
-  /** Accessible name of a pane header's drag grip. */
-  dragToMove: string;
-  /** Dwell line on the grip, which also states what a double-press does. */
+  /** Dwell line on a pane header, which also states what a double-press does. */
   dragToMoveHint: string;
   /** Accessible name of a pane's minify control. */
   minifyPane: string;
@@ -348,7 +346,7 @@ export interface DockPanelDescriptor {
    */
   minifiable?: boolean;
   /**
-   * Whether the pane can be picked up and moved. `false` hides the grip and ignores a
+   * Whether the pane can be picked up and moved. `false` ignores a
    * drag on the header and on the collapsed rail; the split handles still resize the
    * pane. Absent means movable. A {@link DockPanelDescriptor.pinned} pane is never
    * movable whatever this says.
@@ -366,8 +364,7 @@ export interface DockPanelDescriptor {
    */
   pinned?: DropEdge | boolean;
   /**
-   * The mark drawn where a movable pane's drag grip would be — on the pane's header and
-   * on its collapsed rail — while {@link DockPanelDescriptor.pinned} is set. The dock
+   * The mark drawn before the pane's name — on its header and on its collapsed rail — while {@link DockPanelDescriptor.pinned} is set. The dock
    * holds no glyph of its own, so a pinned pane with no mark simply shows nothing there.
    * Ignored on a pane that is not pinned.
    */

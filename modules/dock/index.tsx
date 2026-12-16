@@ -639,7 +639,9 @@ export const DockRoot = ({
   const floorRuleRef = useRef(floorRule);
   floorRuleRef.current = floorRule;
   /**
-   * Where a seam snaps: the split's set shares (quarters, thirds, half) and, for the two panes
+   * Where a seam pulls lightly when the hand comes within `tuning.snap` px — it never locks: the
+   * split's set shares (quarters, thirds, half), the equal division of the split among its
+   * panes (each seam at k/N, so three panes line up in thirds), and, for the two panes
    * beside the seam, each one's default share (its leaf's share in the defaults tree) and its
    * floor. Positions are fractions of the split, measured from its start.
    */
@@ -662,7 +664,11 @@ export const DockRoot = ({
         const after = split.children[boundaryIndex];
         const beforeStart = startOf(boundaryIndex - 1);
         const afterEnd = startOf(boundaryIndex + 1);
-        const targets = [...tuning.snapShares];
+        const equalShares = Array.from(
+          { length: sizes.length - 1 },
+          (_, seamIndex) => (seamIndex + 1) / sizes.length,
+        );
+        const targets = [...tuning.snapShares, ...equalShares];
         const beforeDefault = defaultShare(before);
         const afterDefault = defaultShare(after);
         if (beforeDefault !== undefined)
@@ -1950,9 +1956,8 @@ export const DockRoot = ({
                   }
                   minifyLabel={copy.minifyPane}
                   minifyHint={copy.minifyPaneHint}
-                  dragLabel={copy.dragToMove}
                   titleHint={panel.hint}
-                  gripHint={copy.dragToMoveHint}
+                  dragHint={copy.dragToMoveHint}
                   pin={panel.pin}
                   onDragStart={
                     panel.movable === false || panel.pinned

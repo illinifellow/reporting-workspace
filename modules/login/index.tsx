@@ -1,5 +1,5 @@
 /**
- * The sign-in screen: one password field.
+ * The sign-in screen: the one person's portrait and name, then one password field.
  *
  * The password decides the role (radiologist, tester, admin) on the server. While the request runs
  * the button shows a spinner and the field is read-only. A refused password, a pause after repeated
@@ -7,6 +7,8 @@
  * sentence under the field; on success the browser opens the workspace.
  */
 import { useEffect, useState, type FormEvent } from "react";
+import { Avatar } from "@/components/avatar";
+import { Portrait } from "@/components/avatar/portrait";
 import { Spinner } from "@/components/spinner";
 import {
   describeErrorCode,
@@ -22,6 +24,7 @@ import {
   useStrings,
 } from "@/modules/i18n";
 import rawStrings from "@/modules/login/strings.yaml";
+import { initialsOf } from "@/modules/user/avatar";
 import styles from "@/modules/login/index.module.scss";
 
 /** Strings of the sign-in screen. */
@@ -47,10 +50,21 @@ const HOME_PATH = "/";
  * @param props.onSignedIn - Called after a successful sign-in (navigates by default).
  * @returns The screen.
  */
+/** The one person who signs in here, shown above the password so the screen says whose it is. */
+export interface LoginUser {
+  /** The name shown under the portrait. */
+  displayName: string;
+  /** The seed the portrait is drawn from. */
+  avatarSeed: string;
+}
+
 export const Login = ({
   onSignedIn = () => navigateTo(HOME_PATH),
+  user,
 }: {
   onSignedIn?: () => void;
+  /** The person signing in; without it the card shows the password alone. */
+  user?: LoginUser;
 }) => {
   const strings = useStrings(resolveLoginStrings);
   const errorStrings = useStrings(resolveErrorStrings);
@@ -93,6 +107,18 @@ export const Login = ({
     <main className={styles.login}>
       <form className={styles.card} onSubmit={submit} aria-busy={pending}>
         <h1 className={styles.title}>{strings.title}</h1>
+        {user ? (
+          <div className={styles.person}>
+            <Avatar
+              className={styles.avatar}
+              initials={initialsOf(user.displayName)}
+              seed={user.avatarSeed}
+              portrait={Portrait}
+              drawn
+            />
+            <span className={styles.name}>{user.displayName}</span>
+          </div>
+        ) : null}
         <label className={styles.label} htmlFor={"password"}>
           {strings.passwordLabel}
         </label>

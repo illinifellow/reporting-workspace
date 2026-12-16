@@ -73,5 +73,7 @@
   .number {
     color: var(--secondaryTextColor);
     font-family: var(--monoFont);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
   }
 }

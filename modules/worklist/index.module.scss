@@ -76,11 +76,11 @@
     }
 
     &[aria-current="true"] {
-      background: color-mix(in srgb, var(--textColor) 7%, var(--panelColor));
+      background: var(--accentTintColor);
     }
 
     &._cursor {
-      box-shadow: inset 0 0 0 1px var(--accentColor);
+      box-shadow: var(--focusRingInset);
     }
   }
 

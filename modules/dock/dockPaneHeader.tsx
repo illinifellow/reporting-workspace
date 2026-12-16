@@ -3,13 +3,12 @@
  * @file workstation/dock/dockPaneHeader — the one-pane-header-high drag bar atop every
  * dock panel box.
  *
- * The row is grip → the pane's line of text → the action row at the far end. No glyph and
- * no state mark: a pane header names the pane and nothing else. The whole bar is the drag
+ * The row is the pane's line of text, then the action row at the far end. No grip, no glyph and
+ * no state mark: a pane header names the pane and nothing else, and the whole bar is the drag
  * handle — a pointer-down past a small threshold begins a drag, two quick presses minify,
- * a plain click does nothing — while the action row swallows pointer events so using a
- * control never starts one. That row carries the host's own `actions`, then the
- * dock-owned minify (it mutates layout, so the dock renders it), then `close` last,
- * because closing is the one affordance here a reader cannot undo.
+ * a plain click does nothing. Hovering the bar says so in the status bar. The action row
+ * swallows pointer events so using a control never starts a drag; it reads minify, close,
+ * then the host's own `actions` (pop out or return), the order of the approved design.
  *
  * Key dependencies: React, the shared threshold-gesture primitive, the dock type
  * vocabulary, the dock CSS module.
@@ -20,8 +19,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { MdClose } from "react-icons/md";
-import { TbLayoutSidebarLeftCollapse } from "react-icons/tb";
+import { LuMinus, LuX } from "react-icons/lu";
 import { useHoverHint } from "@/components/hoverHint";
 import { PaneHeaderIconButton } from "@/components/paneHeaderIconButton";
 import { armThresholdDrag } from "@/modules/dock/thresholdGesture";
@@ -49,19 +47,19 @@ export interface DockPaneHeaderProps {
    * host's to decide and arrives already built — the dock knows no pane by name and
    * carries no flag saying which may be torn off. Rendered at the far end of the bar
    * inside a row that swallows pointer events, so using an action never starts a drag.
+   * They come last in the row, after minify and close.
    */
   actions?: ReactNode;
   /**
    * Minifies the pane in place to an edge rail when provided. The dock owns this
    * action (it mutates the layout), so the button is rendered here rather than by
-   * the host: it sits at the far end of the action row, after the host's own
-   * controls. Omitted for panes that cannot be minified right now (e.g. a popped-out
+   * the host: it opens the action row. Omitted for panes that cannot be minified right now (e.g. a popped-out
    * pane), in which case no minify affordance is shown.
    */
   onMinify?: () => void;
   /**
-   * Close capability granted by the host, rendered as the LAST control in the action
-   * row. Omitted, the pane shows no close affordance at all.
+   * Close capability granted by the host, rendered after minify and before the host's own
+   * actions. Omitted, the pane shows no close affordance at all.
    */
   close?: DockPaneCloseAction;
   /** Accessible/tooltip label for the minify button. */
@@ -72,23 +70,21 @@ export interface DockPaneHeaderProps {
    * minify button, which emits no native tooltip.
    */
   minifyHint: string;
-  /** Accessible label for the drag handle (grip). */
-  dragLabel: string;
   /**
    * Status-bar hover-hint for the title, explaining this is the pane and its
    * header can be dragged to rearrange the workspace. Passed by the consumer.
    */
   titleHint?: string;
   /**
-   * Status-bar hover-hint for the drag grip, explaining drag-to-move (and
+   * Status-bar hover-hint for the bar itself, explaining drag-to-move (and
    * double-click-to-minify). Passed by the consumer.
    */
-  gripHint?: string;
-  /** Starts a drag; absent when the pane is not movable — then no grip is drawn. */
+  dragHint?: string;
+  /** Starts a drag; absent when the pane is not movable. */
   onDragStart?: (clientX: number, clientY: number) => void;
   /**
-   * The mark drawn in the grip's place when the pane cannot be dragged. Supplied by the
-   * host; with none, that place is simply empty. Ignored while the pane is draggable.
+   * The mark drawn before the name when the pane cannot be dragged. Supplied by the
+   * host; with none, nothing is drawn. Ignored while the pane is draggable.
    */
   pin?: ReactNode;
   /**
@@ -126,16 +122,15 @@ export const DockPaneHeader = ({
   onMinify,
   minifyLabel,
   minifyHint,
-  dragLabel,
   titleHint,
-  gripHint,
+  dragHint,
   onDragStart,
   pin,
 }: DockPaneHeaderProps) => {
   /** Timestamp of the last header press, for manual double-click detection. */
   const lastPointerDownRef = useRef(0);
   const titleHintHandlers = useHoverHint(titleHint);
-  const gripHintHandlers = useHoverHint(gripHint);
+  const dragHintHandlers = useHoverHint(onDragStart ? dragHint : undefined);
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     // Manual double-click detection: the header preventDefault()s pointer-down to
@@ -170,9 +165,8 @@ export const DockPaneHeader = ({
       });
   };
   return (
-    // The whole bar is the grab/minify surface — from the grip through the icon,
-    // title and status. The action row stops propagation so it keeps its own
-    // behaviour and never starts a panel drag. `data-pane-header` names the bar for the end-to-end
+    // The whole bar is the grab/minify surface, title included. The action row stops
+    // propagation so it keeps its own behaviour and never starts a panel drag. `data-pane-header` names the bar for the end-to-end
     // suite, which finds it by this attribute rather than by a class name.
     <div
       data-pane-header={true}
@@ -181,15 +175,9 @@ export const DockPaneHeader = ({
         [styles._pinned]: !onDragStart,
       })}
       onPointerDown={handlePointerDown}
+      {...dragHintHandlers}
     >
-      {onDragStart ? (
-        <span
-          className={styles.paneGrip}
-          data-pane-grip={true}
-          aria-label={dragLabel}
-          {...gripHintHandlers}
-        />
-      ) : pin ? (
+      {!onDragStart && pin ? (
         <span className={styles.panePin} aria-hidden={true}>
           {pin}
         </span>
@@ -218,10 +206,9 @@ export const DockPaneHeader = ({
           }}
           onDoubleClick={(event) => event.stopPropagation()}
         >
-          {actions}
           {onMinify ? (
             <PaneHeaderIconButton
-              icon={<TbLayoutSidebarLeftCollapse />}
+              icon={<LuMinus />}
               label={minifyLabel}
               hint={minifyHint}
               onClick={onMinify}
@@ -229,11 +216,14 @@ export const DockPaneHeader = ({
           ) : null}
           {close ? (
             <PaneHeaderIconButton
-              icon={<MdClose />}
+              icon={<LuX />}
               label={close.label}
               hint={close.hint}
               onClick={close.onClose}
             />
+          ) : null}
+          {actions ? (
+            <span className={styles.paneHostActions}>{actions}</span>
           ) : null}
         </div>
       ) : null}

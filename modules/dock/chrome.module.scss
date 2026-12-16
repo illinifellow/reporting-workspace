@@ -1,6 +1,6 @@
 /*
  * The pane chrome layer of the dock: what a pane wears when its descriptor asks for
- * `chrome: "pane"` — the tile, the header (title, grip, pane controls), the scrolling body,
+ * `chrome: "pane"` — the tile, the header (title, pane controls), the scrolling body,
  * the note pointing at the controls, the pulse, and the minified rail. The layout layer
  * (`index.module.scss`) draws nothing; every look of a pane lives here.
  *
@@ -24,13 +24,13 @@
   }
 
   &[data-focused] {
-    box-shadow: inset 0 0 0 var(--focusRingWidth) var(--accentColor);
+    box-shadow: var(--focusRingInset);
   }
 }
 
 /**
  * The one-pane-header-height drag bar atop each panel box. Its single-context
- * children nest here to mirror the header markup. NOTE `.paneGrip` stays FLAT (below)
+ * children nest here to mirror the header markup. NOTE `.panePin` stays FLAT (below)
  * because it is SHARED with the rail (`dockPaneRail`), so it cannot live under this
  * parent without ceasing to apply on the rail.
  */
@@ -67,9 +67,9 @@
   // later in the document, so at the same rung the card painted over the cast.
   position: relative;
   z-index: var(--layerContent);
-  // THE HEADER STARTS ON THE SAME VERTICAL LINE AS THE PANE'S CONTENT. The grip is
+  // THE HEADER STARTS ON THE SAME VERTICAL LINE AS THE PANE'S CONTENT. The name is
   // the header's first mark, so this inset is the pane content inset — a card in the
-  // body and the grip above then share one left edge instead of missing each other
+  // body and the name above then share one left edge instead of missing each other
   // by a few pixels.
   padding: 0 var(--panePadding);
   background: var(--panelColor);
@@ -120,7 +120,7 @@
   }
 
   /**
-   * Header action row (reload, pop-out, minify and — last — close), closing the
+   * Header action row (minify, close, then the host's own: reload, pop-out), closing the
    * right-hand group at the very end of the bar; a small gap keeps multiple icons
    * evenly spaced. Opts back into pointer events (the row's handlers stop
    * propagation so a control never begins a panel drag).
@@ -151,12 +151,13 @@
     opacity: var(--opacityFaint);
     transition: opacity var(--durationFast) var(--easeStandard);
 
-    // THE FIRST CONTROL IS WHAT A NOTE POINTS AT. A host puts its own controls at the head
-    // of this row and the dock's own — minify, close — after them, so the first is the
-    // host's first: the reload. Naming it as an anchor is what lets the note's arrow end ON
-    // it at any pane width and however many controls follow, instead of at the row's edge,
-    // which is the close button.
-    > :first-child {
+    // THE HOST'S CONTROLS ARE WHAT A NOTE POINTS AT. They close the row, after the dock's
+    // own minify and close, in a group of their own; naming that group as an anchor lets the
+    // note's arrow end ON it at any pane width.
+    .paneHostActions {
+      display: inline-flex;
+      align-items: center;
+      gap: inherit;
       anchor-name: --paneReloadAnchor;
     }
   }
@@ -310,47 +311,24 @@
   }
 }
 
-.paneGrip {
-  flex: none;
-  width: 0.5rem;
-  height: 0.75rem;
-  background-image: radial-gradient(
-    var(--mutedTextColor) 0.0625rem,
-    transparent 0.0625rem
-  );
-  background-size: 0.25rem 0.25rem;
-  opacity: var(--opacityQuiet);
-  // A drag handle: the grip and the title are the only places that grab the pane.
-  cursor: grab;
-  touch-action: none;
-
-  &:hover {
-    opacity: 1;
-  }
-}
-
 /**
- * The mark standing where a movable pane's grip would be, on a pane that cannot be
- * dragged. It takes the grip's box, voice and resting opacity so the two rows line up
- * whichever mark a pane carries; it never brightens and never offers a grab, because
- * there is nothing here to take hold of. FLAT for the reason `.paneGrip` is: it is
- * drawn on the header AND on the rail.
+ * The mark before the name of a pane that cannot be dragged. It never brightens and never
+ * offers a grab, because there is nothing here to take hold of. FLAT because it is drawn
+ * on the header AND on the rail.
  */
 .panePin {
   // ONE SIZE FOR EVERY PIN, on every pane, expanded or on the rail. A PIN IS NARROW INK
   // IN A WIDE, TALL viewBox — a head about 44% of the box across and a stem, the whole
   // standing 85% of the box high — so the number here is larger than the ink it draws.
-  // 1.05rem draws ink about 12px tall, level with the grip's 10.5px field of dots that
-  // stands in the same slot on a draggable pane. No per-pane sizing here, ever.
+  // No per-pane sizing here, ever.
   --iconSize: var(--iconSize);
 
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  // As wide as the grip it stands in for, so the name after it starts at the same x on
-  // a pinned pane and a draggable one; as tall as the glyph, so the row's own centring
-  // puts it on the title's optical line.
+  // A narrow slot, so the name after it moves only a little off the content edge; as tall
+  // as the glyph, so the row's own centring puts it on the title's optical line.
   width: 0.5rem;
   height: var(--iconSize);
   // The glyph overflows the narrow slot symmetrically rather than being squeezed by it.
@@ -363,8 +341,7 @@
 
   svg {
     // THE MEASURE ABOVE ONLY REACHES THE GLYPH WITH THIS LINE. The slot is deliberately
-    // narrower than the glyph (0.5rem, the grip's width, so the name starts at the same
-    // x on every pane), and the glyph is a flex item of it — so it SHRANK to the slot's
+    // narrower than the glyph (0.5rem), and the glyph is a flex item of it — so it SHRANK to the slot's
     // 7px and the viewBox was fitted into that, drawing ink 3 x 6px however large the
     // measure was set. Raising the measure moved nothing on screen; three raises in a row
     // changed the stylesheet and not the pane. Refusing the shrink is what makes the
@@ -599,7 +576,7 @@
   /**
    * The centred title region of the rail: takes all the space between the top
    * controls and the rail's foot, so the vertical title is ALWAYS centred along the
-   * rail regardless of how many controls sit above it. (`.paneGrip` also lives here
+   * rail regardless of how many controls sit above it. (`.panePin` also lives here
    * but stays FLAT — it is shared with the header.)
    */
   .railTitle {
@@ -667,8 +644,7 @@
       // THE MARK STANDS THE RIGHT WAY UP. The line is turned so the name reads
       // bottom→top; a glyph with a head and a foot turned with it hangs upside down, and
       // a pin pointing at the ceiling is not a pin. Turning it back by the same amount
-      // leaves it in the line's place and on the line's axis, upright. The grip is a
-      // symmetric field of dots and neither needs this nor is harmed by it.
+      // leaves it in the line's place and on the line's axis, upright.
       .panePin {
         transform: rotate(180deg);
       }
@@ -719,11 +695,8 @@
     }
   }
 
-  // 2. Then the grip — and the pin standing in its place on a pane that cannot be
-  //    dragged. The whole rail is the drag surface, and its `grab` cursor says so the
-  //    moment the pointer is over it.
+  // 2. Then the pin of a pane that cannot be dragged.
   @container (max-height: 6rem) {
-    .paneGrip,
     .panePin {
       display: none;
     }

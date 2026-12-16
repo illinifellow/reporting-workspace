@@ -20,6 +20,7 @@ import {
   selectPaletteOpen,
 } from "@/modules/command/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
+import type { CommandIcon } from "@/modules/command/types";
 import { defineStrings, useStrings } from "@/modules/i18n";
 import { chordKeys } from "@/modules/shortcuts/chord";
 import { selectKeymap } from "@/modules/shortcuts/selectors";
@@ -32,6 +33,8 @@ interface PaletteStrings {
   placeholder: string;
   noMatches: string;
   label: string;
+  /** The keys that work here, under the list. */
+  hint: string;
 }
 
 const resolvePaletteStrings = defineStrings<PaletteStrings>(
@@ -46,6 +49,8 @@ export interface PaletteRow {
   area: string;
   keys: string[];
   reason: string | null;
+  /** The command's own glyph, the same one its button shows; absent for commands without one. */
+  icon?: CommandIcon;
 }
 
 /**
@@ -87,6 +92,7 @@ export const CommandPalette = () => {
             ? chordKeys(binding.chord)
             : (leaderKeysOf(command.id, binding?.leader ?? null) ?? []),
           reason: reasonKey ? strings.reasons[reasonKey] : null,
+          icon: command.icon,
         };
       }),
     [keymap, context, strings],
@@ -160,6 +166,11 @@ export const CommandPalette = () => {
               onPointerEnter={() => setCursor(index)}
               onClick={() => run(row)}
             >
+              {row.icon ? (
+                <row.icon className={styles.rowIcon} aria-hidden={"true"} />
+              ) : (
+                <span className={styles.rowIcon} aria-hidden={"true"} />
+              )}
               <span className={styles.titleCell}>
                 <span className={"truncate"}>{row.title}</span>
                 <span className={`${styles.meta} truncate`}>
@@ -170,6 +181,7 @@ export const CommandPalette = () => {
             </li>
           ))}
         </ul>
+        <p className={styles.footer}>{copy.hint}</p>
       </div>
     </div>,
     document.body,

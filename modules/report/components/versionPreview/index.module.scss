@@ -44,8 +44,8 @@
   }
 
   .imageAdded {
-    outline: 1.5px solid var(--accentColor);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--accentColor);
+    outline-offset: var(--focusRingOffsetOutside);
     border-radius: var(--radiusControl);
   }
 }

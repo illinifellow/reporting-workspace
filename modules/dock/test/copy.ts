@@ -11,7 +11,6 @@ import type { DockCopy } from "@/modules/dock/types";
 
 /** The English copy, matching what `pages/index` hands the dock. */
 export const DOCK_COPY: DockCopy = {
-  dragToMove: "Drag to move this panel",
   dragToMoveHint:
     "Drag to move this panel; double-click the header to minify it to a rail",
   minifyPane: "Minify panel",

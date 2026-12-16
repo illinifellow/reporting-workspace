@@ -35,6 +35,12 @@
   line-height: var(--lineHeight);
   overflow-wrap: break-word;
 
+  // The pane's ring already says the report has focus; a second ring on the text box
+  // would be cut by the pane's scroller.
+  &:focus-visible {
+    box-shadow: none;
+  }
+
   p {
     margin: 0 0 var(--s2);
   }

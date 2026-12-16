@@ -3,3 +3,4 @@ en:
   placeholder: Type a command or a few of its words
   noMatches: No command matches these words.
   label: Commands
+  hint: ↑ ↓ to move · ↵ to run · Esc to close

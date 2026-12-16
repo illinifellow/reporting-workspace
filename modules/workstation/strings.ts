@@ -16,7 +16,6 @@ export interface WorkstationStrings {
   panes: Record<BasePaneId, string>;
   paneHints: Record<BasePaneId, string>;
   dock: {
-    dragToMove: string;
     dragToMoveHint: string;
     minifyPane: string;
     minifyPaneHint: string;

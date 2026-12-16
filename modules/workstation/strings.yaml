@@ -13,7 +13,6 @@ en:
     report: The report of the open case
     voice: What the workspace heard and did
   dock:
-    dragToMove: Move this pane
     dragToMoveHint: Drag to move this pane. Double-press to make it as wide as possible.
     minifyPane: Collapse
     minifyPaneHint: Collapse this pane to a narrow strip

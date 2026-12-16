@@ -65,10 +65,10 @@
   }
 
   &[data-variant="secondary"] {
-    background: var(--cardColor);
+    background: var(--pressedColor);
 
     &:hover:not(:disabled) {
-      background: var(--hoverColor);
+      background: color-mix(in srgb, var(--textColor) 8%, var(--pressedColor));
     }
   }
 

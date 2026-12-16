@@ -5,7 +5,7 @@
  */
 .panel {
   --sidePanelRadius: var(--radiusTile);
-  --sidePanelColor: var(--cardColor);
+  --sidePanelColor: var(--popoverColor);
 
   position: relative;
   display: flex;

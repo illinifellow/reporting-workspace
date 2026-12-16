@@ -17,8 +17,9 @@
   .greeting {
     margin: 0;
     color: var(--textColor);
-    font-size: var(--textTitle);
+    font-size: var(--textDisplay);
     font-weight: 600;
+    line-height: var(--leadTight);
   }
 
   .prompt {
@@ -49,12 +50,12 @@
     justify-content: space-between;
     gap: var(--s3);
     min-width: 0;
-    height: var(--controlHeightCompact);
+    height: var(--controlHeight);
     padding: 0 var(--s2);
     border: none;
     border-radius: var(--radiusControl);
     background: transparent;
-    color: var(--secondaryTextColor);
+    color: var(--textColor);
     font: inherit;
     cursor: pointer;
     transition: background var(--durationFast) var(--easeStandard);

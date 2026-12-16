@@ -51,7 +51,7 @@ roles:
 defaultUser:
   displayName: John Doe
   handle: john.doe
-  avatarSeed: john-doe
+  avatarSeed: "John Doe"
 
 report:
   # How long a signed report stays on hold and can be reopened.

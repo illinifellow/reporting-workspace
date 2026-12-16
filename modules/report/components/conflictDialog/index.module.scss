@@ -23,7 +23,7 @@
   max-height: calc(100vh - var(--s6) * 2);
   padding: var(--s5);
   border-radius: var(--radiusTile);
-  background: var(--panelColor);
+  background: var(--popoverColor);
   box-shadow: var(--elevationLg);
   color: var(--textColor);
   transform: translate(-50%, -50%);
@@ -78,18 +78,19 @@
     cursor: pointer;
 
     &[data-checked] {
-      box-shadow: 0 0 0 1.5px var(--accentColor);
+      background: color-mix(in srgb, var(--accentTintColor), var(--cardColor));
+      box-shadow: var(--focusRingInset);
     }
 
     input {
-      margin-top: 3px;
+      margin-top: var(--u);
       accent-color: var(--accentColor);
     }
 
     > span {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--u);
     }
   }
 

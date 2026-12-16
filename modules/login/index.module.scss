@@ -10,19 +10,41 @@
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    padding: var(--s5);
+    padding: var(--s6);
     background: var(--panelColor);
     border-radius: var(--radiusTile);
   }
 
+  // The product's name is a quiet caption; the person below it is what the eye lands on.
   .title {
-    margin: 0 0 var(--s2);
-    font-size: 18px;
+    margin: 0;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .person {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s3);
+    margin-bottom: var(--s3);
+  }
+
+  .avatar {
+    --avatarSize: calc(var(--u) * 36);
+  }
+
+  .name {
+    font-size: var(--textTitle);
     font-weight: 600;
   }
 
   .label {
+    margin-bottom: calc(var(--s2) * -1);
     color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
   }
 
   .field {
@@ -33,13 +55,21 @@
     background: var(--fieldColor);
     color: var(--textColor);
     font: inherit;
-    transition: box-shadow var(--durationFast) var(--easeStandard);
+    transition:
+      box-shadow var(--durationFast) var(--easeStandard),
+      background var(--durationFast) var(--easeStandard);
+
+    &[aria-invalid="true"] {
+      background: var(--errorSurfaceColor);
+      box-shadow: inset 0 0 0 var(--focusRingWidth) var(--errorColor);
+    }
   }
 
   .message {
-    min-height: calc(var(--textSize) * var(--lineHeight));
-    margin: 0;
+    min-height: calc(var(--textMeta) * var(--lineHeight));
+    margin: 0 0 var(--s2);
     color: var(--errorColor);
+    font-size: var(--textMeta);
   }
 
   .submit {

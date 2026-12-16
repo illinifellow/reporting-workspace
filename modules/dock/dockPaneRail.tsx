@@ -7,9 +7,8 @@
  *
  * A rail is, in effect, the pane's header rotated into a vertical strip. It carries no
  * pane controls (no pop-out, no reload while minified) — only the pane title (reading
- * bottom-to-top) led by the drag grip — or, on a pane that cannot be dragged, the host's
- * own pin mark, or nothing — the two turned together as one line, with a small expand cue
- * above them. The
+ * bottom-to-top), led on a pane that cannot be dragged by the host's own pin mark, the
+ * two turned together as one line, with a small expand cue above them. The
  * rail is a real drag SOURCE (grab it to move the pane straight out of the rail) AND,
  * from the drag layer's side, a real drop TARGET (dropping a pane onto a rail restores
  * it and docks the pane beside it). A plain CLICK anywhere on the rail restores the
@@ -55,8 +54,8 @@ export interface DockPaneRailProps {
    */
   onDragStart?: (clientX: number, clientY: number) => void;
   /**
-   * The mark drawn in the grip's place when the pane cannot be dragged. Supplied by the
-   * host; with none, that place is simply empty. Ignored while the pane is draggable.
+   * The mark drawn before the name when the pane cannot be dragged. Supplied by the
+   * host; with none, nothing is drawn. Ignored while the pane is draggable.
    */
   pin?: ReactNode;
   /**
@@ -130,19 +129,11 @@ export const DockPaneRail = forwardRef(function DockPaneRail(
         >
           <TbLayoutSidebarLeftExpand />
         </button>
-        {/* ONE ROTATED LINE: the mark and the name inside the same turned box, so the mark
-            leads the name along the rail exactly as it leads the title on a header, at the
-            same start and on the same axis. A PANE THAT CANNOT BE DRAGGED SHOWS NO GRIP
-            HERE EITHER — the mark is the grip while the pane can be moved, the host's pin
-            while it cannot, and nothing when the host supplies none. */}
+        {/* ONE ROTATED LINE: a pinned pane's mark and the name inside the same turned box,
+            so the mark leads the name along the rail exactly as it leads the title on a
+            header. A movable pane shows no mark: the whole rail is what is grabbed. */}
         <span className={styles.line} data-rail-line={true}>
-          {onDragStart ? (
-            <span
-              className={styles.paneGrip}
-              data-pane-grip={true}
-              aria-hidden={true}
-            />
-          ) : pin ? (
+          {!onDragStart && pin ? (
             <span className={styles.panePin} aria-hidden={true}>
               {pin}
             </span>

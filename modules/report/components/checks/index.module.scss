@@ -43,7 +43,7 @@
   }
 
   &[data-focused] {
-    box-shadow: 0 0 0 1.5px var(--accentColor);
+    box-shadow: var(--focusRingInset);
   }
 
   .cardTitle {

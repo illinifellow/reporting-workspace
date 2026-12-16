@@ -25,6 +25,8 @@
     border-radius: var(--radiusSmall);
     color: var(--secondaryTextColor);
     font-family: var(--monoFont);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
     font-size: var(--textMeta);
     white-space: nowrap;
     line-height: var(--leadFlat);

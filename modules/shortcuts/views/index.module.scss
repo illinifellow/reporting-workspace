@@ -1,5 +1,8 @@
 /* Settings → Shortcuts: the keyboard, the leader matrix and the list; tokens only. */
 .shortcuts {
+  // The keyboard and the list need the whole page, past the settings reading measure.
+  --settingsMeasure: none;
+
   display: flex;
   flex-direction: column;
   gap: var(--s4);

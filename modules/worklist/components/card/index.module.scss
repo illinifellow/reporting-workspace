@@ -22,11 +22,11 @@
   }
 
   &._open {
-    background: color-mix(in srgb, var(--textColor) 9%, var(--cardColor));
+    background: color-mix(in srgb, var(--accentTintColor), var(--cardColor));
   }
 
   &._current {
-    box-shadow: inset 0 0 0 1px var(--accentColor);
+    box-shadow: var(--focusRingInset);
   }
 
   .top,

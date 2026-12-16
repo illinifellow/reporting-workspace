@@ -17,17 +17,21 @@
 :root[data-theme="graphite"] {
   color-scheme: dark;
   /* Surfaces, darkest to lightest. */
-  --groundColor: #0b0b0b;
+  --groundColor: #000000;
   --shellColor: #191919;
-  --panelColor: #212121;
-  --cardColor: #2a2a2a;
-  --sunkenCardColor: #141414;
+  --panelColor: #141414;
+  --cardColor: #191919;
+  /* Floating surfaces: popovers, menus, the palette, dialogs. */
+  --popoverColor: #212121;
+  --sunkenCardColor: #0b0b0b;
   --hoverColor: #2b2b2b;
-  --fieldColor: #141414;
+  /* The plate of a pressed or chosen control: the active segment tab, a secondary button. */
+  --pressedColor: #2b2b2b;
+  --fieldColor: #191919;
   /* Text. */
   --textColor: #f4f4f4;
   --secondaryTextColor: #b1b1b1;
-  --mutedTextColor: #8b8b8b;
+  --mutedTextColor: #8a8a8a;
   /* Status colours: each only with a word beside it. */
   --infoColor: #6fbf8a;
   --warnColor: #e0a45c;
@@ -40,10 +44,12 @@
   /* The one accent: Sign, focus, voice, dock seams. */
   --accentColor: #6c5fc7;
   --accentTextColor: #ffffff;
+  /* The accent's light form on dark surfaces: the focus ring and violet tints. */
+  --accentSoftColor: #a99fdc;
   --accentSurfaceColor: color-mix(
     in srgb,
-    var(--accentColor) 18%,
-    var(--panelColor)
+    var(--accentSoftColor) 14%,
+    var(--cardColor)
   );
   /* Skeleton fill and its breathing highlight. */
   --skeletonColor: color-mix(in srgb, var(--textColor) 8%, var(--panelColor));
@@ -75,8 +81,10 @@
   --shellColor: #ecebe6;
   --panelColor: #f4f2ec;
   --cardColor: #fbf9f3;
+  --popoverColor: #ffffff;
   --sunkenCardColor: #ebe9e3;
   --hoverColor: #e6e3dc;
+  --pressedColor: #e6e3dc;
   --fieldColor: #ffffff;
   --textColor: #232120;
   --secondaryTextColor: #55524d;
@@ -91,6 +99,7 @@
   );
   --accentColor: #6c5fc7;
   --accentTextColor: #ffffff;
+  --accentSoftColor: var(--accentColor);
   --accentSurfaceColor: color-mix(
     in srgb,
     var(--accentColor) 12%,
@@ -131,7 +140,12 @@
   --radiusRound: 999px;
   /* Focus ring. */
   --focusRingWidth: 1.5px;
-  --focusRing: 0 0 0 var(--focusRingWidth) var(--accentColor);
+  --focusRingColor: color-mix(in srgb, var(--accentSoftColor) 55%, transparent);
+  --focusRing: 0 0 0 var(--focusRingWidth) var(--focusRingColor);
+  /* The same ring drawn inside a box (panes, cards, rows), so it never spills over a neighbour. */
+  --focusRingInset: inset 0 0 0 var(--focusRingWidth) var(--focusRingColor);
+  /* The violet tint of a selected item (rail entry, settings section, open case, current row); translucent, so it reads on any surface. */
+  --accentTintColor: color-mix(in srgb, var(--accentSoftColor) 14%, transparent);
   /* Controls. */
   --controlHeight: calc(var(--u) * 20); /* 40 */
   /* Type. */
@@ -140,6 +154,11 @@
   /* Technical text: UIDs, accession numbers, measurements, durations, key chips, error codes. */
   --monoFont:
     "Decima Mono X", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Mono text is set tighter than the face's own metrics: its letters close up slightly and
+     its word space halves, so "3 h 19 m" reads as one figure instead of four islands. Every
+     declaration of --monoFont sets these two with it. */
+  --monoTracking: -0.06em;
+  --monoWordSpacing: -0.3em;
   --textSize: 14px;
   --lineHeight: 1.42;
   /* Motion: durations and easings shared by every transition, skeleton and spinner. */
@@ -169,6 +188,8 @@
   --textBody: var(--textSize);
   --textLead: 15px;
   --textTitle: 18px;
+  /* The one large line of a screen: the welcome greeting. */
+  --textDisplay: 26px;
   --leadFlat: 1;
   --leadTight: 1.2;
   --leadSnug: 1.3;
@@ -268,6 +289,8 @@ body {
 .mono {
   font-family: var(--monoFont);
   font-variant-numeric: tabular-nums;
+  letter-spacing: var(--monoTracking);
+  word-spacing: var(--monoWordSpacing);
 }
 
 .wrap {

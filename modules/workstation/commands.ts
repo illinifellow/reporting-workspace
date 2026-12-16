@@ -9,7 +9,7 @@ import {
   LuAudioLines,
   LuChartColumn,
   LuCloud,
-  LuCommand,
+  LuSearch,
   LuExternalLink,
   LuFileText,
   LuImage,
@@ -81,7 +81,7 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
   {
     id: "commands.palette",
     area: "general",
-    icon: LuCommand,
+    icon: LuSearch,
     run: () => commandActions.SET_PALETTE_OPEN(true),
   },
   ...PANE_IDS.map(focusCommand),

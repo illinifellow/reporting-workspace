@@ -1,9 +1,9 @@
 # Strings of the sign-in screen.
 en:
-  title: Sign in to Reporting Workspace
+  title: Reporting Workspace
   passwordLabel: Password
   passwordPlaceholder: Enter your password to open the workspace
-  submit: Sign in
+  submit: Continue
   pending: Signing you in…
   rateLimited: Too many attempts. Please wait {seconds} seconds before trying again.
   languageLabel: Language

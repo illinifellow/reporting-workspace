@@ -12,10 +12,9 @@
   gap: var(--s2);
   min-height: var(--controlHeight);
   padding: 0 var(--s3);
-  border: 1px solid var(--lineColor);
+  border: none;
   border-radius: var(--radiusControl);
   background: var(--cardColor);
-  box-shadow: var(--elevationSm);
   color: var(--textColor);
   font-size: var(--textMeta);
   opacity: 0;

@@ -52,9 +52,10 @@
 /* Sonner portals its toasts out of the pane. */
 :global(.toast).toast,
 .toast {
-  border: 1px solid var(--lineColor);
-  border-radius: var(--radiusControl);
-  background: var(--cardColor);
+  border: none;
+  border-radius: var(--radiusTile);
+  background: var(--popoverColor);
+  box-shadow: var(--elevationLg);
   color: var(--textColor);
   font-family: var(--textFont);
   font-size: var(--textMeta);

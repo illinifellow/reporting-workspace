@@ -23,6 +23,8 @@
 .axisText {
   fill: var(--mutedTextColor);
   font-family: var(--monoFont);
+  letter-spacing: var(--monoTracking);
+  word-spacing: var(--monoWordSpacing);
   font-size: var(--chartAxisSize);
 }
 
@@ -49,6 +51,8 @@
 .number {
   fill: var(--secondaryTextColor);
   font-family: var(--monoFont);
+  letter-spacing: var(--monoTracking);
+  word-spacing: var(--monoWordSpacing);
   font-size: var(--chartAxisSize);
 }
 
@@ -113,6 +117,8 @@
   box-shadow: var(--elevationMd);
   color: var(--textColor);
   font-family: var(--monoFont);
+  letter-spacing: var(--monoTracking);
+  word-spacing: var(--monoWordSpacing);
   font-size: var(--chartLabelSize);
   white-space: nowrap;
   pointer-events: none;
