@@ -19,6 +19,7 @@
 import { call, delay, put, race, select, take } from "redux-saga/effects";
 import { ApiRequestError } from "@/modules/http";
 import { logger } from "@/modules/logger";
+import { selectPriorsShown } from "@/modules/ohifext/selectors";
 import {
   appendWrite,
   discardRows,
@@ -124,8 +125,9 @@ export function* signSaga() {
     return;
   yield put(reportActions.POST_SIGN());
   const stop: string | null = yield call(flushSaga);
+  const flushed: ReportState = yield select(selectReportState);
   // Offline the text waits in the journal, and the sign waits behind it.
-  if (stop && stop !== "network") {
+  if (stop && flushed.ui.save !== "offline") {
     yield put(
       reportActions.POST_SIGN_FAILED({ caseId, error: null, issues: [] }),
     );
@@ -162,6 +164,7 @@ export function* signSaga() {
             (issue) => !state.laterality.data.dismissed.includes(issue.id),
           ).length,
           aiSuggestionsAccepted: state.assist.data.accepted,
+          priorsViewed: selectPriorsShown(state),
         },
       }),
     );

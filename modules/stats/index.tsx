@@ -8,10 +8,11 @@ import classnames from "classnames";
 import { useEffect, type ComponentType } from "react";
 import type { IconType } from "react-icons";
 import {
-  LuActivity,
-  LuChartNoAxesColumn,
+  LuCalendarDays,
   LuClock,
-  LuListFilter,
+  LuFileCheck,
+  LuGauge,
+  LuRotateCcw,
 } from "react-icons/lu";
 import { CommandButton } from "@/modules/command/commandButton";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -21,10 +22,11 @@ import {
   type StatsSection,
 } from "@/modules/stats/config";
 import { statsActions } from "@/modules/stats/reducer";
-import { Fatigue } from "@/modules/stats/sections/fatigue";
-import { Overview } from "@/modules/stats/sections/overview";
-import { Slower } from "@/modules/stats/sections/slower";
+import { Reporting } from "@/modules/stats/sections/reporting";
+import { SecondLooks } from "@/modules/stats/sections/secondlooks";
+import { Speed } from "@/modules/stats/sections/speed";
 import { Today } from "@/modules/stats/sections/today";
+import { Workload } from "@/modules/stats/sections/workload";
 import {
   selectStatsRange,
   selectStatsSection,
@@ -38,10 +40,11 @@ import Scroller from "@/components/scroller";
 const SECTIONS: Readonly<
   Record<StatsSection, { body: ComponentType; icon: IconType }>
 > = {
-  overview: { body: Overview, icon: LuChartNoAxesColumn },
-  fatigue: { body: Fatigue, icon: LuActivity },
   today: { body: Today, icon: LuClock },
-  slower: { body: Slower, icon: LuListFilter },
+  speed: { body: Speed, icon: LuGauge },
+  secondlooks: { body: SecondLooks, icon: LuRotateCcw },
+  reporting: { body: Reporting, icon: LuFileCheck },
+  workload: { body: Workload, icon: LuCalendarDays },
 };
 
 /**

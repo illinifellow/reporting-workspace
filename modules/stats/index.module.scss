@@ -37,7 +37,8 @@
     gap: 2px;
     padding: var(--panePadding);
     border-radius: var(--radiusTile);
-    background: var(--panelColor);
+    background: var(--plateColor);
+    backdrop-filter: var(--surfaceBlur);
   }
 
   .sidebarTitle {
@@ -97,7 +98,8 @@
     min-width: 0;
     min-height: 0;
     border-radius: var(--radiusTile);
-    background: var(--panelColor);
+    background: var(--plateColor);
+    backdrop-filter: var(--surfaceBlur);
   }
 
   .header {

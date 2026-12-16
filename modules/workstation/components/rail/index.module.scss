@@ -2,15 +2,16 @@
  * The side bar on the black base layer: no border, no surface of its own. Items are icon tiles;
  * the current place sits in a soft rounded tile. Expanded, labels and pane states appear beside
  * the tiles and the row's actions at its end. Insets come from the one spacing scale; plate-less
- * glyphs (the toggle, the avatar) keep the same inset to the edges as the tiles do.
+ * glyphs (the avatar) keep the same inset to the edges as the tiles do.
  */
 .rail {
   --railTile: calc(var(--u) * 20); /* 40 */
-  /* One glyph size for every rail tile, the side-bar toggle included, so all sit on one axis. */
+  /* One glyph size for every rail tile, so all sit on one axis. */
   --railGlyph: calc(var(--u) * 9); /* 18 */
   display: flex;
   flex-direction: column;
   gap: var(--s1);
+  position: relative;
   width: var(--railWidth);
   height: 100%;
   padding: var(--bezel) calc((var(--railWidth) - var(--railTile)) / 2);
@@ -22,42 +23,49 @@
     width: calc(var(--u) * 116); /* 232 */
   }
 
-  .toggle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--railTile);
-    height: var(--railTile);
-    flex: none;
+  /* While the handle is dragged the width follows the pointer, held between the two states. */
+  &[data-dragging="true"] {
+    width: clamp(var(--railWidth), var(--railDragWidth), calc(var(--u) * 116));
+  }
+
+  /* The expand/collapse handle: a slim pill straddling the right edge, vertically centred. Hidden at
+     rest, it shows while the pointer is anywhere over the side bar or focus is inside it, and
+     brightens under the pointer; only its opacity moves. A wider transparent hit area surrounds it. */
+  .handle {
+    --railHandleWidth: calc(var(--u) * 2); /* 4 */
+    --railHandleHeight: calc(var(--u) * 16); /* 32 */
+    position: absolute;
+    top: 50%;
+    right: 0;
+    z-index: var(--layerPopover);
+    width: var(--railHandleWidth);
+    height: var(--railHandleHeight);
+    padding: 0;
     border: none;
-    border-radius: var(--radiusControl);
-    background: transparent;
-    color: var(--mutedTextColor);
-    cursor: pointer;
+    border-radius: var(--railHandleWidth);
+    background: var(--textColor);
+    opacity: 0;
+    cursor: col-resize;
+    touch-action: none;
+    transform: translate(50%, -50%);
+    transition: opacity var(--durationFast) var(--easeStandard);
 
-    svg {
-      width: var(--railGlyph);
-      height: var(--railGlyph);
-    }
-
-    &:hover {
-      background: var(--hoverColor);
-      color: var(--textColor);
+    &::before {
+      position: absolute;
+      inset: 0 calc(var(--s2) * -1);
+      content: "";
     }
   }
 
-  .section {
-    display: none;
-    margin: var(--s3) 0 var(--s1) var(--s2);
-    color: var(--mutedTextColor);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  &:hover .handle,
+  &:focus-within .handle,
+  &[data-dragging="true"] .handle {
+    opacity: 0.35;
   }
 
-  &._expanded .section {
-    display: block;
+  & .handle:hover,
+  & .handle:focus-visible {
+    opacity: 1;
   }
 
   .list {
@@ -95,9 +103,8 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition:
-      background var(--durationFast) var(--easeStandard),
-      color var(--durationFast) var(--easeStandard);
+    /* One property in motion: the plate; the glyph's colour changes with it at once. */
+    transition: background var(--durationFast) var(--easeStandard);
 
     &:hover:not(:disabled) {
       color: var(--textColor);
@@ -211,7 +218,8 @@
       z-index: var(--layerPopover);
       padding: var(--s1);
       border-radius: var(--radiusControl);
-      background: var(--popoverColor);
+      background: var(--floatingColor);
+      backdrop-filter: var(--surfaceBlur);
       box-shadow: var(--elevationMd);
     }
   }

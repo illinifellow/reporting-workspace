@@ -4,3 +4,9 @@
   stroke-width: 2;
   stroke-linecap: round;
 }
+
+/* The middle-value tick of the highlighted group. */
+.middleHighlight {
+  composes: middle;
+  stroke: var(--chartHighlightColor);
+}

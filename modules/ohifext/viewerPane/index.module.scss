@@ -19,6 +19,9 @@
 
 .viewer {
   height: 100%;
+  // Every layer OHIF stacks (its overlays and our level labels included) stays inside the
+  // viewer, so the loading sketch above it covers all of them until the reveal.
+  isolation: isolate;
 
   // OHIF's tools start at the header's leading inset instead of its centre.
   :global(.bg-popover.z-20 .absolute.left-1\/2) {

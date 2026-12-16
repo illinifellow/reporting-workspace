@@ -225,6 +225,7 @@ export const signWrite = (
     signals: {
       lateralityFlags: number;
       aiSuggestionsAccepted: number;
+      priorsViewed: number;
     };
   },
 ): OutboxWrite => ({

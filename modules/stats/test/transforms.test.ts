@@ -1,34 +1,38 @@
 /**
  * Stats transforms: the data the charts draw. Breaks if the calendar puts a day under the wrong
- * weekday or month, the colour steps stop growing with the value, the working-day median counts
- * today, fatigue rates stop being per 100 cases, the day's stretches land at the wrong clock time,
- * factor groups lose their natural order, or the Today screen asks for other periods than it shows.
+ * weekday or month, the colour steps stop growing with the value, the day's stretches land at the
+ * wrong clock time, the pace line stops being a cumulative step from the frame start to now, the
+ * thin-bin and rate rules move, a date series lands at the wrong x, or a sub-screen asks for other
+ * answers than it draws.
  */
-import type { DayRollup } from "@/modules/stats/services";
+import type { StatsPace } from "@/modules/stats/services";
 import rawStrings from "@/modules/stats/strings.yaml";
 import {
   addDays,
   buildCalendar,
-  buildHeatmap,
   compare,
   dateTicks,
+  dateX,
   dayFrame,
   daySegments,
-  fatiguePoints,
   formatDuration,
   formatMinutes,
   hourTicks,
   isoWeekday,
+  isThin,
   localMinutes,
   median,
   minuteTicks,
   niceTicks,
-  orderGroups,
+  paceSteps,
+  percent,
+  perHundred,
+  rateAllowed,
   sectionRequests,
-  speedPoints,
+  spreadLabels,
   stepOf,
   tickLabel,
-  workingDayBars,
+  weekStartOf,
 } from "@/modules/stats/transforms";
 
 /** Month names of the English copy. */
@@ -41,14 +45,10 @@ const MONTHS: string[] = (rawStrings as { en: { months: string[] } }).en.months;
  * @param casesSigned - Cases.
  * @returns The roll-up.
  */
-const day = (date: string, casesSigned: number): DayRollup => ({
+const day = (date: string, casesSigned: number) => ({
   date,
   casesSigned,
   activeMs: casesSigned * 480_000,
-  boutCount: 1,
-  longestBoutMs: 0,
-  breakCount: 0,
-  breakMs: 0,
 });
 
 describe("dates and numbers", () => {
@@ -136,48 +136,7 @@ describe("calendar", () => {
   });
 });
 
-describe("heat map", () => {
-  const heatmap = buildHeatmap([
-    { weekday: 1, hour: 9, reads: 10, medianActiveMs: 300_000 },
-    { weekday: 3, hour: 14, reads: 5, medianActiveMs: 600_000 },
-    { weekday: 6, hour: 10, reads: 2, medianActiveMs: 450_000 },
-  ]);
-
-  it("shows working days, weekend days only with reads, and the span of hours with reads", () => {
-    expect(heatmap.weekdays).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(heatmap.hours[0]).toBe(9);
-    expect(heatmap.hours[heatmap.hours.length - 1]).toBe(14);
-  });
-
-  it("colours slower cells with a higher step", () => {
-    expect(heatmap.cells.get("1:9")?.step).toBe(1);
-    expect(heatmap.cells.get("3:14")?.step).toBe(4);
-    expect(heatmap.cells.has("2:9")).toBe(false);
-  });
-});
-
-describe("working days and time ticks", () => {
-  it("keeps the last worked days and takes the median without today", () => {
-    const { bars, median: middle } = workingDayBars(
-      [
-        day("2026-12-10", 30),
-        day("2026-12-11", 0),
-        day("2026-12-12", 40),
-        day("2026-12-15", 50),
-        day("2026-12-16", 2),
-      ],
-      "2026-12-16",
-      3,
-    );
-    expect(bars.map((bar) => bar.key)).toEqual([
-      "2026-12-12",
-      "2026-12-15",
-      "2026-12-16",
-    ]);
-    expect(bars[2].highlight).toBe(true);
-    expect(middle).toBe(45);
-  });
-
+describe("time ticks", () => {
   it("ticks month starts over half a year and Mondays over a month", () => {
     const long = Array.from({ length: 180 }, (_, index) =>
       addDays("2026-06-19", index),
@@ -207,62 +166,6 @@ describe("working days and time ticks", () => {
       addDays("2026-06-19", index),
     );
     expect(dateTicks(long, MONTHS, 3).length).toBeLessThanOrEqual(4);
-  });
-});
-
-describe("fatigue and speed", () => {
-  it("turns flag counts into rates per 100 cases and drops empty buckets", () => {
-    const points = fatiguePoints(
-      [
-        {
-          fromMinute: 0,
-          reads: 50,
-          medianActiveMs: 420_000,
-          flagged: 3,
-          reopened: 1,
-          lateralityFlags: 2,
-          validationFailures: 0,
-          aiSuggestionsAccepted: 0,
-          conflicts: 0,
-        },
-        {
-          fromMinute: 30,
-          reads: 0,
-          medianActiveMs: 0,
-          flagged: 0,
-          reopened: 0,
-          lateralityFlags: 0,
-          validationFailures: 0,
-          aiSuggestionsAccepted: 0,
-          conflicts: 0,
-        },
-      ],
-      30,
-    );
-    expect(points).toHaveLength(1);
-    expect(points[0]).toMatchObject({
-      fromMinute: 0,
-      toMinute: 30,
-      minutes: 7,
-    });
-    expect(points[0].rates).toEqual({
-      reopened: 2,
-      laterality: 4,
-      validation: 0,
-    });
-  });
-
-  it("orders the speed curve by hour in minutes per case", () => {
-    expect(
-      speedPoints([
-        { hour: 14, reads: 4, medianActiveMs: 540_000, p90ActiveMs: 720_000 },
-        { hour: 9, reads: 4, medianActiveMs: 420_000, p90ActiveMs: 600_000 },
-        { hour: 10, reads: 0, medianActiveMs: 0, p90ActiveMs: 0 },
-      ]).map((point) => [point.hour, point.minutes, point.p90Minutes]),
-    ).toEqual([
-      [9, 7, 10],
-      [14, 9, 12],
-    ]);
   });
 });
 
@@ -323,29 +226,7 @@ describe("the day's stretches", () => {
   });
 });
 
-describe("factors, headline numbers and requests", () => {
-  it("orders groups naturally and keeps unknown ones last", () => {
-    const group = (name: string) => ({
-      group: name,
-      reads: 1,
-      medianActiveMs: 1,
-      p90ActiveMs: 1,
-    });
-    expect(
-      orderGroups("priors", [
-        group("3+"),
-        group("1"),
-        group("other"),
-        group("0"),
-      ]).map((entry) => entry.group),
-    ).toEqual(["0", "1", "3+", "other"]);
-    expect(
-      orderGroups("age", [group("75+"), group("<40"), group("60-74")]).map(
-        (entry) => entry.group,
-      ),
-    ).toEqual(["<40", "60-74", "75+"]);
-  });
-
+describe("headline numbers and requests", () => {
   it("fills the meter to today and marks the median inside the same scale", () => {
     const comparison = compare(31, 36);
     expect(comparison.delta).toBe(-5);
@@ -355,16 +236,89 @@ describe("factors, headline numbers and requests", () => {
   });
 
   it("asks each sub-screen for exactly what it draws", () => {
-    expect(sectionRequests("overview", "week", "2026-12-16", "month")).toEqual([
-      { kind: "summary", key: "week" },
-      { kind: "daily", key: "week" },
-      { kind: "heatmap", key: "week" },
+    expect(sectionRequests("speed", "week", "2026-12-16")).toEqual([
+      { kind: "speed", key: "week" },
     ]);
-    expect(sectionRequests("today", "6months", "2026-12-16", "month")).toEqual([
-      { kind: "summary", key: "today" },
+    expect(sectionRequests("today", "6months", "2026-12-16")).toEqual([
+      { kind: "pace", key: "today" },
       { kind: "bouts", key: "2026-12-16" },
-      { kind: "speed", key: "today" },
-      { kind: "typicalSpeed", key: "month" },
     ]);
+  });
+});
+
+describe("pace, rates and date series", () => {
+  const pace: StatsPace = {
+    range: { from: "2026-12-16", to: "2026-12-16", timeZone: "UTC" },
+    nowMinute: 600,
+    frame: [480, 1080],
+    baselineDays: 20,
+    usual: [],
+    today: [
+      { minute: 520, cases: 1 },
+      { minute: 560, cases: 2 },
+    ],
+    figures: {
+      cases: 2,
+      usualCases: 3,
+      activeMs: 0,
+      usualActiveMs: 0,
+      medianActiveMs: 0,
+      usualMedianActiveMs: 0,
+      stretchMs: 0,
+    },
+  };
+
+  it("draws today's pace as a cumulative step from the frame start to now", () => {
+    expect(paceSteps(pace)).toEqual([
+      { x: 480, y: 0 },
+      { x: 520, y: 0 },
+      { x: 520, y: 1 },
+      { x: 560, y: 1 },
+      { x: 560, y: 2 },
+      { x: 600, y: 2 },
+    ]);
+    expect(paceSteps({ ...pace, today: [] })).toEqual([
+      { x: 480, y: 0 },
+      { x: 600, y: 0 },
+    ]);
+  });
+
+  it("draws bins under 20 reads hollow and allows rates from 100 reads", () => {
+    expect(isThin(19)).toBe(true);
+    expect(isThin(20)).toBe(false);
+    expect(rateAllowed(99)).toBe(false);
+    expect(rateAllowed(100)).toBe(true);
+    expect(perHundred(3, 50)).toBe(6);
+    expect(perHundred(3, 0)).toBe(0);
+    expect(percent(2, 3)).toBe(67);
+  });
+
+  it("places days and weeks on one numeric axis and finds the week's Monday", () => {
+    const x = dateX(["2026-11-30", "2026-12-07", "2026-12-14"]);
+    expect(x("2026-12-14")).toBe(14);
+    expect(weekStartOf("2026-12-20")).toBe("2026-12-14");
+    expect(weekStartOf("2026-12-14")).toBe("2026-12-14");
+  });
+
+  it("pushes overlapping end labels apart around their centre and leaves distant ones", () => {
+    const spread = spreadLabels(
+      [
+        { id: "you", y: 100 },
+        { id: "expected", y: 104 },
+      ],
+      14,
+    );
+    expect((spread.get("expected") ?? 0) - (spread.get("you") ?? 0)).toBe(14);
+    expect(((spread.get("you") ?? 0) + (spread.get("expected") ?? 0)) / 2).toBe(
+      102,
+    );
+    const apart = spreadLabels(
+      [
+        { id: "a", y: 10 },
+        { id: "b", y: 60 },
+      ],
+      14,
+    );
+    expect([apart.get("a"), apart.get("b")]).toEqual([10, 60]);
   });
 });

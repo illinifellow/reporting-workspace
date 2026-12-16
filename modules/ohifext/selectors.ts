@@ -76,6 +76,20 @@ export const selectPriorStudyUids = createSelector(
 );
 
 /**
+ * Prior studies a running viewer has loaded series of: the priors the reader was shown during the
+ * read (the read fact's `priorsViewed` at Sign).
+ */
+export const selectPriorsShown = createSelector(
+  [selectPriorStudyUids, (state: RootState) => state.viewer.data.instances],
+  (priorUids, instances) =>
+    priorUids.filter((uid) =>
+      Object.values(instances).some((instance) =>
+        instance.series.some((series) => series.studyInstanceUid === uid),
+      ),
+    ).length,
+);
+
+/**
  * The active viewer's image, for the status bar and the pane title: series description, image
  * number and count.
  */

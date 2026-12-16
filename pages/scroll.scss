@@ -72,6 +72,9 @@ html::-webkit-scrollbar,
  * the strip burning over empty space.
  */
 .paneScrollArea {
+  /* Every out-of-flow box inside (visually hidden text, markers) is placed against the scrollport
+     and clipped by it, never against a box beyond it, which would scroll the pane around it. */
+  position: relative;
   scroll-timeline-name: --paneScroll;
   container-type: scroll-state;
 

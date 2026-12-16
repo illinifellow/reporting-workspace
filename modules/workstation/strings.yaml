@@ -27,7 +27,6 @@ en:
     returnPaneHint: Close the window and put the pane back where it was
   rail:
     workspace: Workspace
-    preferences: Preferences
     expand: Expand the side bar
     collapse: Collapse the side bar
     search: Search

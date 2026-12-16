@@ -15,7 +15,8 @@
   width: min(92vw, calc(var(--u) * 300));
   max-height: 64vh;
   border-radius: var(--radiusTile);
-  background: var(--popoverColor);
+  background: var(--floatingColor);
+  backdrop-filter: var(--surfaceBlur);
   box-shadow: var(--elevationLg);
   overflow: hidden;
 

@@ -2,6 +2,9 @@
    theme's tokens (the call site may override `--sexMarkColor`); the code is kept for screen
    readers and copying, out of sight. */
 .sexmark {
+  /* The hidden code is placed against the mark itself: placed against a box outside the scroller
+     holding the mark, it stood where the mark scrolled to and stretched that box's own scroll. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--s1);

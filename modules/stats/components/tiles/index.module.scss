@@ -23,6 +23,9 @@
   }
 
   .value {
+    font-family: var(--monoFont);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
     font-size: 26px;
     font-weight: 600;
     line-height: var(--leadTight);

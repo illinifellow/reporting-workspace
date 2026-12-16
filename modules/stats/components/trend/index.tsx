@@ -3,6 +3,7 @@
  * faint grid lines below, and the latest point as a highlighted dot named with its value. Hover
  * shows the nearest point.
  */
+import type { ReactNode } from "react";
 import {
   CHART,
   chartStyles,
@@ -33,7 +34,7 @@ interface TrendProps {
   /** Axis ticks by point position, given how many fit. */
   ticksFor: (most: number) => DateTick[];
   /** Tooltip text of a point. */
-  describe: (point: TrendPoint) => string;
+  describe: (point: TrendPoint) => ReactNode;
   ariaLabel: string;
 }
 

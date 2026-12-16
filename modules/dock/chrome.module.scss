@@ -12,7 +12,10 @@
 /* The box of every pane: bare unless it wears the chrome. */
 .box {
   &[data-chrome="pane"] {
-    background: var(--panelColor);
+    /* The pane's one plate: translucent over the ground with the ground blurred behind it;
+       header and body paint nothing, so the plate is never stacked twice. */
+    background: var(--plateColor);
+    backdrop-filter: var(--surfaceBlur);
     border-radius: var(--radiusTile);
     transition:
       box-shadow var(--durationFast) var(--easeStandard),
@@ -88,9 +91,8 @@
   // body and the name above then share one left edge instead of missing each other
   // by a few pixels.
   padding: 0 var(--panePadding);
-  background: var(--panelColor);
-  // The two corners this bar owns. The box behind paints nothing (see `.panelBox`), so a
-  // square corner here would let the dock's ground show through the pane's own corner.
+  background: transparent;
+  // The two corners this bar owns, matching the plate's own behind it.
   border-top-left-radius: var(--radiusTile);
   border-top-right-radius: var(--radiusTile);
   // NO RULE UNDER THE HEADER. The pane is a card with a gap around it, so its edges
@@ -478,9 +480,8 @@
   // header and footer casts read. A second claimant of the same name inside one
   // `timeline-scope` (declared on `.panelBox`) makes the name ambiguous and kills those
   // casts in every pane, so this box must never compose the utility.
-  // The pane's own surface, and the two corners it owns. The box behind paints nothing, so
-  // whatever is not painted here would show the dock's ground through the pane.
-  background-color: var(--panelColor);
+  // The plate is the box's (see `.box`); the body paints nothing over it.
+  background-color: transparent;
   border-bottom-left-radius: var(--radiusTile);
   border-bottom-right-radius: var(--radiusTile);
   flex: 1;
@@ -554,7 +555,8 @@
   align-items: center;
   gap: var(--s1);
   padding: var(--s1) 0;
-  background-color: var(--panelColor);
+  background-color: var(--plateColor);
+  backdrop-filter: var(--surfaceBlur);
   border-radius: var(--radiusTile);
   box-shadow: var(--elevationSm);
   overflow: hidden;

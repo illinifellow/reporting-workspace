@@ -18,14 +18,15 @@ export interface StatsStrings {
   rangeWords: Record<StatsRange, string>;
   failed: string;
   empty: string;
-  units: Record<"cases" | "case" | "min", string>;
-  tiles: Record<string, string>;
-  calendar: Record<string, string>;
-  heatmap: Record<string, string>;
-  workingDays: Record<string, string>;
-  fatigue: Record<string, string>;
+  units: Record<"cases" | "min" | "hours" | "percent", string>;
   today: Record<string, string>;
-  slower: Record<string, string> & { regions: Record<string, string> };
+  speed: Record<string, string>;
+  secondlooks: Record<string, string> & { kinds: Record<string, string> };
+  reporting: Record<string, string> & {
+    regions: Record<string, string>;
+    factors: Record<string, string>;
+  };
+  workload: Record<string, string>;
   /** ISO weekdays 1–7, Monday first. */
   weekdays: string[];
   /** Month names, January first. */

@@ -18,7 +18,7 @@ export type CardView<TValue> =
 /** Props of {@link Card}. */
 export interface CardProps<TValue> {
   title: string;
-  note?: string;
+  note?: ReactNode;
   legend?: ReactNode;
   /** The answer the chart draws. */
   view: CardView<TValue>;

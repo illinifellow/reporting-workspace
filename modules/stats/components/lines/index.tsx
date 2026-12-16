@@ -1,9 +1,11 @@
 /**
  * Lines over a numeric axis: grey for data, the highlight colour for a highlighted line, an
- * optional faint band, each line named at its end; value ticks on the left with a title, labelled
+ * optional faint band, each line named at its end (names pushed apart so they never overlap);
+ * points of thin bins drawn hollow, left out of the value scale and clipped to its top; value ticks on the left with a title, labelled
  * ticks below with faint vertical grid lines. A crosshair snaps to the nearest x and the tooltip
  * shows the caller's text for that x.
  */
+import type { ReactNode } from "react";
 import {
   AxisTitles,
   CHART,
@@ -17,13 +19,16 @@ import {
   ValueGrid,
 } from "@/modules/stats/components/chart";
 import styles from "@/modules/stats/components/chart/index.module.scss";
-import { niceTicks } from "@/modules/stats/transforms";
+import { niceTicks, spreadLabels } from "@/modules/stats/transforms";
 
 /** One line. */
 export interface LineSeries {
   id: string;
   tone: "data" | "highlight";
-  points: { x: number; y: number }[];
+  /** Points; a `hollow` one (a thin bin) is drawn as an outline. */
+  points: { x: number; y: number; hollow?: boolean }[];
+  /** Whether every point gets a marker (default: highlighted lines and single points). */
+  dots?: boolean;
   /** Faint band around the line (e.g. median up to the 90th percentile). */
   band?: { x: number; low: number; high: number }[];
   /** Name at the line's end. */
@@ -38,7 +43,7 @@ interface LinesProps {
   yTitle: string;
   height: number;
   /** Tooltip text at an x. */
-  tooltip: (x: number) => string;
+  tooltip: (x: number) => ReactNode;
   /** Tick label format of y. */
   yFormat?: (value: number) => string;
   ariaLabel: string;
@@ -63,16 +68,29 @@ export const Lines = ({
   const right = width - PLOT_MARGIN.right;
   const top = PLOT_MARGIN.top + CHART.axisTitleRoom;
   const bottom = height - PLOT_MARGIN.bottom;
+  const solid = series.flatMap((line) =>
+    line.points.filter((point) => !point.hollow),
+  );
+  const scaled = solid.length ? solid : series.flatMap((line) => line.points);
   const highest = Math.max(
     0,
-    ...series.flatMap((line) => [
-      ...line.points.map((point) => point.y),
-      ...(line.band ?? []).map((band) => band.high),
-    ]),
+    ...scaled.map((point) => point.y),
+    ...series.flatMap((line) => (line.band ?? []).map((band) => band.high)),
   );
   const ticks = niceTicks(highest);
+  const ceiling = ticks[ticks.length - 1];
   const x = linear(xDomain, [left, right]);
-  const y = linear([0, ticks[ticks.length - 1]], [bottom, top]);
+  const scale = linear([0, ceiling], [bottom, top]);
+  const y = (value: number) => scale(Math.min(value, ceiling));
+  const endLabels = spreadLabels(
+    series.flatMap((line) => {
+      const last = line.points[line.points.length - 1];
+      return line.endLabel && last
+        ? [{ id: line.id, y: y(last.y) - CHART.labelOffset }]
+        : [];
+    }),
+    CHART.endLabelGap,
+  );
   const xs = [
     ...new Set(series.flatMap((line) => line.points.map((point) => point.x))),
   ].sort((a, b) => a - b);
@@ -146,14 +164,17 @@ export const Lines = ({
                   }
                   d={path(line.points)}
                 />
-                {line.points.length === 1 || line.tone === "highlight"
-                  ? line.points.map((point) => (
+                {(line.dots ?? line.tone === "highlight") ||
+                line.points.length === 1
+                  ? line.points.map((point, index) => (
                       <circle
-                        key={point.x}
+                        key={`${point.x}:${index}`}
                         className={
-                          line.tone === "highlight"
-                            ? chartStyles.dot
-                            : styles.dataDot
+                          point.hollow
+                            ? chartStyles.hollowDot
+                            : line.tone === "highlight"
+                              ? chartStyles.dot
+                              : styles.dataDot
                         }
                         cx={x(point.x)}
                         cy={y(point.y)}
@@ -169,7 +190,7 @@ export const Lines = ({
                         : chartStyles.label
                     }
                     x={Math.min(x(last.x) + CHART.labelOffset, right)}
-                    y={y(last.y) - CHART.labelOffset}
+                    y={endLabels.get(line.id) ?? y(last.y)}
                     textAnchor={
                       x(last.x) + CHART.endLabelRoom > right ? "end" : "start"
                     }

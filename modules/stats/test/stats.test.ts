@@ -5,12 +5,14 @@
  */
 import { statsActions, statsSlice } from "@/modules/stats/reducer";
 import { selectStatsView } from "@/modules/stats/selectors";
-import type { StatsHeatmap } from "@/modules/stats/services";
+import type { StatsWorkload } from "@/modules/stats/services";
 import type { RootState } from "@/store/state";
 
-const HEATMAP: StatsHeatmap = {
+const WORKLOAD: StatsWorkload = {
   range: { from: "2026-11-17", to: "2026-12-16", timeZone: "UTC" },
-  cells: [{ weekday: 1, hour: 9, reads: 3, medianActiveMs: 400_000 }],
+  days: [],
+  rollups: [{ date: "2026-12-16", casesSigned: 3, activeMs: 1_200_000 }],
+  weeks: [{ key: "2026-12-14", reads: 3, activeMs: 1_200_000 }],
 };
 
 /**
@@ -27,18 +29,18 @@ const stateAfter = (...actions: Parameters<typeof statsSlice.reducer>[1][]) =>
 describe("stats views", () => {
   it("shows an answer only for the key it was read for", () => {
     const state = stateAfter(
-      statsActions.GET({ kind: "heatmap", key: "month" }),
+      statsActions.GET({ kind: "workload", key: "month" }),
       statsActions.GET_SUCCEEDED({
-        kind: "heatmap",
+        kind: "workload",
         key: "month",
-        value: HEATMAP,
+        value: WORKLOAD,
       }),
     );
-    expect(selectStatsView(state, "heatmap", "month")).toEqual({
+    expect(selectStatsView(state, "workload", "month")).toEqual({
       status: "ready",
-      value: HEATMAP,
+      value: WORKLOAD,
     });
-    expect(selectStatsView(state, "heatmap", "week")).toEqual({
+    expect(selectStatsView(state, "workload", "week")).toEqual({
       status: "loading",
     });
   });
@@ -46,32 +48,32 @@ describe("stats views", () => {
   it("keeps held data on screen while the same period refreshes", () => {
     const state = stateAfter(
       statsActions.GET_SUCCEEDED({
-        kind: "heatmap",
+        kind: "workload",
         key: "month",
-        value: HEATMAP,
+        value: WORKLOAD,
       }),
-      statsActions.GET({ kind: "heatmap", key: "month" }),
+      statsActions.GET({ kind: "workload", key: "month" }),
     );
-    expect(selectStatsView(state, "heatmap", "month").status).toBe("ready");
+    expect(selectStatsView(state, "workload", "month").status).toBe("ready");
   });
 
   it("reports a failed read instead of loading forever", () => {
     const state = stateAfter(
-      statsActions.GET({ kind: "fatigue", key: "month" }),
-      statsActions.GET_FAILED({ kind: "fatigue", error: "NETWORK" }),
+      statsActions.GET({ kind: "speed", key: "month" }),
+      statsActions.GET_FAILED({ kind: "speed", error: "NETWORK" }),
     );
-    expect(selectStatsView(state, "fatigue", "month")).toEqual({
+    expect(selectStatsView(state, "speed", "month")).toEqual({
       status: "failed",
     });
   });
 
   it("remembers the sub-screen and the period", () => {
     const state = stateAfter(
-      statsActions.OPEN_SECTION("slower"),
+      statsActions.OPEN_SECTION("reporting"),
       statsActions.SET_RANGE("6months"),
     );
     expect(state.stats.ui).toMatchObject({
-      section: "slower",
+      section: "reporting",
       range: "6months",
     });
   });

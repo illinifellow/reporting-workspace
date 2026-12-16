@@ -1,13 +1,4 @@
-/* Layout of the Stats sub-screens: tile rows, chart pairs that wrap, the Today grid. */
-.heading {
-  margin: 0;
-  color: var(--mutedTextColor);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
+/* Layout of the Stats sub-screens: tile rows, chart pairs that wrap, the list of reads. */
 .tileRow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 100), 1fr));
@@ -20,59 +11,47 @@
   gap: var(--s3);
 }
 
-.factors {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 110), 1fr));
-  gap: var(--s3);
-}
-
-.footnote {
+/* A plain list of reads: the words on the left, the number on the right, one hairline apart. */
+.list {
+  display: flex;
+  flex-direction: column;
   margin: 0;
-  color: var(--mutedTextColor);
-  font-size: var(--textMeta);
-}
+  padding: 0;
+  list-style: none;
 
-.todayGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 120);
-  gap: var(--s3);
-  align-items: start;
-
-  @container statsBody (width < 760px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .column {
+  .listRow {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--s3);
-    min-width: 0;
-  }
-
-  .facts {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
-    padding: var(--s3) var(--s4);
-    border-radius: var(--radiusTile);
-    background: var(--chartCardColor);
-  }
-
-  .fact {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s1);
-  }
-
-  .factLabel {
+    padding: var(--s2) 0;
     color: var(--secondaryTextColor);
     font-size: var(--textMeta);
+
+    & + .listRow {
+      border-top: 1px solid var(--chartGridColor);
+    }
   }
 
-  .factValue {
+  .listLink {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--textColor);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--chartHighlightColor);
+    }
+  }
+
+  .listValue {
+    flex: none;
+    color: var(--textColor);
     font-family: var(--monoFont);
     letter-spacing: var(--monoTracking);
     word-spacing: var(--monoWordSpacing);
-    font-size: var(--textBody);
   }
 }

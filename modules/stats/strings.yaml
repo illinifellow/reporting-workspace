@@ -1,4 +1,4 @@
-# Copy of the Stats screen: sub-screens, periods, chart titles, legends and tooltips.
+# Copy of the Stats screen: sub-screens, leads, periods, chart titles, labels and tooltips.
 en:
   title: Stats
   sectionsLabel: Stats sections
@@ -6,15 +6,17 @@ en:
   rangeLabel: Period
   rangeTodayOnly: This screen always shows today.
   sections:
-    overview: Overview
-    fatigue: Fatigue
     today: Today
-    slower: Slower cases
+    speed: Speed
+    secondlooks: Second looks
+    reporting: Reporting
+    workload: Workload
   leads:
-    overview: Today against your 30-day median, then the chosen period.
-    fatigue: How speed and flags change the longer you work without a break.
-    today: "{date}"
-    slower: Median minutes per case and the slowest tenth of cases, with the number of cases under each group; every panel uses the same scale.
+    today: "Are you on your usual pace? {date}"
+    speed: Were you slower, or were the cases heavier? Every line compares you with your own earlier reads.
+    secondlooks: How often a report had to be touched again around Sign, and when it happens.
+    reporting: How much of the prefilled draft you keep, and which cases take longer.
+    workload: When your days start and end, where the breaks are, and how much you read.
   ranges:
     today: Today
     week: Week
@@ -29,87 +31,117 @@ en:
   empty: No signed cases in this period yet.
   units:
     cases: cases
-    case: case
     min: min
-  tiles:
-    heading: Today vs your 30-day median
-    cases: Cases
-    activeTime: Active time
-    longestStretch: Longest stretch without a break
-    medianPerCase: Median time per case
-    baseline: 30-day median
-    above: above
-    below: below
-    same: same as usual
-    noBaseline: no earlier days yet
-  calendar:
-    title: Cases per day
-    cell: "{date}: {cases} cases"
-    note: "{range} · today outlined"
-    fewer: Fewer
-    more: More cases per day
-    tooltip: "{date} · {cases} cases · {active} active"
-  heatmap:
-    title: Time per case by weekday and hour
-    faster: Faster
-    slower: "Slower · median minutes per case, {range}"
-    tooltip: "{weekday} {hour} · {minutes} min per case · {reads} cases"
-  workingDays:
-    title: Cases per working day
-    note: "last {count} working days"
-    median: "30-day median {value}"
-    today: Today
-    tooltip: "{date} · {cases} cases"
-  fatigue:
-    speedTitle: Time per case by minutes of continuous work
-    speedNote: "median · {range}"
-    speedSeries: "Median, {range}"
-    flagsTitle: Flags per 100 cases
-    flagsNote: same minutes of continuous work
-    axisMinutes: minutes of continuous work
-    axisPerCase: minutes per case
-    axisPer100: per 100 cases
-    reopened: Reopened during hold
-    laterality: Laterality warning at Sign
-    validation: Failed validation
-    tooltip: "{from}–{to} min · {minutes} min per case · {reads} cases"
-    flagsTooltip: "{from}–{to} min · {reads} cases"
-    footnote: "Continuous work = no break of 15 min or more."
+    hours: h
+    percent: "%"
   today:
+    cases: Cases signed
+    active: Active time
+    median: Minutes per case
+    stretch: Current stretch
+    usualBy: "usual by {time}: {value}"
+    usual: "usual: {value}"
+    onBreak: On a break
+    noBaseline: no earlier days yet
+    paceTitle: Cases signed through the day
+    paceNote: "against your last {days} working days"
+    paceAxis: cases
+    usualLabel: Usual
+    todayLabel: Today
+    paceTooltip: "{time} · today {today} · usual {usual} (middle half {low}–{high})"
     boutsTitle: Work and breaks
-    boutsNote: bars = work without a break of 15 min or more
     break: break
-    now: now
+    now: Now
     boutTooltip: "{from}–{to} · {active} active · {reads} cases"
     breakTooltip: "{from}–{to} · break of {duration}"
-    noBouts: No work recorded today yet.
-    speedTitle: Speed through the day
-    speedNote: median minutes per case · today in violet
-    typical: Typical day, last 30 days
-    typicalBand: up to the 90th percentile
-    todaySeries: Today
-    tooltip: "{hour} · today {today} · typical {typical} min"
-    stretches: Stretches today
-    longest: Longest stretch
-    breaks: Breaks
-    breaksValue: "{count} · {duration} in total"
-    signed: Cases signed
-    active: Active time
-    median: Median per case today
-  slower:
-    priors: By number of priors
-    age: By patient age
-    region: By region
-    words: By report length (words)
-    keyImages: By key images
-    tooltip: "{group} · median {median} min · 90th percentile {p90} min · {reads} cases"
-    weeklyCases: Cases per week
-    weeklyMinutes: Median minutes per case
-    weeklyMinutesNote: per week
-    thisWeek: this week
-    extremes: "{max} max · {min} min"
+    noBouts: No reading yet today.
+  speed:
+    trendTitle: Minutes per case against your case mix
+    trendNote: expected = your own median for cases like these (region, priors, age)
+    actual: You
+    expected: Expected
+    axisPerCase: min per case
+    trendTooltip: "{date} · you {actual} min · expected {expected} min · {reads} cases"
+    hourTitle: Minutes per case by hour of day
+    hourNote: median line, middle half of cases shaded
+    hourTooltip: "{hour} · median {median} min · middle half {low}–{high} min · {reads} cases"
+    stretchTitle: Minutes per case by minutes without a break
+    stretchAxis: minutes of continuous work
+    stretchTooltip: "{from}–{to} min · median {minutes} min per case · {reads} cases"
+    sittingsTitle: Interruptions
+    oneShare: Read in one sitting
+    cost: Cost of an interruption
+    costCaption: per interrupted case, against cases of the same mix
+    idle: Time not spent reading
+    idleCaption: between opening a case and Sign, median per case
+    one: One sitting
+    interrupted: Interrupted
+    sittingsCaption: "{reads} cases"
+    sittingsTooltip: "{label} · median {median} min · middle half {low}–{high} min · {reads} cases"
+  secondlooks:
+    share: Cases with a second look
+    perHundred: per 100 cases
+    ofCases: "of {reads} cases"
+    trendTitle: Second looks per 100 cases
+    trendTooltip: "{date} · {rate} per 100 · {flagged} of {reads} cases"
+    countTitle: Cases with a second look
+    countTooltip: "{date} · {flagged} of {reads} cases"
+    kindsTitle: Kind of second look
+    kindsNote: a case can carry more than one
+    kinds:
+      reopened: Reopened during hold
+      refused: Sign refused by a check
+      laterality: Laterality remark open at Sign
+      conflict: Version conflict
+    kindTooltip: "{kind} · {count} cases"
+    stretchTitle: Second looks by minutes without a break
+    stretchAxis: minutes of continuous work
+    stretchAxisValue: per 100 cases
+    stretchTooltip: "{from}–{to} min · {rate} per 100 · {reads} cases"
+  reporting:
+    draftShare: Draft kept
+    draftCaption: of the prefilled words are still there at Sign
+    suggestions: AI suggestions applied
+    suggestionsCaption: per 100 cases
+    priorsShare: Priors opened
+    priorsCount: "{opened} of {count} cases with priors"
+    draftTitle: Prefilled draft kept at Sign
+    draftAxis: "% of words kept"
+    draftTooltip: "{date} · {share} % kept · {reads} cases"
+    regionsTitle: Draft kept by region
+    regionTooltip: "{region} · {share} % kept · {reads} cases"
     regions:
       cervical: Cervical
       lumbar: Lumbar
+    factorsTitle: What adds minutes
+    factorsNote: "against your typical case: no priors, under 60, lumbar, no levels with a finding"
+    factorsAxis: min against the typical case
+    factors:
+      priors: "Priors: {level}"
+      age: "Age: {level}"
+      region: Cervical
+      findings: "Levels with a finding: {level}"
+    factorTooltip: "{label} · {delta} min · {reads} cases"
+    casesCount: "{reads} cases"
+    slowestTitle: Slowest reads
+    slowestRow: "{date} · {region} · {priors} priors · {sittings} sittings"
+    slowestMinutes: "{minutes} min"
+    openCase: Open the case
+    priorsTitle: Priors opened per week
+    priorsTooltip: "{date} · {share} % · {opened} of {count} cases"
+  workload:
+    daysTitle: Your days
+    daysNote: work stretches on the clock, breaks between them
+    dayTooltip: "{date} · {from}–{to} · {reads} cases · {active} active"
+    calendarTitle: Cases per day
+    calendarNote: today outlined
+    fewer: Fewer
+    more: More cases per day
+    calendarTooltip: "{date} · {cases} cases · {active} active"
+    weeklyCasesTitle: Cases per week
+    weeklyCasesTooltip: "week of {date} · {value} cases"
+    weeklyHoursTitle: Active hours per week
+    weeklyHoursTooltip: "week of {date} · {value} h active"
+    thisWeek: This week
   weekdays: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
   months: [Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec]

@@ -16,7 +16,6 @@ import {
 } from "redux-saga/effects";
 import { logger } from "@/modules/logger";
 import { reportActions } from "@/modules/report/reducer";
-import { STATS_CONFIG } from "@/modules/stats/config";
 import { statsActions, type StatsState } from "@/modules/stats/reducer";
 import {
   fetchStats,
@@ -63,7 +62,6 @@ export function* loadSaga() {
     stats.ui.section,
     stats.ui.section === "today" ? "today" : stats.ui.range,
     localDate(new Date()),
-    STATS_CONFIG.typicalRange,
   );
   const results: boolean[] = yield all(
     requests.map((request) => call(getSaga, request)),

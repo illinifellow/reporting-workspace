@@ -1,31 +1,42 @@
-# Personal Stats screen: sections, periods and the frame of the day charts.
+# Personal Stats screen: sections, periods, display rules and the frame of the day charts.
 
 # Sub-screens in the order of the side list; the first one opens by default.
-sections: [overview, fatigue, today, slower]
+sections: [today, speed, secondlooks, reporting, workload]
 # Periods of the period switch, in order.
 ranges: [today, week, month, 6months]
 # Period every section opens with.
 defaultRange: month
-# Period the typical day of "Speed through the day" is taken from.
-typicalRange: month
+# Periods each period-bound chart is drawn for; in other periods it is left out.
+chartRanges:
+  # Actual against expected minutes, and the kept-draft line.
+  trend: [week, month, 6months]
+  # The weekly line of second looks (rare events: a week of days is noise).
+  rateTrend: [month, 6months]
+  # Charts by minutes of continuous work.
+  stretch: [month, 6months]
+  # One row per day of work stretches; the calendar of cases per day takes over in longer periods.
+  dayRows: [week, month]
+  calendar: [6months]
+# A bin with fewer reads is drawn hollow and carries no value label.
+minBinReads: 20
+# A rate needs this many reads in the period; with fewer the chart shows plain counts.
+minRateReads: 100
 # Hours the day charts always show (local time); work outside them widens the frame.
 dayStartHour: 7
 dayEndHour: 19
-# Working days the "Cases per working day" columns show at most.
-workingDays: 30
 # Long-span threshold of date axes: longer series tick month starts, shorter ones Mondays.
 longSpanDays: 62
-# Hours the heat map shows when there are no reads yet.
-emptyHeatmapHours: [8, 17]
 # Ticks of the continuous-work axis: every `step` minutes, every `longStep` past `longAfter`;
 # the axis spans at least `minSpan` minutes.
 minuteTicks: { step: 30, longStep: 60, longAfter: 240, minSpan: 30 }
-# Hours between labelled ticks of the speed-through-the-day axis.
+# Hours between labelled ticks of the clock axes.
 hourTickEvery: 2
-# Today's meter: the scale ends this factor past the larger of today and the median.
+# Today's meters: the scale ends this factor past the larger of today and the usual value.
 meterHeadroom: 1.2
-# Colour steps above "empty" of the calendar and the heat map (the palette defines up to 4).
+# Colour steps above "empty" of the calendar (the palette defines up to 4).
 colourSteps: 4
+# Day rows: more days than this are drawn at the compact row height.
+dayRowsCompactAfter: 7
 
 # Chart geometry in pixels.
 chart:
@@ -33,9 +44,8 @@ chart:
   margin: { top: 12, right: 12, bottom: 24, left: 36 }
   # Extra room on the left when the value axis carries a title.
   axisTitleRoom: 12
-  # Thickest column, thickest stacked column, the gap between stacked segments, the data-end radius.
+  # Thickest column, the gap between adjacent marks, the data-end radius.
   maxBar: 24
-  maxStack: 48
   segmentGap: 2
   barRadius: 4
   # Wished number of intervals on a value axis.
@@ -45,38 +55,37 @@ chart:
   # Distance of a direct label from its mark, room an end label needs before it flips left, marker radius.
   labelOffset: 8
   endLabelRoom: 120
+  # Smallest vertical distance between two end labels of lines.
+  endLabelGap: 14
   markerRadius: 4
   calendar: { left: 32, top: 16, gap: 3, minCell: 6, maxCell: 18, radius: 3 }
-  heatmap:
-    {
-      left: 36,
-      top: 16,
-      gap: 3,
-      row: 24,
-      minPitch: 8,
-      labelPitch: 24,
-      radius: 3,
-    }
+  # Work stretches on a clock: top room for the hour labels, bar height of a row (and of a compact
+  # row), gap between rows, width of the row labels, smallest labelled stretch, pixels per hour tick.
   timeline:
     {
       top: 28,
-      bar: 32,
-      height: 120,
+      bar: 28,
+      compactBar: 12,
+      rowGap: 8,
+      labelWidth: 56,
       side: 16,
       labelMinWidth: 44,
       hourPitch: 48,
     }
-  ranges: { maxMark: 28, labelRoom: 40, captionMinSlot: 72 }
+  # Range marks: widest mark, room for the labels below.
+  ranges: { maxMark: 40, labelRoom: 40 }
+  # Horizontal bars and dot plots: row height, label column, count column, room for the value past
+  # the longest mark, dot radius.
+  rows: { row: 32, label: 168, count: 72, value: 64, dot: 5 }
   trend: { top: 22, bottom: 22, side: 8, endRoom: 110, padding: 0.1 }
   # Chart heights (and their skeletons).
   heights:
     tiles: 112
+    pace: 300
+    timeline: 112
+    lines: 280
+    ranges: 240
+    columns: 220
     calendar: 180
-    heatmap: 180
-    columns: 260
-    lines: 300
-    stacks: 300
-    timeline: 120
-    speed: 320
-    factor: 280
-    trend: 150
+    trend: 120
+    rows: 200

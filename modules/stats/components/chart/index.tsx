@@ -281,7 +281,7 @@ export const AxisTitles = ({
 interface CrosshairTipProps {
   x: number;
   y: number;
-  text: string;
+  text: ReactNode;
 }
 
 /**

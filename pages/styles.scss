@@ -20,9 +20,9 @@
   color-scheme: dark;
   /* Surfaces, darkest to lightest. */
   --groundColor: #000000;
-  // A soft teal wash over the black ground: a glow from the top right and a faint fade down.
-  --groundWash: radial-gradient(110% 85% at 90% 0%, #1425296b 0%, #14252930 45%, transparent 75%),
-    linear-gradient(180deg, #14252947 0%, transparent 70%);
+  // The ground: a calm shift between close dark hues, the brand violet at the top left through a
+  // deep blue into a blue-green teal at the bottom right; grey plates on top read against it.
+  --groundWash: linear-gradient(135deg, #130f24 0%, #0e1421 50%, #0b1a1a 100%);
   --shellColor: #191919;
   --panelColor: #141414;
   --cardColor: #191919;
@@ -85,6 +85,8 @@
   --switchTrackBgColor: #3a3a3a;
   --switchKnobBgColor: #f4f4f4;
   --switchTrackShadow: none;
+  /* Share of a plate's own colour over the ground; the rest shows the ground, blurred. */
+  --surfaceAlpha: 82%;
   /* Elevation: shadows of floating surfaces (popovers, the palette, a carried pane). */
   --elevationSm: 0 1px 2px rgb(0 0 0 / 40%);
   --elevationMd: 0 6px 18px rgb(0 0 0 / 45%);
@@ -94,7 +96,8 @@
 :root[data-theme="milk"] {
   color-scheme: light;
   --groundColor: #dad7d0;
-  --groundWash: radial-gradient(110% 85% at 90% 0%, #14252914 0%, transparent 70%);
+  --groundWash: linear-gradient(135deg, #dbd7df 0%, #d8d8db 50%, #d4dad7 100%);
+  --surfaceAlpha: 84%;
   --shellColor: #ecebe6;
   --panelColor: #f4f2ec;
   --cardColor: #fbf9f3;
@@ -259,6 +262,11 @@
   --paneSegmentTextColor: var(--secondaryTextColor);
   /* Veil a pane draws over a body that is out of reach. */
   --blurScrim: blur(6px);
+  /* Plates over the ground (panes, tiles, popovers, dialogs): their colour at `--surfaceAlpha`
+     and the ground behind them blurred. Only plates carry the blur, never content inside them. */
+  --surfaceBlur: blur(20px) saturate(1.2);
+  --plateColor: color-mix(in srgb, var(--panelColor) var(--surfaceAlpha), transparent);
+  --floatingColor: color-mix(in srgb, var(--popoverColor) var(--surfaceAlpha), transparent);
   --paneVeilSaturate: 0.6;
   --paneVeilShadeCentre: color-mix(in srgb, var(--panelColor) 70%, transparent);
   --paneVeilShadeEdge: color-mix(in srgb, var(--panelColor) 90%, transparent);

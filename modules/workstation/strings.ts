@@ -31,7 +31,6 @@ export interface WorkstationStrings {
   };
   rail: {
     workspace: string;
-    preferences: string;
     expand: string;
     collapse: string;
     search: string;

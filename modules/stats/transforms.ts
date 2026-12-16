@@ -1,8 +1,8 @@
 /**
- * Pure transforms from the stats answers to what the charts draw: calendar weeks, heat cells and
- * their colour steps, working-day columns, time ticks, fatigue rates, the day's stretches on a clock
- * axis, factor groups in reading order, and the number formats the screen prints. No React, no
- * store: every chart component takes their output.
+ * Pure transforms from the stats answers to what the charts draw: calendar weeks and their colour
+ * steps, time and value ticks, the pace curves, rates per 100 cases with their thin-data rules, the
+ * day's stretches on a clock axis, the kept share of the draft, and the number formats the screen
+ * prints. No React, no store: every chart component takes their output.
  */
 import {
   STATS_CONFIG,
@@ -12,15 +12,9 @@ import {
 import type {
   Bout,
   Break,
-  DayRollup,
-  FactorGroup,
-  FatigueBucket,
-  HeatmapCell,
-  SpeedHour,
-  StatsFactor,
   StatsKind,
+  StatsPace,
   StatsWindow,
-  WeekRollup,
 } from "@/modules/stats/services";
 
 /** Milliseconds in a minute. */
@@ -29,7 +23,7 @@ const MINUTE_MS = 60_000;
 /** Milliseconds in a day. */
 const DAY_MS = 86_400_000;
 
-/** Colour steps of the calendar and the heat map above "empty" (GitHub-style). */
+/** Colour steps of the calendar above "empty" (GitHub-style). */
 export const STEP_COUNT = STATS_CONFIG.colourSteps;
 
 /**
@@ -67,6 +61,15 @@ export const addDays = (date: string, days: number): string =>
  */
 export const isoWeekday = (date: string): number =>
   ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+
+/**
+ * Monday of the ISO week of a local date.
+ *
+ * @param date - `YYYY-MM-DD`.
+ * @returns `YYYY-MM-DD` of that Monday.
+ */
+export const weekStartOf = (date: string): string =>
+  addDays(date, 1 - isoWeekday(date));
 
 /**
  * Days from one local date to another.
@@ -219,7 +222,7 @@ export interface Calendar {
  *   partial month is named too unless the next name follows within two columns).
  */
 export const buildCalendar = (
-  days: DayRollup[],
+  days: { date: string; casesSigned: number; activeMs: number }[],
   window: Pick<StatsWindow, "from" | "to">,
   months: string[],
 ): Calendar => {
@@ -262,92 +265,12 @@ export const buildCalendar = (
   };
 };
 
-/** One cell of the weekday × hour map. */
-export interface HeatCell extends HeatmapCell {
-  step: number;
-}
-
-/** The heat map: weekday rows, hour columns, cells by `weekday:hour`. */
-export interface Heatmap {
-  weekdays: number[];
-  hours: number[];
-  cells: Map<string, HeatCell>;
-}
-
-/**
- * Lays the weekday × hour cells out, coloured by median time per case (faster lighter).
- *
- * @param cells - Cells with reads.
- * @returns Rows Monday–Friday plus any weekend day with reads, the hours from the first to the last
- *   hour with reads, and each cell's step (1 fastest … 4 slowest; absent = no reads).
- */
-export const buildHeatmap = (cells: HeatmapCell[]): Heatmap => {
-  const read = cells.filter((cell) => cell.reads > 0);
-  const values = read.map((cell) => cell.medianActiveMs);
-  const low = values.length ? Math.min(...values) : 0;
-  const high = values.length ? Math.max(...values) : 0;
-  const weekdays = [1, 2, 3, 4, 5, 6, 7].filter(
-    (day) => day <= 5 || read.some((cell) => cell.weekday === day),
-  );
-  const hourList = read.map((cell) => cell.hour);
-  const [emptyFirst, emptyLast] = STATS_CONFIG.emptyHeatmapHours;
-  const first = hourList.length ? Math.min(...hourList) : emptyFirst;
-  const last = hourList.length ? Math.max(...hourList) : emptyLast;
-  const hours = Array.from(
-    { length: last - first + 1 },
-    (_, index) => first + index,
-  );
-  return {
-    weekdays,
-    hours,
-    cells: new Map(
-      read.map((cell) => [
-        `${cell.weekday}:${cell.hour}`,
-        {
-          ...cell,
-          step: low === high ? 2 : stepOf(cell.medianActiveMs, low, high),
-        },
-      ]),
-    ),
-  };
-};
-
 /** One column of a column chart: its key (a date here), value and whether it is highlighted. */
 export interface ColumnDatum {
   key: string;
   value: number;
   highlight: boolean;
 }
-
-/**
- * The last worked days, oldest first.
- *
- * @param days - Day roll-ups in date order.
- * @param today - Today's local date.
- * @param limit - Most columns.
- * @returns Columns keyed by date (today highlighted) and the median cases of the days before
- *   today (0 when there are none).
- */
-export const workingDayBars = (
-  days: DayRollup[],
-  today: string,
-  limit: number,
-): { bars: ColumnDatum[]; median: number } => {
-  const bars = days
-    .filter((day) => day.casesSigned > 0)
-    .slice(-limit)
-    .map((day) => ({
-      key: day.date,
-      value: day.casesSigned,
-      highlight: day.date === today,
-    }));
-  return {
-    bars,
-    median: median(
-      bars.filter((bar) => !bar.highlight).map((bar) => bar.value),
-    ),
-  };
-};
 
 /** A labelled tick of a date axis, by position in the series. */
 export interface DateTick {
@@ -388,73 +311,6 @@ export const dateTicks = (
   const stride = Math.ceil(ticks.length / Math.max(1, most));
   return ticks.filter((_, index) => index % stride === 0);
 };
-
-/** Flags the fatigue chart stacks, bottom first. */
-export const FATIGUE_FLAGS = ["reopened", "laterality", "validation"] as const;
-
-/** One flag kind. */
-export type FatigueFlag = (typeof FATIGUE_FLAGS)[number];
-
-/** One fatigue bucket as drawn. */
-export interface FatiguePoint {
-  fromMinute: number;
-  toMinute: number;
-  reads: number;
-  /** Median minutes per case. */
-  minutes: number;
-  /** Flags per 100 cases. */
-  rates: Record<FatigueFlag, number>;
-}
-
-/**
- * Fatigue buckets as minutes per case and flags per 100 cases.
- *
- * @param buckets - Buckets in minute order.
- * @param bucketMinutes - Bucket width.
- * @returns Buckets with reads only.
- */
-export const fatiguePoints = (
-  buckets: FatigueBucket[],
-  bucketMinutes: number,
-): FatiguePoint[] =>
-  buckets
-    .filter((bucket) => bucket.reads > 0)
-    .map((bucket) => ({
-      fromMinute: bucket.fromMinute,
-      toMinute: bucket.fromMinute + bucketMinutes,
-      reads: bucket.reads,
-      minutes: toMinutes(bucket.medianActiveMs),
-      rates: {
-        reopened: (bucket.reopened / bucket.reads) * 100,
-        laterality: (bucket.lateralityFlags / bucket.reads) * 100,
-        validation: (bucket.validationFailures / bucket.reads) * 100,
-      },
-    }));
-
-/** One hour of the speed curve. */
-export interface SpeedPoint {
-  hour: number;
-  minutes: number;
-  p90Minutes: number;
-  reads: number;
-}
-
-/**
- * The speed curve of a period.
- *
- * @param byHour - Hours with reads.
- * @returns Points in hour order, minutes per case.
- */
-export const speedPoints = (byHour: SpeedHour[]): SpeedPoint[] =>
-  byHour
-    .filter((hour) => hour.reads > 0)
-    .sort((a, b) => a.hour - b.hour)
-    .map((hour) => ({
-      hour: hour.hour,
-      minutes: toMinutes(hour.medianActiveMs),
-      p90Minutes: toMinutes(hour.p90ActiveMs),
-      reads: hour.reads,
-    }));
 
 /**
  * Minutes since local midnight of a moment.
@@ -543,54 +399,6 @@ export const dayFrame = (
   Math.max(endHour, ...minutes.map((minute) => Math.ceil(minute / 60))),
 ];
 
-/** Reading order of each factor's groups; unknown groups follow in their own order. */
-const FACTOR_ORDER: Record<StatsFactor, string[]> = {
-  priors: ["0", "1", "2", "3+"],
-  age: ["<40", "40-59", "60-74", "75+"],
-  region: ["cervical", "lumbar"],
-  words: ["<200", "200-299", "300+"],
-  keyImages: ["0", "1-2", "3+"],
-};
-
-/**
- * A factor's groups in reading order.
- *
- * @param factor - The factor.
- * @param groups - Groups as the API sent them.
- * @returns The groups, known ones first in their natural order.
- */
-export const orderGroups = (
-  factor: StatsFactor,
-  groups: FactorGroup[],
-): FactorGroup[] => {
-  const order = FACTOR_ORDER[factor];
-  const rank = (group: string) => {
-    const index = order.indexOf(group);
-    return index < 0 ? order.length : index;
-  };
-  return [...groups].sort((a, b) => rank(a.group) - rank(b.group));
-};
-
-/** One week of the weekly trend. */
-export interface WeekPoint {
-  weekStart: string;
-  reads: number;
-  minutes: number;
-}
-
-/**
- * The weekly trend.
- *
- * @param weeks - Weeks in order.
- * @returns Points with median minutes per case.
- */
-export const weekPoints = (weeks: WeekRollup[]): WeekPoint[] =>
-  weeks.map((week) => ({
-    weekStart: week.weekStart,
-    reads: week.reads,
-    minutes: toMinutes(week.medianActiveMs),
-  }));
-
 /** A headline number against its baseline. */
 export interface Comparison {
   value: number;
@@ -633,38 +441,19 @@ export interface KindRequest {
  * @param section - Sub-screen.
  * @param range - Chosen period.
  * @param today - Today's local date.
- * @param typicalRange - Period of the typical day.
  * @returns Kinds and keys to load.
  */
 export const sectionRequests = (
   section: StatsSection,
   range: StatsRange,
   today: string,
-  typicalRange: StatsRange,
-): KindRequest[] => {
-  switch (section) {
-    case "overview":
-      return [
-        { kind: "summary", key: range },
-        { kind: "daily", key: range },
-        { kind: "heatmap", key: range },
-      ];
-    case "fatigue":
-      return [{ kind: "fatigue", key: range }];
-    case "today":
-      return [
-        { kind: "summary", key: "today" },
+): KindRequest[] =>
+  section === "today"
+    ? [
+        { kind: "pace", key: "today" },
         { kind: "bouts", key: today },
-        { kind: "speed", key: "today" },
-        { kind: "typicalSpeed", key: typicalRange },
-      ];
-    case "slower":
-      return [
-        { kind: "factors", key: range },
-        { kind: "daily", key: range },
-      ];
-  }
-};
+      ]
+    : [{ kind: section, key: range }];
 
 /** A labelled tick of a numeric axis. */
 export interface ValueTick {
@@ -702,5 +491,153 @@ export const hourTicks = (first: number, last: number): ValueTick[] => {
       const hour = first + index * every;
       return { value: hour, label: clockLabel(hour * 60) };
     },
+  );
+};
+
+/**
+ * Whether a chart is drawn for a period.
+ *
+ * @param chart - Chart family in `chartRanges` (config).
+ * @param range - The period.
+ * @returns Whether the period is listed.
+ */
+export const drawnFor = (
+  chart: keyof typeof STATS_CONFIG.chartRanges,
+  range: StatsRange,
+): boolean => STATS_CONFIG.chartRanges[chart].includes(range);
+
+/**
+ * Whether a bin has too few reads to carry a value label (it is drawn hollow).
+ *
+ * @param reads - Reads in the bin.
+ * @returns Whether it is thin (`minBinReads` in config).
+ */
+export const isThin = (reads: number): boolean =>
+  reads < STATS_CONFIG.minBinReads;
+
+/**
+ * Whether a period has enough reads for a rate (`minRateReads` in config); with fewer, plain counts.
+ *
+ * @param reads - Reads in the period.
+ * @returns Whether a rate may be shown.
+ */
+export const rateAllowed = (reads: number): boolean =>
+  reads >= STATS_CONFIG.minRateReads;
+
+/**
+ * Count per 100 reads.
+ *
+ * @param count - Events.
+ * @param reads - Reads (0 gives 0).
+ * @returns The rate.
+ */
+export const perHundred = (count: number, reads: number): number =>
+  reads > 0 ? (count / reads) * 100 : 0;
+
+/**
+ * A share as a whole percentage.
+ *
+ * @param part - Part.
+ * @param whole - Whole (0 gives 0).
+ * @returns E.g. `72 %` as the number 72.
+ */
+export const percent = (part: number, whole: number): number =>
+  whole > 0 ? Math.round((part / whole) * 100) : 0;
+
+/** A point of a line: x, y and whether its bin is thin. */
+export interface CurvePoint {
+  x: number;
+  y: number;
+  hollow?: boolean;
+}
+
+/**
+ * Today's cumulative reads as a step line on the clock: flat until each sign, then one up, ending now.
+ *
+ * @param pace - `GET /api/stats/pace`.
+ * @returns Points (minute, cases) from the frame start to now.
+ */
+export const paceSteps = (pace: StatsPace): CurvePoint[] => {
+  const start = { x: pace.frame[0], y: 0 };
+  const points: CurvePoint[] = [start];
+  for (const sign of pace.today) {
+    points.push({ x: sign.minute, y: sign.cases - 1 });
+    points.push({ x: sign.minute, y: sign.cases });
+  }
+  const last = points[points.length - 1];
+  points.push({ x: Math.max(last.x, pace.nowMinute), y: last.y });
+  return points;
+};
+
+/**
+ * The usual pace band (25th–75th percentile) and median line, up to the end of the frame.
+ *
+ * @param pace - `GET /api/stats/pace`.
+ * @returns The band and the median points.
+ */
+export const paceBand = (pace: StatsPace) => ({
+  band: pace.usual.map((step) => ({
+    x: step.minute,
+    low: step.p25,
+    high: step.p75,
+  })),
+  median: pace.usual.map((step) => ({ x: step.minute, y: step.median })),
+});
+
+/**
+ * Positions of a day or week series on a numeric x axis: days since the first key.
+ *
+ * @param keys - Dates in order.
+ * @returns Key → x.
+ */
+export const dateX = (keys: string[]) => (key: string) =>
+  keys.length ? daysBetween(keys[0], key) : 0;
+
+/**
+ * Labelled ticks of a day or week series on the numeric axis of {@link dateX}.
+ *
+ * @param keys - Dates in order.
+ * @param months - Month names.
+ * @param most - Most ticks that fit.
+ * @returns Ticks with their x and label.
+ */
+export const seriesTicks = (
+  keys: string[],
+  months: string[],
+  most: number,
+): ValueTick[] => {
+  const x = dateX(keys);
+  return dateTicks(keys, months, most).map((tick) => ({
+    value: x(keys[tick.index]),
+    label: tick.label,
+  }));
+};
+
+/**
+ * Vertical positions of labels pushed apart so neighbours keep at least `gap` between them, keeping
+ * their order and the group centred where they were.
+ *
+ * @param labels - Labels with their wished y.
+ * @param gap - Smallest distance between two labels.
+ * @returns y by label id.
+ */
+export const spreadLabels = (
+  labels: { id: string; y: number }[],
+  gap: number,
+): Map<string, number> => {
+  const sorted = [...labels].sort((first, second) => first.y - second.y);
+  const placed = sorted.map((label) => label.y);
+  for (let index = 1; index < placed.length; index += 1)
+    placed[index] = Math.max(placed[index], placed[index - 1] + gap);
+  const shift =
+    (sorted.reduce((sum, label) => sum + label.y, 0) -
+      placed.reduce((sum, value) => sum + value, 0)) /
+    Math.max(1, placed.length);
+  const overlapped = placed.some((value, index) => value !== sorted[index].y);
+  return new Map(
+    sorted.map((label, index) => [
+      label.id,
+      overlapped ? placed[index] + shift : label.y,
+    ]),
   );
 };

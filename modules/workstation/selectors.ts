@@ -86,7 +86,8 @@ export const selectPaneStatuses = createSelector(
       closed: closed.includes(pane),
       popped: popped.includes(pane),
       folded: folded.includes(pane),
-      focused: paneFamily(focused) === pane,
+      // Only a shown pane is focused: with every pane hidden nothing is.
+      focused: paneFamily(focused) === pane && !closed.includes(pane),
       available: Boolean(openCaseId) || !CASE_ONLY.includes(pane),
     })),
 );

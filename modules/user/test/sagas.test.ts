@@ -1,6 +1,6 @@
 /**
- * User sagas: the profile load fills the slice, a 401 sends the browser to sign-in, and sign-out goes
- * to sign-in even when the request fails. Breaks if an ended session leaves the reader on a dead page.
+ * User sagas: the profile load fills the slice and stores the browser's time zone when it differs, a
+ * 401 sends the browser to sign-in, and sign-out goes to sign-in even when the request fails. Breaks if an ended session leaves the reader on a dead page.
  */
 import { runSaga } from "redux-saga";
 import { apiRequest, ApiRequestError } from "@/modules/http";
@@ -51,17 +51,42 @@ describe("user sagas", () => {
       capabilities: ["cases.read", "demo.reset"],
       allCapabilities: [],
     };
-    mockedRequest.mockResolvedValue(me);
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const stored = { ...me.user, timezone: zone };
+    mockedRequest.mockResolvedValueOnce(me).mockResolvedValueOnce(stored);
     const actions = await run(getMeSaga);
     const state = actions.reduce(
       (current, action) => userSlice.reducer(current, action),
       USER_INITIAL_STATE,
     );
     expect(state.data).toEqual({
-      profile: me.user,
+      profile: stored,
       role: "tester",
       capabilities: ["cases.read", "demo.reset"],
     });
+    expect(mockedRequest).toHaveBeenLastCalledWith(
+      "/api/me",
+      expect.objectContaining({ method: "PATCH", body: { timezone: zone } }),
+    );
+  });
+
+  it("leaves the time zone alone when the browser's is already stored", async () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    mockedRequest.mockReset();
+    mockedRequest.mockResolvedValue({
+      user: {
+        id: "u",
+        displayName: "John Doe",
+        handle: "john.doe",
+        avatarSeed: "s",
+        timezone: zone,
+      },
+      role: "tester",
+      capabilities: [],
+      allCapabilities: [],
+    });
+    await run(getMeSaga);
+    expect(mockedRequest).toHaveBeenCalledTimes(1);
   });
 
   it("goes to sign-in on 401", async () => {

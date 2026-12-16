@@ -6,7 +6,7 @@
 .worklist {
   /* One case card's height: the card holds at least it, and its placeholder is drawn at it, so
      a loaded card replaces its placeholder without a jump. */
-  --caseCardHeight: calc(var(--u) * 48); /* 96 */
+  --caseCardHeight: calc(var(--u) * 56); /* 112: 16 insets, 8 between lines */
 
   display: flex;
   flex-direction: column;

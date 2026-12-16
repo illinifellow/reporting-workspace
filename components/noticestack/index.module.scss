@@ -17,7 +17,7 @@
   pointer-events: none;
 
   .notice {
-    --noticePlateColor: var(--popoverColor);
+    --noticePlateColor: var(--floatingColor);
     --noticeTextColor: var(--textColor);
     display: flex;
     flex-wrap: wrap;
@@ -28,6 +28,7 @@
     padding: var(--s3);
     border-radius: var(--radiusControl);
     background-color: var(--noticePlateColor);
+    backdrop-filter: var(--surfaceBlur);
     box-shadow: var(--elevationLg);
     color: var(--noticeTextColor);
     font-size: var(--textBody);

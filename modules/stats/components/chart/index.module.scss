@@ -116,9 +116,6 @@
   background: var(--cardColor);
   box-shadow: var(--elevationMd);
   color: var(--textColor);
-  font-family: var(--monoFont);
-  letter-spacing: var(--monoTracking);
-  word-spacing: var(--monoWordSpacing);
   font-size: var(--chartLabelSize);
   white-space: nowrap;
   pointer-events: none;
@@ -174,4 +171,42 @@
   &[data-series="3"] {
     fill: var(--chartSeries3);
   }
+}
+
+/* A break between two work stretches: a dotted hairline through the row's middle. */
+.gapLine {
+  stroke: var(--chartLineColor);
+  stroke-width: 1;
+  stroke-dasharray: 1 4;
+  stroke-linecap: round;
+}
+
+/* A label set inside a filled pill. */
+.pillText {
+  fill: var(--textColor);
+  font-family: var(--monoFont);
+  letter-spacing: var(--monoTracking);
+  word-spacing: var(--monoWordSpacing);
+  font-size: var(--chartAxisSize);
+  pointer-events: none;
+}
+
+/* The "now" marker across a clock chart. */
+.markerLine {
+  stroke: var(--chartHighlightColor);
+  stroke-width: 1.5;
+}
+
+/* A point of a thin bin: an outline only. */
+.hollowDot {
+  fill: var(--panelColor);
+  stroke: var(--chartLineColor);
+  stroke-width: 1.5;
+}
+
+/* A horizontal bar of a value against zero. */
+.zeroLine {
+  stroke: var(--secondaryTextColor);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
 }

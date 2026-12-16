@@ -12,131 +12,146 @@ export interface StatsWindow {
   timeZone: string;
 }
 
-/** A day's headline numbers. */
-export interface DayFigures {
-  casesSigned: number;
-  activeMs: number;
-  longestBoutMs: number;
-  medianActiveMs: number;
-}
+/** How a period is cut on a time axis. */
+export type PeriodStep = "day" | "week";
 
-/** `GET /api/stats/summary`: today against the median of the previous 30 worked days. */
-export interface StatsSummary {
+/** `GET /api/stats/pace`: today's cumulative reads against the usual band, and today's figures. */
+export interface StatsPace {
   range: StatsWindow;
-  today: DayFigures & { date: string };
-  /** `days` = worked days the median was taken over (0 when there are none). */
-  baseline: DayFigures & { days: number };
-  totals: {
-    reads: number;
+  /** Minutes since local midnight now, and the clock frame of the curves. */
+  nowMinute: number;
+  frame: [number, number];
+  /** Worked days the usual band is taken from. */
+  baselineDays: number;
+  usual: { minute: number; p25: number; median: number; p75: number }[];
+  /** Today's signs: the minute of each and the cases signed by then. */
+  today: { minute: number; cases: number }[];
+  figures: {
+    cases: number;
+    usualCases: number;
     activeMs: number;
+    usualActiveMs: number;
     medianActiveMs: number;
-    p90ActiveMs: number;
-    medianWallMs: number;
-    daysWorked: number;
+    usualMedianActiveMs: number;
+    /** Length of the stretch in progress (0 = on a break). */
+    stretchMs: number;
   };
 }
 
-/** One day's roll-up. */
-export interface DayRollup {
-  date: string;
-  casesSigned: number;
-  activeMs: number;
-  boutCount: number;
-  longestBoutMs: number;
-  breakCount: number;
-  breakMs: number;
-}
-
-/** One ISO week (Monday date) of reads. */
-export interface WeekRollup {
-  weekStart: string;
+/** Spread of active time of a group of reads. */
+export interface Spread {
   reads: number;
-  medianActiveMs: number;
-  activeMs: number;
-  flagged: number;
+  p25Ms: number;
+  medianMs: number;
+  p75Ms: number;
 }
 
-/** `GET /api/stats/daily`: day roll-ups (worked days only) and weeks. */
-export interface StatsDaily {
-  range: StatsWindow;
-  days: DayRollup[];
-  weeks: WeekRollup[];
-}
-
-/** One weekday × hour cell (ISO weekday 1 Monday … 7 Sunday). */
-export interface HeatmapCell {
-  weekday: number;
-  hour: number;
-  reads: number;
-  medianActiveMs: number;
-}
-
-/** `GET /api/stats/heatmap`. */
-export interface StatsHeatmap {
-  range: StatsWindow;
-  cells: HeatmapCell[];
-}
-
-/** Speed in one local hour. */
-export interface SpeedHour {
-  hour: number;
-  reads: number;
-  medianActiveMs: number;
-  p90ActiveMs: number;
-}
-
-/** `GET /api/stats/speed`: by hour and by the read's number within its stretch. */
-export interface StatsSpeed {
-  range: StatsWindow;
-  byHour: SpeedHour[];
-  byPosition: { position: number; reads: number; medianActiveMs: number }[];
-}
-
-/** Reads that started `fromMinute` … `fromMinute + bucketMinutes` into a stretch. */
-export interface FatigueBucket {
+/** Reads by minutes of continuous work. */
+export interface StretchBucket {
   fromMinute: number;
   reads: number;
   medianActiveMs: number;
-  flagged: number;
-  reopened: number;
-  lateralityFlags: number;
-  validationFailures: number;
-  aiSuggestionsAccepted: number;
-  conflicts: number;
+  secondLooks: number;
 }
 
-/** `GET /api/stats/fatigue`. */
-export interface StatsFatigue {
+/** `GET /api/stats/speed`. */
+export interface StatsSpeed {
   range: StatsWindow;
+  step: PeriodStep;
+  /** Median actual and expected active time per day or week (`null` = no case-mix model yet). */
+  series: {
+    key: string;
+    reads: number;
+    medianActiveMs: number;
+    medianExpectedMs: number | null;
+  }[];
+  byHour: (Spread & { hour: number })[];
   bucketMinutes: number;
-  buckets: FatigueBucket[];
+  byStretch: StretchBucket[];
+  sittings: {
+    reads: number;
+    oneSitting: number;
+    one: Spread;
+    interrupted: Spread;
+    /** Extra active time of an interrupted read inside the same case mix (`null` = no pair). */
+    costMs: number | null;
+    medianIdleMs: number;
+  };
 }
 
-/** One group of a factor. */
-export interface FactorGroup {
-  group: string;
-  reads: number;
-  medianActiveMs: number;
-  p90ActiveMs: number;
-}
-
-/** Factors a case's time is split by. */
-export const STATS_FACTORS = [
-  "priors",
-  "age",
-  "region",
-  "words",
-  "keyImages",
+/** Kinds of second look. */
+export const SECOND_LOOK_KINDS = [
+  "reopened",
+  "refused",
+  "laterality",
+  "conflict",
 ] as const;
 
-/** One factor. */
-export type StatsFactor = (typeof STATS_FACTORS)[number];
+/** One kind of second look. */
+export type SecondLookKind = (typeof SECOND_LOOK_KINDS)[number];
 
-/** `GET /api/stats/factors`. */
-export type StatsFactors = { range: StatsWindow } & Record<
-  StatsFactor,
-  FactorGroup[]
->;
+/** `GET /api/stats/secondlooks`. */
+export interface StatsSecondLooks {
+  range: StatsWindow;
+  step: PeriodStep;
+  reads: number;
+  /** Reads with at least one second look. */
+  flagged: number;
+  steps: { key: string; reads: number; flagged: number }[];
+  /** Kinds, largest first. */
+  kinds: { kind: SecondLookKind; count: number }[];
+  bucketMinutes: number;
+  byStretch: StretchBucket[];
+}
+
+/** Words of the prefilled draft and how many survived to the signature. */
+export interface DraftTotal {
+  reads: number;
+  prefilled: number;
+  kept: number;
+}
+
+/** `GET /api/stats/reporting`. */
+export interface StatsReporting {
+  range: StatsWindow;
+  step: PeriodStep;
+  reads: number;
+  draft: DraftTotal & {
+    steps: (DraftTotal & { key: string })[];
+    regions: (DraftTotal & { region: string })[];
+    suggestionsAccepted: number;
+  };
+  /** Minutes a factor level adds against the typical case, largest first. */
+  factors: { factor: string; level: string; reads: number; deltaMs: number }[];
+  slowest: {
+    caseId: string | null;
+    date: string;
+    region: string;
+    priors: number;
+    activeMs: number;
+    sittings: number;
+  }[];
+  priors: {
+    withPriors: number;
+    opened: number;
+    steps: { key: string; withPriors: number; opened: number }[];
+  };
+}
+
+/** One day's work stretches on the clock. */
+export interface DayStretches {
+  date: string;
+  stretches: { from: number; to: number; reads: number; activeMs: number }[];
+}
+
+/** `GET /api/stats/workload`. */
+export interface StatsWorkload {
+  range: StatsWindow;
+  days: DayStretches[];
+  /** Roll-ups of worked days. */
+  rollups: { date: string; casesSigned: number; activeMs: number }[];
+  weeks: { key: string; reads: number; activeMs: number }[];
+}
 
 /** One stretch of work. */
 export interface Bout {
@@ -164,15 +179,12 @@ export interface StatsBouts {
 
 /** Every answer the screen keeps, by kind. */
 export interface StatsData {
-  summary: StatsSummary;
-  daily: StatsDaily;
-  heatmap: StatsHeatmap;
-  speed: StatsSpeed;
-  /** Speed of the typical period the Today screen compares against. */
-  typicalSpeed: StatsSpeed;
-  fatigue: StatsFatigue;
-  factors: StatsFactors;
+  pace: StatsPace;
   bouts: StatsBouts;
+  speed: StatsSpeed;
+  secondlooks: StatsSecondLooks;
+  reporting: StatsReporting;
+  workload: StatsWorkload;
 }
 
 /** One kind of answer. */
@@ -180,21 +192,19 @@ export type StatsKind = keyof StatsData;
 
 /** Every kind, in a fixed order. */
 export const STATS_KINDS: readonly StatsKind[] = [
-  "summary",
-  "daily",
-  "heatmap",
-  "speed",
-  "typicalSpeed",
-  "fatigue",
-  "factors",
+  "pace",
   "bouts",
+  "speed",
+  "secondlooks",
+  "reporting",
+  "workload",
 ];
 
 /**
  * Reads one kind.
  *
- * @param kind - Answer kind; `typicalSpeed` reads `/api/stats/speed`.
- * @param key - The period (`today` … `6months`), or a local date for `bouts`.
+ * @param kind - Answer kind.
+ * @param key - The period (`today` … `6months`), or a local date for `bouts`; `pace` is always today.
  * @returns The parsed answer.
  * @throws ApiRequestError when the API refuses or the network fails.
  */
@@ -205,7 +215,7 @@ export const fetchStats = <TKind extends StatsKind>(
   apiRequest<StatsData[TKind]>(
     kind === "bouts"
       ? `/api/stats/bouts?date=${encodeURIComponent(key)}`
-      : `/api/stats/${kind === "typicalSpeed" ? "speed" : kind}?range=${encodeURIComponent(
-          key as StatsRange,
-        )}`,
+      : kind === "pace"
+        ? "/api/stats/pace"
+        : `/api/stats/${kind}?range=${encodeURIComponent(key as StatsRange)}`,
   );

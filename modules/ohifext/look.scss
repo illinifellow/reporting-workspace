@@ -4855,8 +4855,3 @@
 :root[data-theme="milk"] {
   --viewerExamPriorTag: #5c5a56;
 }
-/* The viewport grid stops short of the pane's bottom edge by the same inset as its sides. */
-:where(.ohifViewer) [data-panel-id="viewerLayoutResizableViewportGridPanel"] {
-  padding-bottom: var(--viewerSidePaneInset) !important;
-  background-clip: content-box !important;
-}

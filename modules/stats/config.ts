@@ -1,6 +1,7 @@
 /**
- * The Stats module's config: section order, periods, the frame of the day charts, axis tick rules,
- * colour steps and every chart's geometry.
+ * The Stats module's config: section order, periods, the periods each chart is drawn for, the
+ * thin-bin and rate rules, the frame of the day charts, axis tick rules, colour steps and every
+ * chart's geometry.
  */
 import { z } from "zod";
 import { parseConfig } from "@/config";
@@ -8,10 +9,11 @@ import rawConfig from "@/modules/stats/config.yaml";
 
 /** Sub-screens of Stats. */
 export const STATS_SECTIONS = [
-  "overview",
-  "fatigue",
   "today",
-  "slower",
+  "speed",
+  "secondlooks",
+  "reporting",
+  "workload",
 ] as const;
 
 /** One sub-screen. */
@@ -32,6 +34,9 @@ const PIXELS = z.number().min(0);
 /** A positive number. */
 const POSITIVE = z.number().positive();
 
+/** Periods a chart is drawn for. */
+const RANGE_LIST = z.array(z.enum(STATS_RANGES)).min(1);
+
 /** Validated `config.yaml`. */
 export const STATS_CONFIG = parseConfig(
   z
@@ -39,12 +44,20 @@ export const STATS_CONFIG = parseConfig(
       sections: z.array(z.enum(STATS_SECTIONS)).min(1),
       ranges: z.array(z.enum(STATS_RANGES)).min(1),
       defaultRange: z.enum(STATS_RANGES),
-      typicalRange: z.enum(STATS_RANGES),
-      dayStartHour: z.number().int().min(0).max(23),
-      dayEndHour: z.number().int().min(1).max(24),
-      workingDays: z.number().int().min(1).max(200),
+      chartRanges: z
+        .object({
+          trend: RANGE_LIST,
+          rateTrend: RANGE_LIST,
+          stretch: RANGE_LIST,
+          dayRows: RANGE_LIST,
+          calendar: RANGE_LIST,
+        })
+        .strict(),
+      minBinReads: z.number().int().min(1),
+      minRateReads: z.number().int().min(1),
+      dayStartHour: HOUR,
+      dayEndHour: HOUR,
       longSpanDays: z.number().int().min(1),
-      emptyHeatmapHours: z.tuple([HOUR, HOUR]),
       minuteTicks: z
         .object({
           step: POSITIVE,
@@ -56,6 +69,7 @@ export const STATS_CONFIG = parseConfig(
       hourTickEvery: z.number().int().min(1),
       meterHeadroom: z.number().min(1),
       colourSteps: z.number().int().min(1).max(4),
+      dayRowsCompactAfter: z.number().int().min(1),
       chart: z
         .object({
           margin: z
@@ -68,13 +82,13 @@ export const STATS_CONFIG = parseConfig(
             .strict(),
           axisTitleRoom: PIXELS,
           maxBar: POSITIVE,
-          maxStack: POSITIVE,
           segmentGap: PIXELS,
           barRadius: PIXELS,
           valueTicks: z.number().int().min(1),
           tickSpacing: POSITIVE,
           labelOffset: PIXELS,
           endLabelRoom: PIXELS,
+          endLabelGap: PIXELS,
           markerRadius: POSITIVE,
           calendar: z
             .object({
@@ -86,32 +100,26 @@ export const STATS_CONFIG = parseConfig(
               radius: PIXELS,
             })
             .strict(),
-          heatmap: z
-            .object({
-              left: PIXELS,
-              top: PIXELS,
-              gap: PIXELS,
-              row: POSITIVE,
-              minPitch: POSITIVE,
-              labelPitch: POSITIVE,
-              radius: PIXELS,
-            })
-            .strict(),
           timeline: z
             .object({
               top: PIXELS,
               bar: POSITIVE,
-              height: POSITIVE,
+              compactBar: POSITIVE,
+              rowGap: PIXELS,
+              labelWidth: PIXELS,
               side: PIXELS,
               labelMinWidth: POSITIVE,
               hourPitch: POSITIVE,
             })
             .strict(),
-          ranges: z
+          ranges: z.object({ maxMark: POSITIVE, labelRoom: PIXELS }).strict(),
+          rows: z
             .object({
-              maxMark: POSITIVE,
-              labelRoom: PIXELS,
-              captionMinSlot: PIXELS,
+              row: POSITIVE,
+              label: PIXELS,
+              count: PIXELS,
+              value: PIXELS,
+              dot: POSITIVE,
             })
             .strict(),
           trend: z
@@ -126,15 +134,14 @@ export const STATS_CONFIG = parseConfig(
           heights: z.record(
             z.enum([
               "tiles",
-              "calendar",
-              "heatmap",
-              "columns",
-              "lines",
-              "stacks",
+              "pace",
               "timeline",
-              "speed",
-              "factor",
+              "lines",
+              "ranges",
+              "columns",
+              "calendar",
               "trend",
+              "rows",
             ]),
             POSITIVE,
           ),

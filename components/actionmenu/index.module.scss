@@ -16,7 +16,8 @@
   overflow-y: auto;
   border: 1px solid var(--lineColor);
   border-radius: var(--radiusTile);
-  background-color: var(--popoverColor);
+  background-color: var(--floatingColor);
+  backdrop-filter: var(--surfaceBlur);
   box-shadow: var(--elevationLg);
 
   .entry {

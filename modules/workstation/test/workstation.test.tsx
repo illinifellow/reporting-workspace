@@ -1,11 +1,12 @@
 /**
  * The shell: pane states and focus, the saved arrangement, and the side bar as a pane manager.
  * Breaks if focusing a closed pane leaves it closed, if closing the focused pane strands the
- * focus, if a stored shell with junk breaks the load, or if the side bar stops saying a pane's
- * state in words.
+ * focus, if a stored shell with junk breaks the load, if the side bar stops saying a pane's
+ * state in words, or if it highlights a hidden pane.
  */
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { Rail } from "@/modules/workstation/components/rail";
+import { PANE_IDS } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { parseSavedShell } from "@/modules/workstation/sagas";
 import { createStore } from "@/store/configureStore";
@@ -29,6 +30,15 @@ describe("pane focus and states", () => {
       key: "paneClosed",
       params: { paneKey: "voice" },
     });
+  });
+
+  it("highlights no pane in the side bar once every pane is hidden", () => {
+    const { store } = renderWithStore(<Rail />);
+    act(() => {
+      for (const pane of PANE_IDS)
+        store.dispatch(workstationActions.CLOSE_PANE(pane));
+    });
+    expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(0);
   });
 
   it("orders the dock to expand a collapsed pane when it is focused", () => {

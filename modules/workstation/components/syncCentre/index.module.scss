@@ -10,7 +10,8 @@
   width: calc(var(--u) * 160);
   padding: var(--s4);
   border-radius: var(--radiusTile);
-  background: var(--popoverColor);
+  background: var(--floatingColor);
+  backdrop-filter: var(--surfaceBlur);
   box-shadow: var(--elevationLg);
 
   .header {

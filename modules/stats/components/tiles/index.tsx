@@ -1,6 +1,6 @@
 /**
  * Headline tiles: each a label, a big value, a meter filled to `fill` with a mark at `mark` (both
- * 0 … 1; no mark when absent), and a caption under it. The caller decides every word and number.
+ * 0 … 1; no meter when `fill` is null, no mark when `mark` is), and a caption under it. The caller decides every word and number.
  */
 import type { CSSProperties, ReactNode } from "react";
 import styles from "@/modules/stats/components/tiles/index.module.scss";
@@ -10,8 +10,8 @@ export interface TileDatum {
   key: string;
   label: string;
   value: string;
-  /** Share of the meter filled. */
-  fill: number;
+  /** Share of the meter filled, or `null` for a tile without a meter. */
+  fill: number | null;
   /** Where the reference mark sits, or `null` for none. */
   mark: number | null;
   caption: ReactNode;
@@ -32,17 +32,19 @@ export const Tiles = ({ tiles }: TilesProps) => (
       <article key={tile.key} className={styles.tile}>
         <span className={styles.label}>{tile.label}</span>
         <strong className={styles.value}>{tile.value}</strong>
-        <span
-          className={styles.meter}
-          style={
-            {
-              "--meterFill": tile.fill,
-              "--meterMark": tile.mark ?? 0,
-            } as CSSProperties
-          }
-          data-mark={tile.mark !== null}
-          aria-hidden={"true"}
-        />
+        {tile.fill === null ? null : (
+          <span
+            className={styles.meter}
+            style={
+              {
+                "--meterFill": tile.fill,
+                "--meterMark": tile.mark ?? 0,
+              } as CSSProperties
+            }
+            data-mark={tile.mark !== null}
+            aria-hidden={"true"}
+          />
+        )}
         <span className={styles.caption}>{tile.caption}</span>
       </article>
     ))}

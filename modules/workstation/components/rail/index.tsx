@@ -2,17 +2,18 @@
  * The side bar: the black base layer on the left, the workstation's only chrome besides the
  * status bar. Every item leads somewhere.
  *
- * Workspace — one row per pane, and a pane manager: the highlighted row is the focused pane;
+ * On top, one row per pane, and a pane manager: the highlighted row is the focused pane;
  * a click focuses it (shows a closed pane, expands a collapsed one, raises a popped one's
  * window). Expanded, each row carries its state in words and its actions (collapse or expand,
  * close or show, own window or return); collapsed, the same actions open from the icon's
- * context menu. Preferences — Settings. Below — Search (the command palette), Stats, the
- * microphone (the voice pane), Sync (the sync centre, with a badge only when something waits)
- * and the reader's avatar (Profile settings). Every action goes through its command.
+ * context menu. Below — Search (the command palette), Stats, the microphone (the voice pane), Sync
+ * (the sync centre, with a badge only when something waits), Settings and the reader's avatar
+ * (Profile settings). Every action goes through its command. A slim handle on the right edge,
+ * shown while the pointer is over the side bar, toggles it on a click and, dragged, follows the
+ * pointer between the two widths and snaps to the nearer one on release.
  */
 import classnames from "classnames";
-import { useState, type MouseEvent } from "react";
-import { LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
+import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useDwellHint } from "@/components/dwellhint";
 import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
@@ -51,6 +52,9 @@ export const paneStateWord = (
         : status.folded
           ? "collapsed"
           : "open";
+
+/** Pointer travel (px) after which a press on the handle is a drag rather than a click. */
+const DRAG_SLOP_PX = 3;
 
 /**
  * One rail item: an icon tile (and a label when the bar is expanded) running a command.
@@ -149,7 +153,8 @@ export const Rail = () => {
   const profile = useAppSelector(selectProfile);
   const role = useAppSelector(selectRole);
   const [menuPane, setMenuPane] = useState<PaneId | null>(null);
-  const toggleHint = expanded ? strings.rail.collapse : strings.rail.expand;
+  const toggleCommand = useCommand("dock.toggleRail");
+  const toggleHint = toggleCommand.hint;
   const toggleHandlers = useDwellHint(toggleHint);
   const avatarHint = profile
     ? formatUiString(strings.rail.avatarHint, {
@@ -158,28 +163,84 @@ export const Rail = () => {
       })
     : "";
   const avatarHandlers = useDwellHint(avatarHint);
-  const ToggleIcon = expanded ? LuPanelLeftClose : LuPanelLeftOpen;
+  const navRef = useRef<HTMLElement>(null);
+  const drag = useRef<{
+    startX: number;
+    startWidth: number;
+    midWidth: number;
+    moved: boolean;
+  } | null>(null);
+  const toggleRail = () =>
+    dispatch(
+      commandActions.INVOKE({ id: "dock.toggleRail", source: "pointer" }),
+    );
+  /**
+   * Starts a drag of the handle: measures both widths through the clamp the stylesheet applies
+   * (a tiny and a huge drag width), so the snap point is the middle between them.
+   */
+  const onHandleDown = (event: PointerEvent<HTMLButtonElement>) => {
+    const nav = navRef.current;
+    if (!nav || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const startWidth = nav.getBoundingClientRect().width;
+    nav.dataset.dragging = "true";
+    nav.style.setProperty("--railDragWidth", "0px");
+    const collapsedWidth = nav.getBoundingClientRect().width;
+    nav.style.setProperty("--railDragWidth", `${Number.MAX_SAFE_INTEGER}px`);
+    const expandedWidth = nav.getBoundingClientRect().width;
+    nav.style.setProperty("--railDragWidth", `${startWidth}px`);
+    drag.current = {
+      startX: event.clientX,
+      startWidth,
+      midWidth: (collapsedWidth + expandedWidth) / 2,
+      moved: false,
+    };
+  };
+  const onHandleMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const nav = navRef.current;
+    if (!nav || !drag.current) return;
+    const dx = event.clientX - drag.current.startX;
+    if (Math.abs(dx) > DRAG_SLOP_PX) drag.current.moved = true;
+    nav.style.setProperty(
+      "--railDragWidth",
+      `${drag.current.startWidth + dx}px`,
+    );
+  };
+  /** Ends a drag: the side bar snaps to the nearer of its two states; a press without a drag toggles. */
+  const onHandleUp = () => {
+    const nav = navRef.current;
+    const ended = drag.current;
+    drag.current = null;
+    if (!nav || !ended) return;
+    const width = nav.getBoundingClientRect().width;
+    delete nav.dataset.dragging;
+    nav.style.removeProperty("--railDragWidth");
+    if (!ended.moved || width >= ended.midWidth !== expanded) toggleRail();
+  };
   return (
     <nav
+      ref={navRef}
       className={classnames(styles.rail, { [styles._expanded]: expanded })}
       aria-label={strings.rail.workspace}
     >
       <button
         {...toggleHandlers}
         type={"button"}
-        className={styles.toggle}
-        aria-label={toggleHint}
+        className={styles.handle}
+        aria-label={expanded ? strings.rail.collapse : strings.rail.expand}
         aria-expanded={expanded}
         title={toggleHint}
-        onClick={() =>
-          dispatch(
-            commandActions.INVOKE({ id: "dock.toggleRail", source: "pointer" }),
-          )
-        }
-      >
-        <ToggleIcon aria-hidden={"true"} />
-      </button>
-      <p className={styles.section}>{strings.rail.workspace}</p>
+        onPointerDown={onHandleDown}
+        onPointerMove={onHandleMove}
+        onPointerUp={onHandleUp}
+        onPointerCancel={onHandleUp}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggleRail();
+          }
+        }}
+      />
       <ul className={styles.list}>
         {statuses.map((status) => (
           <li
@@ -218,16 +279,6 @@ export const Rail = () => {
           </li>
         ))}
       </ul>
-      <p className={styles.section}>{strings.rail.preferences}</p>
-      <ul className={styles.list}>
-        <li>
-          <RailItem
-            id={"settings.open"}
-            label={strings.rail.settings}
-            active={screen === "settings"}
-          />
-        </li>
-      </ul>
       <ul className={classnames(styles.list, styles._bottom)}>
         <li>
           <RailItem id={"commands.palette"} label={strings.rail.search} />
@@ -256,6 +307,13 @@ export const Rail = () => {
             active={syncOpen}
           />
           {syncOpen ? <SyncCentre /> : null}
+        </li>
+        <li>
+          <RailItem
+            id={"settings.open"}
+            label={strings.rail.settings}
+            active={screen === "settings"}
+          />
         </li>
       </ul>
       <button
