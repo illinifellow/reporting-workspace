@@ -1,0 +1,191 @@
+/*
+ * Global styles: the design tokens of both themes and the shared text-overflow classes.
+ *
+ * Every component reads these custom properties; none hardcodes a colour, a spacing, a radius or a
+ * duration. Two themes, chosen by `data-theme` on <html> (written at first paint from the theme
+ * cookie, see `modules/theme`):
+ * - graphite (dark, default): neutral graphite greys, never tinted, violet the only accent;
+ * - milk (light): the warm light family.
+ *
+ * Spacing is ONE scale: a 2 px unit and its multiples (`--s1`…`--s6`); every inset, gap and padding
+ * comes from it, so neighbours sharing an edge keep equal insets. Radii are one family: tiles and
+ * controls `--radiusTile` (14 px), inner items `--radiusControl` (10 px), `--radiusRound` for pills and
+ * avatars. Focus is a 1.5 px violet ring. Motion uses three durations and two easings.
+ */
+
+:root,
+:root[data-theme="graphite"] {
+  color-scheme: dark;
+  /* Surfaces, darkest to lightest. */
+  --groundColor: #0b0b0b;
+  --shellColor: #191919;
+  --panelColor: #212121;
+  --cardColor: #2a2a2a;
+  --sunkenCardColor: #141414;
+  --hoverColor: #2b2b2b;
+  --fieldColor: #141414;
+  /* Text. */
+  --textColor: #f4f4f4;
+  --secondaryTextColor: #b1b1b1;
+  --mutedTextColor: #8b8b8b;
+  /* Status colours: each only with a word beside it. */
+  --infoColor: #6fbf8a;
+  --warnColor: #e0a45c;
+  --errorColor: #ef7d75;
+  --errorSurfaceColor: color-mix(
+    in srgb,
+    var(--errorColor) 14%,
+    var(--panelColor)
+  );
+  /* The one accent: Sign, focus, voice, dock seams. */
+  --accentColor: #6c5fc7;
+  --accentTextColor: #ffffff;
+  --accentSurfaceColor: color-mix(
+    in srgb,
+    var(--accentColor) 18%,
+    var(--panelColor)
+  );
+  /* Skeleton fill and its breathing highlight. */
+  --skeletonColor: color-mix(in srgb, var(--textColor) 8%, var(--panelColor));
+  --skeletonHighlightColor: color-mix(
+    in srgb,
+    var(--textColor) 13%,
+    var(--panelColor)
+  );
+}
+
+:root[data-theme="milk"] {
+  color-scheme: light;
+  --groundColor: #dad7d0;
+  --shellColor: #ecebe6;
+  --panelColor: #f4f2ec;
+  --cardColor: #fbf9f3;
+  --sunkenCardColor: #ebe9e3;
+  --hoverColor: #e6e3dc;
+  --fieldColor: #ffffff;
+  --textColor: #232120;
+  --secondaryTextColor: #55524d;
+  --mutedTextColor: #75716a;
+  --infoColor: #2f7a4d;
+  --warnColor: #b1651a;
+  --errorColor: #c14840;
+  --errorSurfaceColor: color-mix(
+    in srgb,
+    var(--errorColor) 10%,
+    var(--panelColor)
+  );
+  --accentColor: #6c5fc7;
+  --accentTextColor: #ffffff;
+  --accentSurfaceColor: color-mix(
+    in srgb,
+    var(--accentColor) 12%,
+    var(--panelColor)
+  );
+  --skeletonColor: color-mix(in srgb, var(--textColor) 7%, var(--panelColor));
+  --skeletonHighlightColor: color-mix(
+    in srgb,
+    var(--textColor) 11%,
+    var(--panelColor)
+  );
+}
+
+:root {
+  /* One spacing scale. */
+  --u: 2px;
+  --s1: calc(var(--u) * 2); /* 4 */
+  --s2: calc(var(--u) * 4); /* 8 */
+  --s3: calc(var(--u) * 6); /* 12 */
+  --s4: calc(var(--u) * 8); /* 16 */
+  --s5: calc(var(--u) * 12); /* 24 */
+  --s6: calc(var(--u) * 16); /* 32 */
+  /* Radii. */
+  --radiusTile: 14px;
+  --radiusControl: 10px;
+  --radiusRound: 999px;
+  /* Focus ring. */
+  --focusRingWidth: 1.5px;
+  --focusRing: 0 0 0 var(--focusRingWidth) var(--accentColor);
+  /* Controls. */
+  --controlHeight: calc(var(--u) * 20); /* 40 */
+  /* Type. */
+  --textFont:
+    "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  /* Technical text: UIDs, accession numbers, measurements, durations, key chips, error codes. */
+  --monoFont:
+    "Decima Mono X", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --textSize: 14px;
+  --lineHeight: 1.42;
+  /* Motion: durations and easings shared by every transition, skeleton and spinner. */
+  --durationFast: 120ms;
+  --durationBase: 200ms;
+  --durationSlow: 360ms;
+  --durationBreath: 1600ms;
+  --durationSpin: 800ms;
+  --easeStandard: cubic-bezier(0.2, 0, 0, 1);
+  --easeEmphasized: cubic-bezier(0.3, 0, 0, 1.2);
+  /* Dimmed controls. */
+  --opacityDimmed: 0.25;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--groundColor);
+  color: var(--textColor);
+  font-family: var(--textFont);
+  font-size: var(--textSize);
+  line-height: var(--lineHeight);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focusRing);
+}
+
+/*
+ * Long text, by role: `truncate` (default, one line with an ellipsis), `clamp2` / `clamp3` (a few
+ * lines), `wrap` (full text). Numbers and dates are never truncated: their columns size to content.
+ */
+.truncate {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.clamp2,
+.clamp3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.clamp2 {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.clamp3 {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* Technical text set in the monospace font. */
+.mono {
+  font-family: var(--monoFont);
+  font-variant-numeric: tabular-nums;
+}
+
+.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

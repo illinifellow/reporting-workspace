@@ -1,0 +1,12 @@
+# Themes of the workstation. Tokens live in pages/styles.scss under [data-theme="<name>"];
+# `canvas` is the ground colour painted before styles load.
+themes:
+  - { name: graphite, mode: dark, canvas: "#0b0b0b" }
+  - { name: milk, mode: light, canvas: "#dad7d0" }
+
+# Theme of a first visit.
+defaultTheme: graphite
+
+# Cookie that carries the choice to the server, so the first paint is already in the right theme.
+cookieName: ui-theme
+cookieMaxAgeSeconds: 31536000

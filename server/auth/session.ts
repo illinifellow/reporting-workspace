@@ -1,0 +1,184 @@
+/**
+ * Sessions: opaque tokens stored hashed, carried by an httpOnly cookie.
+ *
+ * Sign-in creates a random 256-bit token; the browser gets it in a `Secure`, `HttpOnly`,
+ * `SameSite=Strict` cookie and the `sessions` table keeps only its SHA-256, the role, the expiry
+ * times, the user agent and a hashed IP. A session ends after `session.idleSeconds` without activity
+ * or `session.absoluteSeconds` after sign-in, whichever comes first, or when revoked by sign-out.
+ * Database sessions are used over JWTs because they can be revoked at once.
+ */
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import {
+  capabilitiesOf,
+  SERVER_CONFIG,
+  type Capability,
+  type Role,
+} from "@/server/config";
+import type { Database } from "@/server/db";
+import { sessions, users } from "@/server/db/schema";
+
+/** An authenticated session, as the route layer hands it to handlers. */
+export interface SessionContext {
+  sessionId: string;
+  userId: string;
+  role: Role;
+  capabilities: readonly Capability[];
+}
+
+/**
+ * SHA-256 of a session token.
+ *
+ * @param token - The cookie value.
+ * @returns Hex digest.
+ */
+export const hashSessionToken = (token: string): string =>
+  createHash("sha256").update(token).digest("hex");
+
+/**
+ * Makes sure the single user exists.
+ *
+ * @param database - Database.
+ * @returns The user's id.
+ */
+export const ensureDefaultUser = async (
+  database: Database,
+): Promise<string> => {
+  const { displayName, handle, avatarSeed } = SERVER_CONFIG.defaultUser;
+  await database
+    .insert(users)
+    .values({ displayName, handle, avatarSeed })
+    .onConflictDoNothing({ target: users.handle });
+  const [row] = await database
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.handle, handle));
+  return row.id;
+};
+
+/**
+ * Creates a session.
+ *
+ * @param database - Database.
+ * @param input - User, role, request metadata and the current time.
+ * @returns The token for the cookie and the absolute expiry.
+ */
+export const createSession = async (
+  database: Database,
+  input: {
+    userId: string;
+    role: Role;
+    userAgent: string | null;
+    ipHash: string | null;
+    now: Date;
+  },
+): Promise<{ token: string; absoluteExpiresAt: Date }> => {
+  const { idleSeconds, absoluteSeconds } = SERVER_CONFIG.session;
+  const token = randomBytes(32).toString("base64url");
+  const absoluteExpiresAt = new Date(
+    input.now.getTime() + absoluteSeconds * 1000,
+  );
+  await database.insert(sessions).values({
+    userId: input.userId,
+    role: input.role,
+    tokenHash: hashSessionToken(token),
+    createdAt: input.now,
+    lastSeenAt: input.now,
+    idleExpiresAt: new Date(input.now.getTime() + idleSeconds * 1000),
+    absoluteExpiresAt,
+    userAgent: input.userAgent?.slice(0, 512) ?? null,
+    ipHash: input.ipHash,
+  });
+  return { token, absoluteExpiresAt };
+};
+
+/**
+ * Resolves a token to a live session and slides its idle expiry.
+ *
+ * @param database - Database.
+ * @param token - Cookie value.
+ * @param now - Current time.
+ * @returns The session, or `null` when unknown, revoked, idle too long or past its absolute expiry.
+ */
+export const readSession = async (
+  database: Database,
+  token: string,
+  now: Date,
+): Promise<SessionContext | null> => {
+  const [row] = await database
+    .select()
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.tokenHash, hashSessionToken(token)),
+        isNull(sessions.revokedAt),
+      ),
+    );
+  if (!row || row.idleExpiresAt <= now || row.absoluteExpiresAt <= now)
+    return null;
+  const { idleSeconds, touchEverySeconds } = SERVER_CONFIG.session;
+  if (now.getTime() - row.lastSeenAt.getTime() >= touchEverySeconds * 1000)
+    await database
+      .update(sessions)
+      .set({
+        lastSeenAt: now,
+        idleExpiresAt: new Date(now.getTime() + idleSeconds * 1000),
+      })
+      .where(eq(sessions.id, row.id));
+  return {
+    sessionId: row.id,
+    userId: row.userId,
+    role: row.role,
+    capabilities: capabilitiesOf(row.role),
+  };
+};
+
+/**
+ * Revokes a session.
+ *
+ * @param database - Database.
+ * @param sessionId - Session to end.
+ * @param now - Current time.
+ */
+export const revokeSession = async (
+  database: Database,
+  sessionId: string,
+  now: Date,
+): Promise<void> => {
+  await database
+    .update(sessions)
+    .set({ revokedAt: now })
+    .where(eq(sessions.id, sessionId));
+};
+
+/**
+ * `Set-Cookie` value carrying a session token.
+ *
+ * @param token - Session token.
+ * @param maxAgeSeconds - Cookie lifetime.
+ * @returns The header value.
+ */
+export const sessionCookie = (token: string, maxAgeSeconds: number): string =>
+  `${SERVER_CONFIG.session.cookieName}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`;
+
+/** `Set-Cookie` value that deletes the session cookie. */
+export const clearedSessionCookie = (): string => sessionCookie("", 0);
+
+/**
+ * Reads the session token from a `Cookie` header.
+ *
+ * @param cookieHeader - The header, possibly absent.
+ * @returns The token, or `null`.
+ */
+export const readSessionToken = (
+  cookieHeader: string | undefined,
+): string | null => {
+  if (!cookieHeader) return null;
+  const prefix = `${SERVER_CONFIG.session.cookieName}=`;
+  const part = cookieHeader
+    .split(";")
+    .map((piece) => piece.trim())
+    .find((piece) => piece.startsWith(prefix));
+  const token = part?.slice(prefix.length);
+  return token && /^[A-Za-z0-9_-]{20,128}$/.test(token) ? token : null;
+};

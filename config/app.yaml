@@ -1,0 +1,11 @@
+# Global configuration of the Reporting Workspace, read through `config/index.ts`.
+# Every module reads product-wide values from here; module-specific values live in the
+# module's own `config.yaml`.
+
+# Product name shown in the browser title and on the sign-in screen.
+productName: Reporting Workspace
+
+# UI locales, the first is the default and the fallback for every missing string.
+# A locale listed here needs an `<locale>:` block in every strings.yaml. The language
+# switch appears only when this list holds more than one locale.
+locales: [en]

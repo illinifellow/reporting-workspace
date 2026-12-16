@@ -1,0 +1,63 @@
+/**
+ * Application shell: the store, the theme, the locale and the global styles around every page.
+ *
+ * The theme starts from what the server rendered (`data-theme`); the store is created once per page
+ * load.
+ */
+import NextApp, { type AppContext, type AppProps } from "next/app";
+import Head from "next/head";
+import { useEffect, useState } from "react";
+import { Provider } from "react-redux";
+import { APP_CONFIG } from "@/config";
+import { LocaleProvider } from "@/modules/i18n";
+import { ensureMonoFontLoaded } from "@/modules/monoFont";
+import { THEME_CONFIG, ThemeProvider, themeFromCookie } from "@/modules/theme";
+import { createStore } from "@/store/configureStore";
+import "@/pages/styles.scss";
+
+/**
+ * Theme the server rendered.
+ *
+ * @returns The `data-theme` of <html> in the browser, the default during the server render.
+ */
+const readRenderedTheme = (): string =>
+  typeof document === "undefined"
+    ? THEME_CONFIG.defaultTheme
+    : (document.documentElement.dataset.theme ??
+      themeFromCookie(document.cookie));
+
+const App = ({ Component, pageProps }: AppProps) => {
+  const [store] = useState(createStore);
+  const [initialTheme] = useState(readRenderedTheme);
+  useEffect(() => {
+    ensureMonoFontLoaded();
+  }, []);
+  return (
+    <Provider store={store}>
+      <ThemeProvider initialTheme={initialTheme}>
+        <LocaleProvider>
+          <Head>
+            <title>{APP_CONFIG.productName}</title>
+            <meta
+              name={"viewport"}
+              content={"width=device-width, initial-scale=1"}
+            />
+          </Head>
+          <Component {...pageProps} />
+        </LocaleProvider>
+      </ThemeProvider>
+    </Provider>
+  );
+};
+
+/**
+ * Renders every page per request, so `_document` can read the theme cookie for the first paint (a
+ * prerendered page would always start in the default theme, and the CSP allows no inline script to
+ * fix it before paint).
+ *
+ * @param context - App context.
+ * @returns The default initial props.
+ */
+App.getInitialProps = (context: AppContext) => NextApp.getInitialProps(context);
+
+export default App;

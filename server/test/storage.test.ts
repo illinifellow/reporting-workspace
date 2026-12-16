@@ -1,0 +1,53 @@
+/**
+ * Storage keys and DICOMweb paths: only safe keys reach a backend, and only the three DICOMweb shapes
+ * map to storage. Breaks if a crafted path (`..`, absolute, odd characters) could read outside the
+ * storage root or an unlisted file could be served.
+ */
+import { mkdtemp } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { resolveDicomwebPath } from "@/server/dicomweb/routes";
+import { createLocalStorage, isSafeStorageKey } from "@/server/storage";
+
+describe("storage keys", () => {
+  it.each(["../etc/passwd", "/abs", "a/../b", "a//b", "a/b\u0000", ""])(
+    "refuses %p",
+    (key) => {
+      expect(isSafeStorageKey(key)).toBe(false);
+    },
+  );
+
+  it("round-trips bytes through the local folder", async () => {
+    const storage = createLocalStorage(
+      await mkdtemp(path.join(os.tmpdir(), "rw-storage-")),
+    );
+    await storage.put(
+      "dicom-web/a/b",
+      new TextEncoder().encode("hello"),
+      "text/plain",
+    );
+    const stored = await storage.get("dicom-web/a/b");
+    const chunks: Buffer[] = [];
+    for await (const chunk of stored!.body) chunks.push(chunk as Buffer);
+    expect(Buffer.concat(chunks).toString()).toBe("hello");
+    expect(await storage.get("dicom-web/missing")).toBeNull();
+  });
+});
+
+describe("DICOMweb paths", () => {
+  it("maps the series list, metadata and frames, nothing else", () => {
+    expect(resolveDicomwebPath("studies/1.2/series")).toEqual({
+      key: "dicom-web/studies/1.2/series/index.json",
+      contentType: "application/dicom+json",
+    });
+    expect(
+      resolveDicomwebPath("studies/1.2/series/3.4/metadata")?.contentType,
+    ).toBe("application/dicom+json");
+    expect(
+      resolveDicomwebPath("studies/1.2/series/3.4/instances/5.6/frames/1")
+        ?.contentType,
+    ).toBe("application/octet-stream");
+    expect(resolveDicomwebPath("studies/1.2/series/index.json")).toBeNull();
+    expect(resolveDicomwebPath("studies/../secrets")).toBeNull();
+  });
+});

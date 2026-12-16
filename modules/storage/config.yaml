@@ -1,0 +1,8 @@
+# Browser storage (IndexedDB) of the workstation, read through modules/storage/db.ts.
+
+# Database name.
+databaseName: reporting-workspace
+
+# Generation marker: raising it wipes every store once on every browser (a deliberate
+# origin-wide reset). Schema changes go through Dexie versions in db.ts instead.
+epoch: 1

@@ -1,0 +1,5 @@
+# Strings of the signed-in user's controls.
+en:
+  signedInAs: "Signed in as {name} ({role})"
+  signOut: Sign out
+  loading: Loading your workspace…

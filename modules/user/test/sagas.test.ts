@@ -1,0 +1,88 @@
+/**
+ * User sagas: the profile load fills the slice, a 401 sends the browser to sign-in, and sign-out goes
+ * to sign-in even when the request fails. Breaks if an ended session leaves the reader on a dead page.
+ */
+import { runSaga } from "redux-saga";
+import { apiRequest, ApiRequestError } from "@/modules/http";
+import { navigateTo } from "@/modules/navigation";
+import { deleteSessionSaga, getMeSaga } from "@/modules/user/sagas";
+import {
+  userActions,
+  userSlice,
+  USER_INITIAL_STATE,
+} from "@/modules/user/reducer";
+
+jest.mock("@/modules/http", () => ({
+  ...jest.requireActual("@/modules/http"),
+  apiRequest: jest.fn(),
+}));
+jest.mock("@/modules/navigation", () => ({ navigateTo: jest.fn() }));
+
+const mockedRequest = apiRequest as jest.Mock;
+const mockedNavigate = navigateTo as jest.Mock;
+
+const run = async (saga: () => Generator) => {
+  const dispatched: { type: string; payload?: unknown }[] = [];
+  await runSaga(
+    { dispatch: (action: { type: string }) => dispatched.push(action) },
+    saga,
+  ).toPromise();
+  return dispatched;
+};
+
+describe("user sagas", () => {
+  beforeEach(() => {
+    mockedRequest.mockReset();
+    mockedNavigate.mockReset();
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+
+  it("stores the profile, role and capabilities", async () => {
+    const me = {
+      user: {
+        id: "u",
+        displayName: "John Doe",
+        handle: "john.doe",
+        avatarSeed: "s",
+        timezone: null,
+      },
+      role: "tester",
+      capabilities: ["cases.read", "demo.reset"],
+      allCapabilities: [],
+    };
+    mockedRequest.mockResolvedValue(me);
+    const actions = await run(getMeSaga);
+    const state = actions.reduce(
+      (current, action) => userSlice.reducer(current, action),
+      USER_INITIAL_STATE,
+    );
+    expect(state.data).toEqual({
+      profile: me.user,
+      role: "tester",
+      capabilities: ["cases.read", "demo.reset"],
+    });
+  });
+
+  it("goes to sign-in on 401", async () => {
+    mockedRequest.mockRejectedValue(
+      new ApiRequestError(401, "UNAUTHENTICATED", "r", null, null),
+    );
+    const actions = await run(getMeSaga);
+    expect(actions).toContainEqual(
+      userActions.GET_ME_FAILURE("UNAUTHENTICATED"),
+    );
+    expect(mockedNavigate).toHaveBeenCalledWith("/login");
+  });
+
+  it("goes to sign-in after sign-out even when the request fails", async () => {
+    mockedRequest.mockRejectedValue(
+      new ApiRequestError(0, null, null, null, null),
+    );
+    const actions = await run(deleteSessionSaga);
+    expect(actions).toContainEqual(
+      userActions.DELETE_SESSION_FAILURE("NETWORK"),
+    );
+    expect(mockedNavigate).toHaveBeenCalledWith("/login");
+  });
+});

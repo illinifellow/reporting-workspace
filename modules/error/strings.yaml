@@ -1,0 +1,21 @@
+# User-facing sentences for the generic API error codes (modules/error/codes.ts).
+# Domain codes (report conflicts, holds) get their sentences in the owning module.
+en:
+  codes:
+    MALFORMED_JSON: Something went wrong while sending your request. Please try again.
+    UNAUTHENTICATED: Your session has ended. Please sign in again.
+    INVALID_PASSWORD: That password is not correct. Please check it and try again.
+    ORIGIN_MISMATCH: This request came from another site and was blocked for your safety.
+    FORBIDDEN_ROLE: Your role does not include this action.
+    CASE_FORBIDDEN: This case is assigned to someone else.
+    NOT_FOUND: We could not find what you were looking for.
+    METHOD_NOT_ALLOWED: This action is not available here.
+    PAYLOAD_TOO_LARGE: This is too large to send. Please make it smaller and try again.
+    UNSUPPORTED_MEDIA_TYPE: Something went wrong while sending your request. Please try again.
+    VALIDATION_FAILED: Some of the information sent was not accepted. Please check it and try again.
+    PAYLOAD_TOO_COMPLEX: This is too complex to send. Please simplify it and try again.
+    RATE_LIMITED: Too many attempts in a short time. Please wait a moment and try again.
+    INTERNAL_ERROR: Sorry, something went wrong on our side. Please try again in a moment.
+    DATABASE_UNAVAILABLE: Sorry, the service is temporarily unavailable. Please try again in a moment.
+    AUTH_NOT_CONFIGURED: Sign-in is not set up on this server yet.
+  fallback: Sorry, something went wrong. Please try again.

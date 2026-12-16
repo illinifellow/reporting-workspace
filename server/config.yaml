@@ -1,0 +1,93 @@
+# Server configuration, read through server/config.ts. Secrets never live here:
+# they come from environment variables listed in .env.example.
+
+database:
+  # Folder of the embedded Postgres (PGlite) used when DATABASE_URL is not set.
+  pgliteDataDir: .data/pglite
+  # Fill an empty embedded database with generated phantom cases at first use.
+  seedPhantomWhenEmpty: true
+
+storage:
+  # Folder used as object storage when the R2 variables are not set.
+  localDir: .data/storage
+
+session:
+  # Name of the httpOnly session cookie (the __Host- prefix pins it to this origin, Secure, path /).
+  cookieName: __Host-rw_session
+  # A session ends after this long without a request.
+  idleSeconds: 43200
+  # A session ends this long after sign-in, whatever the activity.
+  absoluteSeconds: 604800
+  # Last activity is written at most this often, to spare the database.
+  touchEverySeconds: 60
+
+# Role -> capabilities. A route names the capability it needs; a session whose role
+# lacks it gets 403 FORBIDDEN_ROLE. GET /api/me sends the list to the client.
+roles:
+  radiologist: [cases.read, cases.write, report.sign, settings.own, stats.own]
+  tester:
+    [
+      cases.read,
+      cases.write,
+      report.sign,
+      settings.own,
+      stats.own,
+      demo.reset,
+      api.docs,
+    ]
+  admin:
+    [
+      cases.read,
+      cases.write,
+      report.sign,
+      settings.own,
+      stats.own,
+      demo.reset,
+      api.docs,
+      diagnostics,
+    ]
+
+# The only user. Every password signs in as this person; the password picks the role.
+defaultUser:
+  displayName: John Doe
+  handle: john.doe
+  avatarSeed: john-doe
+
+report:
+  # How long a signed report stays on hold and can be reopened.
+  holdSeconds: 600
+  # Limits of one report document.
+  maxNodes: 5000
+  maxTextLength: 100000
+  maxKeyImages: 60
+  # Characters allowed besides printable ASCII (and newline/tab).
+  extraCharacters: "°±×µ–—’“”…≤≥"
+
+http:
+  # Default byte cap of a request body; a route may set its own.
+  bodyLimitBytes: 65536
+  # Guards applied to JSON before the schema sees it.
+  maxJsonDepth: 64
+  maxJsonNodes: 50000
+  # Stored Idempotency-Key responses older than this are ignored.
+  idempotencyTtlSeconds: 86400
+
+# Fixed-window rate limits per route class: `limit` requests per `windowSeconds`
+# per key (user, user+case, or IP for sign-in).
+rateLimits:
+  signIn: { limit: 20, windowSeconds: 900 }
+  read: { limit: 1200, windowSeconds: 60 }
+  write: { limit: 300, windowSeconds: 60 }
+  autosave: { limit: 120, windowSeconds: 60 }
+  upload: { limit: 120, windowSeconds: 60 }
+  reset: { limit: 5, windowSeconds: 3600 }
+  dicom: { limit: 6000, windowSeconds: 60 }
+
+# Growing wait after failed sign-ins from one IP: the first `freeAttempts` failures
+# cost nothing, then each failure doubles the wait from `baseSeconds` up to `maxSeconds`.
+signInBackoff:
+  freeAttempts: 3
+  baseSeconds: 2
+  maxSeconds: 900
+  # Failures are forgotten after this long without one.
+  windowSeconds: 3600

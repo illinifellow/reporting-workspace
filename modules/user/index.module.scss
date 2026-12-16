@@ -1,0 +1,24 @@
+/* The user line: text and a quiet button on one row. */
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: 0;
+  color: var(--secondaryTextColor);
+
+  .signOut {
+    height: var(--controlHeight);
+    padding: 0 var(--s4);
+    border: 0;
+    border-radius: var(--radiusControl);
+    background: var(--cardColor);
+    color: var(--textColor);
+    font: inherit;
+    cursor: pointer;
+    transition: background var(--durationFast) var(--easeStandard);
+
+    &:hover {
+      background: var(--hoverColor);
+    }
+  }
+}

@@ -1,0 +1,10 @@
+/* Entry page until the workstation shell lands. */
+.home {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s5);
+
+  .title {
+    margin: 0;
+  }
+}

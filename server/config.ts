@@ -1,0 +1,123 @@
+/**
+ * Server configuration: `server/config.yaml` parsed and validated once.
+ *
+ * Secrets (database URL, password hashes, storage keys) are environment variables, never config.
+ */
+import { z } from "zod";
+import { parseConfig } from "@/config";
+import rawServerConfig from "@/server/config.yaml";
+
+/** Every capability a role can hold. */
+export const CAPABILITIES = [
+  "cases.read",
+  "cases.write",
+  "report.sign",
+  "settings.own",
+  "stats.own",
+  "demo.reset",
+  "api.docs",
+  "diagnostics",
+] as const;
+
+/** One capability. */
+export type Capability = (typeof CAPABILITIES)[number];
+
+/** Every role a session can carry. */
+export const ROLES = ["radiologist", "tester", "admin"] as const;
+
+/** One role. */
+export type Role = (typeof ROLES)[number];
+
+const RATE_LIMIT_SCHEMA = z
+  .object({
+    limit: z.number().int().positive(),
+    windowSeconds: z.number().int().positive(),
+  })
+  .strict();
+
+/** Route classes with their own rate limit. */
+export const RATE_LIMIT_CLASSES = [
+  "signIn",
+  "read",
+  "write",
+  "autosave",
+  "upload",
+  "reset",
+  "dicom",
+] as const;
+
+/** One rate-limit class. */
+export type RateLimitClass = (typeof RATE_LIMIT_CLASSES)[number];
+
+const SERVER_CONFIG_SCHEMA = z
+  .object({
+    database: z
+      .object({
+        pgliteDataDir: z.string().min(1),
+        seedPhantomWhenEmpty: z.boolean(),
+      })
+      .strict(),
+    storage: z.object({ localDir: z.string().min(1) }).strict(),
+    session: z
+      .object({
+        cookieName: z.string().min(1),
+        idleSeconds: z.number().int().positive(),
+        absoluteSeconds: z.number().int().positive(),
+        touchEverySeconds: z.number().int().nonnegative(),
+      })
+      .strict(),
+    roles: z.record(z.enum(ROLES), z.array(z.enum(CAPABILITIES))),
+    defaultUser: z
+      .object({
+        displayName: z.string(),
+        handle: z.string(),
+        avatarSeed: z.string(),
+      })
+      .strict(),
+    report: z
+      .object({
+        holdSeconds: z.number().int().positive(),
+        maxNodes: z.number().int().positive(),
+        maxTextLength: z.number().int().positive(),
+        maxKeyImages: z.number().int().nonnegative(),
+        extraCharacters: z.string(),
+      })
+      .strict(),
+    http: z
+      .object({
+        bodyLimitBytes: z.number().int().positive(),
+        maxJsonDepth: z.number().int().positive(),
+        maxJsonNodes: z.number().int().positive(),
+        idempotencyTtlSeconds: z.number().int().positive(),
+      })
+      .strict(),
+    rateLimits: z.record(z.enum(RATE_LIMIT_CLASSES), RATE_LIMIT_SCHEMA),
+    signInBackoff: z
+      .object({
+        freeAttempts: z.number().int().nonnegative(),
+        baseSeconds: z.number().positive(),
+        maxSeconds: z.number().positive(),
+        windowSeconds: z.number().int().positive(),
+      })
+      .strict(),
+  })
+  .strict();
+
+/** The validated server configuration. */
+export type ServerConfig = z.infer<typeof SERVER_CONFIG_SCHEMA>;
+
+/** The server configuration. */
+export const SERVER_CONFIG: ServerConfig = parseConfig(
+  SERVER_CONFIG_SCHEMA,
+  rawServerConfig,
+  "server/config.yaml",
+);
+
+/**
+ * Capabilities of a role.
+ *
+ * @param role - A session role.
+ * @returns The role's capabilities from config (empty when the config omits the role).
+ */
+export const capabilitiesOf = (role: Role): readonly Capability[] =>
+  SERVER_CONFIG.roles[role] ?? [];

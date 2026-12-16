@@ -1,0 +1,8 @@
+# Monospace font of technical text (UIDs, accession numbers, measurements, durations, key chips,
+# error codes). Files are woff2 under public/fonts, served from this origin.
+family: Decima Mono X
+faces:
+  - { url: /fonts/decimaMonoXLight.woff2, weight: "300", style: normal }
+  - { url: /fonts/decimaMonoXRegular.woff2, weight: "400", style: normal }
+  - { url: /fonts/decimaMonoXBold.woff2, weight: "700", style: normal }
+  - { url: /fonts/decimaMonoXItalic.woff2, weight: "400", style: italic }

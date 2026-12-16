@@ -1,0 +1,18 @@
+/* A ring of currentColor with one open quarter, turning. */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: var(--spinnerSize, 1em);
+  height: var(--spinnerSize, 1em);
+  border: calc(var(--u) * 1) solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radiusRound);
+  animation: spin var(--durationSpin) linear infinite;
+}
+
+/* Keyframes are top-level by definition. */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
