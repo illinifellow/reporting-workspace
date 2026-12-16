@@ -41,8 +41,23 @@ export const OHIFEXT_CONFIG = parseConfig(
           windowLevelText: z.boolean(),
           advancedLayouts: z.boolean(),
           undoRedo: z.boolean(),
+          seriesPanelClosedBelowPx: z.number().int().positive(),
         })
         .strict(),
+      windowPresets: z.record(
+        z.string().regex(/^[A-Z]{2}$/),
+        z
+          .array(
+            z
+              .object({
+                id: WORD_SCHEMA,
+                window: z.number().positive(),
+                level: z.number(),
+              })
+              .strict(),
+          )
+          .min(1),
+      ),
       viewTools: z
         .object({
           compare: z

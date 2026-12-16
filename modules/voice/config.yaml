@@ -1,0 +1,109 @@
+# Voice: how speech is heard, what it becomes and how the workspace answers. Read through
+# modules/voice/config.ts. The phrases voice understands without the language model live in
+# grammar.yaml; the copy in strings.yaml.
+
+# Speech recognition. `engine` names the adapter (modules/voice/recognition); `language` is the
+# BCP 47 tag it listens for.
+recognition:
+  engine: webSpeech
+  language: en-US
+  # Restarts of a recognition that ended by itself while listening is still on, in a row, before
+  # listening stops with an error (a browser that keeps refusing).
+  maxRestarts: 5
+
+# End of a phrase: the recogniser marks it final, or the microphone stays below `silenceLevel`
+# (0..1 of the loudness meter) for `pauseMs` while a phrase is pending.
+endOfSpeech:
+  pauseMs: 1200
+  silenceLevel: 0.08
+
+# Mode a session starts in when the reader has not chosen one in Settings → Voice.
+defaultMode: command
+
+# A new log session starts when the open case changes, or after this long without an utterance.
+sessionGapMinutes: 30
+
+# How long the composer shows the danger cue (a shake, the glow in the danger tint) after a phrase
+# came to nothing or a step was refused, ms.
+cueMs: 1500
+
+# The workspace answering: the focus ring on the pane a step acts on stays this long after the
+# last step, ms.
+focusHighlightMs: 2400
+
+# The planner (POST /api/voice/plan): the most steps one utterance may become, and how many
+# worklist rows and already executed steps the request carries as context.
+planner:
+  path: /api/voice/plan
+  maxSteps: 8
+  maxCases: 40
+  maxDone: 8
+  # Characters of the report text before the caret sent along, for text edits.
+  textChars: 2000
+  # Requests one utterance may make: a plan whose later part needs the state its steps make (a
+  # case not open yet) leaves that part for the next request, made once the steps ran.
+  maxRounds: 3
+  # Phrases offered under an utterance nothing was made of.
+  suggestions: 3
+
+# Commands said at the start of a phrase run while the rest is still being said: each clause the
+# recogniser has closed with a joiner ("open the next case and…") and the matcher knows runs at
+# once. Commands of `never` wait for the whole phrase (they cannot be taken back).
+earlyRun:
+  enabled: true
+  never:
+    [
+      report.sign,
+      report.reopen,
+      report.clear,
+      report.history.restore,
+      profile.signOut,
+      worklist.refresh,
+      sync.retryAll,
+      settings.set,
+    ]
+
+# Carrying out a step: one the previous step has not made possible yet (the case still opening,
+# the viewer still loading its series) waits up to `waitMs`, looking again every `pollMs`, while
+# its reason is one of `waitFor`; any other reason fails it at once.
+executor:
+  waitMs: 10000
+  pollMs: 250
+  waitFor:
+    [
+      noCase,
+      noViewer,
+      reportLoading,
+      noSuchSeries,
+      noSuchSlice,
+      noPrior,
+      noSuchPrior,
+      controlGone,
+      noSuchRegion,
+      paneClosed,
+    ]
+
+# The loudness meter: frames of the analyser are smoothed (fast attack, slow release) and split
+# into three bands (low, mid, high) by these bin fractions; the status-bar glow and the floating
+# transcript read them as CSS custom properties.
+meter:
+  release: 0.86
+  bands: [0.08, 0.3, 0.7]
+
+# The floating transcript: shown over the workspace while voice is on and the Voice pane is not
+# shown; dragged anywhere by its whole body. Its default spot is bottom-centre, `bottomGap` px
+# above the status bar. Its position is kept on this computer and in the user's synced state.
+floating:
+  stateKey: voice.floating
+  bottomGap: 12
+  # Pixels of the block that always stay inside the window when it is dropped near an edge.
+  keepVisible: 48
+
+# Settings → Voice microphone test: a recording of this many seconds, played back once.
+micTest:
+  recordSeconds: 3
+
+# The write kind and lane of a stored utterance in the outbound journal.
+journal:
+  kind: voice.utterance
+  lane: voice

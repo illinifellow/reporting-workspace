@@ -8,6 +8,7 @@
 import { useEffect, type ReactNode } from "react";
 import { ViewerPane } from "@/modules/ohifext/viewerPane";
 import { ReportPane } from "@/modules/report";
+import { VoicePane } from "@/modules/voice";
 import { Worklist } from "@/modules/worklist";
 import { worklistActions } from "@/modules/worklist/reducer";
 import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
@@ -41,6 +42,7 @@ const PANE_BODIES: Partial<
   worklist: { dock: () => <Worklist />, window: () => <WindowWorklist /> },
   report: { dock: () => <ReportPane />, window: () => <ReportPane /> },
   viewer: { window: (pane) => <ViewerPane pane={pane} /> },
+  voice: { dock: () => <VoicePane />, window: () => <VoicePane /> },
 };
 
 /**

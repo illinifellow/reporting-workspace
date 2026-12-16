@@ -528,6 +528,8 @@ export const reportSlice = createSlice({
       state.ui.focusedCheck = action.payload;
       if (action.payload) state.ui.panel = "checks";
     },
+    /** The reader asked to copy the report's text (`report.copy`); the saga writes the clipboard. */
+    COPY_REQUESTED: () => undefined,
     /** Shows a toast (the report pane renders it). */
     NOTIFY: {
       reducer: (state, action: PayloadAction<{ key: string; at: number }>) => {

@@ -27,6 +27,7 @@ import {
   SESSION_ERRORS,
   TIMESTAMP_SCHEMA,
   UUID_SCHEMA,
+  ZONE_SCHEMA,
 } from "@/server/http/schemas";
 
 /** Case statuses. */
@@ -435,6 +436,8 @@ export const signRoute = defineRoute({
         })
         .strict()
         .optional(),
+      /** The signer's IANA zone at this moment; stored as the reader's zone. */
+      clientTimezone: ZONE_SCHEMA.optional(),
     })
     .strict(),
   responses: {
@@ -469,7 +472,13 @@ export const reopenRoute = defineRoute({
   rateLimit: { routeClass: "write", by: "user" },
   idempotent: true,
   params: CASE_PARAMS_SCHEMA,
-  body: z.object({ epoch: EPOCH_SCHEMA }).strict(),
+  body: z
+    .object({
+      epoch: EPOCH_SCHEMA,
+      /** The reader's IANA zone at this moment; stored as the reader's zone. */
+      clientTimezone: ZONE_SCHEMA.optional(),
+    })
+    .strict(),
   responses: {
     200: { description: "Back to draft.", schema: CASE_STATE_SCHEMA },
     ...REPORT_WRITE_ERRORS,

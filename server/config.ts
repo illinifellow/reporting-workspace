@@ -46,6 +46,8 @@ export const RATE_LIMIT_CLASSES = [
   "dicom",
   "llm",
   "llmDaily",
+  "voicePlan",
+  "voicePlanDaily",
 ] as const;
 
 /** One rate-limit class. */
@@ -157,6 +159,13 @@ const SERVER_CONFIG_SCHEMA = z
             maxSuggestions: z.number().int().positive(),
             maxQuoteChars: z.number().int().positive(),
             maxTextChars: z.number().int().positive(),
+          })
+          .strict(),
+        voicePlan: z
+          .object({
+            maxSteps: z.number().int().positive(),
+            maxChoices: z.number().int().positive(),
+            maxLabelChars: z.number().int().positive(),
           })
           .strict(),
       })

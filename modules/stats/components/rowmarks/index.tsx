@@ -131,6 +131,7 @@ export const RowMarks = ({
             return (
               <g
                 key={row.key}
+                className={chartStyles.mark}
                 onPointerMove={(event) => tooltip.show(event, describe(row))}
                 onPointerLeave={tooltip.hide}
               >

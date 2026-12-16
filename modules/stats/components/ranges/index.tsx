@@ -81,6 +81,7 @@ export const Ranges = ({
             return (
               <g
                 key={group.key}
+                className={chartStyles.mark}
                 onPointerMove={(event) => tooltip.show(event, describe(group))}
                 onPointerLeave={tooltip.hide}
               >

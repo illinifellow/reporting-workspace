@@ -182,10 +182,13 @@ export const Today = () => {
                   .at(-1);
                 return valueText(copy.paceTooltip, {
                   time: clockLabel(minute),
-                  today: minute <= value.nowMinute ? at(minute, steps) : "–",
-                  usual: usual ? Math.round(usual.median) : "–",
-                  low: usual ? Math.round(usual.p25) : "–",
-                  high: usual ? Math.round(usual.p75) : "–",
+                  today:
+                    minute <= value.nowMinute
+                      ? at(minute, steps)
+                      : strings.missing,
+                  usual: usual ? Math.round(usual.median) : strings.missing,
+                  low: usual ? Math.round(usual.p25) : strings.missing,
+                  high: usual ? Math.round(usual.p75) : strings.missing,
                 });
               }}
               ariaLabel={copy.paceTitle}

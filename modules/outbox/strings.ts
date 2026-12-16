@@ -10,6 +10,7 @@ export interface OutboxStrings {
     offline: string;
     backOnline: string;
     backOnlineSigned: string;
+    backOnlineNothingSent: string;
     refused: string;
     refusedNoSubject: string;
     openSync: string;

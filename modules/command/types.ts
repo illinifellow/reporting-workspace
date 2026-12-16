@@ -13,6 +13,8 @@ import type { UnknownAction } from "@reduxjs/toolkit";
 import type { ComponentType, SVGProps } from "react";
 import type { z } from "zod";
 import type { Guard, RoleRule } from "@/modules/guard";
+import type { ViewerFacts } from "@/modules/ohifext/selectors";
+import type { Preferences } from "@/modules/settings/config";
 import type { SortKey } from "@/modules/worklist/config";
 import type { PaneId } from "@/modules/workstation/panes";
 
@@ -51,6 +53,8 @@ export interface CommandContext {
   worklistCursorId: string | null;
   /** How many cases the worklist shows. */
   worklistCount: number;
+  /** The ids of the cases the worklist shows, in its order. */
+  worklistCaseIds: readonly string[];
   /** How many of the reader's cases are unread, loaded or not. */
   worklistUnreadCount: number;
   /** The worklist's sort column. */
@@ -59,6 +63,8 @@ export interface CommandContext {
   online: boolean;
   /** Whether a viewer runs that the `viewer.*` commands act on (the one of the last focus). */
   viewerReady: boolean;
+  /** What the active viewer shows: its image count, its study's series, the priors. */
+  viewer: ViewerFacts;
   /** Why the open report cannot be edited (reason key), or `null` when it can. */
   reportEditBlock: string | null;
   /** Whether a captured key image would be inserted into the report now. */
@@ -74,6 +80,12 @@ export interface CommandContext {
   reportActionBlocks: Readonly<Record<string, string | null>>;
   /** The access rules for the signed-in user. */
   guard: Guard;
+  /** The reader's preferences (Settings). */
+  preferences: Preferences;
+  /** Whether the side bar shows its labels. */
+  railExpanded: boolean;
+  /** The worklist's search text, as typed. */
+  worklistQuery: string;
 }
 
 /** An icon component (react-icons). */
@@ -104,6 +116,13 @@ export interface CommandDescriptor {
   pane?: PaneId;
   /** Schema of the arguments; absent means the command takes none. */
   args?: z.ZodType;
+  /**
+   * The argument schema the voice planner offers the language model: {@link CommandDescriptor.args}
+   * narrowed to what exists now (a case id becomes an enum of the listed cases), so the model can
+   * only pick a real target; `null` when there is nothing to pick now (the command is not offered).
+   * Absent, the planner offers `args` as it is.
+   */
+  planArgs?: (context: CommandContext) => z.ZodType | null;
   /**
    * The surface the command acts on (`data-surface` id), pulsed when it runs from the keyboard,
    * the palette or voice, so the reader sees where it landed.

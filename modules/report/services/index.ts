@@ -14,6 +14,7 @@ import type {
   ReportVersionKind,
 } from "@/modules/report/reducer";
 import type { DocumentNode } from "@/modules/report/schema";
+import { zoneBody } from "@/modules/timezone";
 import {
   getWorkspaceDatabase,
   isIndexedDbAvailable,
@@ -211,7 +212,8 @@ export const versionWrite = (
  * @param subject - What the reader knows the case by, or `null`.
  * @param body - The signed seq, the dataset epoch, the SHA-256 of the signed document and what the
  *   client knows about the read (open laterality remarks, applied AI suggestions).
- * @returns The write; the server answers {@link CaseStateResponse} or 409
+ * @returns The write, its body carrying the reader's zone at this moment (signing time in the
+ *   reader's clock); the server answers {@link CaseStateResponse} or 409
  *   REPORT_VERSION_CONFLICT / SIGN_HASH_MISMATCH (with `latest`), 422 REPORT_VALIDATION_FAILED (with
  *   `issues`), 423 REPORT_LOCKED.
  */
@@ -237,7 +239,7 @@ export const signWrite = (
   request: {
     path: `/api/cases/${caseId}/report/sign`,
     method: "POST",
-    body,
+    body: { ...body, ...zoneBody() },
   },
 });
 
@@ -247,7 +249,8 @@ export const signWrite = (
  * @param caseId - Case.
  * @param subject - What the reader knows the case by, or `null`.
  * @param epoch - Dataset epoch.
- * @returns The write; the server answers {@link CaseStateResponse} or 409 HOLD_EXPIRED after
+ * @returns The write, its body carrying the reader's zone; the server answers
+ *   {@link CaseStateResponse} or 409 HOLD_EXPIRED after
  *   `holdUntil`.
  */
 export const reopenWrite = (
@@ -263,7 +266,7 @@ export const reopenWrite = (
   request: {
     path: `/api/cases/${caseId}/report/reopen`,
     method: "POST",
-    body: { epoch },
+    body: { epoch, ...zoneBody() },
   },
 });
 

@@ -1,0 +1,1018 @@
+# What voice understands without the language model: the fast, deterministic path. Phrases are
+# matched after lower-casing and dropping punctuation; read through modules/voice/grammar.ts.
+
+# Control phrases: answered in any mode, before anything else, when they are the whole utterance.
+control:
+  stopListening: [stop listening, stop voice, mic off]
+  cancel: [cancel, stop, never mind]
+  scratchThat: [scratch that, undo that, strike that]
+  commandMode:
+    [command mode, commands mode, switch to commands, switch to command mode]
+  dictationMode: [dictation mode, start dictation, switch to dictation, dictate]
+
+# Spoken edits of the report text, answered in dictation mode when they are the whole utterance,
+# and in command mode too. `{quote}` and `{with}` capture the rest of the phrase.
+edits:
+  newLine: [new line, next line]
+  newParagraph: [new paragraph, next paragraph]
+  deleteLastSentence:
+    [delete the last sentence, delete last sentence, remove the last sentence]
+  deleteSelection:
+    [delete that, delete it, delete the selection, delete selection]
+  replace: ["replace {quote} with {with}", "change {quote} to {with}"]
+  selectAndDelete:
+    [
+      "select {quote} and delete it",
+      "select {quote} and delete",
+      "delete {quote}",
+    ]
+  select: ["select {quote}", "highlight {quote}"]
+
+# Answers to a question by position ("the second one"), besides saying a choice's own words.
+ordinals:
+  first: 1
+  the first one: 1
+  one: 1
+  second: 2
+  the second one: 2
+  two: 2
+  third: 3
+  the third one: 3
+  three: 3
+  fourth: 4
+  the fourth one: 4
+  four: 4
+
+# Words said around a command that carry nothing: dropped from the start and the end of a phrase
+# before it is matched ("could you please open the next case for me").
+fillers:
+  leading:
+    [
+      please,
+      can you,
+      could you,
+      would you,
+      will you,
+      i want to,
+      i'd like to,
+      i would like to,
+      i need to,
+      let's,
+      lets,
+      go ahead and,
+      now,
+      just,
+      ok,
+      okay,
+      hey,
+      so,
+      and,
+      then,
+      also,
+    ]
+  trailing: [please, now, for me, thanks, thank you, right now]
+
+# Words that join the commands of one utterance ("open the next case, then go to slice 12").
+# Commas join too. Longer joiners are tried first.
+separators: [and then, after that, afterwards, and also, then, and]
+
+# Slips of speech recognition, fixed before matching: heard → meant (one word, or several).
+corrections:
+  "it's a great": generate
+  "its a great": generate
+  "it's a generate": generate
+  "jenner rate": generate
+  "general rate": generate
+  generator: generate
+  "conclusions": conclusion
+  "can collusion": conclusion
+  "con clusion": conclusion
+  "show the his tree": show the history
+  "his tree": history
+  "axle tea": axial t
+  "acts eel": axial
+  "next kase": next case
+  "worked list": worklist
+  sine: sign
+  "nest case": next case
+  "the next keys": the next case
+  sagital: sagittal
+  saggital: sagittal
+  sagittals: sagittal
+  axle: axial
+  axil: axial
+  axiel: axial
+  coronel: coronal
+  colonel: coronal
+  tee: t
+  tea: t
+  "t-1": t1
+  "t-2": t2
+  stur: stir
+  stair: stir
+  flare: flair
+  slyce: slice
+  slice's: slices
+  serious: series
+  workless: worklist
+  work-list: worklist
+  pain: pane
+  pains: panes
+  repot: report
+  viewers: viewer
+
+# Spoken values of command arguments, by argument name: the value → the words that say it. An
+# enum argument also takes its own values as said.
+values:
+  pane:
+    worklist: [worklist, work list, the list, list, cases, case list, queue]
+    viewer: [viewer, images, image, the images, viewport, viewer pane, pictures]
+    report: [report, report pane, editor, text, the report]
+    voice: [voice, voice pane, chat, transcript, voice panel, assistant]
+  with:
+    worklist: [worklist, work list, list, cases]
+    viewer: [viewer, images, image]
+    report: [report, editor]
+    voice: [voice, voice pane, chat]
+  beside:
+    worklist: [worklist, work list, list, cases]
+    viewer: [viewer, images, image]
+    report: [report, editor]
+    voice: [voice, voice pane, chat]
+  plane:
+    sagittal: [sagittal, sag, sagittals]
+    axial: [axial, ax, axials, transverse]
+    coronal: [coronal, cor]
+  weighting:
+    T1: [t1, t 1, t one]
+    T2: [t2, t 2, t two]
+    STIR: [stir]
+    PD: [pd, proton density]
+    FLAIR: [flair]
+  layout:
+    "1x1": [one up, 1 up, single, one by one, 1 by 1, one viewport]
+    "1x2": [two up, 2 up, side by side, one by two, 1 by 2, two columns]
+    "2x1": [two by one, 2 by 1, two rows, stacked]
+    "2x2": [four up, 4 up, two by two, 2 by 2, grid, quad]
+    "1x3": [three up, 3 up, one by three, 1 by 3, three columns]
+  preset:
+    soft: [soft, soft tissue, tissue]
+    fluid: [fluid, water]
+    marrow: [marrow, bone marrow, bone]
+    contrast: [contrast, high contrast]
+  tab:
+    today: [today, today's, all]
+    drafts: [drafts, draft]
+    hold: [hold, on hold, held, holds]
+    signed: [signed, done, finished]
+  column:
+    patientName: [name, patient, patient name, names]
+    ageYears: [age]
+    region: [region, body part]
+    studyDate: [date, study date]
+    priorsCount: [priors, prior count, number of priors]
+    status: [status]
+    updatedAt: [updated, last updated, last change]
+    accession: [accession, accession number]
+    description: [description, study]
+    receivedAt: [received, arrival, arrived]
+    waiting: [waiting, wait, waiting time]
+    keyImagesCount: [key images, images count]
+  section:
+    today: [today]
+    speed: [speed, pace]
+    secondlooks: [second looks, second look, rework]
+    reporting: [reporting, drafts kept]
+    workload: [workload, work load, hours]
+    profile: [profile, account]
+    display: [display, appearance, look]
+    workflow: [workflow]
+    viewer: [viewer, images]
+    shortcuts: [shortcuts, keys, keyboard]
+    voice: [voice, microphone, speech]
+    data: [data, storage]
+  range:
+    today: [today, day]
+    week: [week, this week, last week, 7 days, seven days]
+    month: [month, this month, last month, 30 days, thirty days]
+    6months: [6 months, six months, half a year, half year]
+  theme:
+    graphite: [graphite, dark, dark mode, night, black]
+    milk: [milk, light, light mode, day, white, bright]
+  size:
+    small: [small, smaller, smallest]
+    medium: [medium, normal, default]
+    large: [large, big, bigger, largest]
+  view:
+    cards: [cards, card, card view, list]
+    table: [table, table view, grid, columns]
+  edge:
+    left: [left, the left, left side]
+    right: [right, the right, right side]
+    top: [top, the top, above, over]
+    bottom: [bottom, the bottom, below, under, beneath]
+  share:
+    "0.5": [half, a half, one half, halfway]
+    "0.33": [a third, one third, third]
+    "0.67": [two thirds]
+    "0.25": [a quarter, one quarter, quarter]
+    "0.75": [three quarters]
+  direction:
+    up: [up, upward, upwards, back up]
+    down: [down, downward, downwards]
+  to:
+    top: [top, the top, beginning, the beginning, start, the start]
+    bottom: [bottom, the bottom, end, the end]
+
+# A slot's example when the help shows a phrase with one, by argument name.
+examples:
+  slice: "12"
+  plane: axial
+  weighting: T2
+  layout: two up
+  preset: soft tissue
+  pane: report
+  with: viewer
+  beside: worklist
+  edge: left
+  share: half
+  tab: drafts
+  column: date
+  query: Smith
+  section: speed
+  range: week
+  theme: dark
+  size: large
+  view: table
+  direction: down
+  to: top
+  quote: mild stenosis
+  caseId: Jane Doe
+  text: no fracture
+
+# What commands are called, besides their own title and short name (modules/command/strings.yaml).
+# A phrase is plain words, or `{say, args}` when it fixes arguments; `{name}` captures an argument
+# by its name (its words from `values`, a number, or text). The first phrases of each are the help
+# list's examples.
+commands:
+  worklist.next:
+    [
+      go down,
+      down the list,
+      move down,
+      select the next case,
+      highlight the next one,
+    ]
+  worklist.previous:
+    [
+      go up,
+      up the list,
+      move up,
+      select the previous case,
+      highlight the previous one,
+    ]
+  worklist.open:
+    [
+      open it,
+      open this case,
+      open the case,
+      open the selected case,
+      open that one,
+      load this case,
+      pull it up,
+    ]
+  worklist.openCase:
+    [
+      "open {caseId}",
+      "open {caseId}'s case",
+      "open the case of {caseId}",
+      "pull up {caseId}",
+      "load {caseId}",
+    ]
+  worklist.openFirstUnread:
+    [
+      the next case,
+      open the next unread case,
+      next unread case,
+      open next case,
+      open the next case,
+      next case,
+      next one,
+      next patient,
+      next study,
+      next unread,
+      give me the next case,
+      read the next one,
+      open the first unread case,
+      start the next case,
+    ]
+  worklist.refresh:
+    [
+      get the latest cases,
+      update the cases,
+      check for new cases,
+      refresh,
+      refresh the list,
+      refresh the worklist,
+      reload the worklist,
+      update the list,
+      reload cases,
+    ]
+  worklist.sort: [change the sort, sort the list, next sort]
+  worklist.sortBy:
+    [
+      "sort by {column}",
+      "sort the list by {column}",
+      "order by {column}",
+      "sort the worklist by {column}",
+    ]
+  worklist.search:
+    [
+      "search the worklist for {query}",
+      "search the list for {query}",
+      "filter the worklist to {query}",
+      "search the cases for {query}",
+      "search for {query}",
+      "find {query}",
+      "search {query}",
+      "look up {query}",
+      "filter by {query}",
+    ]
+  worklist.clearSearch:
+    [
+      clear the search,
+      clear search,
+      show all cases,
+      remove the filter,
+      reset the search,
+      cancel the search,
+    ]
+  worklist.loadMore: [load more, show more cases, more cases, load more cases]
+  worklist.tab.today:
+    [show today's cases, today's cases, today tab, show all today, all cases]
+  worklist.tab.drafts: [show drafts, drafts, show my drafts, drafts tab]
+  worklist.tab.hold:
+    [show cases on hold, on hold, held cases, cases on hold, on hold tab]
+  worklist.tab.signed:
+    [show signed cases, signed cases, signed tab, what did i sign]
+  worklist.view:
+    - { say: "show the worklist as a {view}", args: {} }
+    - { say: "switch to {view} view", args: {} }
+    - { say: "{view} view", args: {} }
+    - { say: "switch the worklist to {view}", args: {} }
+  case.info:
+    [
+      patient details,
+      show patient details,
+      patient info,
+      show the patient,
+      hide patient details,
+      who is the patient,
+    ]
+  viewer.nextSlice:
+    [next slice, next image, down a slice, one slice down, forward a slice]
+  viewer.previousSlice:
+    [previous slice, previous image, back a slice, up a slice, one slice up]
+  viewer.nextSeries: [next series, next sequence, following series]
+  viewer.previousSeries: [previous series, previous sequence, back a series]
+  viewer.goToSlice:
+    [
+      "go to slice {slice}",
+      "slice {slice}",
+      "image {slice}",
+      "jump to slice {slice}",
+      "go to image {slice}",
+      "show slice {slice}",
+      "scroll to slice {slice}",
+      "take me to slice {slice}",
+    ]
+  viewer.showSeries:
+    [
+      "show the {plane} {weighting} series",
+      "open the {plane} {weighting} series",
+      "{plane} {weighting} series",
+      "switch to the {plane} {weighting}",
+      "the {plane} {weighting} please",
+      "show the {plane} {weighting}",
+      "show {plane} {weighting}",
+      "open the {plane} {weighting}",
+      "go to the {plane} {weighting}",
+      "{plane} {weighting}",
+      "show the {weighting} {plane}",
+      "show the {plane}",
+      "show the {weighting}",
+      "switch to {plane}",
+      "switch to {weighting}",
+      "show me the {plane} {weighting}",
+      "load the {plane} {weighting}",
+      "pull up the {plane} {weighting}",
+    ]
+  viewer.setLayout:
+    [
+      "layout {layout}",
+      "set the layout to {layout}",
+      "{layout} layout",
+      "make it {layout}",
+      "show {layout}",
+      "switch to {layout}",
+    ]
+  viewer.layout: [change the layout, next layout, cycle the layout]
+  viewer.viewport.maximize:
+    [
+      maximize the viewport,
+      one up the active viewport,
+      fill the viewer,
+      enlarge the viewport,
+    ]
+  viewer.windowPreset:
+    [
+      "{preset} window",
+      "apply the {preset} window",
+      "window for {preset}",
+      "use the {preset} window",
+      "set the window to {preset}",
+      "{preset} preset",
+    ]
+  viewer.keyImage:
+    [
+      add key image,
+      add a key image,
+      add this image to the report,
+      key image,
+      save this image,
+      mark this as a key image,
+      add it to the report,
+      capture this image,
+    ]
+  viewer.reset:
+    [
+      reset the view,
+      reset view,
+      reset the image,
+      reset zoom,
+      back to the original view,
+    ]
+  viewer.levels: [toggle levels, toggle the level labels]
+  viewer.levels.show:
+    [
+      show levels,
+      show the levels,
+      levels on,
+      label the levels,
+      turn on the level labels,
+    ]
+  viewer.levels.hide:
+    [hide levels, hide the levels, levels off, turn off the level labels]
+  viewer.compare:
+    [
+      compare,
+      compare with the prior,
+      compare with the previous study,
+      show the prior,
+      open the prior,
+      load the prior,
+      side by side with the prior,
+    ]
+  viewer.compare.stop:
+    [
+      stop comparing,
+      hide the prior,
+      close the prior,
+      no more comparison,
+      close the comparison,
+    ]
+  viewer.tool.zoom: [zoom tool, zoom with the mouse, zoom mode]
+  viewer.tool.pan: [pan tool, pan mode, move tool]
+  viewer.tool.length:
+    [measure, measure a length, ruler, length tool, measure the distance]
+  viewer.tool.angle: [measure an angle, angle tool]
+  viewer.tool.windowLevel: [window level tool, contrast tool, adjust the window]
+  viewer.tool.stackScroll: [scroll tool, stack scroll]
+  report.sign:
+    [sign the report, sign report, sign it, sign, sign off, finalize the report]
+  report.reopen: [reopen the report, reopen it, take it off hold]
+  report.undo: [undo, undo that change, go back]
+  report.redo: [redo, redo that]
+  report.bold: [bold, make it bold, bold that]
+  report.italic: [italic, italics, make it italic]
+  report.underline: [underline, underline that]
+  report.bulletList: [bullet list, bulleted list, bullets, start a list]
+  report.orderedList: [numbered list, numbers, ordered list]
+  report.heading.section: [section heading, make it a heading, heading]
+  report.heading.subsection: [subsection heading, subheading]
+  report.clearFormatting: [clear formatting, plain text, remove formatting]
+  report.conclusion:
+    [
+      generate conclusion,
+      generate the conclusion,
+      write the conclusion,
+      conclusion,
+      draft the impression,
+      write the impression,
+      generate impression,
+    ]
+  report.review:
+    [
+      review the report,
+      review it,
+      check the report with ai,
+      proofread the report,
+    ]
+  report.pdf:
+    [download pdf, download the pdf, export pdf, save as pdf, get the pdf]
+  report.history:
+    [
+      open the history,
+      open version history,
+      show me the history,
+      show history,
+      show the history,
+      version history,
+      open history,
+      show versions,
+      previous versions,
+    ]
+  report.checks.toggle:
+    [
+      show checks,
+      report checks,
+      open checks,
+      what's wrong with the report,
+      show the checks,
+    ]
+  report.panel.close:
+    [close the panel, close history, close checks, hide the panel]
+  report.history.restore:
+    [
+      restore this version,
+      restore the version,
+      go back to this version,
+      bring this version back,
+    ]
+  report.retrySave:
+    [save again, try saving again, retry saving, save the report]
+  report.keyImage.moveUp: [move the image up, move the key image up]
+  report.keyImage.moveDown: [move the image down, move the key image down]
+  dock.show:
+    [
+      "show the {pane}",
+      "show {pane}",
+      "open the {pane}",
+      "bring up the {pane}",
+      "bring back the {pane}",
+      "unhide the {pane}",
+      "reveal the {pane}",
+      "focus the {pane}",
+      "go to the {pane}",
+      "switch to the {pane}",
+      "jump to the {pane}",
+      "i need the {pane}",
+      "show me the {pane}",
+    ]
+  dock.close:
+    [
+      "hide the {pane}",
+      "close the {pane}",
+      "hide {pane}",
+      "close {pane}",
+      "get rid of the {pane}",
+      "stash the {pane}",
+      "tuck away the {pane}",
+      "put away the {pane}",
+      "dismiss the {pane}",
+      "remove the {pane}",
+      "lose the {pane}",
+      close this pane,
+      hide this pane,
+      close it,
+    ]
+  dock.minimize:
+    [
+      "minimize the {pane}",
+      "minimize {pane}",
+      "collapse the {pane}",
+      "shrink the {pane} to a strip",
+      "fold the {pane}",
+      "tuck the {pane} to the side",
+      "squash the {pane}",
+      minimize this pane,
+      minimize it,
+      collapse this pane,
+    ]
+  dock.restore:
+    [
+      "restore the {pane}",
+      "expand the {pane}",
+      "unfold the {pane}",
+      "unminimize the {pane}",
+      "bring the {pane} back",
+      "open up the {pane}",
+      restore this pane,
+      expand it,
+    ]
+  dock.maximize:
+    [
+      "maximize the {pane}",
+      "maximize {pane}",
+      "make the {pane} full screen",
+      "full screen the {pane}",
+      "blow up the {pane}",
+      "fill the screen with the {pane}",
+      "only the {pane}",
+      "just the {pane}",
+      "zoom the {pane}",
+      "{pane} full screen",
+      "{pane} only",
+      maximize this pane,
+      full screen,
+      maximize it,
+      blow it up,
+    ]
+  dock.restoreAll:
+    [
+      restore all panes,
+      show all panes,
+      bring everything back,
+      restore the layout,
+      unmaximize,
+      exit full screen,
+      show everything,
+      back to all panes,
+      restore everything,
+    ]
+  dock.resetLayout:
+    [
+      reset the layout,
+      reset layout,
+      default layout,
+      put the panes back,
+      original layout,
+    ]
+  dock.popOut:
+    [
+      "pop out the {pane}",
+      "pop the {pane} out",
+      "detach the {pane}",
+      "undock the {pane}",
+      "open the {pane} in a new window",
+      "move the {pane} to its own window",
+      "tear off the {pane}",
+      "{pane} in a separate window",
+      pop it out,
+      detach it,
+      undock it,
+      pop out this pane,
+    ]
+  dock.return:
+    [
+      "return the {pane}",
+      "dock the {pane}",
+      "dock back the {pane}",
+      "bring the {pane} back in",
+      "reattach the {pane}",
+      "put the {pane} back",
+      "bring the {pane} window back",
+      bring it back,
+      dock it,
+      dock it back,
+      reattach it,
+    ]
+  dock.focusNext:
+    [next pane, focus the next pane, switch panes, other pane, cycle panes]
+  dock.toggleCollapse: [collapse or expand the pane, toggle the pane]
+  dock.swap:
+    [
+      "swap the {pane} and the {with}",
+      "swap the {pane} with the {with}",
+      "swap {pane} and {with}",
+      "switch the {pane} and the {with}",
+      "exchange the {pane} and the {with}",
+      "trade places of the {pane} and the {with}",
+      "put the {pane} where the {with} is",
+    ]
+  dock.move:
+    [
+      "put the {pane} on the {edge}",
+      "move the {pane} to the {edge}",
+      "move the {pane} {edge}",
+      "put the {pane} {edge}",
+      "dock the {pane} on the {edge}",
+      "slide the {pane} to the {edge}",
+      "snap the {pane} to the {edge}",
+      "the {pane} on the {edge}",
+      "put the {pane} to the {edge} of the {beside}",
+      "move the {pane} to the {edge} of the {beside}",
+      "put the {pane} {edge} the {beside}",
+      "move the {pane} {edge} the {beside}",
+      "place the {pane} {edge} the {beside}",
+      "dock the {pane} {edge} the {beside}",
+    ]
+  dock.resize:
+    - { say: "make the {pane} wider", args: { dimension: width, by: 0.15 } }
+    - { say: "widen the {pane}", args: { dimension: width, by: 0.15 } }
+    - {
+        say: "make the {pane} a lot wider",
+        args: { dimension: width, by: 0.3 },
+      }
+    - { say: "make the {pane} much wider", args: { dimension: width, by: 0.3 } }
+    - {
+        say: "make the {pane} a bit wider",
+        args: { dimension: width, by: 0.08 },
+      }
+    - { say: "make the {pane} narrower", args: { dimension: width, by: -0.15 } }
+    - { say: "narrow the {pane}", args: { dimension: width, by: -0.15 } }
+    - {
+        say: "make the {pane} a bit narrower",
+        args: { dimension: width, by: -0.08 },
+      }
+    - {
+        say: "make the {pane} much narrower",
+        args: { dimension: width, by: -0.3 },
+      }
+    - { say: "make the {pane} taller", args: { dimension: height, by: 0.15 } }
+    - { say: "make the {pane} shorter", args: { dimension: height, by: -0.15 } }
+    - { say: "make the {pane} bigger", args: { by: 0.15 } }
+    - { say: "make the {pane} larger", args: { by: 0.15 } }
+    - { say: "enlarge the {pane}", args: { by: 0.15 } }
+    - { say: "grow the {pane}", args: { by: 0.15 } }
+    - { say: "make the {pane} much bigger", args: { by: 0.3 } }
+    - { say: "make the {pane} a little bigger", args: { by: 0.08 } }
+    - { say: "make the {pane} smaller", args: { by: -0.15 } }
+    - { say: "shrink the {pane}", args: { by: -0.15 } }
+    - { say: "make the {pane} a little smaller", args: { by: -0.08 } }
+    - { say: "make the {pane} much smaller", args: { by: -0.3 } }
+    - { say: "give the {pane} more room", args: { by: 0.15 } }
+    - { say: "give the {pane} more space", args: { by: 0.15 } }
+    - { say: "give the {pane} less room", args: { by: -0.15 } }
+    - { say: "{pane} {share}", args: {} }
+    - { say: "make the {pane} {share}", args: {} }
+    - { say: "make the {pane} {share} of the screen", args: {} }
+    - {
+        say: "make the {pane} {share} of the width",
+        args: { dimension: width },
+      }
+    - { say: "{pane} {share} of the width", args: { dimension: width } }
+    - { say: "resize the {pane} to {share}", args: {} }
+    - { say: "give the {pane} {share} of the screen", args: {} }
+    - { say: "give the {pane} {share}", args: {} }
+    - { say: "{pane} takes {share}", args: {} }
+    - { say: "make the {pane} {share} percent", args: {} }
+    - {
+        say: "make the {pane} {share} percent wide",
+        args: { dimension: width },
+      }
+    - { say: "make it wider", args: { dimension: width, by: 0.15 } }
+    - { say: "make it narrower", args: { dimension: width, by: -0.15 } }
+    - { say: "make it bigger", args: { by: 0.15 } }
+    - { say: "make it smaller", args: { by: -0.15 } }
+  dock.toggleRail: [toggle the side bar, side bar]
+  dock.rail:
+    - { say: expand the side bar, args: { expanded: true } }
+    - { say: open the side bar, args: { expanded: true } }
+    - { say: show the side bar labels, args: { expanded: true } }
+    - { say: widen the side bar, args: { expanded: true } }
+    - { say: collapse the side bar, args: { expanded: false } }
+    - { say: close the side bar, args: { expanded: false } }
+    - { say: shrink the side bar, args: { expanded: false } }
+    - { say: narrow the side bar, args: { expanded: false } }
+  ui.scroll:
+    - { say: "scroll {direction}", args: {} }
+    - { say: "scroll the {area} {direction}", args: {} }
+    - { say: "scroll {area} {direction}", args: {} }
+    - { say: "scroll {direction} in the {area}", args: {} }
+    - { say: "page {direction}", args: { amount: page } }
+    - { say: "page {direction} in the {area}", args: { amount: page } }
+    - { say: "scroll {direction} a bit", args: { amount: line } }
+    - { say: "scroll the {area} {direction} a bit", args: { amount: line } }
+    - { say: "scroll to the {to}", args: {} }
+    - { say: "scroll the {area} to the {to}", args: {} }
+    - { say: "go to the {to} of the {area}", args: {} }
+    - { say: "jump to the {to} of the {area}", args: {} }
+    - { say: "{to} of the {area}", args: {} }
+  voice.panel.toggle: [voice pane, toggle the voice pane]
+  voice.cancel: [cancel the rest, stop the steps, cancel everything]
+  voice.help:
+    [
+      what can i say,
+      help,
+      show me what i can say,
+      voice help,
+      list the commands,
+      what are the commands,
+      how do i use voice,
+    ]
+  commands.palette: [show all commands, command palette, open the palette]
+  settings.open: [settings, open settings, show settings, preferences]
+  settings.close:
+    [
+      close settings,
+      back to the workspace,
+      leave settings,
+      exit settings,
+      back to work,
+    ]
+  settings.profile:
+    [
+      go to profile,
+      profile section,
+      the profile section,
+      go to the profile section,
+      open the profile section,
+      profile settings,
+      open profile settings,
+      my profile,
+    ]
+  settings.display:
+    [
+      go to display,
+      display section,
+      the display section,
+      go to the display section,
+      open the display section,
+      display settings,
+      appearance settings,
+      open display settings,
+    ]
+  settings.workflow:
+    [
+      go to workflow,
+      workflow section,
+      the workflow section,
+      go to the workflow section,
+      open the workflow section,
+      workflow settings,
+      open workflow settings,
+    ]
+  settings.viewer:
+    [
+      go to viewer,
+      viewer section,
+      the viewer section,
+      go to the viewer section,
+      open the viewer section,
+      viewer settings,
+      open viewer settings,
+      image settings,
+    ]
+  settings.shortcuts:
+    [
+      go to shortcuts,
+      shortcuts section,
+      the shortcuts section,
+      go to the shortcuts section,
+      open the shortcuts section,
+      shortcut settings,
+      keyboard shortcuts,
+      show shortcuts,
+      open shortcuts,
+    ]
+  settings.voice:
+    [
+      go to voice,
+      voice section,
+      the voice section,
+      go to the voice section,
+      open the voice section,
+      voice settings,
+      microphone settings,
+      open voice settings,
+    ]
+  settings.data:
+    [
+      go to data,
+      data section,
+      the data section,
+      go to the data section,
+      open the data section,
+      data settings,
+      open data settings,
+    ]
+  settings.textSize:
+    - { say: "make the text {size}", args: {} }
+    - { say: "text size {size}", args: {} }
+    - { say: "set the text size to {size}", args: {} }
+    - { say: bigger text, args: { step: larger } }
+    - { say: larger text, args: { step: larger } }
+    - { say: make the text bigger, args: { step: larger } }
+    - { say: make the text larger, args: { step: larger } }
+    - { say: increase the font size, args: { step: larger } }
+    - { say: zoom in the text, args: { step: larger } }
+    - { say: smaller text, args: { step: smaller } }
+    - { say: make the text smaller, args: { step: smaller } }
+    - { say: decrease the font size, args: { step: smaller } }
+    - { say: zoom out the text, args: { step: smaller } }
+  profile.setTheme:
+    [
+      "{theme} theme",
+      "{theme} mode",
+      "switch to the {theme} theme",
+      "switch to {theme} mode",
+      "use the {theme} theme",
+      "go {theme}",
+      "make it {theme}",
+      "turn on {theme} mode",
+      "theme {theme}",
+    ]
+  profile.toggleTheme:
+    [switch the theme, toggle the theme, change the theme, other theme]
+  profile.signOut: [sign out, log out, log me out]
+  stats.open:
+    [
+      stats,
+      show my stats,
+      open stats,
+      my statistics,
+      how am i doing,
+      close stats,
+    ]
+  stats.section:
+    [
+      "show the {section} stats",
+      "{section} stats",
+      "open {section} stats",
+      "stats for {section}",
+      "show {section} in stats",
+    ]
+  stats.range:
+    [
+      "stats for the {range}",
+      "show the {range}",
+      "period {range}",
+      "last {range}",
+      "over the {range}",
+      "for the past {range}",
+    ]
+  sync.open:
+    [
+      sync centre,
+      sync center,
+      show sync,
+      open the sync centre,
+      what is waiting to sync,
+      pending changes,
+      close the sync centre,
+      close the sync center,
+      hide sync,
+      hide the sync centre,
+      close sync,
+    ]
+  sync.retryAll:
+    [retry sync, send again, retry all, resend everything, sync now]
+
+# Dictation: spoken punctuation becomes the mark, attached to the word before it.
+punctuation:
+  period: "."
+  full stop: "."
+  comma: ","
+  colon: ":"
+  semicolon: ";"
+  question mark: "?"
+  exclamation mark: "!"
+  hyphen: "-"
+  dash: " – "
+  open bracket: " ("
+  close bracket: ")"
+  open parenthesis: " ("
+  close parenthesis: ")"
+  slash: "/"
+  percent: "%"
+  degrees: "°"
+
+# Dictation: breaks between lines and paragraphs said inside a phrase.
+breaks:
+  new line: line
+  new paragraph: paragraph
+
+# Dictation: spine levels said as letters and numbers become "L4–L5", "L5–S1", "C6". A level is one
+# of `levelLetters` followed by a number (a digit or a word below); a second number, or a letter and
+# a number, makes a span joined by `levelJoiner`.
+levelLetters: [c, t, l, s]
+levelJoiner: "–"
+numbers:
+  one: 1
+  two: 2
+  three: 3
+  four: 4
+  five: 5
+  six: 6
+  seven: 7
+  eight: 8
+  nine: 9
+  ten: 10
+  eleven: 11
+  twelve: 12
+  thirteen: 13
+  fourteen: 14
+  fifteen: 15
+  sixteen: 16
+  seventeen: 17
+  eighteen: 18
+  nineteen: 19
+  twenty: 20
+  thirty: 30
+  forty: 40
+  fifty: 50
+  sixty: 60
+  seventy: 70
+  eighty: 80
+  ninety: 90

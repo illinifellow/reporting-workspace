@@ -135,7 +135,7 @@ export const Speed = () => {
                         actual: minutes(point.medianActiveMs),
                         expected:
                           point.medianExpectedMs === null
-                            ? "–"
+                            ? strings.missing
                             : minutes(point.medianExpectedMs),
                         reads: point.reads,
                       })

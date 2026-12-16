@@ -71,6 +71,13 @@ export interface OhifServices {
     getActiveDisplaySets: () => DisplaySetLike[];
     getDisplaySetsForSeries: (seriesInstanceUid: string) => DisplaySetLike[];
   };
+  panelService: {
+    getPanels: (position: "left" | "right") => { id: string }[];
+    setPanels: (
+      panels: Record<"left" | "right", string[]>,
+      options: { leftPanelClosed?: boolean },
+    ) => void;
+  };
   viewportGridService: Subscribable & {
     getState: () => {
       activeViewportId: string | null;
@@ -347,6 +354,36 @@ export const createInstanceHandle = ({
       case "maximize":
         commandsManager.runCommand("toggleOneUp");
         return;
+      case "goToSlice":
+        commandsManager.runCommand("jumpToImage", {
+          imageIndex: action.imageIndex,
+        });
+        return;
+      case "showSeries": {
+        const viewportId = services.viewportGridService.getActiveViewportId();
+        if (!viewportId) throw new Error("No active viewport");
+        commandsManager.runCommand("setDisplaySetsForViewports", {
+          viewportsToUpdate: [
+            {
+              viewportId,
+              displaySetInstanceUIDs: [action.displaySetInstanceUid],
+            },
+          ],
+        });
+        return;
+      }
+      case "windowLevel":
+        commandsManager.runCommand("setWindowLevel", {
+          windowWidth: action.window,
+          windowCenter: action.level,
+        });
+        return;
+      case "layout":
+        commandsManager.runCommand("setViewportGridLayout", {
+          numRows: action.rows,
+          numCols: action.columns,
+        });
+        return;
       case "layoutNext": {
         const grids = action.grids ?? [];
         if (!grids.length) return;
@@ -365,6 +402,28 @@ export const createInstanceHandle = ({
     }
   };
 
+  /**
+   * Tells the listener which viewport is active and the image it shows now, so the image facts
+   * (pane title, slice commands) follow a viewport that became active without scrolling.
+   */
+  const reportActiveViewport = () => {
+    const viewportId = services.viewportGridService.getActiveViewportId();
+    if (!viewportId || !emit) return;
+    emit({ kind: "viewportActivated", viewportId });
+    const viewport = viewportOf(viewportId);
+    const imageIds = viewport?.getImageIds?.() ?? [];
+    const imageIndex = viewport?.getCurrentImageIdIndex?.() ?? 0;
+    if (imageIds[imageIndex])
+      emit({
+        kind: "imageChanged",
+        viewportId,
+        seriesInstanceUid: readImageFacts(imageIds[imageIndex])
+          .seriesInstanceUid,
+        imageIndex,
+        imageCount: imageIds.length,
+      });
+  };
+
   const handle: ViewerInstanceHandle = {
     instanceId,
     listen: (listener) => {
@@ -380,21 +439,35 @@ export const createInstanceHandle = ({
         ),
         services.viewportGridService.subscribe(
           services.viewportGridService.EVENTS.ACTIVE_VIEWPORT_ID_CHANGED,
-          ({ viewportId }: { viewportId: string }) =>
-            listener({ kind: "viewportActivated", viewportId }),
+          reportActiveViewport,
+        ),
+        // A new grid (a hanging, a layout) replaces the viewports under new ids, and OHIF moves the
+        // active one without announcing it.
+        services.viewportGridService.subscribe(
+          services.viewportGridService.EVENTS.GRID_STATE_CHANGED,
+          reportActiveViewport,
         ),
       ];
       const loaded = services.displaySetService.getActiveDisplaySets();
       if (loaded.length)
         listener({ kind: "seriesLoaded", series: loaded.map(toViewerSeries) });
-      const active = services.viewportGridService.getActiveViewportId();
-      if (active) listener({ kind: "viewportActivated", viewportId: active });
+      reportActiveViewport();
       return () => {
         subscriptions.forEach((subscription) => subscription.unsubscribe());
         if (emit === listener) emit = null;
       };
     },
     run: runAction,
+    setSeriesPanelClosed: (closed) => {
+      const { panelService } = services;
+      const ids = (position: "left" | "right") =>
+        panelService.getPanels(position).map((panel) => panel.id);
+      // OHIF takes the open state only with a new panel set; the same panels are set again.
+      panelService.setPanels(
+        { left: ids("left"), right: ids("right") },
+        { leftPanelClosed: closed },
+      );
+    },
     showComparison: (state) => viewTools.showComparison(state),
     setLevels: (maps, visible) => {
       levelMaps = maps;

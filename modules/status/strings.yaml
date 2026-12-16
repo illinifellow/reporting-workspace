@@ -23,7 +23,9 @@ en:
     popupBlocked: "The browser blocked the new window. Allow pop-ups for this site and try again."
     localDataReset: "{whatKey} reset"
     commandUnavailable: "{command}: {reason}"
-    pushToTalkLater: Push-to-talk will work once voice is connected.
+    voicePlanFailed: We couldn't reach the assistant that understands longer commands. Please try again, or use the button.
+    voiceNotUnderstood: "We didn't understand “{text}”. Please say it another way, or use the button."
+    uiActionFailed: "We couldn't do that on the screen: the control changed or went away. Please say it again."
     viewerCaseFailed: "We could not load this case's studies. Open the case again to retry."
     viewerFailed: "The viewer ran into a problem. If the images look wrong, open the case again."
     viewerImageFailed: "Some images could not be loaded. Scroll away and back to retry them."

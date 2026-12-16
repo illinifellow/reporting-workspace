@@ -80,6 +80,8 @@ export const sketchShapeOf = ({
 export interface ViewerSketchProps extends ViewerSketchInput {
   /** Whether the viewer beneath is ready: the sketch fades out and stops taking presses. */
   revealed: boolean;
+  /** Whether the viewer's series panel is closed (a narrow viewer): drawn as its slim strip. */
+  panelClosed?: boolean;
   /** Extra class from the host, for its layout. */
   className?: string;
 }
@@ -131,6 +133,7 @@ export const ViewerSketch = ({
   rows,
   columns,
   revealed,
+  panelClosed = false,
   className,
 }: ViewerSketchProps) => {
   const shape = sketchShapeOf({ studies, rows, columns });
@@ -140,6 +143,7 @@ export const ViewerSketch = ({
       aria-hidden={"true"}
       data-viewer-sketch={""}
       data-revealed={revealed ? "" : undefined}
+      data-panel-closed={panelClosed ? "" : undefined}
     >
       <div className={styles.toolbar}>
         <span className={styles.textButton}>

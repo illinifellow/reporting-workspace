@@ -46,6 +46,16 @@ export const toggleTheme = (): void => {
   switchTheme(THEME_NAMES[(index + 1) % THEME_NAMES.length]);
 };
 
+/**
+ * Switches to a named theme, as the Display setting would. Does nothing while no provider is
+ * mounted.
+ *
+ * @param theme - The theme.
+ */
+export const showTheme = (theme: ThemeName): void => {
+  switchTheme?.(theme);
+};
+
 /** What the theme context holds. */
 interface ThemeContextValue {
   theme: ThemeName;

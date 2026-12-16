@@ -29,6 +29,8 @@ en:
     6months: last 6 months
   failed: These numbers could not be loaded. Open Stats again to try once more.
   empty: No signed cases in this period yet.
+  # Stands in a tooltip for a value that does not exist yet (a later hour, no history).
+  missing: "–"
   units:
     cases: cases
     min: min
@@ -109,7 +111,7 @@ en:
     draftAxis: "% of words kept"
     draftTooltip: "{date} · {share} % kept · {reads} cases"
     regionsTitle: Draft kept by region
-    regionTooltip: "{region} · {share} % kept · {reads} cases"
+    regionTooltip: "{region} · {share} % kept · {reads}"
     regions:
       cervical: Cervical
       lumbar: Lumbar
@@ -121,7 +123,7 @@ en:
       age: "Age: {level}"
       region: Cervical
       findings: "Levels with a finding: {level}"
-    factorTooltip: "{label} · {delta} min · {reads} cases"
+    factorTooltip: "{label} · {delta} · {reads}"
     casesCount: "{reads} cases"
     slowestTitle: Slowest reads
     slowestRow: "{date} · {region} · {priors} priors · {sittings} sittings"

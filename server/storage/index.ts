@@ -2,7 +2,7 @@
  * Object storage adapter: Cloudflare R2 (S3 API, private bucket) or a local folder.
  *
  * DICOMweb files and key images are read and written only through this adapter. R2 is used when
- * `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` are all set; otherwise
+ * `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` are all set; otherwise
  * the folder `storage.localDir`. Keys are slash-separated paths of safe characters; anything else
  * (`..`, absolute paths, odd characters) is refused before touching either backend. The browser never
  * sees a storage key or a bucket URL: authenticated routes stream the bytes.
@@ -105,7 +105,8 @@ export const createLocalStorage = (rootDir: string): ObjectStorage => ({
 
 /** R2 connection settings. */
 export interface R2Settings {
-  accountId: string;
+  /** S3 API origin of the account, e.g. `https://<account>.r2.cloudflarestorage.com`, no trailing slash. */
+  endpoint: string;
   accessKeyId: string;
   secretAccessKey: string;
   bucket: string;
@@ -131,7 +132,7 @@ export const decodedContentLength = (headers: Headers): number | null => {
 /**
  * Storage in a private R2 bucket over the S3 API (signed requests, no public URLs).
  *
- * @param settings - Account, keys and bucket.
+ * @param settings - Endpoint, keys and bucket.
  * @returns The adapter.
  * @throws Error from `get`/`put` naming the status when R2 answers neither success nor 404.
  */
@@ -143,7 +144,7 @@ export const createR2Storage = (settings: R2Settings): ObjectStorage => {
     region: "auto",
   });
   const urlOf = (key: string) =>
-    `https://${settings.accountId}.r2.cloudflarestorage.com/${settings.bucket}/${key
+    `${settings.endpoint}/${settings.bucket}/${key
       .split("/")
       .map(encodeURIComponent)
       .join("/")}`;
@@ -183,12 +184,12 @@ export const createR2Storage = (settings: R2Settings): ObjectStorage => {
 export const readR2Settings = (
   environment: Readonly<Record<string, string | undefined>> = process.env,
 ): R2Settings | null => {
-  const accountId = environment.R2_ACCOUNT_ID;
+  const endpoint = environment.R2_ENDPOINT?.replace(/\/+$/, "");
   const accessKeyId = environment.R2_ACCESS_KEY_ID;
   const secretAccessKey = environment.R2_SECRET_ACCESS_KEY;
   const bucket = environment.R2_BUCKET;
-  return accountId && accessKeyId && secretAccessKey && bucket
-    ? { accountId, accessKeyId, secretAccessKey, bucket }
+  return endpoint && accessKeyId && secretAccessKey && bucket
+    ? { endpoint, accessKeyId, secretAccessKey, bucket }
     : null;
 };
 

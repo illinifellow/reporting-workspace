@@ -14,7 +14,9 @@
  * - `replaceDocument(caseId, document)` — swaps the whole text (a merge, a server version);
  * - `insertKeyImage(...)` — inserts a captured frame at the caret or at a drop position;
  * - `highlight(...)` / `removeHighlights(...)` — text highlights by kind (see `highlights.ts`);
- * - `runEditorCommand(name)` — toolbar and chord actions by name.
+ * - `runEditorCommand(name, args?)` — toolbar and chord actions by name, and voice's text actions
+ *   (`text.insert`, `text.select`, `text.replace`, `text.deleteLastSentence`, `text.scratch`, …);
+ * - `hasQuote`, `hasSelection`, `canScratchDictation`, `textBeforeCaret` — what voice asks first.
  */
 import type { Editor } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
@@ -412,8 +414,232 @@ export const selectKeyImage = (id: string): void => {
   });
 };
 
+/**
+ * Every occurrence of a phrase in the document's text blocks, case ignored.
+ *
+ * @param editor - Editor.
+ * @param quote - Phrase.
+ * @returns `{ from, to }` of each occurrence, in document order; none for an empty phrase.
+ */
+const occurrencesOf = (
+  editor: Editor,
+  quote: string,
+): { from: number; to: number }[] => {
+  const needle = quote.trim().toLowerCase();
+  if (!needle) return [];
+  const found: { from: number; to: number }[] = [];
+  editor.state.doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    const pieces: { start: number; text: string }[] = [];
+    node.forEach((child, childOffset) => {
+      if (child.isText && child.text)
+        pieces.push({ start: pos + 1 + childOffset, text: child.text });
+    });
+    const text = pieces
+      .map((piece) => piece.text)
+      .join("")
+      .toLowerCase();
+    const positionAt = (index: number): number => {
+      let offset = 0;
+      for (const piece of pieces) {
+        if (index <= offset + piece.text.length)
+          return piece.start + (index - offset);
+        offset += piece.text.length;
+      }
+      return pos + node.nodeSize - 1;
+    };
+    for (
+      let index = text.indexOf(needle);
+      index >= 0;
+      index = text.indexOf(needle, index + 1)
+    )
+      found.push({
+        from: positionAt(index),
+        to: positionAt(index + needle.length),
+      });
+    return false;
+  });
+  return found;
+};
+
+/** The text voice inserted last, so "scratch that" can take it back while it is unchanged. */
+let lastDictation: { from: number; to: number; text: string } | null = null;
+
+/**
+ * The occurrence of a phrase nearest to where the reader works: the text dictated last, else the
+ * caret.
+ *
+ * @param editor - Editor.
+ * @param quote - Phrase, case ignored.
+ * @returns The nearest occurrence, or `null` when there is none.
+ */
+const nearestOccurrence = (
+  editor: Editor,
+  quote: string,
+): { from: number; to: number } | null => {
+  const anchor = lastDictation?.to ?? editor.state.selection.from;
+  return (
+    occurrencesOf(editor, quote).sort(
+      (left, right) =>
+        Math.abs(left.from - anchor) - Math.abs(right.from - anchor),
+    )[0] ?? null
+  );
+};
+
+/**
+ * Whether a phrase occurs in the registered editor's text.
+ *
+ * @param quote - Phrase, case ignored.
+ * @returns True when it occurs at least once.
+ */
+export const hasQuote = (quote: string): boolean =>
+  Boolean(
+    current &&
+    !current.editor.isDestroyed &&
+    occurrencesOf(current.editor, quote).length,
+  );
+
+/**
+ * @returns The text of the caret's paragraph before the caret, "" without an editor.
+ */
+export const textBeforeCaret = (): string => {
+  if (!current || current.editor.isDestroyed) return "";
+  const { $from } = current.editor.state.selection;
+  return $from.parent.textBetween(0, $from.parentOffset, undefined, " ");
+};
+
+/** @returns Whether the registered editor has a non-empty selection. */
+export const hasSelection = (): boolean =>
+  Boolean(
+    current &&
+    !current.editor.isDestroyed &&
+    !current.editor.state.selection.empty,
+  );
+
+/** @returns Whether the text dictated last can still be taken back. */
+export const canScratchDictation = (): boolean => {
+  if (!lastDictation || !current || current.editor.isDestroyed) return false;
+  const { doc } = current.editor.state;
+  return (
+    lastDictation.to <= doc.content.size &&
+    doc.textBetween(lastDictation.from, lastDictation.to, "\n\n", "\n") ===
+      lastDictation.text
+  );
+};
+
+/** Highlight kind of dictated text (`config.yaml` → `highlights`). */
+const DICTATED_HIGHLIGHT = "dictated";
+
+/**
+ * Inserts dictated text at the caret: `\n\n` splits the paragraph, `\n` breaks the line. The text
+ * lights up and fades; it is remembered for "scratch that".
+ *
+ * @param editor - Editor.
+ * @param text - Normalised dictation.
+ * @returns Whether anything was inserted.
+ */
+const insertDictation = (editor: Editor, text: string): boolean => {
+  if (!text) return false;
+  const from = editor.state.selection.from;
+  const chain = editor.chain().focus().deleteSelection();
+  text.split("\n\n").forEach((paragraph, paragraphIndex) => {
+    if (paragraphIndex > 0) chain.splitBlock();
+    paragraph.split("\n").forEach((line, lineIndex) => {
+      if (lineIndex > 0) chain.setHardBreak();
+      if (line) chain.insertContent(line);
+    });
+  });
+  if (!chain.run()) return false;
+  const to = editor.state.selection.from;
+  lastDictation = {
+    from,
+    to,
+    text: editor.state.doc.textBetween(from, to, "\n\n", "\n"),
+  };
+  highlight(DICTATED_HIGHLIGHT, from, to);
+  return true;
+};
+
+/**
+ * Deletes the sentence before the caret (from the end of the previous sentence), in the caret's
+ * paragraph, or the previous paragraph's last sentence when the caret stands at a paragraph start.
+ *
+ * @param editor - Editor.
+ * @returns Whether a sentence was deleted.
+ */
+const deleteLastSentence = (editor: Editor): boolean => {
+  const { $from } = editor.state.selection;
+  let block = $from.parent;
+  let blockStart = $from.start();
+  let end = $from.pos;
+  if (
+    $from.parentOffset === 0 ||
+    !block.textBetween(0, $from.parentOffset).trim()
+  ) {
+    const before = editor.state.doc.resolve(Math.max(0, $from.before()));
+    const previous = before.nodeBefore;
+    if (!previous?.isTextblock) return false;
+    block = previous;
+    blockStart = $from.before() - previous.nodeSize + 1;
+    end = blockStart + previous.content.size;
+  }
+  const text = block.textBetween(0, end - blockStart, undefined, " ");
+  const body = text.replace(/\s+$/, "");
+  if (!body) return false;
+  const boundary = Math.max(
+    ...[". ", "? ", "! "].map((mark) => {
+      const at = body.lastIndexOf(mark, body.length - 2);
+      return at < 0 ? -1 : at + mark.length;
+    }),
+    0,
+  );
+  return editor
+    .chain()
+    .focus()
+    .deleteRange({ from: blockStart + boundary, to: end })
+    .run();
+};
+
 /** Editor actions by name, for the toolbar, chords, the palette and voice. */
-const EDITOR_COMMANDS: Readonly<Record<string, (editor: Editor) => boolean>> = {
+const EDITOR_COMMANDS: Readonly<
+  Record<string, (editor: Editor, args: Record<string, string>) => boolean>
+> = {
+  "text.insert": (editor, args) => insertDictation(editor, args.text ?? ""),
+  "text.newLine": (editor) => editor.chain().focus().setHardBreak().run(),
+  "text.newParagraph": (editor) => editor.chain().focus().splitBlock().run(),
+  "text.deleteLastSentence": (editor) => deleteLastSentence(editor),
+  "text.deleteSelection": (editor) =>
+    !editor.state.selection.empty &&
+    editor.chain().focus().deleteSelection().run(),
+  "text.select": (editor, args) => {
+    const range = nearestOccurrence(editor, args.quote ?? "");
+    return Boolean(
+      range &&
+      editor.chain().focus().setTextSelection(range).scrollIntoView().run(),
+    );
+  },
+  "text.selectAndDelete": (editor, args) => {
+    const range = nearestOccurrence(editor, args.quote ?? "");
+    return Boolean(range && editor.chain().focus().deleteRange(range).run());
+  },
+  "text.replace": (editor, args) => {
+    const range = nearestOccurrence(editor, args.quote ?? "");
+    const replacement = args.with ?? "";
+    if (
+      !range ||
+      !editor.chain().focus().insertContentAt(range, replacement).run()
+    )
+      return false;
+    if (replacement)
+      highlight("added", range.from, range.from + replacement.length);
+    return true;
+  },
+  "text.scratch": (editor) => {
+    if (!canScratchDictation() || !lastDictation) return false;
+    const range = { from: lastDictation.from, to: lastDictation.to };
+    lastDictation = null;
+    return editor.chain().focus().deleteRange(range).run();
+  },
   undo: (editor) => editor.chain().focus().undo().run(),
   redo: (editor) => editor.chain().focus().redo().run(),
   clear: (editor) => editor.chain().focus().clearContent(true).run(),
@@ -458,14 +684,18 @@ const EDITOR_COMMANDS: Readonly<Record<string, (editor: Editor) => boolean>> = {
 /**
  * Runs an editor action by name.
  *
- * @param name - `bold`, `heading.section`, `setCaption`, `keyImage.moveUp`, …
+ * @param name - `bold`, `heading.section`, `setCaption`, `keyImage.moveUp`, `text.insert`, …
+ * @param args - The arguments of a text action (`text.insert { text }`, `text.select { quote }`,
+ *   `text.replace { quote, with }`), omitted for the others.
  * @returns Whether it ran (`false` for an unknown name, no editable editor, or an action that did
  *   not apply).
  */
-export const runEditorCommand = (name: string): boolean => {
+export const runEditorCommand = (name: string, args?: unknown): boolean => {
   const editor = editableEditor();
   const action = EDITOR_COMMANDS[name];
-  return Boolean(editor && action && action(editor));
+  return Boolean(
+    editor && action && action(editor, (args ?? {}) as Record<string, string>),
+  );
 };
 
 /** Names {@link runEditorCommand} accepts. */

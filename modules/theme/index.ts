@@ -11,6 +11,7 @@ export {
 } from "@/modules/theme/registry";
 export {
   THEME_SETTING_KEY,
+  showTheme,
   ThemeProvider,
   toggleTheme,
   useTheme,

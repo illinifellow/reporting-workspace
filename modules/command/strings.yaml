@@ -16,6 +16,10 @@ en:
     dock.toggleRail: Expand or collapse the side bar
     voice.panel.toggle: Show or hide the voice pane
     voice.listen: Listen for a command (hold Space)
+    voice.mode.command: Switch voice to commands
+    voice.mode.dictation: Switch voice to dictation
+    voice.cancel: Cancel the voice steps still waiting
+    voice.help: Show or hide what you can say
     viewer.tool.stackScroll: Scroll through slices with the mouse
     viewer.tool.windowLevel: Adjust the window with the mouse
     viewer.tool.zoom: Zoom with the mouse
@@ -31,6 +35,14 @@ en:
     viewer.viewport.maximize: Fill the viewer with the active viewport, or bring the layout back
     viewer.keyImage: Add the current slice to the report as a key image
     viewer.levels: Show or hide the level labels
+    viewer.levels.show: Show the level labels
+    viewer.levels.hide: Hide the level labels
+    viewer.goToSlice: Go to a slice by its number
+    viewer.showSeries: Show a series by its plane and weighting
+    viewer.setLayout: Set the viewport layout
+    viewer.windowPreset: Apply a window preset
+    viewer.compare: Compare with a prior study
+    viewer.compare.stop: Stop comparing with the prior
     report.undo: Undo
     report.redo: Redo
     report.clear: Clear the report
@@ -52,10 +64,21 @@ en:
     report.conclusion: Generate conclusion
     report.review: Review with AI
     report.pdf: Download PDF
+    report.copy: Copy the report text
+    report.text.insert: Write text at the cursor
+    report.text.newLine: Start a new line
+    report.text.newParagraph: Start a new paragraph
+    report.text.deleteLastSentence: Delete the last sentence
+    report.text.deleteSelection: Delete the selected text
+    report.text.select: Select a phrase of the report
+    report.text.selectAndDelete: Delete a phrase of the report
+    report.text.replace: Replace a phrase of the report
+    report.text.scratch: Take back the text dictated last
     worklist.next: Next case in the list
     worklist.previous: Previous case in the list
     worklist.open: Open the selected case
     worklist.openFirstUnread: Open first unread case
+    worklist.openCase: Open a case of the worklist
     worklist.refresh: Refresh the worklist
     worklist.tab.today: Show today's cases
     worklist.tab.drafts: Show drafts
@@ -76,6 +99,36 @@ en:
     profile.signOut: Sign out
     stats.open: Show or hide your stats
     sync.open: Show or hide the sync centre
+    dock.show: Show a pane and focus it
+    dock.minimize: Minimize a pane to its strip
+    dock.restore: Restore a minimized pane
+    dock.maximize: Fill the workspace with one pane
+    dock.restoreAll: Restore every minimized pane
+    dock.move: Move a pane to a side of the workspace or of another pane
+    dock.swap: Swap two panes
+    dock.resize: Make a pane wider, narrower, taller or shorter
+    dock.rail: Expand or collapse the side bar
+    sync.retryAll: Send every waiting change again
+    stats.section: Open a Stats sub-screen
+    stats.range: Show Stats for a period
+    worklist.sortBy: Sort the worklist by a column
+    worklist.search: Search the worklist
+    worklist.clearSearch: Clear the worklist search
+    worklist.loadMore: Load more cases
+    worklist.view: Show the worklist as cards or as a table
+    settings.set: Change a setting
+    settings.textSize: Change the text size
+    profile.setTheme: Switch to a theme
+    report.panel.close: Close the History or Checks panel
+    report.history.restore: Restore the version shown in History
+    report.retrySave: Save the report again
+    ui.activate: Press a control on the screen
+    ui.setValue: Set a field, switch or choice on the screen
+    ui.scroll: Scroll a list or pane
+    ui.focus: Move the focus to a control
+    ui.drag: Drag a seam or handle
+    ui.type: Type text into the focused field
+    ui.key: Press a key or shortcut
   short:
     commands.palette: Commands
     dock.focus.worklist: Worklist
@@ -91,6 +144,10 @@ en:
     dock.toggleRail: Side bar
     voice.panel.toggle: Voice pane
     voice.listen: Listen
+    voice.mode.command: Commands
+    voice.mode.dictation: Dictation
+    voice.cancel: Cancel
+    voice.help: What can I say?
     viewer.tool.stackScroll: Scroll
     viewer.tool.windowLevel: Window
     viewer.tool.zoom: Zoom
@@ -106,6 +163,14 @@ en:
     viewer.viewport.maximize: One-up
     viewer.keyImage: Add key image
     viewer.levels: Levels
+    viewer.levels.show: Show levels
+    viewer.levels.hide: Hide levels
+    viewer.goToSlice: Go to slice
+    viewer.showSeries: Show series
+    viewer.setLayout: Set layout
+    viewer.windowPreset: Window preset
+    viewer.compare: Compare
+    viewer.compare.stop: Stop comparing
     report.undo: Undo
     report.redo: Redo
     report.clear: Clear
@@ -127,10 +192,21 @@ en:
     report.conclusion: Conclusion
     report.review: Review
     report.pdf: PDF
+    report.copy: Copy text
+    report.text.insert: Write
+    report.text.newLine: New line
+    report.text.newParagraph: New paragraph
+    report.text.deleteLastSentence: Delete sentence
+    report.text.deleteSelection: Delete selection
+    report.text.select: Select phrase
+    report.text.selectAndDelete: Delete phrase
+    report.text.replace: Replace phrase
+    report.text.scratch: Scratch that
     worklist.next: Next
     worklist.previous: Previous
     worklist.open: Open case
     worklist.openFirstUnread: First unread
+    worklist.openCase: Open case
     worklist.refresh: Refresh
     worklist.tab.today: Today
     worklist.tab.drafts: Drafts
@@ -151,6 +227,36 @@ en:
     profile.signOut: Sign out
     stats.open: Stats
     sync.open: Sync
+    dock.show: Show pane
+    dock.minimize: Minimize
+    dock.restore: Restore
+    dock.maximize: Maximize
+    dock.restoreAll: Restore all
+    dock.move: Move pane
+    dock.swap: Swap panes
+    dock.resize: Resize pane
+    dock.rail: Side bar
+    sync.retryAll: Retry
+    stats.section: Stats section
+    stats.range: Stats period
+    worklist.sortBy: Sort by
+    worklist.search: Search
+    worklist.clearSearch: Clear search
+    worklist.loadMore: Load more
+    worklist.view: Cards or table
+    settings.set: Setting
+    settings.textSize: Text size
+    profile.setTheme: Theme
+    report.panel.close: Close panel
+    report.history.restore: Restore version
+    report.retrySave: Save again
+    ui.activate: Press
+    ui.setValue: Set value
+    ui.scroll: Scroll
+    ui.focus: Focus
+    ui.drag: Drag
+    ui.type: Type
+    ui.key: Key
   areas:
     worklist: Worklist
     viewer: Viewer
@@ -188,5 +294,30 @@ en:
     reportBusy: This is already in progress. Please wait a moment.
     notAvailableYet: This is not available on this server yet.
     needsConnection: This needs a connection to the server.
+    quoteNotFound: The report has no such phrase.
+    nothingSelected: Select some text in the report first.
+    nothingDictated: There is no dictated text to take back.
+    caseNotListed: The worklist does not show this case.
+    noAnswer: The command did not answer in time.
+    noSuchSlice: The series on screen has no slice with this number.
+    noSuchSeries: The study on screen has no such series.
+    noPrior: This case has no prior studies.
+    noSuchPrior: This case has no such prior study.
+    paneWindowSilent: The window showing this pane did not answer. Please check that it is still open.
+    paneFolded: The pane is already minimized.
+    paneNotFolded: The pane is not minimized.
+    noneFolded: No pane is minimized.
+    samePane: Name two different panes.
+    noSearch: The worklist has no search to clear.
+    textSizeLimit: The text is already at that end of its sizes.
+    controlGone: That control is no longer on the screen.
+    controlDisabled: That control is unavailable right now.
+    unsafeControl: This one acts through its own command, which checks first. Please say the command itself.
+    noSuchRegion: There is nothing to scroll there.
+    noTarget: Name what to act on.
+    noSuchOption: That option is not in the list.
+    takesNoValue: That control takes no value.
+    badChord: Name a key to press.
+    nothingFocused: Place the cursor in a field first.
   unknown: "Unknown command {id}"
   gesture: "{modifier}+drag an image into the report"

@@ -27,6 +27,8 @@ import { statusStore } from "@/modules/status/registry";
 import { trackerStore } from "@/modules/tracker/registry";
 import { userStore } from "@/modules/user/registry";
 import { winsyncStore } from "@/modules/winsync/registry";
+import { voiceStore } from "@/modules/voice/registry";
+import { uimapStore } from "@/modules/uimap/registry";
 import { worklistStore } from "@/modules/worklist/registry";
 import { workstationStore } from "@/modules/workstation/registry";
 
@@ -64,6 +66,8 @@ export const STORE_MODULES: readonly StoreModule[] = [
   statsStore,
   chunkStore,
   stateSyncStore,
+  voiceStore,
+  uimapStore,
 ];
 
 /** Every slice reducer by root key; a module's slices are spread in here once. */
@@ -88,4 +92,6 @@ export const ROOT_REDUCERS = {
   ...historyStore.reducers,
   ...statsStore.reducers,
   ...stateSyncStore.reducers,
+  ...voiceStore.reducers,
+  ...uimapStore.reducers,
 };

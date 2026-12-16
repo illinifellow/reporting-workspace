@@ -2,6 +2,8 @@
 en:
   search: Search patients or accessions
   searchClear: Clear the search
+  # What a screen reader says for a cell with no value (a dash on screen).
+  notAvailable: Not available
   tabs:
     today: Today
     drafts: Drafts

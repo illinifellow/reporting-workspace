@@ -8,7 +8,7 @@
  * reports as minified, so the side bar can say "collapsed" at once.
  */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import type { DockCommand, DockState } from "@/modules/dock/types";
+import type { DockCommand, DockOrder, DockState } from "@/modules/dock/types";
 import { DEFAULT_CLOSED_PANES, type PaneId } from "@/modules/workstation/panes";
 import type { RequestError, RequestState } from "@/store/types";
 
@@ -132,11 +132,18 @@ export const workstationSlice = createSlice({
     /** Orders the dock to fold or unfold a pane as the reader's own minify or restore. */
     FOLD_PANE: (
       state,
-      action: PayloadAction<{ pane: PaneId; kind: DockCommand["kind"] }>,
+      action: PayloadAction<{ pane: PaneId; kind: "collapse" | "expand" }>,
     ) => {
       state.ui.command = {
         kind: action.payload.kind,
         panelId: action.payload.pane,
+        nonce: (state.ui.command?.nonce ?? 0) + 1,
+      };
+    },
+    /** Orders the dock to move, swap, resize, maximize or restore panes as the reader's gesture. */
+    ORDER_DOCK: (state, action: PayloadAction<DockOrder>) => {
+      state.ui.command = {
+        ...action.payload,
         nonce: (state.ui.command?.nonce ?? 0) + 1,
       };
     },

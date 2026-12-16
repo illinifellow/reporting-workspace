@@ -24,6 +24,7 @@ import {
   patients,
   reportVersions,
   studies,
+  users,
 } from "@/server/db/schema";
 import { assertEpoch, readDatasetEpoch } from "@/server/epoch";
 import { ApiError } from "@/server/http/errors";
@@ -385,12 +386,33 @@ export const appendVersion = async (
 };
 
 /**
+ * Keeps the zone a sign or reopen was sent with as the reader's zone, so the signing time in the PDF
+ * and the statistics' local days follow the reader's clock at that moment.
+ *
+ * @param transaction - Open transaction.
+ * @param userId - Reader.
+ * @param zone - IANA zone from the request; absent leaves the stored zone as it is.
+ */
+const rememberReaderZone = async (
+  transaction: Database,
+  userId: string,
+  zone: string | undefined,
+) => {
+  if (zone)
+    await transaction
+      .update(users)
+      .set({ timezone: zone })
+      .where(eq(users.id, userId));
+};
+
+/**
  * Signs the latest version: checks it, appends a `signed` version, starts the hold and writes the
  * read fact with the day's statistics roll-up, all in one transaction.
  *
  * @param database - Database.
  * @param input - Case, user, the seq being signed, the dataset epoch, optionally the SHA-256 of the
- *   document the radiologist saw (an offline sign carries it) and the client's read signals.
+ *   document the radiologist saw (an offline sign carries it), the client's read signals and the
+ *   reader's zone at signing (kept as the reader's zone).
  * @param now - Current time.
  * @returns The case status, `signedAt`, `holdUntil` and the signed version's seq.
  * @throws ApiError 409 REPORT_VERSION_CONFLICT when `seq` is not the latest, 409 SIGN_HASH_MISMATCH
@@ -406,6 +428,7 @@ export const signReport = async (
     epoch: number;
     documentHash?: string;
     signals?: ReadSignals;
+    clientTimezone?: string;
   },
   now: Date,
 ) => {
@@ -467,6 +490,7 @@ export const signReport = async (
         now.getTime() + SERVER_CONFIG.report.holdSeconds * 1000,
       );
       const stats = source.stats as VersionStats;
+      await rememberReaderZone(transaction, input.userId, input.clientTimezone);
       await recordCaseRead(transaction, {
         caseId: row.id,
         userId: input.userId,
@@ -522,14 +546,19 @@ export const signReport = async (
  * removed (the next sign writes a new one, marked as reopened during hold).
  *
  * @param database - Database.
- * @param input - Case, user and the dataset epoch.
+ * @param input - Case, user, the dataset epoch and the reader's zone (kept as the reader's zone).
  * @param now - Current time.
  * @returns The case status (`draft`).
  * @throws ApiError 409 HOLD_EXPIRED after the hold, 409 INVALID_CASE_STATUS when not on hold.
  */
 export const reopenReport = async (
   database: Database,
-  input: { caseId: string; userId: string; epoch: number },
+  input: {
+    caseId: string;
+    userId: string;
+    epoch: number;
+    clientTimezone?: string;
+  },
   now: Date,
 ) => {
   await finalizeExpiredHolds(database, now, input.caseId);
@@ -553,6 +582,7 @@ export const reopenReport = async (
         ERROR_CODES.INVALID_CASE_STATUS,
         `Case is ${row.status}, not on hold`,
       );
+    await rememberReaderZone(transaction, input.userId, input.clientTimezone);
     await transaction
       .update(cases)
       .set({ status: "draft", signedAt: null, holdUntil: null, updatedAt: now })

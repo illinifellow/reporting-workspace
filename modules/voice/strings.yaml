@@ -1,0 +1,131 @@
+# Copy of voice: the Voice pane, the composer, the floating transcript, the status-bar segment, the
+# step labels of the log and the notices of a failed start.
+en:
+  modes:
+    command: Command
+    dictation: Dictation
+  session:
+    noCase: No open case
+    today: "Today, {time}"
+    pick: Sessions of this case
+    current: Current session
+  composer:
+    idle: Press the microphone or hold Space to talk
+    starting: Opening the microphone…
+    listening: Listening…
+    hint: Hold Space to talk · Esc to stop
+    micOn: Stop listening
+    micOff: Start listening
+    floating: What voice hears. Drag it anywhere.
+  statuses:
+    pending: Waiting
+    running: Running
+    done: Done
+    failed: Failed
+    cancelled: Cancelled
+  sources:
+    fast: instant
+    ai: AI
+  show: Show
+  hide: Hide
+  details:
+    target: Target
+    arguments: Arguments
+    duration: Duration
+    source: Source
+    result: Result
+    resultDone: Done
+    written: Written
+  question: Which one?
+  questionTitle: Question
+  questionHint: Say it or click
+  summary: "{count} steps done"
+  summaryTime: "in {seconds} s"
+  planning: Understanding…
+  status:
+    listening: Listening
+    steps: "Voice · {count} steps done"
+  # What a step does, by command id; `{title}` is the command's own title and every text or number
+  # argument fills its own placeholder (`{slice}`). A command not listed reads as `default`.
+  labels:
+    default: "{title}"
+    worklist.openCase: "Opening case {name}"
+    report.text.insert: "Writing {words} words"
+    report.text.select: "Selecting “{quote}”"
+    report.text.selectAndDelete: "Deleting “{quote}”"
+    report.text.replace: "Replacing “{quote}” with “{with}”"
+    report.text.scratch: Taking back the dictated text
+    voice.mode.command: Switching to commands
+    voice.mode.dictation: Switching to dictation
+    voice.listen: Stopping listening
+    viewer.goToSlice: "Going to slice {slice}"
+    viewer.setLayout: "Setting the layout to {layout}"
+    viewer.windowPreset: "Applying the {preset} window"
+    unknown: An action
+    viewer.showSeries: "Showing {plane} {weighting}"
+    dock.show: "Showing the {pane}"
+    dock.close: "Hiding the {pane}"
+    dock.minimize: "Minimizing the {pane}"
+    dock.restore: "Restoring the {pane}"
+    dock.maximize: "Filling the workspace with the {pane}"
+    dock.popOut: "Opening the {pane} in its own window"
+    dock.return: "Bringing the {pane} back"
+    dock.move: "Moving the {pane} to the {edge}"
+    dock.swap: "Swapping the {pane} and the {with}"
+    dock.resize: "Resizing the {pane}"
+    worklist.search: "Searching for “{query}”"
+    worklist.sortBy: "Sorting by {column}"
+    worklist.view: "Showing the worklist as {view}"
+    settings.textSize: Changing the text size
+    profile.setTheme: "Switching to the {theme} theme"
+    stats.section: "Opening {section} stats"
+    stats.range: "Showing stats for {range}"
+    ui.activate: "Pressing {id}"
+    ui.setValue: "Setting {id} to {value}"
+    ui.scroll: Scrolling
+    ui.focus: "Focusing {id}"
+    ui.drag: "Dragging {id}"
+    ui.type: "Typing “{text}”"
+    ui.key: "Pressing {chord}"
+  words:
+    worklist: worklist
+    viewer: viewer
+    report: report
+    voice: Voice pane
+    "1x1": one up
+    "1x2": two up
+    "2x1": two stacked
+    "2x2": four up
+    "1x3": three up
+    cards: cards
+    table: a table
+    graphite: dark (Graphite)
+    milk: light (Milk)
+    6months: the last 6 months
+    week: the last week
+    month: the last month
+    secondlooks: second looks
+    patientName: patient name
+    studyDate: study date
+    ageYears: age
+    priorsCount: priors
+    updatedAt: last change
+    receivedAt: arrival
+    keyImagesCount: key images
+  notUnderstood:
+    title: We didn't understand this.
+    try: "Try saying:"
+  help:
+    title: What you can say
+    lead: Say it in your own words — these are examples. Several commands in one breath run one after another.
+  micTest:
+    idle: Test the microphone
+    recording: Recording — say a few words
+    playing: Playing it back
+    blocked: Allow the microphone, then try again
+  notices:
+    unsupported: This browser can't recognise speech. Please open the workspace in Chrome to use voice.
+    notAllowed: The workspace may not use your microphone. Allow it with the icon left of the address bar, then try again.
+    network: Voice needs a connection to recognise speech. Please check your network and try again.
+    noMicrophone: We couldn't find a microphone. Please connect one, or pick another in Settings → Voice, and try again.
+    failed: Voice stopped working. We're sorry — please press the microphone to try again.

@@ -70,6 +70,15 @@
     min-height: 0;
   }
 
+  // A narrow viewer closes its series panel to OHIF's slim strip; the sketch draws the strip only.
+  &[data-panel-closed] .panel {
+    width: 2.06rem;
+
+    > * {
+      display: none;
+    }
+  }
+
   &[data-revealed] {
     opacity: 0;
     visibility: hidden;

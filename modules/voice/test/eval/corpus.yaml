@@ -1,0 +1,3217 @@
+# The voice evaluation corpus: what a reader says on a screen and what it must become.
+# `screen` names a captured planner request in fixtures/ (the commands on offer and the workspace
+# with its screen map); `expect` lists the steps in order (arguments compared as a subset; ">0" and
+# "<0" compare signs, "~0.67" a share within 0.05, "@patient:Name" is that patient's case id);
+# `alt` lists other acceptable step lists; `rest` marks steps that must leave words for a later
+# round. Read by modules/voice/test/eval.
+
+- say: open tom cruise
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: open Tom Cruise's case
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: pull up tom cruise
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: load the case of Tom Cruise
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: can you open tom cruise for me
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: let's look at Tom Cruise
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: go to Tom Cruise
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: I want to read Tom Cruise
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: open scarlett johansson
+  screen: nocase
+  category: registry
+  expect:
+    - {
+        command: worklist.openCase,
+        args: { caseId: "@patient:Scarlett Johansson" },
+      }
+- say: pull up Scarlett Johansson's study
+  screen: nocase
+  category: registry
+  expect:
+    - {
+        command: worklist.openCase,
+        args: { caseId: "@patient:Scarlett Johansson" },
+      }
+- say: open the case for Meryl Streep
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Meryl Streep" } }
+- say: show me meryl streep's case
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Meryl Streep" } }
+- say: open keanu
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Keanu Reeves" } }
+- say: keanu reeves please
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Keanu Reeves" } }
+- say: refresh the worklist
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.refresh }
+- say: reload the list
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.refresh }
+- say: refresh
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.refresh }
+- say: update the cases
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.refresh }
+- say: get the latest cases
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.refresh }
+- say: show drafts
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.drafts }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Drafts6 } }
+- say: drafts
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.drafts }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Drafts6 } }
+- say: show me my drafts
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.drafts }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Drafts6 } }
+- say: switch to the drafts tab
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.drafts }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Drafts6 } }
+- say: only drafts please
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.drafts }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Drafts6 } }
+- say: show cases on hold
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.hold }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/On hold0 } }
+- say: what's on hold
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.hold }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/On hold0 } }
+- say: on hold tab
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.hold }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/On hold0 } }
+- say: held cases
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.hold }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/On hold0 } }
+- say: show signed cases
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.signed }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Signed2 } }
+- say: signed
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.signed }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Signed2 } }
+- say: what have I signed
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.signed }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Signed2 } }
+- say: the signed tab
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.signed }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Signed2 } }
+- say: show today's cases
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.today }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Today14 } }
+- say: today
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.today }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Today14 } }
+- say: all of today's cases
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.tab.today }
+  alt:
+    - - { command: ui.activate, args: { id: worklist/tab/Today14 } }
+- say: sort by date
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: studyDate } }
+- say: sort the list by study date
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: studyDate } }
+- say: order the worklist by date
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: studyDate } }
+- say: sort by the date of the study
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: studyDate } }
+- say: sort by name
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: patientName } }
+- say: sort by patient name
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: patientName } }
+- say: order by patient
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: patientName } }
+- say: alphabetical by name
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: patientName } }
+- say: sort by status
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: status } }
+- say: order the cases by status
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: status } }
+- say: sort by age
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: ageYears } }
+- say: oldest patients first
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.sortBy, args: { column: ageYears } }
+- say: search for smith
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.search, args: { query: smith } }
+- say: find smith
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.search, args: { query: smith } }
+- say: look up smith
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.search, args: { query: smith } }
+- say: filter the worklist to smith
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.search, args: { query: smith } }
+- say: search the worklist for smith
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.search, args: { query: smith } }
+- say: search for RWA19310541
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.search, args: { query: RWA19310541 } }
+  alt:
+    - - { command: worklist.search, args: { query: rwa19310541 } }
+    - - { command: worklist.search, args: { query: accession RWA19310541 } }
+- say: find accession RWA19310541
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.search, args: { query: RWA19310541 } }
+  alt:
+    - - { command: worklist.search, args: { query: rwa19310541 } }
+    - - { command: worklist.search, args: { query: accession RWA19310541 } }
+- say: load more
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.loadMore }
+- say: show more cases
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.loadMore }
+- say: load more cases
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.loadMore }
+- say: give me more rows
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.loadMore }
+- say: down the list
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.next }
+- say: move down
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.next }
+- say: select the next case
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.next }
+- say: go down one
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.next }
+- say: up the list
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.previous }
+- say: move up
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.previous }
+- say: select the previous case
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.previous }
+- say: open the next case
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openFirstUnread }
+- say: next case
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openFirstUnread }
+- say: next patient
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openFirstUnread }
+- say: give me the next case
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openFirstUnread }
+- say: next study please
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openFirstUnread }
+- say: read the next one
+  screen: nocase
+  category: registry
+  expect:
+    - { command: worklist.openFirstUnread }
+- say: show the axial T2
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: axial T2
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: show me the axial t2
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: open the axial T2 series
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: pull up the axial T2
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: switch to the axial T2
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: can I see the axial T2
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: show the sagittal T1
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: T1 } }
+- say: sagittal T1
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: T1 } }
+- say: sag T1 please
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: T1 } }
+- say: go to the sagittal T1
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: T1 } }
+- say: show the STIR
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { weighting: STIR } }
+- say: STIR please
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { weighting: STIR } }
+- say: switch to the STIR
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { weighting: STIR } }
+- say: show the sagittal STIR
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: STIR } }
+- say: sagittal stir
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: STIR } }
+- say: show the axials
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial } }
+- say: switch to axial
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial } }
+- say: axial series
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial } }
+- say: go to slice 12
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: slice 12
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: slice twelve
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: jump to image 12
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: take me to slice twelve
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: show slice 12
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: go to slice twenty five
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 25 } }
+- say: image 25
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 25 } }
+- say: next slice
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.nextSlice }
+- say: next image
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.nextSlice }
+- say: one slice down
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.nextSlice }
+- say: forward a slice
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.nextSlice }
+- say: previous slice
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.previousSlice }
+- say: back a slice
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.previousSlice }
+- say: previous image
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.previousSlice }
+- say: next series
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.nextSeries }
+- say: next sequence
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.nextSeries }
+- say: previous series
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.previousSeries }
+- say: previous sequence
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.previousSeries }
+- say: two up
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 1x2 } }
+- say: side by side layout
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 1x2 } }
+- say: set the layout to two up
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 1x2 } }
+- say: layout one by two
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 1x2 } }
+- say: four up
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 2x2 } }
+- say: two by two layout
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 2x2 } }
+- say: quad layout
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 2x2 } }
+- say: one up
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 1x1 } }
+  alt:
+    - - { command: viewer.viewport.maximize }
+- say: single viewport layout
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.setLayout, args: { layout: 1x1 } }
+  alt:
+    - - { command: viewer.viewport.maximize }
+- say: soft tissue window
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.windowPreset, args: { preset: soft } }
+- say: apply the soft tissue window
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.windowPreset, args: { preset: soft } }
+- say: window for soft tissue
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.windowPreset, args: { preset: soft } }
+- say: bone window
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.windowPreset, args: { preset: marrow } }
+- say: marrow window
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.windowPreset, args: { preset: marrow } }
+- say: use the marrow window
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.windowPreset, args: { preset: marrow } }
+- say: fluid window
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.windowPreset, args: { preset: fluid } }
+- say: high contrast window
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.windowPreset, args: { preset: contrast } }
+- say: add key image
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.keyImage }
+- say: add this image to the report
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.keyImage }
+- say: save this as a key image
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.keyImage }
+- say: capture this image
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.keyImage }
+- say: mark this slice as key
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.keyImage }
+- say: reset the view
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.reset }
+- say: reset the image
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.reset }
+- say: reset zoom
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.reset }
+- say: show the levels
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.levels.show }
+- say: label the levels
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.levels.show }
+- say: levels on
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.levels.show }
+- say: hide the levels
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.levels.hide }
+- say: levels off
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.levels.hide }
+- say: turn off the level labels
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.levels.hide }
+- say: measure
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.tool.length }
+- say: measure a length
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.tool.length }
+- say: ruler
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.tool.length }
+- say: zoom tool
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.tool.zoom }
+- say: zoom with the mouse
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.tool.zoom }
+- say: pan tool
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.tool.pan }
+- say: stop comparing
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.compare.stop }
+- say: close the prior
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.compare.stop }
+- say: no more comparison
+  screen: case
+  category: registry
+  expect:
+    - { command: viewer.compare.stop }
+- say: generate conclusion
+  screen: case
+  category: registry
+  expect:
+    - { command: report.conclusion }
+- say: generate the conclusion
+  screen: case
+  category: registry
+  expect:
+    - { command: report.conclusion }
+- say: write the conclusion
+  screen: case
+  category: registry
+  expect:
+    - { command: report.conclusion }
+- say: draft the impression
+  screen: case
+  category: registry
+  expect:
+    - { command: report.conclusion }
+- say: write me an impression
+  screen: case
+  category: registry
+  expect:
+    - { command: report.conclusion }
+- say: can you write the conclusion
+  screen: case
+  category: registry
+  expect:
+    - { command: report.conclusion }
+- say: review the report
+  screen: case
+  category: registry
+  expect:
+    - { command: report.review }
+- say: check the report with ai
+  screen: case
+  category: registry
+  expect:
+    - { command: report.review }
+- say: proofread the report
+  screen: case
+  category: registry
+  expect:
+    - { command: report.review }
+- say: review it
+  screen: case
+  category: registry
+  expect:
+    - { command: report.review }
+- say: sign the report
+  screen: case
+  category: registry
+  expect:
+    - { command: report.sign }
+- say: sign it
+  screen: case
+  category: registry
+  expect:
+    - { command: report.sign }
+- say: sign off
+  screen: case
+  category: registry
+  expect:
+    - { command: report.sign }
+- say: finalize the report
+  screen: case
+  category: registry
+  expect:
+    - { command: report.sign }
+- say: download pdf
+  screen: case
+  category: registry
+  expect:
+    - { command: report.pdf }
+- say: export the pdf
+  screen: case
+  category: registry
+  expect:
+    - { command: report.pdf }
+- say: save as pdf
+  screen: case
+  category: registry
+  expect:
+    - { command: report.pdf }
+- say: get me the pdf
+  screen: case
+  category: registry
+  expect:
+    - { command: report.pdf }
+- say: show the history
+  screen: case
+  category: registry
+  expect:
+    - { command: report.history }
+- say: version history
+  screen: case
+  category: registry
+  expect:
+    - { command: report.history }
+- say: show previous versions
+  screen: case
+  category: registry
+  expect:
+    - { command: report.history }
+- say: open the history
+  screen: case
+  category: registry
+  expect:
+    - { command: report.history }
+- say: show the checks
+  screen: case
+  category: registry
+  expect:
+    - { command: report.checks.toggle }
+- say: what's wrong with the report
+  screen: case
+  category: registry
+  expect:
+    - { command: report.checks.toggle }
+- say: open checks
+  screen: case
+  category: registry
+  expect:
+    - { command: report.checks.toggle }
+- say: close the panel
+  screen: history
+  category: registry
+  expect:
+    - { command: report.panel.close }
+  alt:
+    - - { command: report.history }
+    - - { command: ui.activate, args: { id: report/button/Close#2 } }
+- say: close history
+  screen: history
+  category: registry
+  expect:
+    - { command: report.panel.close }
+  alt:
+    - - { command: report.history }
+    - - { command: ui.activate, args: { id: report/button/Close#2 } }
+- say: hide the panel
+  screen: history
+  category: registry
+  expect:
+    - { command: report.panel.close }
+  alt:
+    - - { command: report.history }
+    - - { command: ui.activate, args: { id: report/button/Close#2 } }
+- say: undo
+  screen: case
+  category: registry
+  expect:
+    - { command: report.undo }
+- say: undo that change
+  screen: case
+  category: registry
+  expect:
+    - { command: report.undo }
+- say: redo
+  screen: case
+  category: registry
+  expect:
+    - { command: report.redo }
+- say: bold
+  screen: case
+  category: registry
+  expect:
+    - { command: report.bold }
+- say: make it bold
+  screen: case
+  category: registry
+  expect:
+    - { command: report.bold }
+- say: italic
+  screen: case
+  category: registry
+  expect:
+    - { command: report.italic }
+- say: italics please
+  screen: case
+  category: registry
+  expect:
+    - { command: report.italic }
+- say: bullet list
+  screen: case
+  category: registry
+  expect:
+    - { command: report.bulletList }
+- say: start a bulleted list
+  screen: case
+  category: registry
+  expect:
+    - { command: report.bulletList }
+- say: numbered list
+  screen: case
+  category: registry
+  expect:
+    - { command: report.orderedList }
+- say: section heading
+  screen: case
+  category: registry
+  expect:
+    - { command: report.heading.section }
+- say: make this a heading
+  screen: case
+  category: registry
+  expect:
+    - { command: report.heading.section }
+- say: clear formatting
+  screen: case
+  category: registry
+  expect:
+    - { command: report.clearFormatting }
+- say: plain text
+  screen: case
+  category: registry
+  expect:
+    - { command: report.clearFormatting }
+- say: new paragraph
+  screen: case
+  category: registry
+  expect:
+    - { command: report.text.newParagraph }
+- say: delete the last sentence
+  screen: case
+  category: registry
+  expect:
+    - { command: report.text.deleteLastSentence }
+- say: remove the last sentence
+  screen: case
+  category: registry
+  expect:
+    - { command: report.text.deleteLastSentence }
+- say: patient details
+  screen: case
+  category: registry
+  expect:
+    - { command: case.info }
+- say: show patient info
+  screen: case
+  category: registry
+  expect:
+    - { command: case.info }
+- say: who is the patient
+  screen: case
+  category: registry
+  expect:
+    - { command: case.info }
+- say: what can i say
+  screen: case
+  category: registry
+  expect:
+    - { command: voice.help }
+- say: help
+  screen: case
+  category: registry
+  expect:
+    - { command: voice.help }
+- say: show me what i can say
+  screen: case
+  category: registry
+  expect:
+    - { command: voice.help }
+- say: what are the commands
+  screen: case
+  category: registry
+  expect:
+    - { command: voice.help }
+- say: how do I use voice
+  screen: case
+  category: registry
+  expect:
+    - { command: voice.help }
+- say: dictation mode
+  screen: case
+  category: registry
+  expect:
+    - { command: voice.mode.dictation }
+- say: start dictation
+  screen: case
+  category: registry
+  expect:
+    - { command: voice.mode.dictation }
+- say: switch to dictation
+  screen: case
+  category: registry
+  expect:
+    - { command: voice.mode.dictation }
+- say: settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.open }
+- say: open settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.open }
+- say: preferences
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.open }
+- say: show settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.open }
+- say: display settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.display }
+- say: open the display settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.display }
+- say: appearance settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.display }
+- say: viewer settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.viewer }
+- say: image settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.viewer }
+- say: keyboard shortcuts
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.shortcuts }
+- say: show shortcuts
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.shortcuts }
+- say: voice settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.voice }
+- say: microphone settings
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.voice }
+- say: close settings
+  screen: settings
+  category: registry
+  expect:
+    - { command: settings.close }
+  alt:
+    - - { command: settings.open }
+    - - {
+          command: ui.activate,
+          args: { id: settings/button/Back to the workspace },
+        }
+- say: back to the workspace
+  screen: settings
+  category: registry
+  expect:
+    - { command: settings.close }
+  alt:
+    - - { command: settings.open }
+    - - {
+          command: ui.activate,
+          args: { id: settings/button/Back to the workspace },
+        }
+- say: leave settings
+  screen: settings
+  category: registry
+  expect:
+    - { command: settings.close }
+  alt:
+    - - { command: settings.open }
+    - - {
+          command: ui.activate,
+          args: { id: settings/button/Back to the workspace },
+        }
+- say: back to work
+  screen: settings
+  category: registry
+  expect:
+    - { command: settings.close }
+  alt:
+    - - { command: settings.open }
+    - - {
+          command: ui.activate,
+          args: { id: settings/button/Back to the workspace },
+        }
+- say: show my stats
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.open }
+- say: stats
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.open }
+- say: how am i doing
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.open }
+- say: open statistics
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.open }
+- say: show the speed stats
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.section, args: { section: speed } }
+  alt:
+    - - { command: stats.open }
+      - { command: stats.section, args: { section: speed } }
+- say: speed stats
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.section, args: { section: speed } }
+  alt:
+    - - { command: stats.open }
+      - { command: stats.section, args: { section: speed } }
+- say: open speed in stats
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.section, args: { section: speed } }
+  alt:
+    - - { command: stats.open }
+      - { command: stats.section, args: { section: speed } }
+- say: how fast am I
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.section, args: { section: speed } }
+  alt:
+    - - { command: stats.open }
+      - { command: stats.section, args: { section: speed } }
+- say: workload stats
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.section, args: { section: workload } }
+  alt:
+    - - { command: stats.open }
+      - { command: stats.section, args: { section: workload } }
+- say: show my workload
+  screen: case
+  category: registry
+  expect:
+    - { command: stats.section, args: { section: workload } }
+  alt:
+    - - { command: stats.open }
+      - { command: stats.section, args: { section: workload } }
+- say: show the last week
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/Week } }
+- say: stats for the week
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/Week } }
+- say: over the past week
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/Week } }
+- say: last 7 days
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/Week } }
+- say: six months
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.range, args: { range: 6months } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/6 months } }
+- say: last six months
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.range, args: { range: 6months } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/6 months } }
+- say: half a year
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.range, args: { range: 6months } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/6 months } }
+- say: second looks
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.section, args: { section: secondlooks } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/button/Second looks } }
+- say: show second looks
+  screen: stats
+  category: registry
+  expect:
+    - { command: stats.section, args: { section: secondlooks } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/button/Second looks } }
+- say: sync centre
+  screen: case
+  category: registry
+  expect:
+    - { command: sync.open }
+- say: show the sync center
+  screen: case
+  category: registry
+  expect:
+    - { command: sync.open }
+- say: what is waiting to sync
+  screen: case
+  category: registry
+  expect:
+    - { command: sync.open }
+- say: pending changes
+  screen: case
+  category: registry
+  expect:
+    - { command: sync.open }
+- say: retry sync
+  screen: sync
+  category: registry
+  expect:
+    - { command: sync.retryAll }
+- say: send everything again
+  screen: sync
+  category: registry
+  expect:
+    - { command: sync.retryAll }
+- say: sync now
+  screen: sync
+  category: registry
+  expect:
+    - { command: sync.retryAll }
+- say: dark theme
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.setTheme, args: { theme: graphite } }
+- say: switch to dark mode
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.setTheme, args: { theme: graphite } }
+- say: go dark
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.setTheme, args: { theme: graphite } }
+- say: graphite theme
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.setTheme, args: { theme: graphite } }
+- say: light theme
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.setTheme, args: { theme: milk } }
+- say: light mode please
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.setTheme, args: { theme: milk } }
+- say: milk theme
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.setTheme, args: { theme: milk } }
+- say: make it bright
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.setTheme, args: { theme: milk } }
+- say: switch the theme
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.toggleTheme }
+- say: change the theme
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.toggleTheme }
+- say: toggle the theme
+  screen: case
+  category: registry
+  expect:
+    - { command: profile.toggleTheme }
+- say: bigger text
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { step: larger } }
+  alt:
+    - - { command: settings.textSize, args: { size: large } }
+- say: make the text bigger
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { step: larger } }
+  alt:
+    - - { command: settings.textSize, args: { size: large } }
+- say: increase the font size
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { step: larger } }
+  alt:
+    - - { command: settings.textSize, args: { size: large } }
+- say: zoom in the text
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { step: larger } }
+  alt:
+    - - { command: settings.textSize, args: { size: large } }
+- say: smaller text
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { step: smaller } }
+  alt:
+    - - { command: settings.textSize, args: { size: small } }
+- say: make the text smaller
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { step: smaller } }
+  alt:
+    - - { command: settings.textSize, args: { size: small } }
+- say: decrease the font size
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { step: smaller } }
+  alt:
+    - - { command: settings.textSize, args: { size: small } }
+- say: text size large
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { size: large } }
+- say: make the text large
+  screen: case
+  category: registry
+  expect:
+    - { command: settings.textSize, args: { size: large } }
+- say: turn on bionic reading
+  screen: case
+  category: registry
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: display.bionicReading, value: true },
+      }
+  alt:
+    - - { command: settings.open }
+      - {
+          command: settings.set,
+          args: { preference: display.bionicReading, value: true },
+        }
+    - - { command: settings.display }
+      - {
+          command: settings.set,
+          args: { preference: display.bionicReading, value: true },
+        }
+- say: enable bionic reading
+  screen: case
+  category: registry
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: display.bionicReading, value: true },
+      }
+  alt:
+    - - { command: settings.open }
+      - {
+          command: settings.set,
+          args: { preference: display.bionicReading, value: true },
+        }
+    - - { command: settings.display }
+      - {
+          command: settings.set,
+          args: { preference: display.bionicReading, value: true },
+        }
+- say: turn off auto next
+  screen: case
+  category: registry
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: workflow.autoNext, value: false },
+      }
+- say: stop opening the next case automatically
+  screen: case
+  category: registry
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: workflow.autoNext, value: false },
+      }
+- say: turn on multiviewer
+  screen: case
+  category: registry
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: viewer.multiviewer, value: true },
+      }
+- say: enable the multiviewer
+  screen: case
+  category: registry
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: viewer.multiviewer, value: true },
+      }
+- say: hide the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+  alt:
+    - - { command: dock.focus.worklist }
+- say: close the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+  alt:
+    - - { command: dock.focus.worklist }
+- say: stash the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+  alt:
+    - - { command: dock.focus.worklist }
+- say: tuck away the list
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+  alt:
+    - - { command: dock.focus.worklist }
+- say: get rid of the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+  alt:
+    - - { command: dock.focus.worklist }
+- say: show the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: worklist } }
+- say: bring up the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: worklist } }
+- say: reveal the list
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: worklist } }
+- say: focus the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: worklist } }
+- say: minimize the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: worklist } }
+- say: collapse the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: worklist } }
+- say: fold the list
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: worklist } }
+- say: maximize the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: worklist } }
+- say: make the worklist full screen
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: worklist } }
+- say: blow up the list
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: worklist } }
+- say: just the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: worklist } }
+- say: pop out the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: worklist } }
+- say: detach the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: worklist } }
+- say: undock the list
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: worklist } }
+- say: open the worklist in a new window
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: worklist } }
+- say: hide the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: viewer } }
+  alt:
+    - - { command: dock.focus.viewer }
+- say: close the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: viewer } }
+  alt:
+    - - { command: dock.focus.viewer }
+- say: stash the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: viewer } }
+  alt:
+    - - { command: dock.focus.viewer }
+- say: tuck away the images
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: viewer } }
+  alt:
+    - - { command: dock.focus.viewer }
+- say: get rid of the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: viewer } }
+  alt:
+    - - { command: dock.focus.viewer }
+- say: show the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: viewer } }
+- say: bring up the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: viewer } }
+- say: reveal the images
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: viewer } }
+- say: focus the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: viewer } }
+- say: minimize the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: viewer } }
+- say: collapse the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: viewer } }
+- say: fold the images
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: viewer } }
+- say: maximize the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: viewer } }
+- say: make the viewer full screen
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: viewer } }
+- say: blow up the images
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: viewer } }
+- say: just the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: viewer } }
+- say: pop out the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: viewer } }
+- say: detach the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: viewer } }
+- say: undock the images
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: viewer } }
+- say: open the viewer in a new window
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: viewer } }
+- say: hide the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: report } }
+  alt:
+    - - { command: dock.focus.report }
+- say: close the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: report } }
+  alt:
+    - - { command: dock.focus.report }
+- say: stash the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: report } }
+  alt:
+    - - { command: dock.focus.report }
+- say: tuck away the editor
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: report } }
+  alt:
+    - - { command: dock.focus.report }
+- say: get rid of the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: report } }
+  alt:
+    - - { command: dock.focus.report }
+- say: show the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: report } }
+- say: bring up the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: report } }
+- say: reveal the editor
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: report } }
+- say: focus the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: report } }
+- say: minimize the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: report } }
+- say: collapse the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: report } }
+- say: fold the editor
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: report } }
+- say: maximize the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: report } }
+- say: make the report full screen
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: report } }
+- say: blow up the editor
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: report } }
+- say: just the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: report } }
+- say: pop out the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: report } }
+- say: detach the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: report } }
+- say: undock the editor
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: report } }
+- say: open the report in a new window
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: report } }
+- say: hide the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: voice } }
+  alt:
+    - - { command: dock.focus.voice }
+- say: close the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: voice } }
+  alt:
+    - - { command: dock.focus.voice }
+- say: stash the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: voice } }
+  alt:
+    - - { command: dock.focus.voice }
+- say: tuck away the chat
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: voice } }
+  alt:
+    - - { command: dock.focus.voice }
+- say: get rid of the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.close, args: { pane: voice } }
+  alt:
+    - - { command: dock.focus.voice }
+- say: show the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: voice } }
+- say: bring up the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: voice } }
+- say: reveal the chat
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: voice } }
+- say: focus the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.show, args: { pane: voice } }
+- say: minimize the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: voice } }
+- say: collapse the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: voice } }
+- say: fold the chat
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.minimize, args: { pane: voice } }
+- say: maximize the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: voice } }
+- say: make the voice pane full screen
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: voice } }
+- say: blow up the chat
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: voice } }
+- say: just the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.maximize, args: { pane: voice } }
+- say: pop out the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: voice } }
+- say: detach the voice pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: voice } }
+- say: undock the chat
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: voice } }
+- say: open the voice pane in a new window
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.popOut, args: { pane: voice } }
+- say: restore the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.restore, args: { pane: report } }
+- say: expand the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.restore, args: { pane: report } }
+- say: unfold the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.restore, args: { pane: report } }
+- say: bring everything back
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.restoreAll }
+- say: restore all panes
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.restoreAll }
+- say: exit full screen
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.restoreAll }
+- say: show all panes
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.restoreAll }
+- say: reset the layout
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resetLayout }
+  alt:
+    - - { command: dock.restoreAll }
+- say: default layout
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resetLayout }
+  alt:
+    - - { command: dock.restoreAll }
+- say: put the panes back where they were
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resetLayout }
+  alt:
+    - - { command: dock.restoreAll }
+- say: dock the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.return, args: { pane: viewer } }
+- say: bring the viewer back in
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.return, args: { pane: viewer } }
+- say: reattach the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.return, args: { pane: viewer } }
+- say: make the report wider
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, by: ">0" } }
+- say: widen the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, by: ">0" } }
+- say: give the report more room
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, by: ">0" } }
+- say: make the report a bit wider
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, by: ">0" } }
+- say: stretch the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, by: ">0" } }
+- say: make the viewer bigger
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: viewer, by: ">0" } }
+- say: enlarge the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: viewer, by: ">0" } }
+- say: grow the images
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: viewer, by: ">0" } }
+- say: more space for the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: viewer, by: ">0" } }
+- say: make the worklist narrower
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: worklist, by: <0 } }
+- say: shrink the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: worklist, by: <0 } }
+- say: make the list smaller
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: worklist, by: <0 } }
+- say: less room for the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: worklist, by: <0 } }
+- say: viewer two thirds
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: viewer, share: ~0.67 } }
+- say: make the viewer two thirds
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: viewer, share: ~0.67 } }
+- say: give the viewer two thirds of the screen
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: viewer, share: ~0.67 } }
+- say: report half
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, share: ~0.5 } }
+- say: make the report half the width
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, share: ~0.5 } }
+- say: resize the report to half
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, share: ~0.5 } }
+- say: make the report 40 percent
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, share: ~0.4 } }
+- say: report forty percent wide
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.resize, args: { pane: report, share: ~0.4 } }
+- say: put the report on the left
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.move, args: { pane: report, edge: left } }
+- say: move the report to the left
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.move, args: { pane: report, edge: left } }
+- say: slide the report left
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.move, args: { pane: report, edge: left } }
+- say: snap the report to the left side
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.move, args: { pane: report, edge: left } }
+- say: move the viewer below the worklist
+  screen: case
+  category: dock
+  expect:
+    - {
+        command: dock.move,
+        args: { pane: viewer, edge: bottom, beside: worklist },
+      }
+- say: put the viewer under the worklist
+  screen: case
+  category: dock
+  expect:
+    - {
+        command: dock.move,
+        args: { pane: viewer, edge: bottom, beside: worklist },
+      }
+- say: dock the viewer beneath the worklist
+  screen: case
+  category: dock
+  expect:
+    - {
+        command: dock.move,
+        args: { pane: viewer, edge: bottom, beside: worklist },
+      }
+- say: put the voice pane on the right
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.move, args: { pane: voice, edge: right } }
+- say: move the chat to the right
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.move, args: { pane: voice, edge: right } }
+- say: put the worklist above the report
+  screen: case
+  category: dock
+  expect:
+    - {
+        command: dock.move,
+        args: { pane: worklist, edge: top, beside: report },
+      }
+- say: move the worklist over the report
+  screen: case
+  category: dock
+  expect:
+    - {
+        command: dock.move,
+        args: { pane: worklist, edge: top, beside: report },
+      }
+- say: swap the viewer and the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.swap, args: { pane: viewer, with: report } }
+  alt:
+    - - { command: dock.swap, args: { pane: report, with: viewer } }
+- say: switch the report and the viewer
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.swap, args: { pane: viewer, with: report } }
+  alt:
+    - - { command: dock.swap, args: { pane: report, with: viewer } }
+- say: exchange the viewer with the report
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.swap, args: { pane: viewer, with: report } }
+  alt:
+    - - { command: dock.swap, args: { pane: report, with: viewer } }
+- say: put the viewer where the report is
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.swap, args: { pane: viewer, with: report } }
+  alt:
+    - - { command: dock.swap, args: { pane: report, with: viewer } }
+- say: expand the side bar
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.rail, args: { expanded: true } }
+- say: open the side bar
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.rail, args: { expanded: true } }
+- say: show the side bar labels
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.rail, args: { expanded: true } }
+- say: collapse the side bar
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.rail, args: { expanded: false } }
+- say: shrink the side bar
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.rail, args: { expanded: false } }
+- say: show the worklist as a table
+  screen: case
+  category: dock
+  expect:
+    - { command: worklist.view, args: { view: table } }
+- say: table view
+  screen: case
+  category: dock
+  expect:
+    - { command: worklist.view, args: { view: table } }
+- say: switch to table view
+  screen: case
+  category: dock
+  expect:
+    - { command: worklist.view, args: { view: table } }
+- say: card view
+  screen: case
+  category: dock
+  expect:
+    - { command: worklist.view, args: { view: cards } }
+- say: show the worklist as cards
+  screen: case
+  category: dock
+  expect:
+    - { command: worklist.view, args: { view: cards } }
+- say: scroll the worklist down
+  screen: case
+  category: dock
+  expect:
+    - { command: ui.scroll, args: { area: worklist, direction: down } }
+  alt:
+    - - {
+          command: ui.scroll,
+          args: { region: worklist/scroll/main, direction: down },
+        }
+- say: scroll down in the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: ui.scroll, args: { area: worklist, direction: down } }
+  alt:
+    - - {
+          command: ui.scroll,
+          args: { region: worklist/scroll/main, direction: down },
+        }
+- say: page down in the worklist
+  screen: case
+  category: dock
+  expect:
+    - { command: ui.scroll, args: { area: worklist, direction: down } }
+  alt:
+    - - {
+          command: ui.scroll,
+          args: { region: worklist/scroll/main, direction: down },
+        }
+- say: scroll the report to the bottom
+  screen: case
+  category: dock
+  expect:
+    - { command: ui.scroll, args: { area: report, to: bottom } }
+  alt:
+    - - { command: ui.scroll, args: { region: report/scroll/main, to: bottom } }
+- say: go to the end of the report
+  screen: case
+  category: dock
+  expect:
+    - { command: ui.scroll, args: { area: report, to: bottom } }
+  alt:
+    - - { command: ui.scroll, args: { region: report/scroll/main, to: bottom } }
+- say: jump to the bottom of the report
+  screen: case
+  category: dock
+  expect:
+    - { command: ui.scroll, args: { area: report, to: bottom } }
+  alt:
+    - - { command: ui.scroll, args: { region: report/scroll/main, to: bottom } }
+- say: scroll the report up a bit
+  screen: case
+  category: dock
+  expect:
+    - { command: ui.scroll, args: { area: report, direction: up } }
+  alt:
+    - - {
+          command: ui.scroll,
+          args: { region: report/scroll/main, direction: up },
+        }
+- say: scroll up a little in the report
+  screen: case
+  category: dock
+  expect:
+    - { command: ui.scroll, args: { area: report, direction: up } }
+  alt:
+    - - {
+          command: ui.scroll,
+          args: { region: report/scroll/main, direction: up },
+        }
+- say: next pane
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.focusNext }
+- say: switch panes
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.focusNext }
+- say: cycle panes
+  screen: case
+  category: dock
+  expect:
+    - { command: dock.focusNext }
+- say: switch on bionic reading
+  screen: settings
+  category: ui
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: display.bionicReading, value: true },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args: { id: settings/switch/Bionic reading, value: true },
+        }
+    - - { command: ui.activate, args: { id: settings/switch/Bionic reading } }
+- say: flip the bionic reading switch
+  screen: settings
+  category: ui
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: display.bionicReading, value: true },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args: { id: settings/switch/Bionic reading, value: true },
+        }
+    - - { command: ui.activate, args: { id: settings/switch/Bionic reading } }
+- say: pick the large text size
+  screen: settings
+  category: ui
+  expect:
+    - { command: settings.textSize, args: { size: large } }
+  alt:
+    - - { command: ui.activate, args: { id: settings/tab/Large } }
+    - - {
+          command: settings.set,
+          args: { preference: display.textSize, value: large },
+        }
+- say: choose large
+  screen: settings
+  category: ui
+  expect:
+    - { command: settings.textSize, args: { size: large } }
+  alt:
+    - - { command: ui.activate, args: { id: settings/tab/Large } }
+    - - {
+          command: settings.set,
+          args: { preference: display.textSize, value: large },
+        }
+- say: large
+  screen: settings
+  category: ui
+  expect:
+    - { command: settings.textSize, args: { size: large } }
+  alt:
+    - - { command: ui.activate, args: { id: settings/tab/Large } }
+    - - {
+          command: settings.set,
+          args: { preference: display.textSize, value: large },
+        }
+- say: click milk
+  screen: settings
+  category: ui
+  expect:
+    - { command: profile.setTheme, args: { theme: milk } }
+  alt:
+    - - { command: ui.activate, args: { id: settings/tab/Milk } }
+- say: choose milk
+  screen: settings
+  category: ui
+  expect:
+    - { command: profile.setTheme, args: { theme: milk } }
+  alt:
+    - - { command: ui.activate, args: { id: settings/tab/Milk } }
+- say: pick the milk theme
+  screen: settings
+  category: ui
+  expect:
+    - { command: profile.setTheme, args: { theme: milk } }
+  alt:
+    - - { command: ui.activate, args: { id: settings/tab/Milk } }
+- say: open the workflow section
+  screen: settings
+  category: ui
+  expect:
+    - { command: settings.workflow }
+  alt:
+    - - { command: ui.activate, args: { id: settings/button/Workflow } }
+- say: click workflow
+  screen: settings
+  category: ui
+  expect:
+    - { command: settings.workflow }
+  alt:
+    - - { command: ui.activate, args: { id: settings/button/Workflow } }
+- say: go to workflow
+  screen: settings
+  category: ui
+  expect:
+    - { command: settings.workflow }
+  alt:
+    - - { command: ui.activate, args: { id: settings/button/Workflow } }
+- say: scroll down
+  screen: settings
+  category: ui
+  expect:
+    - { command: ui.scroll, args: { direction: down } }
+  alt:
+    - - { command: ui.scroll, args: { area: settings, direction: down } }
+    - - {
+          command: ui.scroll,
+          args: { region: settings/scroll/main, direction: down },
+        }
+- say: scroll the settings down
+  screen: settings
+  category: ui
+  expect:
+    - { command: ui.scroll, args: { direction: down } }
+  alt:
+    - - { command: ui.scroll, args: { area: settings, direction: down } }
+    - - {
+          command: ui.scroll,
+          args: { region: settings/scroll/main, direction: down },
+        }
+- say: choose two side by side
+  screen: settingsViewer
+  category: ui
+  expect:
+    - { command: ui.activate, args: { id: settings/radio/Two side by side } }
+  alt:
+    - - {
+          command: settings.set,
+          args: { preference: viewer.targetLayout, value: 1x2 },
+        }
+- say: pick the two side by side layout
+  screen: settingsViewer
+  category: ui
+  expect:
+    - { command: ui.activate, args: { id: settings/radio/Two side by side } }
+  alt:
+    - - {
+          command: settings.set,
+          args: { preference: viewer.targetLayout, value: 1x2 },
+        }
+- say: select two side by side
+  screen: settingsViewer
+  category: ui
+  expect:
+    - { command: ui.activate, args: { id: settings/radio/Two side by side } }
+  alt:
+    - - {
+          command: settings.set,
+          args: { preference: viewer.targetLayout, value: 1x2 },
+        }
+- say: select four in a grid
+  screen: settingsViewer
+  category: ui
+  expect:
+    - { command: ui.activate, args: { id: settings/radio/Four in a grid } }
+  alt:
+    - - {
+          command: settings.set,
+          args: { preference: viewer.targetLayout, value: 2x2 },
+        }
+- say: turn off multiviewer
+  screen: settingsViewer
+  category: ui
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: viewer.multiviewer, value: false },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args: { id: settings/switch/Multiviewer, value: false },
+        }
+    - - { command: ui.activate, args: { id: settings/switch/Multiviewer } }
+- say: switch the multiviewer off
+  screen: settingsViewer
+  category: ui
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: viewer.multiviewer, value: false },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args: { id: settings/switch/Multiviewer, value: false },
+        }
+    - - { command: ui.activate, args: { id: settings/switch/Multiviewer } }
+- say: turn off compare with the prior automatically
+  screen: settingsViewer
+  category: ui
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: viewer.autoCompare, value: false },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args:
+            {
+              id: settings/switch/Compare with the prior automatically,
+              value: false,
+            },
+        }
+    - - {
+          command: ui.activate,
+          args: { id: settings/switch/Compare with the prior automatically },
+        }
+- say: stop comparing with the prior automatically
+  screen: settingsViewer
+  category: ui
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: viewer.autoCompare, value: false },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args:
+            {
+              id: settings/switch/Compare with the prior automatically,
+              value: false,
+            },
+        }
+    - - {
+          command: ui.activate,
+          args: { id: settings/switch/Compare with the prior automatically },
+        }
+- say: turn off sync scrolling
+  screen: settingsViewer
+  category: ui
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: viewer.autoSync, value: false },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args:
+            { id: settings/switch/Sync scrolling automatically, value: false },
+        }
+    - - {
+          command: ui.activate,
+          args: { id: settings/switch/Sync scrolling automatically },
+        }
+- say: disable automatic sync scrolling
+  screen: settingsViewer
+  category: ui
+  expect:
+    - {
+        command: settings.set,
+        args: { preference: viewer.autoSync, value: false },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args:
+            { id: settings/switch/Sync scrolling automatically, value: false },
+        }
+    - - {
+          command: ui.activate,
+          args: { id: settings/switch/Sync scrolling automatically },
+        }
+- say: add a series
+  screen: settingsViewer
+  category: ui
+  expect:
+    - { command: ui.activate, args: { id: settings/button/Add a series } }
+- say: press add a series
+  screen: settingsViewer
+  category: ui
+  expect:
+    - { command: ui.activate, args: { id: settings/button/Add a series } }
+- say: move the first series down
+  screen: settingsViewer
+  category: ui
+  expect:
+    - { command: ui.activate, args: { id: settings/button/Move down } }
+- say: move the top series down one
+  screen: settingsViewer
+  category: ui
+  expect:
+    - { command: ui.activate, args: { id: settings/button/Move down } }
+- say: set the first plane to coronal
+  screen: settingsViewer
+  category: ui
+  expect:
+    - {
+        command: ui.setValue,
+        args: { id: settings/combobox/Plane, value: coronal },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args: { id: settings/combobox/Plane, value: Coronal },
+        }
+- say: change the first plane to coronal
+  screen: settingsViewer
+  category: ui
+  expect:
+    - {
+        command: ui.setValue,
+        args: { id: settings/combobox/Plane, value: coronal },
+      }
+  alt:
+    - - {
+          command: ui.setValue,
+          args: { id: settings/combobox/Plane, value: Coronal },
+        }
+- say: press week
+  screen: stats
+  category: ui
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/Week } }
+- say: click the week button
+  screen: stats
+  category: ui
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/Week } }
+- say: week
+  screen: stats
+  category: ui
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/radio/Week } }
+- say: click workload
+  screen: stats
+  category: ui
+  expect:
+    - { command: stats.section, args: { section: workload } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/button/Workload } }
+- say: open the workload tab
+  screen: stats
+  category: ui
+  expect:
+    - { command: stats.section, args: { section: workload } }
+  alt:
+    - - { command: ui.activate, args: { id: stats/button/Workload } }
+- say: copy the accession
+  screen: case
+  category: ui
+  expect:
+    - {
+        command: ui.activate,
+        args: { id: worklist/button/Copy the accession RWA19310541 },
+      }
+- say: copy the accession number of tom cruise
+  screen: case
+  category: ui
+  expect:
+    - {
+        command: ui.activate,
+        args: { id: worklist/button/Copy the accession RWA19310541 },
+      }
+- say: collapse the clinical history
+  screen: case
+  category: ui
+  expect:
+    - {
+        command: ui.activate,
+        args: { id: worklist/button/Show or hide Clinical history },
+      }
+- say: hide the clinical history section
+  screen: case
+  category: ui
+  expect:
+    - {
+        command: ui.activate,
+        args: { id: worklist/button/Show or hide Clinical history },
+      }
+- say: collapse the studies section
+  screen: case
+  category: ui
+  expect:
+    - {
+        command: ui.activate,
+        args: { id: worklist/button/Show or hide Studies },
+      }
+- say: fold the studies
+  screen: case
+  category: ui
+  expect:
+    - {
+        command: ui.activate,
+        args: { id: worklist/button/Show or hide Studies },
+      }
+- say: click into the report text
+  screen: case
+  category: ui
+  expect:
+    - { command: ui.focus, args: { id: report/textbox/Report text } }
+  alt:
+    - - { command: ui.activate, args: { id: report/textbox/Report text } }
+    - - { command: dock.show, args: { pane: report } }
+      - { command: ui.focus, args: { id: report/textbox/Report text } }
+- say: put the cursor in the report
+  screen: case
+  category: ui
+  expect:
+    - { command: ui.focus, args: { id: report/textbox/Report text } }
+  alt:
+    - - { command: ui.activate, args: { id: report/textbox/Report text } }
+    - - { command: dock.show, args: { pane: report } }
+      - { command: ui.focus, args: { id: report/textbox/Report text } }
+- say: focus the report text
+  screen: case
+  category: ui
+  expect:
+    - { command: ui.focus, args: { id: report/textbox/Report text } }
+  alt:
+    - - { command: ui.activate, args: { id: report/textbox/Report text } }
+    - - { command: dock.show, args: { pane: report } }
+      - { command: ui.focus, args: { id: report/textbox/Report text } }
+- say: press escape
+  screen: case
+  category: ui
+  expect:
+    - { command: ui.key, args: { chord: Escape } }
+- say: hit escape
+  screen: case
+  category: ui
+  expect:
+    - { command: ui.key, args: { chord: Escape } }
+- say: press command k
+  screen: case
+  category: ui
+  expect:
+    - { command: ui.key, args: { chord: Mod+K } }
+  alt:
+    - - { command: commands.palette }
+    - - { command: ui.key, args: { chord: Meta+K } }
+    - - { command: ui.key, args: { chord: Ctrl+K } }
+    - - { command: ui.key, args: { chord: Control+K } }
+    - - { command: ui.key, args: { chord: Cmd+K } }
+- say: hit control k
+  screen: case
+  category: ui
+  expect:
+    - { command: ui.key, args: { chord: Mod+K } }
+  alt:
+    - - { command: commands.palette }
+    - - { command: ui.key, args: { chord: Meta+K } }
+    - - { command: ui.key, args: { chord: Ctrl+K } }
+    - - { command: ui.key, args: { chord: Control+K } }
+    - - { command: ui.key, args: { chord: Cmd+K } }
+- say: search the worklist for portman
+  screen: case
+  category: ui
+  expect:
+    - { command: worklist.search, args: { query: portman } }
+- say: close the sync centre
+  screen: sync
+  category: ui
+  expect:
+    - { command: sync.open }
+- say: hide sync
+  screen: sync
+  category: ui
+  expect:
+    - { command: sync.open }
+- say: open tom cruise, show the axial T2 and go to slice 12
+  screen: nocase
+  category: series
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: open Tom Cruise then show the axial T2 then slice 12
+  screen: nocase
+  category: series
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: next case and show the axial T2
+  screen: nocase
+  category: series
+  expect:
+    - { command: worklist.openFirstUnread }
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: open the next case and show the axial T2
+  screen: nocase
+  category: series
+  expect:
+    - { command: worklist.openFirstUnread }
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: show the sagittal T2 and go to slice 8
+  screen: case
+  category: series
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: T2 } }
+    - { command: viewer.goToSlice, args: { slice: 8 } }
+- say: sagittal T2 then slice eight
+  screen: case
+  category: series
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: T2 } }
+    - { command: viewer.goToSlice, args: { slice: 8 } }
+- say: go to slice 12 and add a key image
+  screen: case
+  category: series
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+    - { command: viewer.keyImage }
+- say: slice 12 then add this image to the report
+  screen: case
+  category: series
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+    - { command: viewer.keyImage }
+- say: hide the worklist and make the viewer bigger
+  screen: case
+  category: series
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+    - { command: dock.resize, args: { pane: viewer, by: ">0" } }
+- say: close the worklist then enlarge the viewer
+  screen: case
+  category: series
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+    - { command: dock.resize, args: { pane: viewer, by: ">0" } }
+- say: maximize the viewer and show the axial T2
+  screen: case
+  category: series
+  expect:
+    - { command: dock.maximize, args: { pane: viewer } }
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: full screen the viewer then axial t2
+  screen: case
+  category: series
+  expect:
+    - { command: dock.maximize, args: { pane: viewer } }
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: generate the conclusion and then review the report
+  screen: case
+  category: series
+  expect:
+    - { command: report.conclusion }
+    - { command: report.review }
+- say: write the conclusion, then review it
+  screen: case
+  category: series
+  expect:
+    - { command: report.conclusion }
+    - { command: report.review }
+- say: put the report on the left and swap the viewer and the worklist
+  screen: case
+  category: series
+  expect:
+    - { command: dock.move, args: { pane: report, edge: left } }
+    - { command: dock.swap, args: { pane: viewer, with: worklist } }
+  alt:
+    - - { command: dock.move, args: { pane: report, edge: left } }
+      - { command: dock.swap, args: { pane: worklist, with: viewer } }
+- say: show the history then close the panel
+  screen: case
+  category: series
+  expect:
+    - { command: report.history }
+    - { command: report.panel.close }
+- say: dark mode and bigger text
+  screen: case
+  category: series
+  expect:
+    - { command: profile.setTheme, args: { theme: graphite } }
+    - { command: settings.textSize, args: { step: larger } }
+- say: switch to dark mode and make the text bigger
+  screen: case
+  category: series
+  expect:
+    - { command: profile.setTheme, args: { theme: graphite } }
+    - { command: settings.textSize, args: { step: larger } }
+- say: open settings and go to the viewer section
+  screen: case
+  category: series
+  expect:
+    - { command: settings.open }
+    - { command: settings.viewer }
+  alt:
+    - - { command: settings.viewer }
+- say: show the drafts and sort by date
+  screen: case
+  category: series
+  expect:
+    - { command: worklist.tab.drafts }
+    - { command: worklist.sortBy, args: { column: studyDate } }
+- say: drafts then sort by study date
+  screen: case
+  category: series
+  expect:
+    - { command: worklist.tab.drafts }
+    - { command: worklist.sortBy, args: { column: studyDate } }
+- say: show my stats for the last week
+  screen: case
+  category: series
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: stats.open }
+      - { command: stats.range, args: { range: week } }
+- say: open stats and show the week
+  screen: case
+  category: series
+  expect:
+    - { command: stats.range, args: { range: week } }
+  alt:
+    - - { command: stats.open }
+      - { command: stats.range, args: { range: week } }
+- say: minimize the worklist, minimize the voice pane and make the report wider
+  screen: case
+  category: series
+  expect:
+    - { command: dock.minimize, args: { pane: worklist } }
+    - { command: dock.minimize, args: { pane: voice } }
+    - { command: dock.resize, args: { pane: report, by: ">0" } }
+- say: show the axial T2, apply the soft tissue window and add a key image
+  screen: case
+  category: series
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+    - { command: viewer.windowPreset, args: { preset: soft } }
+    - { command: viewer.keyImage }
+- say: next slice, next slice, next slice
+  screen: case
+  category: series
+  expect:
+    - { command: viewer.nextSlice }
+    - { command: viewer.nextSlice }
+    - { command: viewer.nextSlice }
+- say: search for cruise and open it
+  screen: nocase
+  category: series
+  expect:
+    - { command: worklist.search, args: { query: cruise } }
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+  alt:
+    - - { command: worklist.search, args: { query: cruise } }
+      - { command: worklist.open }
+- say: it's a great conclusion
+  screen: case
+  category: asr
+  expect:
+    - { command: report.conclusion }
+- say: jenner rate conclusion
+  screen: case
+  category: asr
+  expect:
+    - { command: report.conclusion }
+- say: generate conclusions
+  screen: case
+  category: asr
+  expect:
+    - { command: report.conclusion }
+- say: generator conclusion
+  screen: case
+  category: asr
+  expect:
+    - { command: report.conclusion }
+- say: show the axle tea two
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: show the axial tee two
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: axial t-2
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: show the axial t two
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.showSeries, args: { plane: axial, weighting: T2 } }
+- say: show the sagital t1
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: T1 } }
+- say: saggital t one
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.showSeries, args: { plane: sagittal, weighting: T1 } }
+- say: go to slyce 12
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.goToSlice, args: { slice: 12 } }
+- say: show the his tree
+  screen: case
+  category: asr
+  expect:
+    - { command: report.history }
+- say: version histry
+  screen: case
+  category: asr
+  expect:
+    - { command: report.history }
+- say: sign the repot
+  screen: case
+  category: asr
+  expect:
+    - { command: report.sign }
+- say: sine the report
+  screen: case
+  category: asr
+  expect:
+    - { command: report.sign }
+- say: hide the work list
+  screen: case
+  category: asr
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+  alt:
+    - - { command: dock.focus.worklist }
+- say: close the workless
+  screen: case
+  category: asr
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+  alt:
+    - - { command: dock.focus.worklist }
+- say: hide the worked list
+  screen: case
+  category: asr
+  expect:
+    - { command: dock.close, args: { pane: worklist } }
+  alt:
+    - - { command: dock.focus.worklist }
+- say: maximise the viewer
+  screen: case
+  category: asr
+  expect:
+    - { command: dock.maximize, args: { pane: viewer } }
+- say: maximize the viewers
+  screen: case
+  category: asr
+  expect:
+    - { command: dock.maximize, args: { pane: viewer } }
+- say: make the report wider please thank you
+  screen: case
+  category: asr
+  expect:
+    - { command: dock.resize, args: { pane: report, by: ">0" } }
+- say: um make the report wider
+  screen: case
+  category: asr
+  expect:
+    - { command: dock.resize, args: { pane: report, by: ">0" } }
+- say: next serious
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.nextSeries }
+- say: next series please
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.nextSeries }
+- say: review the reports
+  screen: case
+  category: asr
+  expect:
+    - { command: report.review }
+- say: show the stair
+  screen: case
+  category: asr
+  expect:
+    - { command: viewer.showSeries, args: { weighting: STIR } }
+- say: open tom cruz
+  screen: nocase
+  category: asr
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: open tom cruise's
+  screen: nocase
+  category: asr
+  expect:
+    - { command: worklist.openCase, args: { caseId: "@patient:Tom Cruise" } }
+- say: nest case
+  screen: nocase
+  category: asr
+  expect:
+    - { command: worklist.openFirstUnread }
+- say: the next keys
+  screen: nocase
+  category: asr
+  expect:
+    - { command: worklist.openFirstUnread }
+- say: download the p d f
+  screen: case
+  category: asr
+  expect:
+    - { command: report.pdf }
+- say: download pdf file
+  screen: case
+  category: asr
+  expect:
+    - { command: report.pdf }

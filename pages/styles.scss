@@ -284,6 +284,11 @@
   --radiusSmall: 6px;
   /* Shell geometry: the black base layer (rail + bezel), the pane tiles on it, the status bar. */
   --railWidth: calc(var(--u) * 32); /* 64 */
+  --railExpandedWidth: calc(var(--u) * 116); /* 232 */
+  /* The side bar's width as shown now; overlays placed beside it (notices) follow it. */
+  --railShownWidth: var(--railWidth);
+  /* The mark of a value that is missing or does not apply (`components/na`). */
+  --missingMark: "–";
   --bezel: var(--s3);
   --paneGap: var(--s3);
   --dockGap: var(--paneGap);
@@ -515,4 +520,9 @@ textarea,
       0 0 0 2px transparent,
       0 0 24px transparent;
   }
+}
+
+/* The side bar expanded: everything placed beside it reads the wider width. */
+:root:has([data-rail="expanded"]) {
+  --railShownWidth: var(--railExpandedWidth);
 }

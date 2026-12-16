@@ -132,7 +132,7 @@ Secrets never live in YAML. They are environment variables, all listed with an e
 
 - **`DATABASE_URL`** — Neon Postgres connection string; when unset: embedded PGlite in `.data/pglite`
 - **`AUTH_PASSWORD_HASH_RADIOLOGIST`, `_TESTER`, `_ADMIN`** — argon2id hash per role; when unset: that role cannot sign in
-- **`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`** — private Cloudflare R2 bucket; when unset: local folder `.data/storage`
+- **`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`** — private Cloudflare R2 bucket; when unset: local folder `.data/storage`
 - **`LLM_PROVIDER`** — `gemini`, `fake` or `claude-local`; when unset: `llm.provider` from `server/config.yaml` (`fake`)
 - **`GEMINI_API_KEY`** — Gemini API key (Google AI Studio); when unset: with `gemini`: the AI buttons answer 503
 

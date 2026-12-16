@@ -159,6 +159,7 @@ export const Reporting = () => {
               }))}
               xTitle={copy.draftAxis}
               describe={(row) =>
+                // `count` and `valueLabel` carry their units ("129 cases", "+1.7 min").
                 valueText(copy.regionTooltip, {
                   region: row.label,
                   share: row.value,

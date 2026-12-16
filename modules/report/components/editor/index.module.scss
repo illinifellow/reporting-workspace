@@ -104,6 +104,20 @@
     animation: addedFade var(--highlightFadeMs) var(--easeStandard) forwards;
   }
 
+  /* Dictated text: a soft tint that clears from the first character to the last, with a blurred
+     edge, over the kind's duration. */
+  .dictated {
+    border-radius: var(--radiusSmall);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0 33%,
+      var(--accentSurfaceColor) 66% 100%
+    );
+    background-size: 300% 100%;
+    background-position: 100% 0;
+    animation: dictatedFade var(--highlightFadeMs) var(--easeStandard) forwards;
+  }
+
   /* A phrase to re-check: amber underline and a faint warm ground, kept until dismissed. */
   .recheck {
     background: var(--warnSurfaceColor);
@@ -120,6 +134,13 @@
     border-radius: var(--radiusRound);
     background: var(--accentColor);
     pointer-events: none;
+  }
+}
+
+/* The tint of dictated text, clearing from its start to its end. */
+@keyframes dictatedFade {
+  to {
+    background-position: 0 0;
   }
 }
 

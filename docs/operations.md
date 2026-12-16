@@ -41,7 +41,7 @@ Every variable is optional for a local run. All are described in `.env.example`;
 - **`AUTH_PASSWORD_HASH_RADIOLOGIST`** — argon2id hash of the radiologist password; unset: that role cannot sign in
 - **`AUTH_PASSWORD_HASH_TESTER`** — argon2id hash of the tester password; unset: that role cannot sign in
 - **`AUTH_PASSWORD_HASH_ADMIN`** — argon2id hash of the admin password; unset: that role cannot sign in
-- **`R2_ACCOUNT_ID`** — Cloudflare account id (dashboard → R2 → Account ID); unset: all four needed for R2; otherwise `.data/storage`
+- **`R2_ENDPOINT`** — the account's R2 S3 API address, `https://<account id>.r2.cloudflarestorage.com` (dashboard → R2 → Settings → S3 API); unset: all four needed for R2; otherwise `.data/storage`
 - **`R2_ACCESS_KEY_ID`** — R2 API token access key id
 - **`R2_SECRET_ACCESS_KEY`** — R2 API token secret
 - **`R2_BUCKET`** — bucket name

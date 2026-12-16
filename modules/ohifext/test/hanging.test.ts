@@ -2,10 +2,12 @@
  * The hanging plan: the reader's series order fills the grid first, the rest by series number.
  * Breaks if a sagittal T2 is not the first viewport by default, a T2* series passes for T2, an
  * empty series is hung, or a grid gets more display sets than it has viewports; a comparison breaks
- * if the prior's series leave the right column or rows pair series of different kinds.
+ * if the prior's series leave the right column or rows pair series of different kinds; a spoken
+ * "show the axial T2" breaks if it picks a series of another plane or weighting, or an empty one.
  */
 import type { ViewerSeries } from "@/modules/ohifext/handle";
 import {
+  findSeries,
   namesWeighting,
   planComparison,
   planHanging,
@@ -99,5 +101,24 @@ describe("planComparison", () => {
       displaySetInstanceUids: ["ds-3", "prior-5"],
     });
     expect(planComparison(STUDY, [], ORDER)).toBeNull();
+  });
+});
+
+describe("findSeries", () => {
+  it("picks the series of the named plane and weighting by the hanging's rules", () => {
+    expect(findSeries(STUDY, { plane: "axial", weighting: "T2" })).toBe(
+      STUDY[0],
+    );
+    expect(findSeries(STUDY, { plane: "sagittal", weighting: "T2" })).toBe(
+      STUDY[2],
+    );
+    expect(findSeries(STUDY, { weighting: "STIR" })).toBe(STUDY[3]);
+  });
+
+  it("takes the lowest series number for a plane alone and skips empty series", () => {
+    expect(findSeries(STUDY, { plane: "sagittal" })).toBe(STUDY[1]);
+    expect(findSeries(STUDY, { plane: "coronal" })).toBeNull();
+    expect(findSeries([STUDY[5]], { plane: "sagittal" })).toBeNull();
+    expect(findSeries(STUDY, {})).toBeNull();
   });
 });

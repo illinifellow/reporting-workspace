@@ -1,11 +1,18 @@
 /**
- * Schemas shared by many routes: ids, the error body, time stamps.
+ * Schemas shared by many routes: ids, the error body, time stamps, zone names.
  */
 import { z } from "zod";
 import { ERROR_CODES } from "@/modules/error/codes";
+import { isKnownTimezone } from "@/modules/timezone";
 
 /** A UUID path or body id. */
 export const UUID_SCHEMA = z.uuid();
+
+/** An IANA zone name the runtime knows (`Europe/Berlin`). */
+export const ZONE_SCHEMA = z
+  .string()
+  .max(64)
+  .refine(isKnownTimezone, "unknown time zone");
 
 /** An ISO-8601 timestamp in a response. */
 export const TIMESTAMP_SCHEMA = z.iso.datetime({ offset: true });

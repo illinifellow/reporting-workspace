@@ -13,6 +13,7 @@ import {
   errorResponse,
   SESSION_ERRORS,
   UUID_SCHEMA,
+  ZONE_SCHEMA,
 } from "@/server/http/schemas";
 import type { Database } from "@/server/db";
 
@@ -36,21 +37,6 @@ const ME_RESPONSE_SCHEMA = z
     allCapabilities: z.array(z.enum(CAPABILITIES)),
   })
   .strict();
-
-/**
- * Tells whether a string is an IANA time zone the runtime knows.
- *
- * @param zone - Candidate.
- * @returns True when `Intl` accepts it.
- */
-const isKnownTimeZone = (zone: string): boolean => {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 /**
  * Reads the profile.
@@ -116,11 +102,7 @@ export const patchMeRoute = defineRoute({
         .regex(/^[a-z0-9._-]{2,40}$/)
         .optional(),
       avatarSeed: z.string().min(1).max(64).optional(),
-      timezone: z
-        .string()
-        .max(64)
-        .refine(isKnownTimeZone, "unknown time zone")
-        .optional(),
+      timezone: ZONE_SCHEMA.optional(),
     })
     .strict(),
   responses: {

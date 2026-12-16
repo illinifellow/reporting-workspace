@@ -11,7 +11,8 @@
  *   by the reader's layout and series order once its series have settled; the case's studies are
  *   published to the viewers' series panels (`caseStudies.ts`); focusing a viewer pane makes its viewer the
  *   active one; `keyImage/CAPTURE_REQUESTED` captures the active (or the dragged) viewport and
- *   answers `keyImage/CAPTURED` or `keyImage/CAPTURE_FAILED`.
+ *   answers `keyImage/CAPTURED` or `keyImage/CAPTURE_FAILED`; `viewer/COMPARE_REQUESTED` (the
+ *   `viewer.compare` commands) hangs the chosen prior beside the target, or stops comparing.
  */
 import type { UnknownAction } from "@reduxjs/toolkit";
 import {
@@ -61,6 +62,7 @@ import {
 } from "@/modules/ohifext/reducer";
 import {
   selectActiveInstanceId,
+  selectComparePriorUid,
   selectComparing,
   selectLevelMaps,
   selectLevelsVisible,
@@ -224,6 +226,7 @@ function* hangSaga(instanceId: string, again = false) {
     selectViewerInstances,
   );
   const comparing: boolean = yield select(selectComparing);
+  const chosenPriorUid: string | null = yield select(selectComparePriorUid);
   if (!handle || !isPaneId(instanceId) || !instances[instanceId]) return;
   const paneStudies = studiesOfPane(
     instanceId,
@@ -231,9 +234,17 @@ function* hangSaga(instanceId: string, again = false) {
     preferences.viewer.multiviewer,
   );
   const [ownStudy] = paneStudies;
-  const prior = comparisonPriorOf(
-    studies.filter((study) => paneStudies.includes(study.studyInstanceUid)),
+  const chosen = studies.find(
+    (study) =>
+      study.studyInstanceUid === chosenPriorUid &&
+      study.studyInstanceUid !== ownStudy &&
+      paneStudies.includes(study.studyInstanceUid),
   );
+  const prior =
+    chosen ??
+    comparisonPriorOf(
+      studies.filter((study) => paneStudies.includes(study.studyInstanceUid)),
+    );
   handle.showComparison({
     available: prior !== null,
     active: prior !== null && comparing,
@@ -273,6 +284,35 @@ function* compareSaga() {
   );
 }
 
+/** Hangs every running viewer again at once. */
+function* hangAgainSaga() {
+  const instances: Record<string, ViewerInstanceState> = yield select(
+    selectViewerInstances,
+  );
+  for (const instanceId of Object.keys(instances))
+    yield fork(hangSaga, instanceId, true);
+}
+
+/**
+ * Carries out `viewer.compare` and `viewer.compare.stop`: stores the compare preference when it
+ * changes (the preference follower then hangs the viewers again), else hangs them again here so a
+ * newly chosen prior shows.
+ */
+function* compareRequestSaga(
+  action: ReturnType<typeof viewerActions.COMPARE_REQUESTED>,
+) {
+  const comparing: boolean = yield select(selectComparing);
+  if (comparing !== action.payload.on)
+    yield put(
+      settingsActions.SET_PREFERENCE({
+        section: "viewer",
+        key: "autoCompare",
+        value: action.payload.on,
+      }),
+    );
+  else if (action.payload.on) yield call(hangAgainSaga);
+}
+
 /**
  * Hangs every viewer again when the compare preference changed (a toggle, the settings screen, a
  * reset, a load from storage); other preference changes leave the hanging alone.
@@ -288,11 +328,7 @@ function* compareFollowSaga() {
     const comparing: boolean = yield select(selectComparing);
     if (comparing === last) continue;
     last = comparing;
-    const instances: Record<string, ViewerInstanceState> = yield select(
-      selectViewerInstances,
-    );
-    for (const instanceId of Object.keys(instances))
-      yield fork(hangSaga, instanceId, true);
+    yield call(hangAgainSaga);
   }
 }
 
@@ -505,6 +541,7 @@ export const viewerEffects = (): ForkEffect[] => [
   ),
   takeEvery(viewerActions.RUN.type, runSaga),
   takeEvery(viewerActions.COMPARE_TOGGLED.type, compareSaga),
+  takeEvery(viewerActions.COMPARE_REQUESTED.type, compareRequestSaga),
   fork(compareFollowSaga),
   takeEvery(viewerActions.ERROR.type, errorSaga),
   takeEvery(workstationActions.FOCUS_PANE.type, focusSaga),

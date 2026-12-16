@@ -2,7 +2,7 @@
  * Selectors of the `viewer` slice.
  */
 import { createSelector } from "@reduxjs/toolkit";
-import type { ViewerTool } from "@/modules/ohifext/handle";
+import type { ViewerSeries, ViewerTool } from "@/modules/ohifext/handle";
 import type { ViewerStudy } from "@/modules/ohifext/reducer";
 import { selectPreferences } from "@/modules/settings/selectors";
 import type { RootState } from "@/store/state";
@@ -117,3 +117,56 @@ export const selectActiveImage = createSelector(
  */
 export const selectComparing = (state: RootState) =>
   selectPreferences(state).viewer.autoCompare;
+
+/** @returns The prior the reader chose to compare with, or `null` for the default one. */
+export const selectComparePriorUid = (state: RootState) =>
+  state.viewer.ui.comparePriorUid;
+
+/** What the viewer commands with arguments check and offer (the command context's `viewer`). */
+export interface ViewerFacts {
+  /** Images of the series in the active viewport; `0` before one is shown. */
+  imageCount: number;
+  /**
+   * Series of the study the active viewport shows (before an image is shown, the target when the
+   * viewer loaded it, else its first study), the ones "show the axial T2" picks from.
+   */
+  series: readonly ViewerSeries[];
+  /** The case's priors, newest first. */
+  priors: readonly ViewerStudy[];
+  /** Whether each prior opens in a viewer pane of its own (Multiviewer). */
+  multiviewer: boolean;
+}
+
+/** The viewer facts of the active viewer, memoised. */
+export const selectViewerFacts = createSelector(
+  [
+    selectViewerInstances,
+    selectActiveInstanceId,
+    selectTargetStudy,
+    selectPriorStudies,
+    (state: RootState) => selectPreferences(state).viewer.multiviewer,
+  ],
+  (instances, activeInstanceId, target, priors, multiviewer): ViewerFacts => {
+    const instance = activeInstanceId ? instances[activeInstanceId] : undefined;
+    const shown = instance?.series.find(
+      (entry) => entry.seriesInstanceUid === instance.image?.seriesInstanceUid,
+    );
+    const hasTarget = instance?.series.some(
+      (entry) => entry.studyInstanceUid === target?.studyInstanceUid,
+    );
+    const studyUid =
+      shown?.studyInstanceUid ??
+      (hasTarget
+        ? target?.studyInstanceUid
+        : instance?.series[0]?.studyInstanceUid);
+    return {
+      imageCount: instance?.image?.imageCount ?? 0,
+      series:
+        instance?.series.filter(
+          (entry) => entry.studyInstanceUid === studyUid,
+        ) ?? [],
+      priors,
+      multiviewer,
+    };
+  },
+);

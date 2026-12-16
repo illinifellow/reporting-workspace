@@ -208,6 +208,8 @@ export const storeUtterance = (
         .values(
           input.steps.map((step) => ({
             ...step,
+            // A command without arguments arrives as JSON null; the column keeps an empty object.
+            args: step.args ?? {},
             utteranceId: input.utterance.id,
           })),
         )

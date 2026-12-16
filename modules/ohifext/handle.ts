@@ -57,7 +57,15 @@ export type ViewerAction =
       /** The grids to cycle through (the bridge fills them from the settings' layouts). */
       grids?: readonly { rows: number; columns: number }[];
     }
-  | { kind: "maximize" };
+  | { kind: "maximize" }
+  /** Shows the 0-based image of the active viewport's series. */
+  | { kind: "goToSlice"; imageIndex: number }
+  /** Puts a display set into the active viewport. */
+  | { kind: "showSeries"; displaySetInstanceUid: string }
+  /** Sets the grid to rows × columns. */
+  | { kind: "layout"; rows: number; columns: number }
+  /** Sets the active viewport's window width and centre. */
+  | { kind: "windowLevel"; window: number; level: number };
 
 /** Mouse tools the toolbar switches between (primary button). */
 export type ViewerTool =
@@ -95,6 +103,13 @@ export interface ViewerInstanceHandle {
    * @throws {Error} When OHIF rejects the command (the saga reports it).
    */
   run: (action: ViewerAction) => void;
+  /**
+   * Closes or opens the series panel (OHIF's left panel), so a narrow viewer keeps its images
+   * instead of a panel at its fixed width.
+   *
+   * @param closed - Whether the panel is closed.
+   */
+  setSeriesPanelClosed: (closed: boolean) => void;
   /**
    * Fills the grid as a hanging plan says.
    *

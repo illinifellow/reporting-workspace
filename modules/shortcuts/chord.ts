@@ -6,12 +6,8 @@
  * so one binding serves both; on macOS a held Ctrl is its own `Ctrl`. Physical codes keep a
  * binding on the same key whatever the keyboard layout types.
  */
+import { isMacHost } from "@/modules/platform";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
-
-/** Whether the platform is macOS-like (⌘ is the main modifier). */
-export const isMacPlatform = (): boolean =>
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 /** The parts of a key event a chord reads. */
 export interface ChordEvent {
@@ -43,7 +39,7 @@ const MODIFIER_CODES = new Set([
  */
 export const chordFromEvent = (
   event: ChordEvent,
-  mac: boolean = isMacPlatform(),
+  mac: boolean = isMacHost(),
 ): string | null => {
   if (MODIFIER_CODES.has(event.code) || !event.code) return null;
   const parts: string[] = [];
@@ -76,7 +72,7 @@ export const codeLabel = (code: string): string => {
  */
 export const chordKeys = (
   chord: string,
-  mac: boolean = isMacPlatform(),
+  mac: boolean = isMacHost(),
 ): string[] =>
   chord.split("+").map((part) => {
     if (part === "Mod") return mac ? "⌘" : "Ctrl";

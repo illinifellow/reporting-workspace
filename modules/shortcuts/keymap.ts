@@ -6,7 +6,7 @@
  * Settings → Shortcuts. An override replaces one half of a binding (`chord` or `leader`); `null`
  * unbinds it on purpose.
  */
-import { isMacPlatform } from "@/modules/shortcuts/chord";
+import { isMacHost } from "@/modules/platform";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import type { CommandArea, CommandDescriptor } from "@/modules/command/types";
 import { isPaneId, paneFamily } from "@/modules/workstation/panes";
@@ -85,7 +85,7 @@ export const buildKeymap = (
  */
 export const isReservedChord = (
   chord: string,
-  mac: boolean = isMacPlatform(),
+  mac: boolean = isMacHost(),
 ): boolean =>
   SHORTCUTS_CONFIG.reserved.includes(chord) ||
   (!mac &&

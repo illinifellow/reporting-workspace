@@ -1,0 +1,36 @@
+# electron-builder: packages the desktop shell (electron/ and package.json only; the web app is not
+# bundled, the shell opens its URL: WORKSPACE_APP_URL, electron/target.json, else the stand).
+appId: com.illinifellow.reportingworkspace
+productName: Reporting Workspace
+
+# The shell has no native modules; rebuilding the web app's dev dependencies against Electron would
+# only fail the build.
+npmRebuild: false
+
+# Electron is fetched by npx for the shell (it is not a dependency of the web app), so its version
+# is named here.
+electronVersion: 34.0.0
+
+directories:
+  output: release
+
+files:
+  - electron/**/*
+  - package.json
+
+mac:
+  category: public.app-category.medical
+  extendInfo:
+    NSMicrophoneUsageDescription: >-
+      Reporting Workspace uses the microphone to dictate report text and to hear voice commands.
+  target:
+    - dmg
+
+win:
+  target:
+    - nsis
+
+linux:
+  category: Science
+  target:
+    - AppImage

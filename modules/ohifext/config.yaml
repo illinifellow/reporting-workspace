@@ -101,6 +101,20 @@ viewport:
   advancedLayouts: false
   # Undo and redo at the toolbar's trailing end (measurements are removed from their panel instead).
   undoRedo: false
+  # Below this viewer width (px) the series panel closes, so the images keep the room (the panel
+  # keeps its own width otherwise); it opens again above it.
+  seriesPanelClosedBelowPx: 620
+
+# Window presets per modality: the presets OHIF's window-level menu lists and `viewer.windowPreset`
+# applies to the active viewport. `id` is the command's argument and the key of its name in
+# `strings.yaml` `windowPresets`; `window` and `level` are the width and centre in stored pixel
+# values (spine MR series of the demo store intensities roughly between 0 and 2000).
+windowPresets:
+  MR:
+    - { id: soft, window: 800, level: 400 }
+    - { id: fluid, window: 1600, level: 800 }
+    - { id: marrow, window: 500, level: 300 }
+    - { id: contrast, window: 300, level: 250 }
 
 # The region words of a study description (lower-case, split on anything but letters and digits)
 # that pick the prior a comparison hangs beside the target: the newest prior naming a region the

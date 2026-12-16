@@ -1,5 +1,6 @@
 /**
- * The voice log API: sessions, a session's utterances with their steps, new utterances, step state.
+ * The voice API: the log (sessions, a session's utterances with their steps, new utterances, step
+ * state) and the planner that turns a spoken command into command steps.
  */
 import { z } from "zod";
 import { createEndpoint, defineRoute } from "@/server/http/route";
@@ -15,6 +16,7 @@ import {
   storeUtterance,
   updateStep,
 } from "@/server/voice/service";
+import { planUtterance } from "@/server/voice/plan";
 
 /** A timestamp in a body, parsed to a Date. */
 const MOMENT = z.iso
@@ -256,6 +258,106 @@ export const patchStepRoute = defineRoute({
     body: await updateStep(database, session.userId, params.id, body),
   }),
 });
+
+/** A planned step in an answer. */
+const PLANNED_STEP = z
+  .object({
+    commandId: z.string(),
+    args: z.record(z.string(), z.unknown()),
+  })
+  .strict();
+
+/** `POST /api/voice/plan`. */
+export const planRoute = defineRoute({
+  id: "voice.plan",
+  method: "POST",
+  path: "/api/voice/plan",
+  summary:
+    "Turn a spoken command into steps over the offered commands (the language model), or a question when several targets fit.",
+  tags: ["voice"],
+  access: { kind: "session", capability: "cases.read" },
+  rateLimit: { routeClass: "voicePlan", by: "user" },
+  body: z
+    .object({
+      utterance: z.string().trim().min(1).max(1000),
+      mode: z.enum(["dictation", "command"]),
+      tools: z
+        .array(
+          z
+            .object({
+              id: z.string().regex(/^[a-z][a-zA-Z0-9.]{0,99}$/),
+              description: z.string().min(1).max(400),
+              args: z.json().nullable(),
+              blocked: z.string().max(300).optional(),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(300),
+      context: z.json(),
+      done: z
+        .array(
+          z
+            .object({
+              commandId: z.string().regex(/^[a-z][a-zA-Z0-9.]{0,99}$/),
+              args: z.json(),
+            })
+            .strict(),
+        )
+        .max(20),
+    })
+    .strict(),
+  responses: {
+    200: {
+      description:
+        "The steps in the order said (possibly none), the words left for once they ran (or empty), and a question or `null`, with the provider and model.",
+      schema: z
+        .object({
+          steps: z.array(PLANNED_STEP),
+          rest: z.string(),
+          question: z
+            .object({
+              text: z.string(),
+              choices: z.array(
+                z
+                  .object({ label: z.string(), steps: z.array(PLANNED_STEP) })
+                  .strict(),
+              ),
+            })
+            .strict()
+            .nullable(),
+          provider: z.string(),
+          model: z.string(),
+        })
+        .strict(),
+    },
+    413: errorResponse("Body above the route limit (PAYLOAD_TOO_LARGE)."),
+    415: errorResponse(
+      "Body is not application/json (UNSUPPORTED_MEDIA_TYPE).",
+    ),
+    422: errorResponse("Body does not match the schema (VALIDATION_FAILED)."),
+    ...SESSION_ERRORS,
+    403: errorResponse(
+      "The role lacks the capability (FORBIDDEN_ROLE) or a foreign Origin.",
+    ),
+    429: errorResponse(
+      "Per-user limit (RATE_LIMITED) or the deployment's daily voice cap (LLM_DAILY_CAP); see Retry-After.",
+    ),
+    502: errorResponse(
+      "The model failed, timed out or answered out of shape (LLM_FAILED).",
+    ),
+    503: errorResponse(
+      "No model configured (LLM_NOT_CONFIGURED) or database unreachable.",
+    ),
+  },
+  handler: async ({ body, database, now }) => ({
+    status: 200,
+    body: await planUtterance(database, body, now),
+  }),
+});
+
+/** Endpoint of `pages/api/voice/plan.ts`. */
+export const voicePlanEndpoint = createEndpoint([planRoute]);
 
 /** Endpoint of `pages/api/voice/sessions/index.ts`. */
 export const voiceSessionsEndpoint = createEndpoint([listSessionsRoute]);

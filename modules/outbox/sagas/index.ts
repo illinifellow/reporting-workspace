@@ -9,9 +9,10 @@
  *   the browser sends at a time; writes a closed tab left `sending` go back to waiting first.
  * - store copy: the journal without bodies (`outbox/LOADED`) after every event of a pass and when
  *   another tab says on `channelName` that it changed the journal.
- * - notices: "You're offline…" stays from the first unanswered write until the network returns;
- *   "Back online. N changes (and your signature) were sent." once a pass after an outage empties
- *   the journal; a refused write and a reset dataset get one notice each.
+ * - notices: "You're offline…" stays from the first unanswered write (or an offline start) until the
+ *   network returns and a pass empties the journal; then "Back online" says how many changes (and
+ *   whether the signature) were sent, or that nothing was waiting; a refused write and a reset
+ *   dataset get one notice each.
  * - "Retry now" turns failed writes back into waiting ones and starts a pass; "Discard" removes one.
  */
 import {
@@ -423,16 +424,17 @@ export function* noticesSaga() {
     );
     if (connection !== "online" || waiting > 0) continue;
     yield put(noticesActions.SETTLE({ key: OFFLINE_NOTICE_KEY }));
-    if (outage.sent)
-      yield put(
-        noticesActions.SHOW({
-          kind: "success",
-          message: formatUiString(
-            outage.signed ? strings.backOnlineSigned : strings.backOnline,
-            { count: outage.sent },
-          ),
-        }),
-      );
+    yield put(
+      noticesActions.SHOW({
+        kind: "success",
+        message: outage.sent
+          ? formatUiString(
+              outage.signed ? strings.backOnlineSigned : strings.backOnline,
+              { count: outage.sent },
+            )
+          : strings.backOnlineNothingSent,
+      }),
+    );
     outage = null;
   }
 }

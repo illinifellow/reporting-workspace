@@ -1,0 +1,10 @@
+# The desktop shell's native menu: which menu a command area is filed under, in section order
+# (areas listed under one menu become its sections, in this order; a separator runs between them).
+# Menu ids are the shell's (`electron/menu.js` COMMAND_MENUS): app, file, edit, view, viewer, report.
+# An area not listed stays out of the menu. Read through modules/desktop/config.ts.
+menus:
+  app: [profile, settings]
+  file: [worklist]
+  view: [dock, general, voice]
+  viewer: [viewer]
+  report: [report]

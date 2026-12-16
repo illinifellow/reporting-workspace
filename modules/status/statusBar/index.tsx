@@ -6,7 +6,9 @@
  * any source) with a tone dot that is never its only meaning, the report-save segment while a case
  * is open, the host's own segments (`trailing`), the leader hint while a leader sequence runs, the
  * language switch when more than one locale ships, and the hover hint of the control under the
- * pointer. The free space is on the left; when narrow, the least important slot clips first.
+ * pointer. The free space is on the left, after the host's `leading` segment at the left edge (the
+ * voice state); a host `backdrop` is drawn behind the whole bar. When narrow, the least important
+ * slot clips first.
  */
 import type { CSSProperties, ReactNode } from "react";
 import { LuInfo } from "react-icons/lu";
@@ -39,13 +41,17 @@ const ReportSegment = () => {
 export interface StatusBarProps {
   /** Extra segments at the right end (e.g. the worklist counts). */
   trailing?: ReactNode;
+  /** A segment at the left edge, before the free space (e.g. the voice state). */
+  leading?: ReactNode;
+  /** A layer drawn behind the whole bar (e.g. the listening glow). */
+  backdrop?: ReactNode;
 }
 
 /**
  * @param props - {@link StatusBarProps}.
  * @returns The status bar.
  */
-export const StatusBar = ({ trailing }: StatusBarProps) => {
+export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
   const strings = useStrings(resolveStatusStrings);
   const commandStrings = useStrings(resolveCommandStrings);
   const message = useAppSelector(selectContextMessage);
@@ -82,6 +88,7 @@ export const StatusBar = ({ trailing }: StatusBarProps) => {
   };
   return (
     <footer className={styles.statusBar} data-surface={"statusBar"}>
+      {backdrop}
       {STATUS_CONFIG.slots.map((slot, rank) =>
         slots[slot] ? (
           <span
@@ -94,6 +101,7 @@ export const StatusBar = ({ trailing }: StatusBarProps) => {
           </span>
         ) : null,
       )}
+      {leading ? <span className={styles.leading}>{leading}</span> : null}
     </footer>
   );
 };

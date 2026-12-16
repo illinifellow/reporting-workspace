@@ -17,12 +17,31 @@ export interface InvokePayload {
   args?: unknown;
   /** Who invoked it. */
   source: CommandSource;
+  /** Echoed in the outcome, so an invoker (a voice step) finds what came of its own invocation. */
+  requestId?: string;
+}
+
+/** Payload of `command/FORWARDED`: an invocation sent to the window that shows the command's pane. */
+export interface ForwardedPayload extends InvokePayload {
+  /** The pane the command acts in. */
+  pane: string;
+  /** Pairs the forwarded invocation with its `FORWARD_SETTLED`. */
+  forwardId: string;
+}
+
+/** Payload of `command/FORWARD_SETTLED`: what came of a forwarded invocation. */
+export interface ForwardSettledPayload {
+  forwardId: string;
+  /** Reason key when refused, `null` when it ran. */
+  reason: string | null;
 }
 
 /** A command that ran or was refused. */
 export interface CommandOutcome {
   id: string;
   source: CommandSource;
+  /** The invocation's `requestId`, when it had one. */
+  requestId?: string;
   /** Reason key when refused, `null` when it ran. */
   reason: string | null;
   at: number;
@@ -50,6 +69,11 @@ export const commandSlice = createSlice({
   initialState: COMMAND_INITIAL_STATE,
   reducers: {
     INVOKE: (_state, _action: PayloadAction<InvokePayload>) => undefined,
+    /** Mirrored to the window family; the window showing `pane` carries the invocation out. */
+    FORWARDED: (_state, _action: PayloadAction<ForwardedPayload>) => undefined,
+    /** Mirrored back to the window that forwarded the invocation. */
+    FORWARD_SETTLED: (_state, _action: PayloadAction<ForwardSettledPayload>) =>
+      undefined,
     INVOKED: (state, action: PayloadAction<Omit<CommandOutcome, "reason">>) => {
       state.data.last = { ...action.payload, reason: null };
     },

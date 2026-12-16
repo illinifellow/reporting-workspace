@@ -2,7 +2,7 @@
  * Signing and its statistics facts on phantom data: the sign checks ported from the clinical
  * backend, the document-hash guard of an offline sign, the read fact and day roll-up written in the
  * sign transaction, reading intervals with their work stretches, reopening, and the dataset-epoch
- * header. Breaks if a report without a Conclusion can be signed, a sign of a document the
+ * header, the reader's zone kept from each sign and reopen. Breaks if a report without a Conclusion can be signed, a sign of a document the
  * radiologist did not see goes through, a signed read is missing from the statistics or counted
  * twice after a reopen, a replayed interval batch doubles time, or a stale tab writes after a reset.
  */
@@ -25,6 +25,7 @@ import {
   meta,
   readingIntervals,
   userDailyStats,
+  users,
 } from "@/server/db/schema";
 import { seedPhantomIfEmpty } from "@/server/demo/bootstrap";
 import { readingIntervalsEndpoint } from "@/server/intervals/routes";
@@ -350,6 +351,33 @@ describe("signing", () => {
         (version) => version.seq,
       ),
     ).toEqual([3, 2]);
+  });
+
+  it("keeps the zone a reopen or sign was sent with as the reader's zone and refuses an unknown one", async () => {
+    const [caseId] = await caseIds();
+    const reopen = (clientTimezone: string) =>
+      callEndpoint(reopenEndpoint, {
+        method: "POST",
+        url: `/api/cases/${caseId}/report/reopen`,
+        query: { id: caseId },
+        body: { epoch: 1, clientTimezone },
+        cookie,
+      });
+    const readerZone = async () =>
+      (
+        await database
+          .select({ timezone: users.timezone })
+          .from(users)
+          .where(eq(users.id, userId))
+      )[0].timezone;
+    expect((await reopen("Mars/Olympus_Mons")).status).toBe(422);
+    expect((await reopen("Asia/Tokyo")).status).toBe(200);
+    expect(await readerZone()).toBe("Asia/Tokyo");
+    expect(
+      (await sign(caseId, { seq: 5, clientTimezone: "America/Chicago" }))
+        .status,
+    ).toBe(200);
+    expect(await readerZone()).toBe("America/Chicago");
   });
 });
 

@@ -42,6 +42,7 @@ export const CONTROL_NAMES = [
   "seriesOrder",
   "shortcuts",
   "microphone",
+  "micTest",
   "voiceMode",
   "pushToTalk",
   "speechPause",
@@ -253,6 +254,14 @@ export const PREFERENCES_SCHEMA = z
         redraws: z.record(z.string(), z.number().int().nonnegative()),
       })
       .strict(),
+    voice: z
+      .object({
+        /** What speech becomes when listening starts. */
+        mode: z.enum(["command", "dictation"]),
+        /** The microphone's device id, `default` for the system's. */
+        microphone: z.string().min(1),
+      })
+      .strict(),
   })
   .strict();
 
@@ -286,8 +295,6 @@ export const SETTINGS_CONFIG = parseConfig(
       ),
       planes: z.array(z.string()).min(1),
       weightings: z.array(z.string()).min(1),
-      speechPauseSeconds: z.number().positive(),
-      voiceModes: z.array(z.string().min(1)).min(1),
       saveDelayMs: z.number().int().nonnegative(),
       resets: z
         .object({

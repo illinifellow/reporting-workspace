@@ -4,7 +4,8 @@
  * not saved as one new `conclusion` version replacing the old section, an answer with foreign
  * characters is stored, a review remark that cannot be applied at exactly one place reaches the
  * client, the daily cap is not enforced, a voice replay doubles rows or exposes another user's log,
- * or the PDF stops rendering a draft or a signed report.
+ * the voice planner lets through a step of a command it was not offered or with arguments that are
+ * not an object, or the PDF stops rendering a draft or a signed report.
  */
 import { hash } from "@node-rs/argon2";
 import { eq } from "drizzle-orm";
@@ -27,6 +28,7 @@ import { geminiProvider } from "@/server/llm/gemini";
 import { pdfEndpoint } from "@/server/pdf/routes";
 import type { DocumentNode } from "@/server/report/document";
 import {
+  voicePlanEndpoint,
   voiceSessionEndpoint,
   voiceSessionsEndpoint,
   voiceStepEndpoint,
@@ -388,6 +390,16 @@ describe("voice log", () => {
     });
   });
 
+  it("stores a step of a command without arguments (JSON null) as an empty object", async () => {
+    const body = utterance(
+      2,
+      "0193b8f0-0000-7000-8000-00000000b003",
+      "0193b8f0-0000-7000-8000-00000000c003",
+    );
+    body.steps[0] = { ...body.steps[0], args: null as unknown as object };
+    expect((await send(body)).status).toBe(201);
+  });
+
   it("updates a step's state", async () => {
     const stepId = "0193b8f0-0000-7000-8000-00000000c001";
     const answer = await callEndpoint(voiceStepEndpoint, {
@@ -435,5 +447,97 @@ describe("pdf", () => {
       expect(answer.headers["content-type"]).toBe("application/pdf");
       expect(answer.text.startsWith("%PDF")).toBe(true);
     }
+  });
+});
+
+describe("voice planner", () => {
+  const tools = [
+    { id: "report.history", description: "Version history", args: null },
+    { id: "report.pdf", description: "Download PDF", args: null },
+    {
+      id: "worklist.openCase",
+      description: "Open a case of the worklist",
+      args: {
+        type: "object",
+        properties: { caseId: { enum: ["case-a", "case-b"] } },
+      },
+    },
+  ];
+  const plan = (utterance: string) =>
+    callEndpoint(voicePlanEndpoint, {
+      method: "POST",
+      url: "/api/voice/plan",
+      body: { utterance, mode: "command", tools, context: {}, done: [] },
+      cookie,
+    });
+
+  it("plans over the offered tools only, with real arguments", async () => {
+    const answer = await plan("show me the version history");
+    expect(answer.status).toBe(200);
+    expect(answer.json).toMatchObject({
+      steps: [{ commandId: "report.history", args: {} }],
+      question: null,
+    });
+    expect((await plan("open the case please")).json).toMatchObject({
+      steps: [{ commandId: "worklist.openCase", args: { caseId: "case-a" } }],
+    });
+  });
+
+  it("drops steps of commands not offered or with arguments that are not an object", async () => {
+    setLlmProvider(
+      answering({
+        steps: [
+          { commandId: "report.sign", args: "{}" },
+          { commandId: "report.pdf", args: "[1]" },
+          { commandId: "report.history", args: "not json" },
+          { commandId: "report.history", args: "{}" },
+        ],
+        question: {
+          text: "Which case?",
+          choices: [
+            {
+              label: "Case A",
+              steps: [
+                { commandId: "worklist.openCase", args: '{"caseId":"case-a"}' },
+              ],
+            },
+            {
+              label: "Nothing",
+              steps: [{ commandId: "report.sign", args: "{}" }],
+            },
+          ],
+        },
+      }),
+    );
+    expect((await plan("do things")).json).toMatchObject({
+      steps: [{ commandId: "report.history", args: {} }],
+      question: {
+        text: "Which case?",
+        choices: [
+          {
+            label: "Case A",
+            steps: [
+              { commandId: "worklist.openCase", args: { caseId: "case-a" } },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it("refuses a request without tools", async () => {
+    const answer = await callEndpoint(voicePlanEndpoint, {
+      method: "POST",
+      url: "/api/voice/plan",
+      body: {
+        utterance: "x",
+        mode: "command",
+        tools: [],
+        context: {},
+        done: [],
+      },
+      cookie,
+    });
+    expect(answer.status).toBe(422);
   });
 });

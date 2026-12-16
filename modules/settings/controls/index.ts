@@ -20,6 +20,7 @@ import {
 } from "@/modules/settings/controls/viewer";
 import {
   MicrophoneControl,
+  MicTestControl,
   PushToTalkControl,
   SpeechPauseControl,
   VoiceModeControl,
@@ -43,6 +44,7 @@ export const SETTINGS_CONTROLS: Readonly<
   seriesOrder: SeriesOrderControl,
   shortcuts: ShortcutsSection,
   microphone: MicrophoneControl,
+  micTest: MicTestControl,
   voiceMode: VoiceModeControl,
   pushToTalk: PushToTalkControl,
   speechPause: SpeechPauseControl,

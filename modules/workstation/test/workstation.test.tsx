@@ -62,6 +62,18 @@ describe("pane focus and states", () => {
   });
 
   it("listens on a microphone click without touching the voice pane, and stops on a second", () => {
+    // A browser that can recognise speech and open a microphone (jsdom can do neither).
+    Object.assign(window, {
+      webkitSpeechRecognition: class {
+        start() {}
+        stop() {}
+        abort() {}
+      },
+    });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [] }) },
+    });
     const { store } = renderWithStore(<Rail />);
     const closed = store.getState().workstation.data.closed;
     const microphone = screen.getByRole("button", {

@@ -19,6 +19,11 @@ en:
     linked: Scrolling is linked. Click to unlink
     unlinked: Scroll both series together
     linkUnavailable: Two image series must be on screen
+  windowPresets:
+    soft: Soft tissue
+    fluid: Fluid
+    marrow: Bone marrow
+    contrast: High contrast
   toolbarFold:
     label: More tools
     hint: Tools the toolbar has no room for

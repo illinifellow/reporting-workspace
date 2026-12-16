@@ -8,8 +8,9 @@
   flex-direction: column;
   gap: var(--s3);
   min-width: 0;
-  padding: var(--s3);
-  padding-top: calc(var(--s3) + var(--patientPanelTuck, 0px));
+  // The same inset as the case card above it, so card and sheet text share one line.
+  padding: var(--s4);
+  padding-top: calc(var(--s4) + var(--patientPanelTuck, 0px));
   border-radius: var(--patientPanelTopRadius, var(--radiusControl))
     var(--patientPanelTopRadius, var(--radiusControl)) var(--radiusControl)
     var(--radiusControl);

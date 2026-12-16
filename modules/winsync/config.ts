@@ -7,7 +7,12 @@ import rawWinsyncConfig from "@/modules/winsync/config.yaml";
 
 /** The validated configuration. */
 export const WINSYNC_CONFIG = parseConfig(
-  z.object({ helloGraceMs: z.number().int().positive() }).strict(),
+  z
+    .object({
+      helloGraceMs: z.number().int().positive(),
+      forwardTimeoutMs: z.number().int().positive(),
+    })
+    .strict(),
   rawWinsyncConfig,
   "modules/winsync/config.yaml",
 );

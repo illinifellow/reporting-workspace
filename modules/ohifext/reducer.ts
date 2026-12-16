@@ -66,6 +66,11 @@ export interface ViewerState {
     levelsVisible: boolean;
     /** Mouse tool by instance id; an instance without an entry uses window/level. */
     tools: Record<string, ViewerTool>;
+    /**
+     * The prior the reader asked to compare with (`viewer.compare { prior }`); `null` means the
+     * newest prior of the target's region (`comparison.ts`). Cleared with the case.
+     */
+    comparePriorUid: string | null;
   };
   requests: { case: RequestState };
   errors: { case: RequestError; viewer: string | null };
@@ -80,7 +85,7 @@ export const VIEWER_INITIAL_STATE: ViewerState = {
     instances: {},
     activeInstanceId: null,
   },
-  ui: { levelsVisible: true, tools: {} },
+  ui: { levelsVisible: true, tools: {}, comparePriorUid: null },
   requests: { case: "idle" },
   errors: { case: null, viewer: null },
 };
@@ -102,6 +107,7 @@ export const viewerSlice = createSlice({
       state.data.caseId = action.payload.caseId;
       state.data.studies = [];
       state.data.levelMaps = {};
+      state.ui.comparePriorUid = null;
       state.requests.case = "pending";
       state.errors.case = null;
     },
@@ -136,6 +142,7 @@ export const viewerSlice = createSlice({
       state.data.caseId = null;
       state.data.studies = [];
       state.data.levelMaps = {};
+      state.ui.comparePriorUid = null;
       state.requests.case = "idle";
     },
     INSTANCE_STARTED: (
@@ -148,6 +155,16 @@ export const viewerSlice = createSlice({
     /** The reader pressed a compare toggle; the reader's compare preference flips (sagas). */
     COMPARE_TOGGLED: (_state, _action: PayloadAction<{ instanceId: string }>) =>
       undefined,
+    /**
+     * The reader asked to compare (`on`, with a chosen prior or the default one) or to stop; the
+     * saga stores the compare preference and hangs the viewers again.
+     */
+    COMPARE_REQUESTED: (
+      state,
+      action: PayloadAction<{ on: boolean; priorUid: string | null }>,
+    ) => {
+      if (action.payload.on) state.ui.comparePriorUid = action.payload.priorUid;
+    },
     INSTANCE_STOPPED: (
       state,
       action: PayloadAction<{ instanceId: string }>,

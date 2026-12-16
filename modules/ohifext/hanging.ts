@@ -100,3 +100,32 @@ export const planComparison = (
       .flatMap((uid, row) => [uid, right[row]]),
   };
 };
+
+/** What a series is asked for by: its plane, its weighting, or both. */
+export interface SeriesQuery {
+  plane?: ViewerSeries["plane"];
+  weighting?: string;
+}
+
+/**
+ * The series a query names, by the same rules the series order follows: the plane must match and
+ * the description must name the weighting.
+ *
+ * @param series - Series of one study (any order); series with no images are skipped.
+ * @param query - Plane and/or weighting; an empty query matches nothing.
+ * @returns The matching series of the lowest series number, or `null` when none matches.
+ */
+export const findSeries = (
+  series: readonly ViewerSeries[],
+  { plane, weighting }: SeriesQuery,
+): ViewerSeries | null =>
+  !plane && !weighting
+    ? null
+    : ([...series]
+        .filter(
+          (entry) =>
+            entry.imageCount > 0 &&
+            (!plane || entry.plane === plane) &&
+            (!weighting || namesWeighting(entry.description, weighting)),
+        )
+        .sort((a, b) => a.seriesNumber - b.seriesNumber)[0] ?? null);

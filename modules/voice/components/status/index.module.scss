@@ -1,0 +1,84 @@
+/* The voice segment of the status bar: a quiet text button in the bar's own type, its dot on the
+   text's optical centre, accent while listening. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--textColor);
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: var(--radiusRound);
+    background: var(--mutedTextColor);
+  }
+
+  &[data-listening] {
+    color: var(--textColor);
+
+    .dot {
+      background: var(--accentColor);
+    }
+  }
+
+  .waveform {
+    --waveformBarWidth: 0.125rem;
+    --waveformBarGap: 0.125rem;
+    width: calc(var(--u) * 12);
+    height: var(--textMeta);
+    flex: none;
+    color: var(--accentColor);
+  }
+}
+
+/* The glow behind the status bar: three blurred violet spots, each swelling with one band of the
+   voice, the whole fading in with the loudness. Hidden (and still) while not listening. */
+.glow {
+  --meterLevel: 0;
+  --meterLow: 0;
+  --meterMid: 0;
+  --meterHigh: 0;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      ellipse calc(20% + var(--meterLow) * 30%)
+        calc(120% + var(--meterLow) * 200%) at 18% 100%,
+      color-mix(in srgb, var(--accentColor) 55%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse calc(16% + var(--meterMid) * 34%)
+        calc(100% + var(--meterMid) * 220%) at 52% 100%,
+      color-mix(in srgb, var(--accentColor) 45%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse calc(14% + var(--meterHigh) * 30%)
+        calc(90% + var(--meterHigh) * 200%) at 84% 100%,
+      color-mix(in srgb, var(--accentHoverColor) 40%, transparent),
+      transparent
+    );
+  filter: blur(var(--s3));
+  transition: opacity var(--durationBase) var(--easeStandard);
+
+  &[data-on] {
+    opacity: calc(0.45 + var(--meterLevel) * 1.5);
+  }
+}

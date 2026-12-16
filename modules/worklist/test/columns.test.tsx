@@ -118,6 +118,7 @@ describe("case card", () => {
   it("shows the accession, the priors summary and the time in queue, and copies the accession", async () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
+    jest.spyOn(document, "hasFocus").mockReturnValue(true);
     const onOpen = jest.fn();
     renderWithStore(
       <CaseCard

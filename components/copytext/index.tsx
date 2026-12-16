@@ -5,6 +5,7 @@
 import classnames from "classnames";
 import { useEffect, useRef, useState } from "react";
 import styles from "@/components/copytext/index.module.scss";
+import { writeTextToClipboard } from "@/modules/clipboard";
 
 /** Props of {@link CopyText}. */
 export interface CopyTextProps {
@@ -43,7 +44,7 @@ export const CopyText = ({
   );
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await writeTextToClipboard(text);
       setCopied(true);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), copiedMs);

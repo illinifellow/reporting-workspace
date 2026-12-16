@@ -1,0 +1,10 @@
+// The missing-value marker: the shared dash token, dimmed, in the mono face values use.
+.na {
+  color: var(--mutedTextColor);
+  font-family: var(--monoFont);
+  user-select: none;
+
+  &::before {
+    content: var(--missingMark);
+  }
+}

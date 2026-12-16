@@ -22,12 +22,16 @@
      of chasing a width that changes every frame. */
 
   &._expanded {
-    width: calc(var(--u) * 116); /* 232 */
+    width: var(--railExpandedWidth);
   }
 
   /* While the handle is dragged the width follows the pointer, held between the two states. */
   &[data-dragging="true"] {
-    width: clamp(var(--railWidth), var(--railDragWidth), calc(var(--u) * 116));
+    width: clamp(
+      var(--railWidth),
+      var(--railDragWidth),
+      var(--railExpandedWidth)
+    );
   }
 
   /* The expand/collapse handle: a slim pill straddling the right edge, vertically centred. Hidden at

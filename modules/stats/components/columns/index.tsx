@@ -100,19 +100,34 @@ export const Columns = ({
           <ValueGrid ticks={ticks} y={y} left={left} right={right} />
           <TimeTicks ticks={axisTicks} top={top} bottom={bottom} />
           {bars.map((bar, index) => (
-            <path
+            <g
               key={bar.key}
-              className={
-                bar.highlight ? chartStyles.highlightFill : chartStyles.dataFill
-              }
-              d={columnPath(
-                centre(index) - barWidth / 2,
-                y(bar.value),
-                barWidth,
-                bottom - y(bar.value),
-              )}
-              aria-label={describe(bar)}
-            />
+              className={chartStyles.mark}
+              onPointerMove={(event) => tooltip.show(event, describe(bar))}
+              onPointerLeave={tooltip.hide}
+            >
+              <rect
+                className={chartStyles.hit}
+                x={left + slot * index}
+                y={top}
+                width={slot}
+                height={bottom - top}
+              />
+              <path
+                className={
+                  bar.highlight
+                    ? chartStyles.highlightFill
+                    : chartStyles.dataFill
+                }
+                d={columnPath(
+                  centre(index) - barWidth / 2,
+                  y(bar.value),
+                  barWidth,
+                  bottom - y(bar.value),
+                )}
+                aria-label={describe(bar)}
+              />
+            </g>
           ))}
           {reference && reference.value > 0 ? (
             <g>
@@ -133,18 +148,6 @@ export const Columns = ({
               </text>
             </g>
           ) : null}
-          {bars.map((bar, index) => (
-            <rect
-              key={bar.key}
-              className={chartStyles.hit}
-              x={left + slot * index}
-              y={top}
-              width={slot}
-              height={bottom - top}
-              onPointerMove={(event) => tooltip.show(event, describe(bar))}
-              onPointerLeave={tooltip.hide}
-            />
-          ))}
         </svg>
       ) : null}
       {tooltip.element}

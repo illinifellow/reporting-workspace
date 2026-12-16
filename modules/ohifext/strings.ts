@@ -23,6 +23,8 @@ export interface ViewerPaneStrings {
     unlinked: string;
     linkUnavailable: string;
   };
+  /** Names of the window presets by id (`config.yaml` `windowPresets`). */
+  windowPresets: Record<string, string>;
   /** Name and hint of the toolbar's three-dot menu of folded tools. */
   toolbarFold: { label: string; hint: string };
 }

@@ -15,3 +15,7 @@ playwright-report
 certificates
 /.data
 e2e-results
+
+# Desktop shell packaging: output and the baked target URL.
+/release/
+/electron/target.json

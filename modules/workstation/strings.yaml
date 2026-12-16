@@ -71,8 +71,8 @@ en:
       title: The report editor is not connected yet
       body: The report of the open case will show here.
     voice:
-      title: Voice is not connected yet
-      body: When it is, everything the workspace hears and does will be listed here.
+      title: Nothing said yet
+      body: Everything the workspace hears and does will be listed here.
     worklist:
       title: The worklist is not connected yet
       body: Your cases will be listed here.

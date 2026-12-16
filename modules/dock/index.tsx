@@ -45,6 +45,12 @@ import { DockPaneRail } from "@/modules/dock/dockPaneRail";
 import { glide, useJustEnded, useMoveWindow } from "@/modules/dock/motion";
 import { DockResizingContext } from "@/modules/dock/resizing";
 import {
+  maximizePanel,
+  resizePanel,
+  restoreAll,
+  swapPanels,
+} from "@/modules/dock/arrange";
+import {
   applyDrop,
   collapsePanel,
   collectLeaves,
@@ -347,8 +353,9 @@ export interface DockRootProps {
   /** Called once, when the first seeded and measured arrangement is shown. */
   onReveal?: () => void;
   /**
-   * A one-off fold or unfold ordered by the host (a rail button, a command). Acted on once per
-   * new {@link DockCommand.nonce}, exactly as the reader's own minify or restore.
+   * A one-off order of the host (a rail button, a keyboard or spoken command): fold, unfold,
+   * move, swap, resize, maximize or restore every pane. Acted on once per new
+   * {@link DockCommand.nonce}, exactly as the reader's own gesture.
    */
   command?: DockCommand | null;
   /**
@@ -1519,14 +1526,52 @@ export const DockRoot = ({
     sourceRef.current = "user";
     setState((current) => ({ root: expandPanel(current.root, panelId) }));
   }, []);
-  /** The host's one-off fold or unfold, acted on once per nonce. */
+  /** The host's one-off order, acted on once per nonce. */
   const commandSeenRef = useRef(command?.nonce ?? null);
   useEffect(() => {
     if (!command || commandSeenRef.current === command.nonce) return;
     commandSeenRef.current = command.nonce;
-    if (command.kind === "collapse") handleCollapse(command.panelId);
-    else handleExpand(command.panelId);
-  }, [command, handleCollapse, handleExpand]);
+    if (command.kind === "collapse") return handleCollapse(command.panelId);
+    if (command.kind === "expand") return handleExpand(command.panelId);
+    if (command.kind === "move") {
+      const beside = command.besidePanelId
+        ? findLeafContaining(rootModelRef.current, command.besidePanelId)
+        : null;
+      if (command.besidePanelId && !beside) return;
+      return handleDrop(
+        command.panelId,
+        beside
+          ? { kind: "leaf", leafId: beside.id, position: command.edge }
+          : { kind: "edge", edge: command.edge },
+      );
+    }
+    const order = command;
+    foldedByAwayRef.current.clear();
+    sourceRef.current = "user";
+    setState((current) => {
+      switch (order.kind) {
+        case "swap":
+          return {
+            root: swapPanels(current.root, order.panelId, order.otherPanelId),
+          };
+        case "resize":
+          return {
+            root: resizePanel(
+              current.root,
+              order.panelId,
+              order,
+              floorRuleRef.current,
+            ),
+          };
+        case "maximize":
+          return { root: maximizePanel(current.root, order.panelId) };
+        case "expandAll":
+          return { root: restoreAll(current.root) };
+        default:
+          return current;
+      }
+    });
+  }, [command, handleCollapse, handleExpand, handleDrop]);
   /** Which panes are minified now, told to the host on every change. */
   const foldedKey = collectLeaves(state.root)
     .filter((leaf) => leaf.collapsed)
@@ -2090,6 +2135,7 @@ export const DockRoot = ({
                 .filter(Boolean)
                 .join(" ")}
               data-panel-box={true}
+              data-pane={panel.id}
               data-carried={dragState?.panelId === panel.id || undefined}
               data-chrome={panel.chrome ?? "pane"}
               data-variant={panel.variant}

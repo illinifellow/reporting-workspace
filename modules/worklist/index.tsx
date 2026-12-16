@@ -12,6 +12,7 @@
  * keyboard cursor moves past the last loaded row), and while a batch loads, skeletons stand in
  * for exactly the rows it will bring. A failed first load says so and offers to try again.
  */
+import { NotAvailable } from "@/components/na";
 import classnames from "classnames";
 import { SexMark } from "@/components/sexmark";
 import { CopyText } from "@/components/copytext";
@@ -275,9 +276,11 @@ export const Worklist = () => {
             time: formatExactTime(item.receivedAt),
           })}
         >
-          {WORKLIST_CONFIG.waitingShownFor.includes(item.status)
-            ? valueRuns(formatWaiting(item.receivedAt, now, strings))
-            : "–"}
+          {WORKLIST_CONFIG.waitingShownFor.includes(item.status) ? (
+            valueRuns(formatWaiting(item.receivedAt, now, strings))
+          ) : (
+            <NotAvailable label={strings.notAvailable} />
+          )}
         </span>
       ),
     },
@@ -302,7 +305,7 @@ export const Worklist = () => {
               </span>
             </>
           ) : (
-            "–"
+            <NotAvailable label={strings.notAvailable} />
           )}
         </span>
       ),
@@ -312,7 +315,9 @@ export const Worklist = () => {
       heading: sortHeader("keyImagesCount"),
       ...WORKLIST_COLUMNS.keyImagesCount,
       cell: (item) => (
-        <span className={"mono"}>{item.keyImagesCount || "–"}</span>
+        <span className={"mono"}>
+          {item.keyImagesCount || <NotAvailable label={strings.notAvailable} />}
+        </span>
       ),
     },
     status: {
@@ -329,9 +334,11 @@ export const Worklist = () => {
       ...WORKLIST_COLUMNS.updatedAt,
       cell: (item) => (
         <span className={styles.muted} title={formatExactTime(item.updatedAt)}>
-          {WORKLIST_CONFIG.editedShownFor.includes(item.status)
-            ? valueRuns(formatEdited(item.updatedAt, now, strings))
-            : "–"}
+          {WORKLIST_CONFIG.editedShownFor.includes(item.status) ? (
+            valueRuns(formatEdited(item.updatedAt, now, strings))
+          ) : (
+            <NotAvailable label={strings.notAvailable} />
+          )}
         </span>
       ),
     },

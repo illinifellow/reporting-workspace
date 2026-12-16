@@ -1,13 +1,19 @@
 /**
  * Commands of the report: the formatting toolbar's actions and key image moves (each through
  * `report/EDITOR_COMMAND { name }`, which the report saga hands to the editor, see `editor/bridge`),
- * the History and Checks panels, Sign and Reopen, and the bottom bar's helpers (Generate conclusion,
- * Review with AI, Download PDF). A toolbar button, a chord, the palette and voice do the same thing
- * and are unavailable for the same reason (`context.reportActionBlocks`).
+ * the History and Checks panels (open, close, restore the version shown), Sign and Reopen, saving
+ * again after a failed save, and the bottom bar's helpers (Generate conclusion,
+ * Review with AI, Download PDF), and the text actions voice uses (write at the caret, select,
+ * replace or delete a phrase, take back the dictated text). A toolbar button, a chord, the palette
+ * and voice do the same thing and are unavailable for the same reason (`context.reportActionBlocks`).
  */
 import {
+  LuCopy,
   LuFileDown,
+  LuArchiveRestore,
   LuListChecks,
+  LuPanelRightClose,
+  LuRefreshCcw,
   LuPenLine,
   LuRotateCcw,
   LuShieldCheck,
@@ -16,6 +22,11 @@ import {
   LuArrowUp,
   LuBold,
   LuCaptions,
+  LuCornerDownLeft,
+  LuDelete,
+  LuPilcrow,
+  LuReplace,
+  LuTextSelect,
   LuEraser,
   LuHeading1,
   LuHeading2,
@@ -28,8 +39,15 @@ import {
   LuUnderline,
   LuUndo2,
 } from "react-icons/lu";
+import { z } from "zod";
 import type { CommandDescriptor, CommandIcon } from "@/modules/command/types";
 import { assistActions } from "@/modules/assist/reducer";
+import { historyActions } from "@/modules/history/reducer";
+import {
+  canScratchDictation,
+  hasQuote,
+  hasSelection,
+} from "@/modules/report/editor/bridge";
 import { reportActions } from "@/modules/report/reducer";
 
 /**
@@ -81,6 +99,43 @@ const editorCommand = (
   run: () => reportActions.EDITOR_COMMAND({ name }),
 });
 
+/** A phrase of the report, as said. */
+const QUOTE = z.string().trim().min(1).max(500);
+
+/**
+ * @param args - Arguments of a text command.
+ * @returns The reason key when the quoted phrase is absent from the report, else `null`.
+ */
+const quoteBlock = (args: unknown): string | null =>
+  hasQuote((args as { quote?: string } | undefined)?.quote ?? "")
+    ? null
+    : "quoteNotFound";
+
+/**
+ * Builds a text command: an editor action with arguments, for voice (not listed in the palette).
+ *
+ * @param name - Editor action name (`text.insert`, …).
+ * @param icon - Glyph.
+ * @param args - Argument schema, or omitted.
+ * @param when - Extra availability rule after the report's own.
+ * @returns The descriptor `report.<name>`.
+ */
+const textCommand = (
+  name: string,
+  icon: CommandIcon,
+  args?: z.ZodType,
+  when?: (args: unknown) => string | null,
+): CommandDescriptor => ({
+  id: `report.${name}`,
+  area: "report",
+  icon,
+  palette: false,
+  args,
+  surface: () => "pane.report",
+  when: (context, given) => context.reportEditBlock ?? when?.(given) ?? null,
+  run: (given) => reportActions.EDITOR_COMMAND({ name, args: given }),
+});
+
 /** The report's commands. */
 export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
   editorCommand("undo", LuUndo2),
@@ -99,6 +154,38 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
     LuCaptions,
     (context) => context.reportCaptionBlock,
   ),
+  textCommand(
+    "text.insert",
+    LuPenLine,
+    z.object({ text: z.string().min(1).max(5000) }).strict(),
+  ),
+  textCommand("text.newLine", LuCornerDownLeft),
+  textCommand("text.newParagraph", LuPilcrow),
+  textCommand("text.deleteLastSentence", LuDelete),
+  textCommand("text.deleteSelection", LuDelete, undefined, () =>
+    hasSelection() ? null : "nothingSelected",
+  ),
+  textCommand(
+    "text.select",
+    LuTextSelect,
+    z.object({ quote: QUOTE }).strict(),
+    quoteBlock,
+  ),
+  textCommand(
+    "text.selectAndDelete",
+    LuDelete,
+    z.object({ quote: QUOTE }).strict(),
+    quoteBlock,
+  ),
+  textCommand(
+    "text.replace",
+    LuReplace,
+    z.object({ quote: QUOTE, with: z.string().max(500) }).strict(),
+    quoteBlock,
+  ),
+  textCommand("text.scratch", LuUndo2, undefined, () =>
+    canScratchDictation() ? null : "nothingDictated",
+  ),
   editorCommand("keyImage.moveUp", LuArrowUp),
   editorCommand("keyImage.moveDown", LuArrowDown),
   actionCommand("report.history", "panels", LuHistory, () =>
@@ -107,6 +194,23 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
   actionCommand("report.checks.toggle", "panels", LuListChecks, () =>
     reportActions.TOGGLE_PANEL("checks"),
   ),
+  {
+    id: "report.panel.close",
+    area: "report",
+    icon: LuPanelRightClose,
+    surface: () => "pane.report",
+    run: () => [historyActions.CLOSE_PREVIEW(), reportActions.SET_PANEL(null)],
+  },
+  actionCommand("report.history.restore", "panels", LuArchiveRestore, () =>
+    historyActions.RESTORE_REQUESTED(),
+  ),
+  {
+    id: "report.retrySave",
+    area: "report",
+    icon: LuRefreshCcw,
+    surface: () => "pane.report",
+    run: () => reportActions.RETRY_SAVE(),
+  },
   actionCommand("report.sign", "sign", LuPenLine, () =>
     reportActions.POST_SIGN_REQUESTED(),
   ),
@@ -134,4 +238,12 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
     () => assistActions.PDF_REQUESTED(),
     true,
   ),
+  {
+    id: "report.copy",
+    area: "report",
+    icon: LuCopy,
+    surface: () => "pane.report",
+    when: (context) => (context.openCaseId ? null : "noCase"),
+    run: () => reportActions.COPY_REQUESTED(),
+  },
 ];

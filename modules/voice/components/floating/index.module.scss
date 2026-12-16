@@ -1,0 +1,52 @@
+/* The floating transcript: above every pane, bottom-centre over the status bar until dropped
+   elsewhere; a near-opaque sheet with a breathing accent glow that swells with the voice. */
+.floating {
+  position: fixed;
+  z-index: var(--layerPopover);
+  left: 50%;
+  bottom: calc(var(--statusBarHeight) + var(--floatingBottomGap, 0px));
+  width: min(calc(var(--u) * 270), calc(100vw - var(--s6) * 2));
+  border-radius: var(--radiusTile);
+  transform: translateX(-50%);
+  cursor: grab;
+  touch-action: none;
+  animation: floatingBreath var(--durationBreath) var(--easeStandard) infinite
+    alternate;
+
+  &[data-placed] {
+    left: var(--floatingX);
+    top: var(--floatingY);
+    bottom: auto;
+    transform: none;
+  }
+
+  &[data-dragging] {
+    cursor: grabbing;
+    animation: none;
+  }
+
+  /* Near-opaque over the viewer, so nothing under it shows through; the glow is the composer's
+     own, swelling with the voice. */
+  .composer {
+    max-height: calc(100vh - var(--statusBarHeight) - var(--s6) * 2);
+    overflow-y: auto;
+    background: var(--floatingColor);
+    backdrop-filter: var(--floatingBlur);
+    transition: height var(--durationBase) var(--easeStandard);
+    interpolate-size: allow-keywords;
+  }
+}
+
+/* Top level: `@keyframes` cannot sit inside a selector. The sheet breathes: its glow swells and
+   settles. */
+@keyframes floatingBreath {
+  from {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+
+  to {
+    filter: drop-shadow(
+      0 0 var(--s3) color-mix(in srgb, var(--accentColor) 35%, transparent)
+    );
+  }
+}

@@ -4,3 +4,7 @@
 # How long a reloaded main window waits for its pane windows to answer before it takes back the
 # panes no window claimed, ms.
 helloGraceMs: 1500
+
+# How long a window waits for the window showing a command's pane to say what came of a command it
+# forwarded there (a viewer command pressed in the main window while the viewer has its own window), ms.
+forwardTimeoutMs: 4000

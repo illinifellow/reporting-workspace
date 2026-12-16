@@ -13,6 +13,7 @@ import { Provider } from "react-redux";
 import { APP_CONFIG } from "@/config";
 import { PageBoundary } from "@/modules/error/screen";
 import { LocaleProvider } from "@/modules/i18n";
+import { LeaveGuard } from "@/modules/leave";
 import { ensureMonoFontLoaded } from "@/modules/monoFont";
 import { registerServiceWorker } from "@/modules/outbox";
 import { ReauthCover } from "@/modules/reauth/cover";
@@ -54,6 +55,7 @@ const App = ({ Component, pageProps }: AppProps) => {
             <Component {...pageProps} />
           </PageBoundary>
           <ReauthCover />
+          <LeaveGuard />
         </LocaleProvider>
       </ThemeProvider>
     </Provider>

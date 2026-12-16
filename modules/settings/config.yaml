@@ -218,7 +218,6 @@ sections:
   - id: voice
     icon: mic
     width: reading
-    disabled: later
     blocks:
       - rows:
           - {
@@ -226,6 +225,12 @@ sections:
               label: microphone,
               description: microphoneDescription,
               control: microphone,
+            }
+          - {
+              kind: action,
+              label: micTest,
+              description: micTestDescription,
+              control: micTest,
             }
           - {
               kind: action,
@@ -330,6 +335,9 @@ defaults:
   profile:
     likeness: true
     redraws: {}
+  voice:
+    mode: command
+    microphone: default
 
 # Text sizes of the workstation, px of the base text.
 textSizes: { small: 13, medium: 14, large: 16 }
@@ -346,13 +354,7 @@ layouts:
 planes: [sagittal, axial, coronal]
 weightings: [T1, T2, STIR, PD, FLAIR]
 
-# End-of-speech pause voice will use, seconds.
-speechPauseSeconds: 1.2
-
 # Idle time after the last change before preferences are written, ms.
-# The voice modes the Voice section offers, in order.
-voiceModes: [command, dictation]
-
 saveDelayMs: 250
 
 # What the grouped resets put back: preferences (<section>.<key>) returned to their defaults.

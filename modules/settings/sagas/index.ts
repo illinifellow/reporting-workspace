@@ -43,7 +43,7 @@ import {
   isIndexedDbAvailable,
   readSetting,
 } from "@/modules/storage";
-import { toggleTheme } from "@/modules/theme";
+import { showTheme, toggleTheme } from "@/modules/theme";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { selectPoppedPanes } from "@/modules/workstation/selectors";
 import { worklistActions } from "@/modules/worklist/reducer";
@@ -301,4 +301,10 @@ export const settingsEffects = () => [
   takeEvery(settingsActions.TOGGLE_THEME.type, function* () {
     yield call(toggleTheme);
   }),
+  takeEvery(
+    settingsActions.SET_THEME.type,
+    function* (action: ReturnType<typeof settingsActions.SET_THEME>) {
+      yield call(showTheme, action.payload);
+    },
+  ),
 ];

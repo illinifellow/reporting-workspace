@@ -18,6 +18,8 @@ export interface StatsStrings {
   rangeWords: Record<StatsRange, string>;
   failed: string;
   empty: string;
+  /** Tooltip stand-in for a value that does not exist yet. */
+  missing: string;
   units: Record<"cases" | "min" | "hours" | "percent", string>;
   today: Record<string, string>;
   speed: Record<string, string>;

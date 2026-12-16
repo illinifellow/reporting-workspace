@@ -30,11 +30,11 @@ export interface AnswerSchema {
 
 /** One request. */
 export interface LlmRequest {
-  /** What the task is (`conclusion`, `review`): the fake provider answers by it. */
-  task: "conclusion" | "review";
+  /** What the task is (`conclusion`, `review`, `plan`): the fake provider answers by it. */
+  task: "conclusion" | "review" | "plan";
   /** Instructions. */
   system: string;
-  /** Input, the report text inside tags. */
+  /** Input inside tags: the report text, or the voice request. */
   user: string;
   /** Shape of the answer. */
   schema: AnswerSchema;

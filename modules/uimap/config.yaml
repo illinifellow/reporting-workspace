@@ -1,0 +1,44 @@
+# The live map of the screen that voice plans against and acts on when no command fits: which
+# elements count as controls, how much of the screen a request carries, and how the generic
+# actions move. Read through modules/uimap/config.ts.
+
+# Roles of the controls taken into the map (the element's ARIA role, or the one its tag implies).
+roles:
+  [
+    button,
+    link,
+    checkbox,
+    switch,
+    radio,
+    tab,
+    menuitem,
+    menuitemcheckbox,
+    menuitemradio,
+    option,
+    textbox,
+    searchbox,
+    combobox,
+    slider,
+    spinbutton,
+    treeitem,
+  ]
+
+# The most controls, scroll regions and seams one request carries, and the longest name kept.
+maxControls: 150
+maxRegions: 16
+maxSeams: 8
+maxNameChars: 60
+
+# Words in a control's name that the generic actions never press: these act through their own
+# commands, which ask or check first as their buttons do.
+unsafeWords:
+  [sign, delete, discard, remove, reset, clear, restore, sign out, log out]
+
+# Scrolling: pixels of one line, and the share of the visible height one page moves.
+scroll:
+  linePx: 80
+  page: 0.85
+
+# Dragging a seam or a handle: pointer moves a drag is split into.
+drag:
+  steps: 8

@@ -69,7 +69,17 @@
 
 /* THE HOVERED MARK LIFTS, THE REST STEP BACK. Under the pointer a bar, a cell or a point takes the
    accent tint while every other mark of its chart dims a little, so the one the tooltip speaks of
-   is unmistakable. */
+   is unmistakable. A mark with a wider hit area is a `.mark` group (the drawn shape plus its hit
+   rectangle): the group's hover counts as the mark's. */
+.mark {
+  transition: opacity var(--durationFast) var(--easeStandard);
+
+  &:hover :is(.dataFill, .highlightFill, .band) {
+    fill: var(--chartHoverColor);
+  }
+}
+
+.svg:has(.mark:hover) .mark:not(:hover),
 .svg:has(.dataFill:hover) .dataFill:not(:hover),
 .svg:has(.stepCell:hover) .stepCell:not(:hover),
 .svg:has(.seriesFill:hover) .seriesFill:not(:hover),
@@ -105,6 +115,7 @@
 }
 
 .reference {
+  pointer-events: none;
   stroke: var(--secondaryTextColor);
   stroke-width: 1.5;
   stroke-dasharray: 6 4;

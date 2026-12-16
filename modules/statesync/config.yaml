@@ -9,4 +9,5 @@ keys:
   - workstation.shell
   - shortcuts.overrides
   - worklist.view
+  - voice.floating
 historySize: 5

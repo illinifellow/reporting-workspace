@@ -12,7 +12,8 @@ import { Select } from "@/components/select";
 import { COMMANDS, findCommand } from "@/modules/command/catalog";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import { formatUiString, useStrings } from "@/modules/i18n";
-import { chordKeys, codeLabel, isMacPlatform } from "@/modules/shortcuts/chord";
+import { isMacHost } from "@/modules/platform";
+import { chordKeys, codeLabel } from "@/modules/shortcuts/chord";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import { areaLetter, isReservedChord } from "@/modules/shortcuts/keymap";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
@@ -43,7 +44,7 @@ export const KeyboardView = () => {
   const commandStrings = useStrings(resolveCommandStrings);
   const keymap = useAppSelector(selectKeymap);
   const conflicts = useAppSelector(selectConflicts);
-  const mac = isMacPlatform();
+  const mac = isMacHost();
   const [modifiers, setModifiers] = useState<string[]>(["Mod"]);
   const [selected, setSelected] = useState<string | null>(null);
   const byChord = useMemo(() => {

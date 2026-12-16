@@ -4,7 +4,7 @@
  * A module exports its descriptors from its own `commands.ts`; this file names each module's family
  * once, like the store registry lists slices, and `palette.yaml` orders the families. The catalogue
  * is static, so the palette, the keyboard
- * layer, Settings → Shortcuts and (later) the voice planner all read the same list.
+ * layer, Settings → Shortcuts and the voice planner all read the same list.
  */
 import { z } from "zod";
 import { parseConfig } from "@/config";
@@ -14,7 +14,10 @@ import { VIEWER_COMMANDS } from "@/modules/ohifext/commands";
 import { PATIENT_COMMANDS } from "@/modules/patient/commands";
 import { REPORT_COMMANDS } from "@/modules/report/commands";
 import { SETTINGS_COMMANDS } from "@/modules/settings/commands";
+import { STATS_COMMANDS } from "@/modules/stats/commands";
+import { UIMAP_COMMANDS } from "@/modules/uimap/commands";
 import { WORKLIST_COMMANDS } from "@/modules/worklist/commands";
+import { VOICE_COMMANDS } from "@/modules/voice/commands";
 import { WORKSTATION_COMMANDS } from "@/modules/workstation/commands";
 
 /** Each module's commands, by the family name `palette.yaml` orders. */
@@ -24,7 +27,10 @@ const FAMILIES = {
   patient: PATIENT_COMMANDS,
   report: REPORT_COMMANDS,
   viewer: VIEWER_COMMANDS,
+  voice: VOICE_COMMANDS,
   settings: SETTINGS_COMMANDS,
+  stats: STATS_COMMANDS,
+  ui: UIMAP_COMMANDS,
 } as const satisfies Record<string, readonly CommandDescriptor[]>;
 
 type Family = keyof typeof FAMILIES;

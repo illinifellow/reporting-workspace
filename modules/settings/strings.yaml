@@ -97,10 +97,12 @@ en:
       axial: Axial
       coronal: Coronal
   voice:
-    later: Voice arrives in a later version of the workspace.
     microphone: Microphone
     microphoneDescription: The microphone the workspace listens to.
     systemDefault: System default
+    unnamedMicrophone: "Microphone {number}"
+    micTest: Microphone test
+    micTestDescription: Watch the level move as you speak, then record a few seconds and hear how the workspace hears you.
     mode: Default mode
     modeDescription: What speech becomes when you start talking.
     modes:
@@ -111,9 +113,10 @@ en:
     pause: End-of-speech pause
     pauseDescription: How long you pause before the workspace treats a phrase as finished.
     pauseValue: "{seconds} s"
-    provider: AI provider
-    providerDescription: Understands commands with details, like a patient's name or a date.
-    notConnected: Not connected
+    provider: Recognition
+    providerDescription: Speech is recognised by the browser; commands with details, like a patient's name or a date, are understood on the server.
+    providerValue: "Browser speech recognition, {language}"
+    unsupported: This browser can't recognise speech
   data:
     heading: Stored on this computer
     worklistView: Worklist view

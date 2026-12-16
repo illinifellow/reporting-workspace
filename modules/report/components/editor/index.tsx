@@ -108,7 +108,11 @@ export const ReportEditor = ({
           },
         }),
         Highlights.configure({
-          classNames: { added: styles.added, recheck: styles.recheck },
+          classNames: {
+            added: styles.added,
+            recheck: styles.recheck,
+            dictated: styles.dictated,
+          },
         }),
         Bionic.configure({ className: styles.bionicHead }),
         DropZone.configure({

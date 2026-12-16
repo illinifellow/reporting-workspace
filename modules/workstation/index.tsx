@@ -12,11 +12,13 @@ import { DwellHintProvider } from "@/components/dwellhint";
 import { usePresence } from "@/components/presence";
 // By its index: `modules/command/palette.yaml` shares the folder's name and would resolve first.
 import { CommandPalette } from "@/modules/command/palette/index";
+import { useDesktopMenu } from "@/modules/desktop";
 import { Notices } from "@/modules/notices";
 import { SettingsScreen } from "@/modules/settings";
 import { useKeyboardLayer } from "@/modules/shortcuts/useKeyboardLayer";
 import { StatsScreen } from "@/modules/stats";
 import { StatusBar } from "@/modules/status/statusBar";
+import { VoiceFloating, VoiceGlow, VoiceStatus } from "@/modules/voice";
 import { Rail } from "@/modules/workstation/components/rail";
 import { WorkspaceDock } from "@/modules/workstation/components/workspaceDock";
 import type { PaneId } from "@/modules/workstation/panes";
@@ -69,6 +71,7 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   const screen = useAppSelector(selectScreen);
   const dockRef = useRef<HTMLDivElement>(null);
   useKeyboardLayer();
+  useDesktopMenu();
   // React 18 has no `inert` prop; the DOM property is set directly.
   useEffect(() => {
     if (dockRef.current) dockRef.current.inert = screen !== "workspace";
@@ -96,7 +99,12 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
           <StatsScreen />
         </FullScreen>
       </main>
-      <StatusBar trailing={statusSegments} />
+      <StatusBar
+        trailing={statusSegments}
+        leading={<VoiceStatus />}
+        backdrop={<VoiceGlow />}
+      />
+      <VoiceFloating />
       <CommandPalette />
       <Notices />
     </div>

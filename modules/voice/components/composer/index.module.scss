@@ -1,0 +1,165 @@
+/* The composer: a field-like box with a hairline frame; while listening its frame and a soft outer
+   glow take the accent and swell with the voice (`--meterLevel` from the meter). */
+.composer {
+  --meterLevel: 0;
+  --composerGlow: color-mix(in srgb, var(--accentColor) 55%, transparent);
+  --composerWash: color-mix(in srgb, var(--accentColor) 22%, transparent);
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: 1px solid var(--lineColor);
+  border-radius: var(--radiusTile);
+  background: var(--fieldColor);
+  user-select: none;
+  transition:
+    border-color var(--durationBase) var(--easeStandard),
+    background-color var(--durationBase) var(--easeStandard),
+    box-shadow var(--durationFast) var(--easeStandard);
+
+  /* The glow swells with the voice as the status bar's does: its spread and its inner wash grow
+     with the loudness. */
+  &[data-listening] {
+    border-color: color-mix(in srgb, var(--accentColor) 60%, transparent);
+    background: color-mix(in srgb, var(--accentColor) 8%, var(--fieldColor));
+    box-shadow:
+      0 0 calc(var(--s3) + var(--meterLevel) * var(--s6) * 2)
+        calc(var(--meterLevel) * var(--s2)) var(--composerGlow),
+      inset 0 0 calc(var(--s2) + var(--meterLevel) * var(--s6) * 2)
+        var(--composerWash);
+  }
+
+  /* A phrase came to nothing, or a step was refused: one short shake, the glow in the danger tint. */
+  &[data-cue] {
+    --composerGlow: color-mix(in srgb, var(--errorColor) 60%, transparent);
+    --composerWash: color-mix(in srgb, var(--errorColor) 22%, transparent);
+    border-color: var(--errorColor);
+    box-shadow:
+      0 0 calc(var(--s4) + var(--meterLevel) * var(--s6) * 2)
+        calc(var(--meterLevel) * var(--s2)) var(--composerGlow),
+      inset 0 0 calc(var(--s3) + var(--meterLevel) * var(--s6) * 2)
+        var(--composerWash);
+    animation: composerShake var(--durationBase) var(--easeStandard);
+  }
+
+  .word {
+    animation: composerWord var(--motionEnter) var(--easeStandard) both;
+  }
+
+  .text {
+    min-height: calc(var(--textBody) * var(--lineHeight) * 2);
+    margin: 0;
+    color: var(--textColor);
+    font-size: var(--textBody);
+
+    &::after {
+      content: "";
+      display: inline-block;
+      width: 1px;
+      height: 1.1em;
+      margin-left: 1px;
+      vertical-align: text-bottom;
+      background: currentColor;
+      animation: composerCaret 1s steps(1) infinite;
+    }
+
+    &[data-prompt] {
+      color: var(--mutedTextColor);
+
+      &::after {
+        content: none;
+      }
+    }
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+  }
+
+  .waveform {
+    --waveformBarWidth: 0.125rem;
+    --waveformBarGap: 0.125rem;
+    width: calc(var(--u) * 18);
+    height: var(--s4);
+    flex: none;
+    color: var(--accentColor);
+  }
+
+  .mode {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    text-transform: uppercase;
+  }
+
+  .mic {
+    display: grid;
+    place-items: center;
+    width: var(--controlHeight);
+    height: var(--controlHeight);
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radiusRound);
+    background: var(--pressedColor);
+    color: var(--textColor);
+    cursor: pointer;
+    transition:
+      background-color var(--durationFast) var(--easeStandard),
+      color var(--durationFast) var(--easeStandard);
+
+    svg {
+      width: var(--iconSize);
+      height: var(--iconSize);
+    }
+
+    &:hover {
+      background: var(--hoverColor);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--accentColor);
+      color: var(--accentTextColor);
+    }
+
+    &:focus-visible {
+      outline: var(--focusRing);
+      outline-offset: 2px;
+    }
+  }
+
+  .hint {
+    margin: 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+  }
+}
+
+/* Top level: `@keyframes` cannot sit inside a selector. The live caret blinks. */
+@keyframes composerCaret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* A recognised word fades in; a refusal shakes the box once. */
+@keyframes composerWord {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes composerShake {
+  25% {
+    transform: translateX(calc(var(--s1) * -1.5));
+  }
+  50% {
+    transform: translateX(var(--s1));
+  }
+  75% {
+    transform: translateX(calc(var(--s1) * -0.5));
+  }
+}

@@ -70,6 +70,7 @@ http:
     me.patch: 2048
     state.batch: 1048576
     voice.utterances.create: 65536
+    voice.plan: 196608
     voice.steps.update: 1024
   # Guards applied to JSON before the schema sees it.
   maxJsonDepth: 64
@@ -91,6 +92,10 @@ rateLimits:
   # (keyed by one shared counter) that keeps the free provider tier from running out.
   llm: { limit: 10, windowSeconds: 600 }
   llmDaily: { limit: 300, windowSeconds: 86400 }
+  # Voice commands understood by the language model, per user, and the deployment's daily cap
+  # (one shared counter) kept apart from the conclusion and review cap.
+  voicePlan: { limit: 60, windowSeconds: 60 }
+  voicePlanDaily: { limit: 1500, windowSeconds: 86400 }
 
 # Growing wait after failed sign-ins from one IP: the first `freeAttempts` failures
 # cost nothing, then each failure doubles the wait from `baseSeconds` up to `maxSeconds`.
@@ -139,6 +144,12 @@ llm:
     maxQuoteChars: 400
     # Longest report text sent for review.
     maxTextChars: 40000
+  # The voice planner (POST /api/voice/plan): the most steps one utterance becomes, the most
+  # choices of a question, and the longest label of a choice.
+  voicePlan:
+    maxSteps: 8
+    maxChoices: 4
+    maxLabelChars: 120
 
 stats:
   # Rows inserted per statement when the demo history is generated.

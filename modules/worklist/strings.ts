@@ -9,6 +9,8 @@ export interface WorklistStrings {
   search: string;
   /** Name of the search box's clear button. */
   searchClear: string;
+  /** Screen-reader name of the missing-value dash. */
+  notAvailable: string;
   tabs: Record<string, string>;
   statuses: Record<string, string>;
   regions: Record<string, string>;

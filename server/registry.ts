@@ -34,6 +34,7 @@ import { signRulesEndpoint } from "@/server/signcheck/routes";
 import { stateBatchEndpoint, stateEndpoint } from "@/server/state/routes";
 import { statsEndpoints } from "@/server/stats/routes";
 import {
+  voicePlanEndpoint,
   voiceSessionEndpoint,
   voiceSessionsEndpoint,
   voiceStepEndpoint,
@@ -67,6 +68,7 @@ export const ENDPOINTS_BY_FILE: Readonly<Record<string, Endpoint>> = {
   "pages/api/stats/reporting.ts": statsEndpoints.reporting,
   "pages/api/stats/workload.ts": statsEndpoints.workload,
   "pages/api/stats/bouts.ts": statsEndpoints.bouts,
+  "pages/api/voice/plan.ts": voicePlanEndpoint,
   "pages/api/voice/sessions/index.ts": voiceSessionsEndpoint,
   "pages/api/voice/sessions/[id].ts": voiceSessionEndpoint,
   "pages/api/voice/utterances.ts": voiceUtterancesEndpoint,

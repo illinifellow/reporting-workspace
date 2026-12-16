@@ -1,0 +1,18 @@
+/**
+ * @file Waveform canvas styles.
+ *
+ * The canvas fills the box its consumer gives it (via `className`) and paints
+ * itself; these rules only own the display box and the style-hook defaults. Bar
+ * geometry is exposed as `--waveformBarWidth` / `--waveformBarGap` (read by the
+ * drawing code and resolved to device pixels there) and the bar colour follows
+ * the element's `color` (override with `--waveformBarColor`). Defaults give the
+ * narrow, ~50%-duty-cycle SoundCloud look; a consumer overrides any of them.
+ */
+.waveform {
+  --waveformBarWidth: 0.0625rem;
+  --waveformBarGap: 0.0625rem;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--waveformBarColor, currentColor);
+}

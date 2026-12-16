@@ -502,14 +502,43 @@ export interface DockPanelDescriptor {
 }
 
 /**
- * A one-off order from the host to fold or unfold a pane as the reader's own minify or
- * restore would (a rail button, a keyboard command). Acted on once per new `nonce`.
+ * A one-off order from the host, carried out as the reader's own gesture would be (a rail button,
+ * a keyboard or spoken command). Acted on once per new `nonce`.
+ *
+ * - `collapse` minifies the pane to its rail; `expand` restores it.
+ * - `move` docks the pane on `edge` of the pane `besidePanelId`, or of the whole dock without it.
+ * - `swap` exchanges the places of two panes.
+ * - `resize` sets the pane's share of its split along `axis` (the nearest split when absent) to
+ *   `share`, or changes it by `delta` (a fraction of the split, negative shrinks).
+ * - `maximize` minifies every other pane; `expandAll` restores every minified pane.
  */
-export interface DockCommand {
-  /** `collapse` minifies the pane to its rail; `expand` restores it. */
-  kind: "collapse" | "expand";
-  /** The pane. */
-  panelId: PanelId;
+export type DockCommand = {
   /** Any value that changes per order; the same nonce is never acted on twice. */
   nonce: number;
-}
+} & (
+  | { kind: "collapse" | "expand"; panelId: PanelId }
+  | {
+      kind: "move";
+      panelId: PanelId;
+      edge: DropEdge;
+      besidePanelId?: PanelId;
+    }
+  | { kind: "swap"; panelId: PanelId; otherPanelId: PanelId }
+  | {
+      kind: "resize";
+      panelId: PanelId;
+      axis?: SplitDirection;
+      share?: number;
+      delta?: number;
+    }
+  | { kind: "maximize"; panelId: PanelId }
+  | { kind: "expandAll" }
+);
+
+/** A {@link DockCommand} as the host orders it, before it gets its nonce. */
+export type DockOrder = WithoutNonce<DockCommand>;
+
+/** Each member of a union without its `nonce`. */
+type WithoutNonce<Command> = Command extends unknown
+  ? Omit<Command, "nonce">
+  : never;

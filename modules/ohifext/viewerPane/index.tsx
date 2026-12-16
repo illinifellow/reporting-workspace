@@ -4,12 +4,21 @@
  * palette and voice; a press anywhere in the pane makes this pane's viewer that viewer first. `useViewerPanes` gives the page every viewer pane of
  * the open case with its body and its title fact.
  */
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LuImage, LuTriangleAlert } from "react-icons/lu";
 import { EmptyState } from "@/components/emptyState";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { useDockResizing } from "@/modules/dock/resizing";
 import { ViewerSketch } from "@/modules/ohifext/components/sketch";
+import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
+import { findInstance } from "@/modules/ohifext/instances";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import {
   gridOfPane,
@@ -76,12 +85,40 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
     stage.style.setProperty("--viewerHeldWidth", `${width}px`);
     stage.style.setProperty("--viewerHeldHeight", `${height}px`);
   }, [resizing]);
+  // A NARROW VIEWER CLOSES ITS SERIES PANEL. OHIF keeps the panel at its own width, so in a narrow
+  // pane the images got what was left (a sliver); below the configured width the panel closes and
+  // above it opens again, told to the instance only when the side of the threshold changes.
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setNarrow(
+        entry.contentRect.width <
+          OHIFEXT_CONFIG.viewport.seriesPanelClosedBelowPx,
+      ),
+    );
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+  // What the running instance was told; a new instance starts with its panel open.
+  const panelClosed = useRef(false);
+  useEffect(() => {
+    if (!settled) {
+      panelClosed.current = false;
+      return;
+    }
+    if (narrow === panelClosed.current) return;
+    panelClosed.current = narrow;
+    findInstance(pane)?.setSeriesPanelClosed(narrow);
+  }, [narrow, settled, pane]);
   const sketch = (revealed: boolean) => (
     <ViewerSketch
       studies={studyUids.length || (multiviewer ? 1 : priorsCount + 1)}
       rows={grid.rows}
       columns={grid.columns}
       revealed={revealed}
+      panelClosed={narrow}
     />
   );
   let body: ReactNode;

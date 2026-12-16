@@ -2,7 +2,8 @@
  * Storage keys and DICOMweb paths: only safe keys reach a backend, and only the three DICOMweb shapes
  * map to storage. Breaks if a crafted path (`..`, absolute, odd characters) could read outside the
  * storage root, an unlisted file could be served, or an R2 body is announced with a length other
- * than the bytes streamed on.
+ * than the bytes streamed on, or the R2 variables are read under other names (the stand then falls
+ * back to the local folder).
  */
 import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
@@ -12,6 +13,7 @@ import {
   createLocalStorage,
   decodedContentLength,
   isSafeStorageKey,
+  readR2Settings,
 } from "@/server/storage";
 
 describe("storage keys", () => {
@@ -77,4 +79,28 @@ describe("DICOMweb paths", () => {
     expect(resolveDicomwebPath("studies/1.2/series/index.json")).toBeNull();
     expect(resolveDicomwebPath("studies/../secrets")).toBeNull();
   });
+});
+
+describe("R2 settings", () => {
+  const FULL_ENVIRONMENT = {
+    R2_ENDPOINT: "https://account.r2.cloudflarestorage.com/",
+    R2_ACCESS_KEY_ID: "key",
+    R2_SECRET_ACCESS_KEY: "secret",
+    R2_BUCKET: "studies",
+  };
+
+  it("reads all four variables and trims the endpoint's trailing slash", () =>
+    expect(readR2Settings(FULL_ENVIRONMENT)).toEqual({
+      endpoint: "https://account.r2.cloudflarestorage.com",
+      accessKeyId: "key",
+      secretAccessKey: "secret",
+      bucket: "studies",
+    }));
+
+  it("falls back to the local folder when any variable is missing", () =>
+    Object.keys(FULL_ENVIRONMENT).forEach((name) =>
+      expect(
+        readR2Settings({ ...FULL_ENVIRONMENT, [name]: undefined }),
+      ).toBeNull(),
+    ));
 });

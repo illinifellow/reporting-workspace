@@ -12,14 +12,11 @@
  * Written as a plain object over `getState`/`dispatch`, because a key event must be prevented
  * (or not) synchronously, while the event is still being dispatched.
  */
+import { isMacHost } from "@/modules/platform";
 import type { UnknownAction } from "@reduxjs/toolkit";
 import { COMMANDS } from "@/modules/command/catalog";
 import { commandActions } from "@/modules/command/reducer";
-import {
-  chordFromEvent,
-  isMacPlatform,
-  isTextTarget,
-} from "@/modules/shortcuts/chord";
+import { chordFromEvent, isTextTarget } from "@/modules/shortcuts/chord";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import {
   areaLetter,
@@ -93,7 +90,7 @@ export const isRecorderTarget = (target: EventTarget | null): boolean =>
  */
 export const createKeyboardLayer = (
   store: LayerStore,
-  mac: boolean = isMacPlatform(),
+  mac: boolean = isMacHost(),
 ) => {
   let phase: LeaderPhase = { kind: "idle" };
   const hint = (text: string | null) =>

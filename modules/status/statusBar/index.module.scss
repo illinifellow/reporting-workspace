@@ -1,6 +1,8 @@
 /* The status bar: one line on the base layer, quiet technical type (the mono face with its tightened
    spacing, every slot), dots on the text's optical centre. */
 .statusBar {
+  position: relative;
+  isolation: isolate;
   /* The slots run from the right edge leftwards in the config's order of importance, so the free
      space is on the left; the least important slot shrinks first, cut with an ellipsis. */
   display: flex;
@@ -77,6 +79,15 @@
 
   .leader {
     color: var(--textColor);
+  }
+
+  /* The host's left-edge segment: last in the reversed row, so the free space sits after it. */
+  .leading {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-right: auto;
   }
 
   .segment {

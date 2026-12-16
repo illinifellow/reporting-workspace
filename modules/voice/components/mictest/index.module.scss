@@ -1,0 +1,79 @@
+/* The microphone test: a level bar that fills with the voice, the live waveform, and the test
+   button; one line, the button's width fixed so its words never move the row. */
+.test {
+  --meterLevel: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+
+  .level {
+    position: relative;
+    width: calc(var(--u) * 20);
+    height: var(--s1);
+    flex: none;
+    overflow: hidden;
+    border-radius: var(--radiusRound);
+    background: var(--fieldColor);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--accentColor);
+      transform: scaleX(min(1, calc(var(--meterLevel) * 2.5)));
+      transform-origin: left center;
+    }
+  }
+
+  .waveform {
+    --waveformBarWidth: 0.125rem;
+    --waveformBarGap: 0.125rem;
+    width: calc(var(--u) * 16);
+    height: var(--s4);
+    flex: none;
+    color: var(--accentColor);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    height: var(--controlHeight);
+    padding: 0 var(--s3);
+    border: 1px solid var(--lineColor);
+    border-radius: var(--radiusControl);
+    background: var(--fieldColor);
+    color: var(--textColor);
+    font: inherit;
+    font-size: var(--textControl);
+    cursor: pointer;
+
+    svg {
+      width: var(--iconSize);
+      height: var(--iconSize);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--hoverColor);
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  &[data-phase="recording"] .button {
+    border-color: var(--accentColor);
+    color: var(--accentColor);
+  }
+
+  &[data-phase="blocked"] .button {
+    color: var(--warnColor);
+  }
+
+  .player {
+    display: none;
+  }
+}

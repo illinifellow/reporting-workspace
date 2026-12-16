@@ -73,6 +73,8 @@ en:
     onHold: On hold
   toasts:
     keyImageRemoved: Key image removed
+    copied: The report text is copied. You can paste it anywhere.
+    copyFailed: "Sorry, the report text couldn't be copied. Click into the window and try again."
     undo: Undo
     keptLocally: "Your latest changes are kept on this computer but haven't reached the server yet. We'll keep trying."
     reachedServer: Your changes reached the server.

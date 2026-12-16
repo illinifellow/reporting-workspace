@@ -4,15 +4,20 @@
  */
 import { createSelector } from "@reduxjs/toolkit";
 import { selectOpenCaseId } from "@/modules/case/selectors";
-import { selectViewerReady } from "@/modules/ohifext/selectors";
+import {
+  selectViewerFacts,
+  selectViewerReady,
+} from "@/modules/ohifext/selectors";
 import { selectGuard } from "@/modules/guard";
 import { findCommand } from "@/modules/command/catalog";
 import {
   selectStatusCounts,
   selectVisibleCases,
   selectWorklistCursorId,
+  selectWorklistQuery,
   selectWorklistSort,
 } from "@/modules/worklist/selectors";
+import { selectPreferences } from "@/modules/settings/selectors";
 import type {
   CommandContext,
   CommandDescriptor,
@@ -30,6 +35,7 @@ import {
   selectFoldedPanes,
   selectNarrow,
   selectPoppedPanes,
+  selectRailExpanded,
   selectScreen,
 } from "@/modules/workstation/selectors";
 import type { RootState } from "@/store/state";
@@ -55,6 +61,7 @@ const isOnline = () =>
 export const selectCommandContext = createSelector(
   [
     selectViewerReady,
+    selectViewerFacts,
     selectFocusedPane,
     selectScreen,
     selectClosedPanes,
@@ -71,9 +78,13 @@ export const selectCommandContext = createSelector(
     selectCaptionBlock,
     selectReportActionBlocks,
     selectGuard,
+    selectPreferences,
+    selectRailExpanded,
+    selectWorklistQuery,
   ],
   (
     viewerReady,
+    viewer,
     focusedPane,
     screen,
     closedPanes,
@@ -90,8 +101,12 @@ export const selectCommandContext = createSelector(
     reportCaptionBlock,
     reportActionBlocks,
     guard,
+    preferences,
+    railExpanded,
+    worklistQuery,
   ): CommandContext => ({
     viewerReady,
+    viewer,
     focusedPane,
     screen,
     closedPanes,
@@ -101,6 +116,7 @@ export const selectCommandContext = createSelector(
     openCaseId,
     worklistCursorId,
     worklistCount: visibleCases.length,
+    worklistCaseIds: visibleCases.map((row) => row.id),
     worklistUnreadCount: worklistStatusCounts.unread,
     worklistSortKey: worklistSort.key,
     online: isOnline(),
@@ -110,6 +126,9 @@ export const selectCommandContext = createSelector(
     reportCaptionBlock,
     reportActionBlocks,
     guard,
+    preferences,
+    railExpanded,
+    worklistQuery,
   }),
 );
 

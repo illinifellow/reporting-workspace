@@ -109,6 +109,7 @@ describe("PatientPanel", () => {
   it("copies a value and reports a refusal", async () => {
     const writeText = jest.fn().mockResolvedValueOnce(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
+    jest.spyOn(document, "hasFocus").mockReturnValue(true);
     const onCopyFailed = jest.fn();
     renderPanel({ onCopyFailed });
     await act(async () => {

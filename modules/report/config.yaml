@@ -42,6 +42,10 @@ highlights:
   recheck:
     className: recheck
     fadeMs: 0
+  # Dictated text: it lights up and fades out from its first character to its last.
+  dictated:
+    className: dictated
+    fadeMs: 1600
 
 # Bionic reading (Settings → Display): the head of every word of the report is set in bold.
 bionic:

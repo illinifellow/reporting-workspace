@@ -1,0 +1,70 @@
+/* The "What can I say?" list: areas as small headings, each command a row of its title and the
+   quiet ways to say it. */
+.help {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+  animation: helpEnter var(--motionEnter) var(--easeStandard) both;
+
+  .title {
+    margin: 0;
+    color: var(--textColor);
+    font-size: var(--textBody);
+    font-weight: 600;
+  }
+
+  .lead {
+    margin: 0;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .group {
+    display: grid;
+    gap: var(--s1);
+  }
+
+  .groupTitle {
+    margin: 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .items {
+    display: grid;
+    gap: var(--s2);
+    margin: 0;
+  }
+
+  .item {
+    display: grid;
+    gap: var(--s1);
+
+    dt {
+      color: var(--textColor);
+      font-size: var(--textBody);
+    }
+
+    dd {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s1) var(--s2);
+      margin: 0;
+    }
+  }
+
+  .example {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+}
+
+/* Top level: `@keyframes` cannot sit inside a selector. The list rises in. */
+@keyframes helpEnter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motionRise));
+  }
+}

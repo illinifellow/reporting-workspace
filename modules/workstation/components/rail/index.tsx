@@ -326,6 +326,7 @@ export const Rail = () => {
     <nav
       ref={navRef}
       className={classnames(styles.rail, { [styles._expanded]: expanded })}
+      data-rail={expanded ? "expanded" : "collapsed"}
       aria-label={strings.rail.workspace}
     >
       <button

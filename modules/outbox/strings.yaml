@@ -4,6 +4,7 @@ en:
     offline: You're offline. Keep working — everything is saved on this computer and will be sent when the connection is back.
     backOnline: "Back online. {count} changes were sent."
     backOnlineSigned: "Back online. {count} changes and your signature were sent."
+    backOnlineNothingSent: You're back online. Nothing was waiting to be sent.
     refused: "The server didn't accept a change for {subject}. Open Sync to see why and retry or discard it."
     refusedNoSubject: "The server didn't accept one of your changes. Open Sync to see why and retry or discard it."
     openSync: Open Sync

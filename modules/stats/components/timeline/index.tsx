@@ -142,6 +142,7 @@ export const Timeline = ({
                   return span.kind === "gap" ? (
                     <g
                       key={span.key}
+                      className={chartStyles.mark}
                       onPointerMove={show}
                       onPointerLeave={tooltip.hide}
                     >
@@ -173,6 +174,7 @@ export const Timeline = ({
                   ) : (
                     <g
                       key={span.key}
+                      className={chartStyles.mark}
                       onPointerMove={show}
                       onPointerLeave={tooltip.hide}
                     >

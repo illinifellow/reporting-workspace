@@ -7,6 +7,7 @@
  * version is merged over the defaults field by field, so a new preference never breaks a load.
  */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { ThemeName } from "@/modules/theme";
 import {
   SETTINGS_CONFIG,
   type Preferences,
@@ -148,6 +149,8 @@ export const settingsSlice = createSlice({
     },
     /** Switches between the two themes (the theme module applies it). */
     TOGGLE_THEME: () => undefined,
+    /** Shows a named theme (the theme module carries it out and keeps it). */
+    SET_THEME: (_state, _action: PayloadAction<ThemeName>) => undefined,
   },
 });
 

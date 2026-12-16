@@ -45,18 +45,23 @@ import {
   type WriteFate,
 } from "@/modules/outbox";
 import { buildCaption } from "@/modules/caption";
+import { writeTextToClipboard } from "@/modules/clipboard";
 import { caseActions } from "@/modules/case/reducer";
 import { ApiRequestError } from "@/modules/http";
 import { keyImageActions } from "@/modules/keyimage/reducer";
 import { uuidv7 } from "@/modules/keyimage/uuid";
 import { isRemoteAction } from "@/modules/winsync/mirrored";
 import { logger } from "@/modules/logger";
+import { DEFAULT_LOCALE } from "@/modules/i18n";
+import { noticesActions } from "@/modules/notices/reducer";
+import { resolveReportStrings } from "@/modules/report/strings";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import {
   conflictSaga,
   reportChannelSaga,
   resolveConflictSaga,
 } from "@/modules/report/sagas/conflict";
+import { plainTextOf } from "@/modules/report/merge";
 import { reportOutboxEffects } from "@/modules/report/sagas/outbox";
 import { reopenSaga, signSaga } from "@/modules/report/sagas/sign";
 import { caseLockSaga } from "@/modules/report/sagas/tasklock";
@@ -537,7 +542,7 @@ export function* captureFailedSaga(
 export function* editorCommandSaga(
   action: ReturnType<typeof reportActions.EDITOR_COMMAND>,
 ) {
-  yield call(runEditorCommand, action.payload.name);
+  yield call(runEditorCommand, action.payload.name, action.payload.args);
 }
 
 /**
@@ -550,6 +555,27 @@ export function* replacedSaga(
 ) {
   yield call(replaceDocument, action.payload.caseId, action.payload.document);
   yield call(deleteDraft, action.payload.caseId);
+}
+
+/**
+ * Copies the open report's text as the reader sees it (unsaved typing included) and tells the reader
+ * whether it worked; a refused copy is logged with its reason.
+ */
+export function* copySaga() {
+  const { toasts } = resolveReportStrings(DEFAULT_LOCALE);
+  const { savedDocument, unsavedDocument } = yield select(
+    (state: RootState) => state.report.data,
+  );
+  const document: DocumentNode | null = unsavedDocument ?? savedDocument;
+  try {
+    yield call(writeTextToClipboard, document ? plainTextOf(document) : "");
+    yield put(noticesActions.SHOW({ kind: "success", message: toasts.copied }));
+  } catch (error) {
+    logger.warn("report: the text could not be copied", {}, error);
+    yield put(
+      noticesActions.SHOW({ kind: "error", message: toasts.copyFailed }),
+    );
+  }
 }
 
 /** @returns The report watchers. */
@@ -584,4 +610,5 @@ export const reportEffects = (): ForkEffect[] => [
   fork(reportChannelSaga),
   takeLatest(reportActions.POST_SIGN_REQUESTED.type, signSaga),
   takeLatest(reportActions.POST_REOPEN_REQUESTED.type, reopenSaga),
+  takeLatest(reportActions.COPY_REQUESTED.type, copySaga),
 ];
