@@ -4,7 +4,11 @@
  * One store per page load in the browser (and a fresh one per server render). A saga crash is logged
  * before the saga tree stops, since nothing in the tree is left to report it.
  */
-import { combineReducers, configureStore } from "@reduxjs/toolkit";
+import {
+  combineReducers,
+  configureStore,
+  type Middleware,
+} from "@reduxjs/toolkit";
 import createSagaMiddleware from "redux-saga";
 import { all } from "redux-saga/effects";
 import { logger } from "@/modules/logger";
@@ -18,6 +22,27 @@ export const rootReducer = combineReducers(ROOT_REDUCERS);
 function* rootSaga() {
   yield all(STORE_MODULES.flatMap((module) => module.effects()));
 }
+
+/** The mark a state line opens with in the console. */
+const STATE_LOG_MARK = "⚡️";
+
+/**
+ * Prints the whole state once after every action that changed it, in development only: an
+ * action that leaves the state as it was prints nothing (reducers are immutable, so a new root
+ * identity means something changed somewhere). Silent in production and in tests.
+ */
+const stateChangeLogger: Middleware<object, RootState> =
+  (storeApi) => (next) => (action) => {
+    const stateBefore = storeApi.getState();
+    const result = next(action);
+    const stateAfter = storeApi.getState();
+    if (stateAfter !== stateBefore) console.log(STATE_LOG_MARK, stateAfter);
+    return result;
+  };
+
+/** Whether the state logger runs: a development build in the browser. */
+const logsStateChanges =
+  process.env.NODE_ENV === "development" && typeof window !== "undefined";
 
 /**
  * Creates a store with its saga runtime started.
@@ -33,7 +58,11 @@ export const createStore = (preloadedState?: Partial<RootState>) => {
     reducer: rootReducer,
     preloadedState,
     middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware({ thunk: false }).concat(sagaMiddleware),
+      getDefaultMiddleware({ thunk: false }).concat(
+        logsStateChanges
+          ? [sagaMiddleware, stateChangeLogger]
+          : [sagaMiddleware],
+      ),
   });
   sagaMiddleware.run(rootSaga);
   return store;

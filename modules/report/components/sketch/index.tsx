@@ -65,7 +65,10 @@ export const ReportFooterSketch = () => (
         <Skeleton key={id} shape={"square"} />
       ))}
     </span>
-    <Skeleton shape={"square"} className={styles.sign} />
+    <span className={styles.sign}>
+      <Skeleton shape={"square"} className={styles.signGlyph} />
+      <Skeleton shape={"label"} className={styles.signLabel} />
+    </span>
   </div>
 );
 

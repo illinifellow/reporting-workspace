@@ -153,7 +153,19 @@ const SERVER_CONFIG_SCHEMA = z
         historyDays: z.number().int().positive(),
         historySeed: z.string().min(1),
         defaultTimezone: z.string().min(1),
-        fatigueBucketMinutes: z.number().int().positive(),
+        stretchBucketMinutes: z.number().int().positive(),
+        paceStepMinutes: z.number().int().positive(),
+        paceBaselineDays: z.number().int().positive(),
+        expectedHistoryDays: z.number().int().positive(),
+        expectedMinReads: z.number().int().positive(),
+        slowestCount: z.number().int().positive(),
+        findings: z
+          .object({
+            section: z.string().min(1),
+            levelPattern: z.string().min(1),
+            normalPattern: z.string().min(1),
+          })
+          .strict(),
       })
       .strict(),
     demo: z.object({ resetEnabled: z.boolean() }).strict(),

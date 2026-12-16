@@ -139,8 +139,7 @@
   --viewerTypeSmall: 10.08px;
   --viewerTypeTiny: 8.4px;
   --viewerExamTargetTag: #6fbf8a;
-  /* A prior study's tag is neutral: the viewer carries no blue. */
-  --viewerExamPriorTag: #b7b7b7;
+  --viewerExamPriorTag: #7fc0d8;
   --viewerExamTagPlatePart: 28%;
   --viewerSidePaneInset: 11px;
   --viewerExamThreadCenter: calc(
@@ -595,10 +594,8 @@
 :where(.ohifViewer) [data-panel-id="viewerLayoutResizableViewportGridPanel"] {
   box-sizing: border-box !important;
   padding-top: 0 !important;
-  /* The viewport grid stops short of the pane's bottom edge by the same inset as its sides. */
-  padding-bottom: var(--viewerSidePaneInset) !important;
+  padding-bottom: 0 !important;
   background-color: var(--viewerViewportStageFill) !important;
-  background-clip: content-box !important;
 }
 :where(.ohifViewer) .group-hover\/pane\:border-highlight\/50 {
   border-color: transparent !important;
@@ -4493,7 +4490,7 @@
   --viewerHighlightLight: #1395fc;
   --viewerPurple: #9544a9;
   --viewerExamTargetTag: #2f7a4d;
-  --viewerExamPriorTag: #5c5a56;
+  --viewerExamPriorTag: #3d7f97;
   --viewerExamTagPlatePart: 14%;
   --viewerHaze: rgb(64 50 24);
   --viewerFillStrong: #ecebe6;
@@ -4821,20 +4818,22 @@
   button[data-label-button]:hover:not(:disabled) {
   background: var(--accentTintColor) !important;
 }
-/* OHIF 3.13's measurements panel (one tab, so its header names the tab): the collapse glyph and the
-   tab's name start at the panel's inset, the name in the panel's small mono caps; the empty notice
-   keeps the same inset. */
+/* OHIF 3.13's measurements panel has one tab, so its header would name it in text. The header
+   reads as the series panel's does: the tab's name is kept for assistive technology only, the
+   collapse glyph stands alone at OHIF's own inset, and the collapsed rail keeps the tab glyph on
+   the rail's axis. */
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
-  [data-cy="panelMeasurement-btn"] {
-  justify-content: flex-start !important;
-  gap: var(--viewerSpacingSm);
-  padding-inline: var(--viewerSidePaneInset);
-  font-family: var(--viewerFixedFont);
-  font-size: var(--viewerTypeSmall);
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: var(--viewerTypeDim) !important;
+  .bg-muted.flex-shrink-0
+  [data-cy="panelMeasurement-btn"]
+  > span {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
 }
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
@@ -4848,4 +4847,16 @@
 /* The series list's modality keeps its whole word; the description takes what is left. */
 :where(.ohifViewer) [data-cy="series-modality-label"] {
   flex: none;
+}
+/* A prior study's tag is neutral: the viewer carries no blue. */
+:root {
+  --viewerExamPriorTag: #b7b7b7;
+}
+:root[data-theme="milk"] {
+  --viewerExamPriorTag: #5c5a56;
+}
+/* The viewport grid stops short of the pane's bottom edge by the same inset as its sides. */
+:where(.ohifViewer) [data-panel-id="viewerLayoutResizableViewportGridPanel"] {
+  padding-bottom: var(--viewerSidePaneInset) !important;
+  background-clip: content-box !important;
 }

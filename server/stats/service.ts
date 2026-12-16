@@ -1,7 +1,8 @@
 /**
  * Statistics reads: every answer comes from the read facts (`case_reads`, ranged by the
  * `(user_id, signed_at)` index) and the day roll-ups (`user_daily_stats`, primary key
- * `(user_id, date)`), never from raw reports. Six months are a few thousand rows.
+ * `(user_id, date)`), never from raw reports. Six months are a few thousand rows, so the rows are
+ * loaded once per answer and the metrics (`server/stats/metrics`) are computed in memory.
  */
 import {
   and,
@@ -23,6 +24,26 @@ import {
 } from "@/server/db/schema";
 import { userTimezone } from "@/server/stats/facts";
 import { addDays, localParts } from "@/server/stats/local";
+import {
+  byStretchLength,
+  dayStretches,
+  draftKept,
+  expectedModel,
+  factorDeltas,
+  median,
+  paceCurves,
+  priorsOpened,
+  secondLooks,
+  sittings,
+  slowestReads,
+  speedAgainstExpected,
+  speedByHour,
+  stratumOf,
+  weeklyTotals,
+  type ClockedRead,
+  type PeriodStep,
+  type ReadRow,
+} from "@/server/stats/metrics";
 
 /** Ranges of the statistics screen and their length in days. */
 export const STATS_RANGES = {
@@ -77,144 +98,285 @@ const readsIn = (userId: string, window: Pick<Window, "from" | "to">): SQL =>
     between(caseReads.localDate, window.from, window.to),
   ) as SQL;
 
-/** Median of active time per read, in ms. */
-const MEDIAN_ACTIVE =
-  sql<number>`coalesce(percentile_cont(0.5) within group (order by ${caseReads.activeMs}), 0)`.mapWith(
-    Number,
-  );
-
-/** 90th percentile of active time per read, in ms. */
-const P90_ACTIVE =
-  sql<number>`coalesce(percentile_cont(0.9) within group (order by ${caseReads.activeMs}), 0)`.mapWith(
-    Number,
-  );
-
-/** Reads carrying any error signal. */
-const FLAGGED =
-  sql<number>`count(*) filter (where ${caseReads.reopenedDuringHold} or ${caseReads.lateralityFlags} > 0 or ${caseReads.validationFailures} > 0 or ${caseReads.aiSuggestionsAccepted} > 0 or ${caseReads.conflicts} > 0)`.mapWith(
-    Number,
-  );
-
 /**
- * Median of a numeric column over day roll-ups with activity.
+ * Step of a period's time axis: days for today and a week, ISO weeks for a month and six months.
  *
- * @param column - Roll-up column.
- * @returns The SQL expression.
+ * @param range - Range.
+ * @returns The step.
  */
-const dailyMedian = (column: SQL | typeof userDailyStats.casesSigned) =>
-  sql<number>`coalesce(percentile_cont(0.5) within group (order by ${column}), 0)`.mapWith(
-    Number,
-  );
+const stepOf = (range: StatsRange): PeriodStep =>
+  STATS_RANGES[range] <= 7 ? "day" : "week";
 
 /**
- * Today against the median of the previous 30 days, plus totals of the range.
+ * Read facts of a window, with the clock minutes of their open and sign.
  *
  * @param database - Database.
  * @param userId - User.
- * @param range - Range of the totals.
- * @param now - Current time.
- * @returns `today`, `baseline` (30-day medians of days worked) and `range` totals.
+ * @param window - Window.
+ * @returns Clocked reads in sign order.
  */
-export const readSummary = async (
+const loadReads = async (
   database: Database,
   userId: string,
-  range: StatsRange,
+  window: Window,
+): Promise<ClockedRead[]> => {
+  const rows: ReadRow[] = await database
+    .select({
+      caseId: caseReads.caseId,
+      openedAt: caseReads.openedAt,
+      signedAt: caseReads.signedAt,
+      localDate: caseReads.localDate,
+      localHour: caseReads.localHour,
+      minutesIntoBout: caseReads.minutesIntoBout,
+      boutId: caseReads.boutId,
+      activeMs: caseReads.activeMs,
+      wallMs: caseReads.wallMs,
+      intervalCount: caseReads.intervalCount,
+      priorsCount: caseReads.priorsCount,
+      ageBand: caseReads.ageBand,
+      region: caseReads.region,
+      reopenedDuringHold: caseReads.reopenedDuringHold,
+      lateralityFlags: caseReads.lateralityFlags,
+      validationFailures: caseReads.validationFailures,
+      conflicts: caseReads.conflicts,
+      aiSuggestionsAccepted: caseReads.aiSuggestionsAccepted,
+      prefillWordCount: caseReads.prefillWordCount,
+      prefillKeptWords: caseReads.prefillKeptWords,
+      findingLevels: caseReads.findingLevels,
+      priorsViewed: caseReads.priorsViewed,
+    })
+    .from(caseReads)
+    .where(readsIn(userId, window))
+    .orderBy(asc(caseReads.signedAt));
+  return rows.map((read) => ({
+    read,
+    openedMinute:
+      localParts(read.openedAt, window.timeZone).date === read.localDate
+        ? localParts(read.openedAt, window.timeZone).minuteOfDay
+        : 0,
+    signedMinute: localParts(read.signedAt, window.timeZone).minuteOfDay,
+  }));
+};
+
+/**
+ * Today's pace against the usual one: cumulative signed reads by clock time today over the 25th–75th
+ * percentile band (and median) of the previous worked days, and the four headline figures "by this
+ * time of day".
+ *
+ * @param database - Database.
+ * @param userId - User.
+ * @param now - Current time.
+ * @returns The window (today), the clock frame, the curves and the figures.
+ */
+export const readPace = async (
+  database: Database,
+  userId: string,
   now: Date,
 ) => {
-  const window = await resolveWindow(database, userId, range, now);
-  const today = window.to;
-  const [day] = await database
-    .select()
-    .from(userDailyStats)
-    .where(
-      and(eq(userDailyStats.userId, userId), eq(userDailyStats.date, today)),
-    );
-  const [todayReads] = await database
-    .select({ medianActiveMs: MEDIAN_ACTIVE })
-    .from(caseReads)
-    .where(readsIn(userId, { from: today, to: today }));
-  const baselineWindow = { from: addDays(today, -30), to: addDays(today, -1) };
-  const [baselineDays] = await database
-    .select({
-      casesSigned: dailyMedian(userDailyStats.casesSigned),
-      activeMs: dailyMedian(sql`${userDailyStats.activeMs}`),
-      longestBoutMs: dailyMedian(sql`${userDailyStats.longestBoutMs}`),
-    })
-    .from(userDailyStats)
-    .where(
-      and(
-        eq(userDailyStats.userId, userId),
-        between(userDailyStats.date, baselineWindow.from, baselineWindow.to),
-        sql`${userDailyStats.casesSigned} > 0`,
-      ),
-    );
-  const [baselineReads] = await database
-    .select({ medianActiveMs: MEDIAN_ACTIVE })
-    .from(caseReads)
-    .where(readsIn(userId, baselineWindow));
-  const [totals] = await database
-    .select({
-      reads: count(),
-      activeMs: sql<number>`coalesce(sum(${caseReads.activeMs}), 0)`.mapWith(
-        Number,
-      ),
-      medianActiveMs: MEDIAN_ACTIVE,
-      p90ActiveMs: P90_ACTIVE,
-      medianWallMs:
-        sql<number>`coalesce(percentile_cont(0.5) within group (order by ${caseReads.wallMs}), 0)`.mapWith(
-          Number,
-        ),
-      daysWorked: sql<number>`count(distinct ${caseReads.localDate})`.mapWith(
-        Number,
-      ),
-    })
-    .from(caseReads)
-    .where(readsIn(userId, window));
+  const { paceStepMinutes, paceBaselineDays } = SERVER_CONFIG.stats;
+  const window = await resolveWindow(database, userId, "today", now);
+  const nowMinute = localParts(now, window.timeZone).minuteOfDay;
+  const today = await loadReads(database, userId, window);
+  const baseline = await loadReads(database, userId, {
+    ...window,
+    from: addDays(window.from, -paceBaselineDays),
+    to: addDays(window.from, -1),
+  });
+  const all = [...today, ...baseline];
+  const frame: [number, number] = [
+    Math.floor(
+      Math.min(nowMinute, ...all.map((entry) => entry.openedMinute)) / 60,
+    ) * 60,
+    Math.ceil(
+      Math.max(nowMinute, ...all.map((entry) => entry.signedMinute)) / 60,
+    ) * 60,
+  ];
+  const curves = paceCurves(today, baseline, paceStepMinutes, frame);
+  const at = curves.at(nowMinute);
+  const last = today[today.length - 1];
+  const working =
+    last &&
+    now.getTime() - last.read.signedAt.getTime() <=
+      SERVER_CONFIG.readingIntervals.breakMinutes * 60_000;
+  const stretchStart = working
+    ? Math.min(
+        ...today
+          .filter((entry) => entry.read.boutId === last.read.boutId)
+          .map((entry) => entry.read.openedAt.getTime()),
+      )
+    : null;
   return {
-    range: { from: window.from, to: window.to, timeZone: window.timeZone },
-    today: {
-      date: today,
-      casesSigned: day?.casesSigned ?? 0,
-      activeMs: day?.activeMs ?? 0,
-      longestBoutMs: day?.longestBoutMs ?? 0,
-      medianActiveMs: todayReads.medianActiveMs,
+    range: window,
+    nowMinute,
+    frame,
+    baselineDays: curves.days,
+    usual: curves.usual,
+    today: curves.today,
+    figures: {
+      cases: at.today.cases,
+      usualCases: at.usualCases,
+      activeMs: at.today.activeMs,
+      usualActiveMs: at.usualActiveMs,
+      medianActiveMs: median(today.map((entry) => entry.read.activeMs)),
+      usualMedianActiveMs: median(baseline.map((entry) => entry.read.activeMs)),
+      stretchMs: stretchStart === null ? 0 : now.getTime() - stretchStart,
     },
-    baseline: {
-      days: 30,
-      casesSigned: baselineDays.casesSigned,
-      activeMs: baselineDays.activeMs,
-      longestBoutMs: baselineDays.longestBoutMs,
-      medianActiveMs: baselineReads.medianActiveMs,
-    },
-    totals,
   };
 };
 
 /**
- * Day roll-ups of the range and the weekly trend.
+ * Reads of a range and the reader's longer history the expected minutes are taken from.
  *
  * @param database - Database.
  * @param userId - User.
  * @param range - Range.
  * @param now - Current time.
- * @returns `days` (only days with a roll-up) and `weeks` (ISO weeks, Monday dates).
+ * @returns The window, the range's reads and the history's.
  */
-export const readDaily = async (
+const loadWithHistory = async (
   database: Database,
   userId: string,
   range: StatsRange,
   now: Date,
 ) => {
   const window = await resolveWindow(database, userId, range, now);
-  const days = await database
+  const history = (
+    await loadReads(database, userId, {
+      ...window,
+      from: addDays(
+        window.to,
+        -(
+          Math.max(
+            SERVER_CONFIG.stats.expectedHistoryDays,
+            STATS_RANGES[range],
+          ) - 1
+        ),
+      ),
+    })
+  ).map((entry) => entry.read);
+  return {
+    window,
+    history,
+    reads: history.filter((read) => read.localDate >= window.from),
+  };
+};
+
+/**
+ * Speed: actual against expected minutes per day or week, by local hour, by minutes of continuous
+ * work, and reads in one sitting against interrupted ones.
+ *
+ * @param database - Database.
+ * @param userId - User.
+ * @param range - Range.
+ * @param now - Current time.
+ * @returns The window, the step and each chart's data.
+ */
+export const readSpeed = async (
+  database: Database,
+  userId: string,
+  range: StatsRange,
+  now: Date,
+) => {
+  const { window, history, reads } = await loadWithHistory(
+    database,
+    userId,
+    range,
+    now,
+  );
+  const expected = expectedModel(history, SERVER_CONFIG.stats.expectedMinReads);
+  const bucketMinutes = SERVER_CONFIG.stats.stretchBucketMinutes;
+  return {
+    range: window,
+    step: stepOf(range),
+    series: speedAgainstExpected(reads, expected, stepOf(range)),
+    byHour: speedByHour(reads),
+    bucketMinutes,
+    byStretch: byStretchLength(reads, bucketMinutes),
+    sittings: sittings(reads, stratumOf),
+  };
+};
+
+/**
+ * Second looks: reads that needed one, per step, per kind, and by minutes of continuous work.
+ *
+ * @param database - Database.
+ * @param userId - User.
+ * @param range - Range.
+ * @param now - Current time.
+ * @returns The window, the step, totals, steps, kinds and stretch buckets.
+ */
+export const readSecondLooks = async (
+  database: Database,
+  userId: string,
+  range: StatsRange,
+  now: Date,
+) => {
+  const window = await resolveWindow(database, userId, range, now);
+  const reads = (await loadReads(database, userId, window)).map(
+    (entry) => entry.read,
+  );
+  const bucketMinutes = SERVER_CONFIG.stats.stretchBucketMinutes;
+  return {
+    range: window,
+    step: stepOf(range),
+    ...secondLooks(reads, stepOf(range)),
+    bucketMinutes,
+    byStretch: byStretchLength(reads, bucketMinutes),
+  };
+};
+
+/**
+ * Reporting: the prefilled draft kept at Sign, what adds minutes, the slowest reads and priors opened.
+ *
+ * @param database - Database.
+ * @param userId - User.
+ * @param range - Range.
+ * @param now - Current time.
+ * @returns The window, the step and each block's data.
+ */
+export const readReporting = async (
+  database: Database,
+  userId: string,
+  range: StatsRange,
+  now: Date,
+) => {
+  const window = await resolveWindow(database, userId, range, now);
+  const reads = (await loadReads(database, userId, window)).map(
+    (entry) => entry.read,
+  );
+  return {
+    range: window,
+    step: stepOf(range),
+    reads: reads.length,
+    draft: draftKept(reads, stepOf(range)),
+    factors: factorDeltas(reads),
+    slowest: slowestReads(reads, SERVER_CONFIG.stats.slowestCount),
+    priors: priorsOpened(reads, stepOf(range)),
+  };
+};
+
+/**
+ * Workload: each day's work stretches on the clock, the day roll-ups and weekly totals.
+ *
+ * @param database - Database.
+ * @param userId - User.
+ * @param range - Range.
+ * @param now - Current time.
+ * @returns The window, days with their stretches, roll-ups of worked days and weeks.
+ */
+export const readWorkload = async (
+  database: Database,
+  userId: string,
+  range: StatsRange,
+  now: Date,
+) => {
+  const window = await resolveWindow(database, userId, range, now);
+  const reads = await loadReads(database, userId, window);
+  const rollups = await database
     .select({
       date: userDailyStats.date,
       casesSigned: userDailyStats.casesSigned,
       activeMs: userDailyStats.activeMs,
-      boutCount: userDailyStats.boutCount,
-      longestBoutMs: userDailyStats.longestBoutMs,
-      breakCount: userDailyStats.breakCount,
-      breakMs: userDailyStats.breakMs,
     })
     .from(userDailyStats)
     .where(
@@ -224,191 +386,11 @@ export const readDaily = async (
       ),
     )
     .orderBy(asc(userDailyStats.date));
-  const week = sql<string>`to_char(date_trunc('week', ${caseReads.localDate}::timestamp), 'YYYY-MM-DD')`;
-  const weeks = await database
-    .select({
-      weekStart: week,
-      reads: count(),
-      activeMs: sql<number>`sum(${caseReads.activeMs})`.mapWith(Number),
-      medianActiveMs: MEDIAN_ACTIVE,
-      flagged: FLAGGED,
-    })
-    .from(caseReads)
-    .where(readsIn(userId, window))
-    .groupBy(week)
-    .orderBy(week);
-  return { range: window, days, weeks };
-};
-
-/**
- * Reads by local weekday and hour.
- *
- * @param database - Database.
- * @param userId - User.
- * @param range - Range.
- * @param now - Current time.
- * @returns Cells with reads and median active time (ISO weekday 1–7, hour 0–23).
- */
-export const readHeatmap = async (
-  database: Database,
-  userId: string,
-  range: StatsRange,
-  now: Date,
-) => {
-  const window = await resolveWindow(database, userId, range, now);
-  const cells = await database
-    .select({
-      weekday: caseReads.localWeekday,
-      hour: caseReads.localHour,
-      reads: count(),
-      medianActiveMs: MEDIAN_ACTIVE,
-    })
-    .from(caseReads)
-    .where(readsIn(userId, window))
-    .groupBy(caseReads.localWeekday, caseReads.localHour)
-    .orderBy(caseReads.localWeekday, caseReads.localHour);
-  return { range: window, cells };
-};
-
-/**
- * Speed through the day and along a work stretch.
- *
- * @param database - Database.
- * @param userId - User.
- * @param range - Range.
- * @param now - Current time.
- * @returns `byHour` and `byPosition` (case number within its stretch, the last bucket `15` = 15+).
- */
-export const readSpeed = async (
-  database: Database,
-  userId: string,
-  range: StatsRange,
-  now: Date,
-) => {
-  const window = await resolveWindow(database, userId, range, now);
-  const byHour = await database
-    .select({
-      hour: caseReads.localHour,
-      reads: count(),
-      medianActiveMs: MEDIAN_ACTIVE,
-      p90ActiveMs: P90_ACTIVE,
-    })
-    .from(caseReads)
-    .where(readsIn(userId, window))
-    .groupBy(caseReads.localHour)
-    .orderBy(caseReads.localHour);
-  const position = sql<number>`least(${caseReads.positionInBout}, 15)`.mapWith(
-    Number,
-  );
-  const byPosition = await database
-    .select({ position, reads: count(), medianActiveMs: MEDIAN_ACTIVE })
-    .from(caseReads)
-    .where(readsIn(userId, window))
-    .groupBy(position)
-    .orderBy(position);
-  return { range: window, byHour, byPosition };
-};
-
-/**
- * Time per read and error signals by minutes of continuous work.
- *
- * @param database - Database.
- * @param userId - User.
- * @param range - Range.
- * @param now - Current time.
- * @returns Buckets of `stats.fatigueBucketMinutes` with reads, median active time and the counts of
- *   each error signal (reopened during hold, laterality remarks, refused signs, applied AI
- *   suggestions, version conflicts) and of reads carrying any of them.
- */
-export const readFatigue = async (
-  database: Database,
-  userId: string,
-  range: StatsRange,
-  now: Date,
-) => {
-  const window = await resolveWindow(database, userId, range, now);
-  const size = SERVER_CONFIG.stats.fatigueBucketMinutes;
-  // A config integer, inlined: a bound parameter would differ between SELECT and GROUP BY.
-  const width = sql.raw(String(Math.trunc(size)));
-  const bucket =
-    sql<number>`(${caseReads.minutesIntoBout} / ${width}) * ${width}`.mapWith(
-      Number,
-    );
-  const buckets = await database
-    .select({
-      fromMinute: bucket,
-      reads: count(),
-      medianActiveMs: MEDIAN_ACTIVE,
-      flagged: FLAGGED,
-      reopened:
-        sql<number>`count(*) filter (where ${caseReads.reopenedDuringHold})`.mapWith(
-          Number,
-        ),
-      lateralityFlags:
-        sql<number>`coalesce(sum(${caseReads.lateralityFlags}), 0)`.mapWith(
-          Number,
-        ),
-      validationFailures:
-        sql<number>`coalesce(sum(${caseReads.validationFailures}), 0)`.mapWith(
-          Number,
-        ),
-      aiSuggestionsAccepted:
-        sql<number>`coalesce(sum(${caseReads.aiSuggestionsAccepted}), 0)`.mapWith(
-          Number,
-        ),
-      conflicts: sql<number>`coalesce(sum(${caseReads.conflicts}), 0)`.mapWith(
-        Number,
-      ),
-    })
-    .from(caseReads)
-    .where(readsIn(userId, window))
-    .groupBy(bucket)
-    .orderBy(bucket);
-  return { range: window, bucketMinutes: size, buckets };
-};
-
-/**
- * Time per read by case factor.
- *
- * @param database - Database.
- * @param userId - User.
- * @param range - Range.
- * @param now - Current time.
- * @returns Groups per factor: priors (`0`, `1`, `2`, `3+`), age band, region, report length
- *   (`<200`, `200-299`, `300+` words) and key images (`0`, `1-2`, `3+`).
- */
-export const readFactors = async (
-  database: Database,
-  userId: string,
-  range: StatsRange,
-  now: Date,
-) => {
-  const window = await resolveWindow(database, userId, range, now);
-  const groupBy = async (key: SQL<string>) =>
-    database
-      .select({
-        group: key,
-        reads: count(),
-        medianActiveMs: MEDIAN_ACTIVE,
-        p90ActiveMs: P90_ACTIVE,
-      })
-      .from(caseReads)
-      .where(readsIn(userId, window))
-      .groupBy(key)
-      .orderBy(key);
   return {
     range: window,
-    priors: await groupBy(
-      sql<string>`case when ${caseReads.priorsCount} >= 3 then '3+' else ${caseReads.priorsCount}::text end`,
-    ),
-    age: await groupBy(sql<string>`${caseReads.ageBand}`),
-    region: await groupBy(sql<string>`${caseReads.region}::text`),
-    words: await groupBy(
-      sql<string>`case when ${caseReads.wordCount} < 200 then '<200' when ${caseReads.wordCount} < 300 then '200-299' else '300+' end`,
-    ),
-    keyImages: await groupBy(
-      sql<string>`case when ${caseReads.keyImageCount} = 0 then '0' when ${caseReads.keyImageCount} <= 2 then '1-2' else '3+' end`,
-    ),
+    days: dayStretches(reads),
+    rollups,
+    weeks: weeklyTotals(reads.map((entry) => entry.read)),
   };
 };
 

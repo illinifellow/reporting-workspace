@@ -26,6 +26,8 @@ import {
 } from "@/modules/report/strings";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
+/** Session rows the panel sketches while the first page of versions loads. */
+const HISTORY_SKETCH_ROWS = 3;
 /**
  * Formats a version time: the clock time, the day before it when not today.
  *
@@ -158,9 +160,17 @@ export const HistoryPanel = () => {
           aria-label={strings.history.loading}
           className={styles.list}
         >
-          <Skeleton shape={"bar"} />
-          <Skeleton shape={"bar"} />
-          <Skeleton shape={"bar"} />
+          {Array.from({ length: HISTORY_SKETCH_ROWS }, (_unused, index) => (
+            <div key={index} className={styles.session}>
+              <div className={styles.sessionHead}>
+                <span className={styles.chevronSpace} />
+                <span className={styles.sketchRow}>
+                  <Skeleton shape={"bar"} className={styles.sketchTime} />
+                  <Skeleton shape={"bar"} className={styles.sketchSummary} />
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       ) : !history.data.versions.length ? (
         <p className={styles.empty}>

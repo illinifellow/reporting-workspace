@@ -38,6 +38,28 @@
   }
 }
 
+/* A session row's sketch: the row's padding and its two lines (time, summary), a line tall each. */
+.sketchRow {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 2px;
+  flex: 1;
+  height: calc(var(--textMeta) * var(--lineHeight) * 2 + 2px + var(--s2) * 2);
+  padding: var(--s2) var(--s3);
+  box-sizing: border-box;
+
+  .sketchTime {
+    --skeletonWidth: 40%;
+    --skeletonHeight: var(--textMeta);
+  }
+
+  .sketchSummary {
+    --skeletonWidth: 75%;
+    --skeletonHeight: var(--textMeta);
+  }
+}
+
 .row {
   display: flex;
   flex-direction: column;

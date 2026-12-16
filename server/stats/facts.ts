@@ -4,7 +4,8 @@
  * `user_daily_stats` is recomputed for one local date from that date's reading intervals and read
  * facts whenever an interval batch or a signature touches it, so the row never drifts from its
  * sources. `case_reads` gets one row per signature, carrying everything the statistics screen groups
- * by (local time, work stretch position, patient and study attributes, error signals).
+ * by (local time, work stretch position, patient and study attributes, error signals, the words of
+ * the prefilled draft kept at Sign, the levels with a finding and the priors the viewers showed).
  */
 import { and, asc, count, eq, gte, lt, sql } from "drizzle-orm";
 import type { Database } from "@/server/db";
@@ -20,7 +21,13 @@ import {
   userDailyStats,
   users,
 } from "@/server/db/schema";
+import { SERVER_CONFIG } from "@/server/config";
 import { collectKeyImageIds } from "@/server/report/document";
+import {
+  documentWords,
+  findingLevelCount,
+  keptWordCount,
+} from "@/server/stats/document";
 import {
   addDays,
   ageBandOf,
@@ -37,6 +44,8 @@ export interface ReadSignals {
   lateralityFlags: number;
   /** AI review suggestions applied while reading. */
   aiSuggestionsAccepted: number;
+  /** Prior studies whose series a viewer showed during the read. */
+  priorsViewed: number;
 }
 
 /**
@@ -237,6 +246,18 @@ export const recordCaseRead = async (
     .groupBy(reportVersions.kind);
   const kindCount = (kind: string) =>
     kinds.find((row) => row.kind === kind)?.total ?? 0;
+  const [prefill] = await database
+    .select({ document: reportVersions.document })
+    .from(reportVersions)
+    .where(
+      and(
+        eq(reportVersions.caseId, input.caseId),
+        eq(reportVersions.kind, "prefill"),
+      ),
+    )
+    .orderBy(asc(reportVersions.seq))
+    .limit(1);
+  const draftWords = prefill ? documentWords(prefill.document) : [];
   const [refused] = await database
     .select({ count: rateLimits.count })
     .from(rateLimits)
@@ -276,6 +297,13 @@ export const recordCaseRead = async (
     // The version being signed is not inserted yet: any earlier `signed` version means a reopen.
     reopenedDuringHold: kindCount("signed") > 0,
     conflicts: kindCount("conflict"),
+    prefillWordCount: draftWords.length,
+    prefillKeptWords: keptWordCount(draftWords, documentWords(input.document)),
+    findingLevels: Math.min(
+      findingLevelCount(input.document, SERVER_CONFIG.stats.findings),
+      32_767,
+    ),
+    priorsViewed: Math.min(input.signals.priorsViewed, priors, 32_767),
   });
   await refreshDailyStats(database, input.userId, local.date, timeZone);
   return local.date;

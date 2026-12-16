@@ -1,6 +1,7 @@
 /**
  * Statistics, user state and the demo reset on phantom data. Breaks if the generated history is not
- * repeatable or loses its built-in patterns (weekly rhythm, morning peak, fatigue), a statistics
+ * repeatable or loses its built-in patterns (weekly rhythm, morning peak, fatigue, complexity, second
+ * looks late in a stretch, the kept draft by region), a statistics
  * route answers outside its schema, a stale settings change overwrites a newer one or a replayed
  * queue doubles a revision, or the reset leaves work data behind, empties the statistics, keeps the
  * old epoch or clears settings unasked.
@@ -87,7 +88,7 @@ describe("generated history", () => {
     "Europe/Berlin",
   );
 
-  it("is repeatable and ends yesterday", () => {
+  it("is repeatable and ends at the moment of the seed", () => {
     const again = buildDemoHistory(
       "0193b8f0-0000-7000-8000-000000000001",
       now,
@@ -96,7 +97,8 @@ describe("generated history", () => {
     expect(again.reads.length).toBe(history.reads.length);
     expect(again.reads[100]).toEqual(history.reads[100]);
     const dates = history.days.map((day) => day.date).sort();
-    expect(dates[dates.length - 1] <= "2026-12-15").toBe(true);
+    expect(dates[dates.length - 1] <= "2026-12-16").toBe(true);
+    expect(history.reads.every((read) => read.signedAt <= now)).toBe(true);
     expect(dates[0] >= "2026-06-16").toBe(true);
     expect(history.reads.length).toBeGreaterThan(1500);
   });
@@ -123,42 +125,80 @@ describe("generated history", () => {
     );
   });
 
+  it("lets complexity, stretch length and region drive the new facts", () => {
+    const share = (
+      filter: (read: (typeof history.reads)[number]) => boolean,
+    ) => {
+      const reads = history.reads.filter(filter);
+      return (
+        reads.filter(
+          (read) =>
+            read.reopenedDuringHold ||
+            (read.lateralityFlags ?? 0) > 0 ||
+            (read.validationFailures ?? 0) > 0 ||
+            (read.conflicts ?? 0) > 0,
+        ).length / reads.length
+      );
+    };
+    expect(share((read) => (read.minutesIntoBout ?? 0) < 30)).toBeLessThan(
+      share((read) => (read.minutesIntoBout ?? 0) >= 120),
+    );
+    const kept = (region: string) => {
+      const reads = history.reads.filter((read) => read.region === region);
+      return (
+        reads.reduce((sum, read) => sum + (read.prefillKeptWords ?? 0), 0) /
+        reads.reduce((sum, read) => sum + (read.prefillWordCount ?? 0), 0)
+      );
+    };
+    expect(kept("cervical")).toBeLessThan(kept("lumbar"));
+    const active = (levels: (count: number) => boolean) =>
+      median(
+        history.reads
+          .filter((read) => levels(read.findingLevels ?? 0))
+          .map((read) => read.activeMs),
+      );
+    expect(active((count) => count === 0)).toBeLessThan(
+      active((count) => count >= 3),
+    );
+  });
+
   it("keeps historical reads out of the worklist: no case rows", () => {
     expect(history.reads.every((read) => read.caseId === null)).toBe(true);
   });
 });
 
 describe("statistics routes", () => {
-  it.each([
-    "summary",
-    "daily",
-    "heatmap",
-    "speed",
-    "fatigue",
-    "factors",
-  ] as const)("answers %s for six months", async (name) => {
-    const answer = await callEndpoint(statsEndpoints[name], {
-      method: "GET",
-      url: `/api/stats/${name}?range=6months`,
-      query: { range: "6months" },
-      cookie,
-    });
-    expect(answer.status).toBe(200);
-  });
+  it.each(["pace", "speed", "secondlooks", "reporting", "workload"] as const)(
+    "answers %s for six months",
+    async (name) => {
+      const answer = await callEndpoint(statsEndpoints[name], {
+        method: "GET",
+        url: `/api/stats/${name}?range=6months`,
+        query: { range: "6months" },
+        cookie,
+      });
+      expect(answer.status).toBe(200);
+    },
+  );
 
-  it("summarises the generated history", async () => {
-    const answer = await callEndpoint(statsEndpoints.summary, {
+  it("compares six months of reads with the expected minutes of their case mix", async () => {
+    const answer = await callEndpoint(statsEndpoints.speed, {
       method: "GET",
-      url: "/api/stats/summary",
+      url: "/api/stats/speed",
       query: { range: "6months" },
       cookie,
     });
     const body = answer.json as {
-      totals: { reads: number };
-      baseline: { casesSigned: number };
+      step: string;
+      series: { reads: number; medianExpectedMs: number | null }[];
+      sittings: { reads: number; costMs: number | null };
     };
-    expect(body.totals.reads).toBeGreaterThan(1500);
-    expect(body.baseline.casesSigned).toBeGreaterThan(5);
+    expect(body.step).toBe("week");
+    expect(body.sittings.reads).toBeGreaterThan(1500);
+    expect(body.sittings.costMs).toBeGreaterThan(0);
+    expect(body.series.every((week) => week.medianExpectedMs !== null)).toBe(
+      true,
+    );
   });
 
   it("returns the stretches of a historical day from the read facts", async () => {
@@ -173,6 +213,7 @@ describe("statistics routes", () => {
       query: { date: day.date },
       cookie,
     });
+    expect(answer.status).toBe(200);
     const body = answer.json as {
       bouts: { reads: number }[];
       breaks: unknown[];
@@ -182,9 +223,9 @@ describe("statistics routes", () => {
   });
 
   it("refuses an unknown range", async () => {
-    const answer = await callEndpoint(statsEndpoints.daily, {
+    const answer = await callEndpoint(statsEndpoints.workload, {
       method: "GET",
-      url: "/api/stats/daily?range=year",
+      url: "/api/stats/workload?range=year",
       query: { range: "year" },
       cookie,
     });

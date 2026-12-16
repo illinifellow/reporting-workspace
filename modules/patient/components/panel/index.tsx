@@ -167,9 +167,16 @@ export const PatientPanel = ({
           ))}
         </ol>
       ) : (
-        <div className={styles.sketchLines} aria-hidden={"true"}>
+        <div className={styles.studies} aria-hidden={"true"}>
           {Array.from({ length: SKETCH_STUDIES }, (_unused, index) => (
-            <Skeleton key={index} shape={"row"} />
+            <div key={index} className={styles.study}>
+              <span className={styles.studyLine}>
+                <Skeleton shape={"bar"} width={"6rem"} />
+                <Skeleton shape={"bar"} width={"4.5rem"} />
+              </span>
+              <Skeleton shape={"bar"} width={"75%"} />
+              <Skeleton shape={"bar"} width={"90%"} />
+            </div>
           ))}
         </div>
       ),

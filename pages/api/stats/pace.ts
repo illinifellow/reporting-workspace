@@ -6,4 +6,4 @@ import { statsEndpoints } from "@/server/stats/routes";
 // Literal on purpose: Next reads page config statically. The route layer reads bodies itself.
 export const config = { api: { bodyParser: false, externalResolver: true } };
 
-export default statsEndpoints.factors;
+export default statsEndpoints.pace;

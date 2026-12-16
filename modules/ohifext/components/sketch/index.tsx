@@ -141,7 +141,10 @@ export const ViewerSketch = ({
       data-revealed={revealed ? "" : undefined}
     >
       <div className={styles.toolbar}>
-        <Skeleton shape={"square"} className={styles.textButton} />
+        <span className={styles.textButton}>
+          <Skeleton shape={"square"} className={styles.textGlyph} />
+          <Skeleton shape={"label"} className={styles.textLabel} />
+        </span>
         {TOOLBAR_SKETCH_GROUPS.map((count, group) => (
           <span key={group} className={styles.toolbarGroup}>
             {Array.from({ length: count }, (_unused, index) => (

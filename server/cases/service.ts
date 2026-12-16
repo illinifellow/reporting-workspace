@@ -475,6 +475,7 @@ export const signReport = async (
         signals: input.signals ?? {
           lateralityFlags: 0,
           aiSuggestionsAccepted: 0,
+          priorsViewed: 0,
         },
       });
       await transaction.insert(reportVersions).values({

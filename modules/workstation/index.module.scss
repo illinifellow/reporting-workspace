@@ -9,7 +9,8 @@
   grid-template-rows: minmax(0, 1fr) var(--statusBarHeight);
   height: 100vh;
   overflow: hidden;
-  background: var(--groundColor);
+  background: var(--groundWash), var(--groundColor);
+  background-attachment: fixed;
   transition: var(--themeTransition);
 
   > nav {
@@ -27,11 +28,12 @@
     inset: 0;
   }
 
-  /* A full screen covers the dock on the same ground. */
+  /* A full screen covers the dock on the same ground, its wash pinned to the window as the root's. */
   .screen {
     position: absolute;
     inset: 0;
     z-index: var(--layerPopover);
-    background: var(--groundColor);
+    background: var(--groundWash), var(--groundColor);
+    background-attachment: fixed;
   }
 }

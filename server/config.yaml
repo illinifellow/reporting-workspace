@@ -145,8 +145,23 @@ stats:
   historySeed: reporting-workspace-demo-history
   # Time zone of local hours and dates when the browser has not reported one.
   defaultTimezone: UTC
-  # Width of one bucket of minutes into a work stretch on the fatigue chart.
-  fatigueBucketMinutes: 30
+  # Width of one bucket of minutes into a work stretch (speed and second looks by stretch length).
+  stretchBucketMinutes: 30
+  # The pace band: step of the cumulative curves in minutes and the working days it is taken from.
+  paceStepMinutes: 15
+  paceBaselineDays: 30
+  # Expected minutes of a read: the reader's own median over this many days for the read's stratum
+  # (region, priors 0/1/2+, age under 60/60+); a stratum with fewer reads falls back to region and priors.
+  expectedHistoryDays: 183
+  expectedMinReads: 30
+  # Reads of the "slowest reads" list.
+  slowestCount: 5
+  # How a finding level is recognised in the signed report: the section it is counted in, the
+  # level label (e.g. "L4-L5", "C5–C6") and words that mark a paragraph as normal.
+  findings:
+    section: Findings
+    levelPattern: "\\b([CTLS][0-9]{1,2})\\s*[-–]\\s*([CTLS][0-9]{1,2})\\b"
+    normalPattern: "\\b(normal|preserved|unremarkable|no (disc|stenosis|herniation|abnormality))\\b"
 
 demo:
   # Allows POST /api/demo/reset.

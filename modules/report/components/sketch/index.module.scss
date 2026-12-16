@@ -22,11 +22,11 @@
     }
   }
 
+  /* A divider's place: groups stand apart by its width; the skeleton draws no line. */
   .divider {
+    flex: none;
     width: 1px;
-    height: calc(var(--u) * 8);
     margin: 0 var(--s1);
-    background: var(--lineColor);
   }
 
   .text {
@@ -65,10 +65,20 @@
     gap: var(--iconButtonGap);
   }
 
-  /* The compact Sign button: its control height, about its label's width. */
+  /* The compact Sign button: its glyph and a label bar, one glyph tall, inside its padding. */
   .sign {
-    --skeletonWidth: calc(var(--u) * 38);
-    --skeletonHeight: var(--controlHeightCompact);
-    border-radius: var(--radiusControl);
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    height: var(--controlHeightCompact);
+    padding: 0 var(--s3);
+
+    .signLabel {
+      --skeletonWidth: calc(var(--u) * 13);
+    }
+
+    .signGlyph {
+      --skeletonWidth: var(--iconButtonGlyph);
+    }
   }
 }

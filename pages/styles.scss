@@ -58,7 +58,11 @@
   --sexMaleColor: #7fa6d6;
   --sexFemaleColor: #d993b4;
   /* The product's name on the welcome screen: violet into lilac. */
-  --wordmarkGradient: linear-gradient(100deg, #8f83e0, #cdb8f0);
+  --wordmarkGradient: linear-gradient(100deg, #8a6cff, #e6d9ff);
+  /* The workstation's ground: a teal wash from the top right and a faint fade down, over black. */
+  --groundWash:
+    radial-gradient(120% 90% at 100% 0%, #14252947 0%, transparent 70%),
+    linear-gradient(180deg, rgb(20 37 41 / 12%), transparent 60%);
   --accentSurfaceColor: color-mix(
     in srgb,
     var(--accentSoftColor) 14%,
@@ -118,7 +122,14 @@
     var(--accentColor) 40%,
     var(--textColor)
   );
-  --wordmarkGradient: linear-gradient(100deg, #5a4cb8, #9a6fc8);
+  --wordmarkGradient: linear-gradient(100deg, #4b2fd6, #a771e0);
+  --groundWash:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      rgb(20 37 41 / 6%) 0%,
+      transparent 70%
+    ),
+    linear-gradient(180deg, rgb(20 37 41 / 3%), transparent 60%);
   --sexMaleColor: #3f6ea8;
   --sexFemaleColor: #b0567f;
   --accentSurfaceColor: color-mix(

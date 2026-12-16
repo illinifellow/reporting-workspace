@@ -11,6 +11,8 @@
   --sketchToolbarTop: 5px;
   --sketchToolbarInset: 16px;
   --sketchTextButtonWidth: 138px;
+  /* Between two toolbar groups: the button gap on each side of a one-pixel divider. */
+  --sketchGroupGap: calc(var(--iconButtonGap) * 2 + 1px);
 
   position: absolute;
   inset: 0;
@@ -19,11 +21,14 @@
   flex-direction: column;
   background: var(--panelColor);
 
+  /* Every toolbar shape is one glyph tall on one axis: the buttons are bare glyphs, so each box
+     holds a glyph-sized mark, and the text button is its glyph and a label bar the width of its
+     text, inside the button's own padding. Groups stand a divider's width apart. */
   .toolbar {
     display: flex;
     flex: none;
     align-items: flex-start;
-    gap: 1px;
+    gap: var(--sketchGroupGap);
     height: var(--sketchToolbarHeight);
     padding: calc(
         (var(--sketchToolbarHeight) - var(--iconButtonBox)) / 2 - 0.5px
@@ -31,9 +36,23 @@
       var(--sketchToolbarInset) 0;
 
     .textButton {
-      --skeletonWidth: var(--sketchTextButtonWidth);
-      margin-inline-end: calc(var(--iconButtonGap) - 1px);
-      border-radius: var(--radiusControl);
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: var(--s2);
+      width: var(--sketchTextButtonWidth);
+      height: var(--iconButtonBox);
+      padding: 0 var(--s2);
+      box-sizing: border-box;
+
+      .textGlyph {
+        --skeletonWidth: var(--iconButtonGlyph);
+      }
+
+      .textLabel {
+        --skeletonWidth: auto;
+        flex: 1;
+      }
     }
 
     .toolbarGroup {
@@ -151,18 +170,20 @@
     }
   }
 
-  // The image area, in the remembered layout.
+  // The image area: one cell per viewport of the remembered layout, the viewer's gaps between
+  // them and its inset under them, so each viewport reads as its own cell.
   .grid {
     display: grid;
     flex: 1;
     grid-template-rows: repeat(var(--sketchRows), minmax(0, 1fr));
     grid-template-columns: repeat(var(--sketchColumns), minmax(0, 1fr));
-    gap: 0.0625rem;
+    gap: calc(var(--viewerThinline) * 2);
     min-width: 0;
+    padding-bottom: var(--viewerSidePaneInset);
 
     .viewport {
       height: auto;
-      border-radius: 0;
+      border-radius: var(--viewerRoundSm);
     }
   }
 

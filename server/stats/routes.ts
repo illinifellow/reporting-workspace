@@ -9,14 +9,14 @@ import {
   TIMESTAMP_SCHEMA,
   UUID_SCHEMA,
 } from "@/server/http/schemas";
+import { SECOND_LOOK_KINDS } from "@/server/stats/metrics";
 import {
   readBouts,
-  readDaily,
-  readFactors,
-  readFatigue,
-  readHeatmap,
+  readPace,
+  readReporting,
+  readSecondLooks,
   readSpeed,
-  readSummary,
+  readWorkload,
   STATS_RANGES,
   type StatsRange,
 } from "@/server/stats/service";
@@ -41,9 +41,6 @@ const WINDOW = z
 /** A non-negative number (counts, milliseconds). */
 const AMOUNT = z.number().min(0);
 
-/** Reads and their active-time median. */
-const READ_GROUP = { reads: AMOUNT, medianActiveMs: AMOUNT };
-
 /** Errors of statistics reads. */
 const STATS_ERRORS = {
   422: errorResponse("Query does not match the schema (VALIDATION_FAILED)."),
@@ -64,7 +61,7 @@ const rangedRoute = <TSchema extends z.ZodType>(
   summary: string,
   schema: TSchema,
   read: (
-    database: Parameters<typeof readSummary>[0],
+    database: Parameters<typeof readSpeed>[0],
     userId: string,
     range: StatsRange,
     now: Date,
@@ -86,50 +83,213 @@ const rangedRoute = <TSchema extends z.ZodType>(
     }),
   });
 
-/** `GET /api/stats/summary`. */
-export const summaryRoute = rangedRoute(
-  "summary",
-  "Today against the median of the previous 30 worked days, and totals of the range.",
+/** A duration or count that can be missing (no model, no reads). */
+const NULLABLE_AMOUNT = AMOUNT.nullable();
+
+/** Step of a period's time axis. */
+const STEP = z.enum(["day", "week"]);
+
+/** Spread of active time of a group of reads. */
+const SPREAD = z
+  .object({ reads: AMOUNT, p25Ms: AMOUNT, medianMs: AMOUNT, p75Ms: AMOUNT })
+  .strict();
+
+/** Reads by minutes of continuous work. */
+const BY_STRETCH = z.array(
+  z
+    .object({
+      fromMinute: AMOUNT,
+      reads: AMOUNT,
+      medianActiveMs: AMOUNT,
+      secondLooks: AMOUNT,
+    })
+    .strict(),
+);
+
+/** `GET /api/stats/pace`. */
+export const paceRoute = defineRoute({
+  id: "stats.pace",
+  method: "GET",
+  path: "/api/stats/pace",
+  summary:
+    "Today's cumulative signed reads by clock time against the usual band of the previous worked days, and today's figures against the usual ones by this time of day.",
+  tags: ["stats"],
+  access: { kind: "session", capability: "stats.own" },
+  rateLimit: { routeClass: "read", by: "user" },
+  responses: {
+    200: {
+      description: "Curves and figures; minutes are since local midnight.",
+      schema: z
+        .object({
+          range: WINDOW,
+          nowMinute: AMOUNT,
+          frame: z.tuple([AMOUNT, AMOUNT]),
+          baselineDays: AMOUNT,
+          usual: z.array(
+            z
+              .object({
+                minute: AMOUNT,
+                p25: AMOUNT,
+                median: AMOUNT,
+                p75: AMOUNT,
+              })
+              .strict(),
+          ),
+          today: z.array(z.object({ minute: AMOUNT, cases: AMOUNT }).strict()),
+          figures: z
+            .object({
+              cases: AMOUNT,
+              usualCases: AMOUNT,
+              activeMs: AMOUNT,
+              usualActiveMs: AMOUNT,
+              medianActiveMs: AMOUNT,
+              usualMedianActiveMs: AMOUNT,
+              stretchMs: AMOUNT,
+            })
+            .strict(),
+        })
+        .strict(),
+    },
+    ...SESSION_ERRORS,
+  },
+  handler: async ({ session, database, now }) => ({
+    status: 200,
+    body: await readPace(database, session.userId, now),
+  }),
+});
+
+/** `GET /api/stats/speed`. */
+export const speedRoute = rangedRoute(
+  "speed",
+  "Median actual against expected minutes per day or week (expected = the reader's own median for the read's case mix), active time by local hour and by minutes of continuous work, and reads in one sitting against interrupted ones.",
   z
     .object({
       range: WINDOW,
-      today: z
-        .object({
-          date: DATE,
-          casesSigned: AMOUNT,
-          activeMs: AMOUNT,
-          longestBoutMs: AMOUNT,
-          medianActiveMs: AMOUNT,
-        })
-        .strict(),
-      baseline: z
-        .object({
-          days: AMOUNT,
-          casesSigned: AMOUNT,
-          activeMs: AMOUNT,
-          longestBoutMs: AMOUNT,
-          medianActiveMs: AMOUNT,
-        })
-        .strict(),
-      totals: z
+      step: STEP,
+      series: z.array(
+        z
+          .object({
+            key: DATE,
+            reads: AMOUNT,
+            medianActiveMs: AMOUNT,
+            medianExpectedMs: NULLABLE_AMOUNT,
+          })
+          .strict(),
+      ),
+      byHour: z.array(
+        z
+          .object({ hour: z.number().int().min(0).max(23), ...SPREAD.shape })
+          .strict(),
+      ),
+      bucketMinutes: z.number().int().min(1),
+      byStretch: BY_STRETCH,
+      sittings: z
         .object({
           reads: AMOUNT,
-          activeMs: AMOUNT,
-          medianActiveMs: AMOUNT,
-          p90ActiveMs: AMOUNT,
-          medianWallMs: AMOUNT,
-          daysWorked: AMOUNT,
+          oneSitting: AMOUNT,
+          one: SPREAD,
+          interrupted: SPREAD,
+          costMs: z.number().nullable(),
+          medianIdleMs: AMOUNT,
         })
         .strict(),
     })
     .strict(),
-  readSummary,
+  readSpeed,
 );
 
-/** `GET /api/stats/daily`. */
-export const dailyRoute = rangedRoute(
-  "daily",
-  "Day roll-ups of the range (calendar) and the weekly trend.",
+/** `GET /api/stats/secondlooks`. */
+export const secondLooksRoute = rangedRoute(
+  "secondlooks",
+  "Signed reads that needed a second look (reopened during hold, Sign refused by a check, laterality remark open at Sign, version conflict): totals, per day or week, per kind and by minutes of continuous work.",
+  z
+    .object({
+      range: WINDOW,
+      step: STEP,
+      reads: AMOUNT,
+      flagged: AMOUNT,
+      steps: z.array(
+        z.object({ key: DATE, reads: AMOUNT, flagged: AMOUNT }).strict(),
+      ),
+      kinds: z.array(
+        z
+          .object({
+            kind: z.enum(SECOND_LOOK_KINDS),
+            count: AMOUNT,
+          })
+          .strict(),
+      ),
+      bucketMinutes: z.number().int().min(1),
+      byStretch: BY_STRETCH,
+    })
+    .strict(),
+  readSecondLooks,
+);
+
+/** Words of the prefilled draft and how many were kept. */
+const DRAFT_TOTAL = { reads: AMOUNT, prefilled: AMOUNT, kept: AMOUNT };
+
+/** `GET /api/stats/reporting`. */
+export const reportingRoute = rangedRoute(
+  "reporting",
+  "Share of the prefilled draft kept at Sign (per day or week and per region), AI suggestions applied, minutes each case factor adds against the typical case, the slowest reads, and priors opened.",
+  z
+    .object({
+      range: WINDOW,
+      step: STEP,
+      reads: AMOUNT,
+      draft: z
+        .object({
+          ...DRAFT_TOTAL,
+          steps: z.array(z.object({ key: DATE, ...DRAFT_TOTAL }).strict()),
+          regions: z.array(
+            z.object({ region: z.string(), ...DRAFT_TOTAL }).strict(),
+          ),
+          suggestionsAccepted: AMOUNT,
+        })
+        .strict(),
+      factors: z.array(
+        z
+          .object({
+            factor: z.string(),
+            level: z.string(),
+            reads: AMOUNT,
+            deltaMs: z.number(),
+          })
+          .strict(),
+      ),
+      slowest: z.array(
+        z
+          .object({
+            caseId: UUID_SCHEMA.nullable(),
+            date: DATE,
+            region: z.string(),
+            priors: AMOUNT,
+            activeMs: AMOUNT,
+            sittings: AMOUNT,
+          })
+          .strict(),
+      ),
+      priors: z
+        .object({
+          withPriors: AMOUNT,
+          opened: AMOUNT,
+          steps: z.array(
+            z
+              .object({ key: DATE, withPriors: AMOUNT, opened: AMOUNT })
+              .strict(),
+          ),
+        })
+        .strict(),
+    })
+    .strict(),
+  readReporting,
+);
+
+/** `GET /api/stats/workload`. */
+export const workloadRoute = rangedRoute(
+  "workload",
+  "Each day's work stretches on the clock (minutes since local midnight), the roll-ups of worked days and weekly totals.",
   z
     .object({
       range: WINDOW,
@@ -137,122 +297,30 @@ export const dailyRoute = rangedRoute(
         z
           .object({
             date: DATE,
-            casesSigned: AMOUNT,
-            activeMs: AMOUNT,
-            boutCount: AMOUNT,
-            longestBoutMs: AMOUNT,
-            breakCount: AMOUNT,
-            breakMs: AMOUNT,
+            stretches: z.array(
+              z
+                .object({
+                  from: AMOUNT,
+                  to: AMOUNT,
+                  reads: AMOUNT,
+                  activeMs: AMOUNT,
+                })
+                .strict(),
+            ),
           })
+          .strict(),
+      ),
+      rollups: z.array(
+        z
+          .object({ date: DATE, casesSigned: AMOUNT, activeMs: AMOUNT })
           .strict(),
       ),
       weeks: z.array(
-        z
-          .object({
-            weekStart: DATE,
-            ...READ_GROUP,
-            activeMs: AMOUNT,
-            flagged: AMOUNT,
-          })
-          .strict(),
+        z.object({ key: DATE, reads: AMOUNT, activeMs: AMOUNT }).strict(),
       ),
     })
     .strict(),
-  readDaily,
-);
-
-/** `GET /api/stats/heatmap`. */
-export const heatmapRoute = rangedRoute(
-  "heatmap",
-  "Reads by local weekday (ISO 1 Monday … 7 Sunday) and hour.",
-  z
-    .object({
-      range: WINDOW,
-      cells: z.array(
-        z
-          .object({
-            weekday: z.number().int().min(1).max(7),
-            hour: z.number().int().min(0).max(23),
-            ...READ_GROUP,
-          })
-          .strict(),
-      ),
-    })
-    .strict(),
-  readHeatmap,
-);
-
-/** `GET /api/stats/speed`. */
-export const speedRoute = rangedRoute(
-  "speed",
-  "Active time per read by local hour and by the read's number within its work stretch (15 = 15 and more).",
-  z
-    .object({
-      range: WINDOW,
-      byHour: z.array(
-        z
-          .object({
-            hour: z.number().int().min(0).max(23),
-            ...READ_GROUP,
-            p90ActiveMs: AMOUNT,
-          })
-          .strict(),
-      ),
-      byPosition: z.array(
-        z.object({ position: z.number().int().min(1), ...READ_GROUP }).strict(),
-      ),
-    })
-    .strict(),
-  readSpeed,
-);
-
-/** `GET /api/stats/fatigue`. */
-export const fatigueRoute = rangedRoute(
-  "fatigue",
-  "Active time per read and error signals by minutes of continuous work.",
-  z
-    .object({
-      range: WINDOW,
-      bucketMinutes: z.number().int().min(1),
-      buckets: z.array(
-        z
-          .object({
-            fromMinute: AMOUNT,
-            ...READ_GROUP,
-            flagged: AMOUNT,
-            reopened: AMOUNT,
-            lateralityFlags: AMOUNT,
-            validationFailures: AMOUNT,
-            aiSuggestionsAccepted: AMOUNT,
-            conflicts: AMOUNT,
-          })
-          .strict(),
-      ),
-    })
-    .strict(),
-  readFatigue,
-);
-
-/** One factor's groups. */
-const FACTOR = z.array(
-  z.object({ group: z.string(), ...READ_GROUP, p90ActiveMs: AMOUNT }).strict(),
-);
-
-/** `GET /api/stats/factors`. */
-export const factorsRoute = rangedRoute(
-  "factors",
-  "Active time per read by priors, age band, region, report length and key images.",
-  z
-    .object({
-      range: WINDOW,
-      priors: FACTOR,
-      age: FACTOR,
-      region: FACTOR,
-      words: FACTOR,
-      keyImages: FACTOR,
-    })
-    .strict(),
-  readFactors,
+  readWorkload,
 );
 
 /** `GET /api/stats/bouts`. */
@@ -305,11 +373,10 @@ export const boutsRoute = defineRoute({
 
 /** Endpoints of `pages/api/stats/*.ts`, by file name. */
 export const statsEndpoints = {
-  summary: createEndpoint([summaryRoute]),
-  daily: createEndpoint([dailyRoute]),
-  heatmap: createEndpoint([heatmapRoute]),
+  pace: createEndpoint([paceRoute]),
   speed: createEndpoint([speedRoute]),
-  fatigue: createEndpoint([fatigueRoute]),
-  factors: createEndpoint([factorsRoute]),
+  secondlooks: createEndpoint([secondLooksRoute]),
+  reporting: createEndpoint([reportingRoute]),
+  workload: createEndpoint([workloadRoute]),
   bouts: createEndpoint([boutsRoute]),
 };

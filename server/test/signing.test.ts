@@ -261,8 +261,19 @@ describe("signing", () => {
           eq(userDailyStats.date, fact.localDate),
         ),
       );
-    expect(day.casesSigned).toBe(1);
+    const readsOfDay = await database
+      .select({ id: caseReads.id })
+      .from(caseReads)
+      .where(
+        and(
+          eq(caseReads.userId, userId),
+          eq(caseReads.localDate, fact.localDate),
+        ),
+      );
+    expect(day.casesSigned).toBe(readsOfDay.length);
     expect(day.activeMs).toBe(6 * 60_000 - 5_000);
+    expect(fact.prefillWordCount).toBeGreaterThan(0);
+    expect(fact.findingLevels).toBe(0);
   });
 
   it("removes the read fact on reopen and marks the next sign as reopened during hold", async () => {

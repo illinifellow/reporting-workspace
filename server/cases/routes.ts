@@ -416,11 +416,15 @@ export const signRoute = defineRoute({
         .string()
         .regex(/^[0-9a-f]{64}$/)
         .optional(),
-      /** What the client knows about the read: open laterality remarks, applied AI suggestions. */
+      /**
+       * What the client knows about the read: open laterality remarks, applied AI suggestions and
+       * the prior studies a viewer showed.
+       */
       signals: z
         .object({
           lateralityFlags: z.number().int().min(0).max(1000),
           aiSuggestionsAccepted: z.number().int().min(0).max(1000),
+          priorsViewed: z.number().int().min(0).max(1000).default(0),
         })
         .strict()
         .optional(),

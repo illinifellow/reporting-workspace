@@ -429,6 +429,14 @@ export const caseReads = pgTable(
     validationFailures: integer("validation_failures").notNull(),
     reopenedDuringHold: boolean("reopened_during_hold").notNull(),
     conflicts: integer("conflicts").notNull(),
+    /** Words of the prefilled draft (0 when the case had none). */
+    prefillWordCount: integer("prefill_word_count").notNull().default(0),
+    /** Words of the prefilled draft still in the signed report, in order (longest common subsequence). */
+    prefillKeptWords: integer("prefill_kept_words").notNull().default(0),
+    /** Spine levels with a finding in the signed report. */
+    findingLevels: smallint("finding_levels").notNull().default(0),
+    /** Prior studies whose series a viewer showed during the read. */
+    priorsViewed: smallint("priors_viewed").notNull().default(0),
   },
   (table) => [
     index("case_reads_user_signed_idx").on(table.userId, table.signedAt),

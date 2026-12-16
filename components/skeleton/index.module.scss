@@ -3,7 +3,7 @@
   display: block;
   width: var(--skeletonWidth, 100%);
   height: var(--skeletonHeight, auto);
-  background: var(--skeletonColor);
+  background-color: var(--skeletonColor);
   animation: breathe var(--durationBreath) var(--easeStandard) infinite
     alternate;
   cursor: default;
@@ -24,11 +24,34 @@
     width: 60%;
   }
 
-  /* An icon button's place: the shared icon-button box, slightly rounded. */
+  /* An icon button's place: the shared icon-button box holding a glyph-sized mark in its middle,
+     since the button itself is a bare glyph. A text button widens the mark to its whole box
+     (`--skeletonMarkWidth`, `--skeletonMarkHeight`, `--skeletonMarkRadius`). */
   &._square {
+    display: grid;
     flex: none;
+    place-items: center;
     width: var(--skeletonWidth, var(--iconButtonBox));
     height: var(--skeletonHeight, var(--iconButtonBox));
+    background-color: transparent;
+    animation: none;
+
+    &::before {
+      content: "";
+      width: var(--skeletonMarkWidth, var(--iconButtonGlyph));
+      height: var(--skeletonMarkHeight, var(--iconButtonGlyph));
+      border-radius: var(--skeletonMarkRadius, var(--radiusSmall));
+      background-color: var(--skeletonColor);
+      animation: breathe var(--durationBreath) var(--easeStandard) infinite
+        alternate;
+    }
+  }
+
+  /* A control's text: one glyph tall, the glyph mark's radius, as wide as the call site says. */
+  &._label {
+    flex: none;
+    width: var(--skeletonWidth, calc(var(--iconButtonGlyph) * 4));
+    height: var(--skeletonHeight, var(--iconButtonGlyph));
     border-radius: var(--radiusSmall);
   }
 
@@ -65,9 +88,9 @@
 /* Keyframes are top-level by definition. */
 @keyframes breathe {
   from {
-    background: var(--skeletonColor);
+    background-color: var(--skeletonColor);
   }
   to {
-    background: var(--skeletonHighlightColor);
+    background-color: var(--skeletonHighlightColor);
   }
 }

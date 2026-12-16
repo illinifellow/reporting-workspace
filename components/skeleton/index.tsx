@@ -2,7 +2,8 @@
  * Skeleton primitives: filled shapes that stand in for content while it loads.
  *
  * Shapes: `plate` (a tile or card), `bar` (a line of text), `chip` (a status chip), `row` (a list
- * row: a chip and two bars), and `SkeletonGrid` (rows of shapes). They read the same tokens as
+ * row: a chip and two bars), `square` (an icon button: a glyph-sized mark in its box), `label` (a
+ * control's text, as tall as a glyph, beside it in a text button), and `SkeletonGrid` (rows of shapes). They read the same tokens as
  * the content they sketch (radii, spacing, control height), breathe with one shared animation, and
  * are inert: no hover, no pointer cursor, no text selection, no title, hidden from assistive
  * technology, while still covering (and blocking) whatever sits beneath. Real content replaces a
@@ -12,7 +13,8 @@ import type { CSSProperties } from "react";
 import styles from "@/components/skeleton/index.module.scss";
 
 /** Skeleton shape. */
-export type SkeletonShape = "plate" | "bar" | "chip" | "row" | "square";
+export type SkeletonShape =
+  "plate" | "bar" | "chip" | "row" | "square" | "label";
 
 /** Props of {@link Skeleton}. */
 export interface SkeletonProps {
