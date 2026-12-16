@@ -65,6 +65,14 @@ export const ERROR_CODES = {
   REPORT_VALIDATION_FAILED: "REPORT_VALIDATION_FAILED",
   /** 409: the document hash sent with a sign differs from the latest version's. */
   SIGN_HASH_MISMATCH: "SIGN_HASH_MISMATCH",
+  /** 502: the language model failed, timed out or answered outside the expected shape. */
+  LLM_FAILED: "LLM_FAILED",
+  /** 503: the language model is not configured on this deployment. */
+  LLM_NOT_CONFIGURED: "LLM_NOT_CONFIGURED",
+  /** 429: the daily cap of language-model calls is spent (`Retry-After` says when it resets). */
+  LLM_DAILY_CAP: "LLM_DAILY_CAP",
+  /** 409: a voice utterance id or seq is already used by another session. */
+  VOICE_UTTERANCE_CONFLICT: "VOICE_UTTERANCE_CONFLICT",
   /** 403: the demo reset is switched off on this deployment. */
   DEMO_RESET_DISABLED: "DEMO_RESET_DISABLED",
 } as const;

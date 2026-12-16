@@ -6,10 +6,10 @@
  * - `meta` — bookkeeping rows (the stored epoch);
  * - `reportDrafts` — per case, the report text typed since the last saved version and the version it
  *   grew from (version 2);
- * - `keyImageOutbox` — captured key images waiting for their upload, with their bytes (version 2).
+ * - `keyImageOutbox` — captured key images waiting for their upload, with their bytes (version 2);
+ * - `readingIntervals` — intervals of active reading waiting to reach the server (version 3).
  * Schema changes add a Dexie version below with an upgrade, so data written by every earlier version
  * opens cleanly. Raising `epoch` in `config.yaml` wipes every store once (an origin-wide reset).
- * Later steps add the outbox, report drafts and layouts as new versions.
  */
 import Dexie, { type Table } from "dexie";
 import { z } from "zod";
@@ -62,6 +62,16 @@ export interface KeyImageOutboxRow {
   createdAt: number;
 }
 
+/** An interval of active reading waiting for `POST /api/reading-intervals`. */
+export interface ReadingIntervalRow {
+  /** UUIDv7 (the server ignores a repeat). */
+  id: string;
+  caseId: string;
+  startedAt: string;
+  endedAt: string;
+  activeMs: number;
+}
+
 /** Id of the meta row holding the stored epoch. */
 const EPOCH_ROW_ID = "epoch";
 
@@ -71,6 +81,7 @@ export class WorkspaceDatabase extends Dexie {
   meta!: Table<MetaRow, string>;
   reportDrafts!: Table<ReportDraftRow, string>;
   keyImageOutbox!: Table<KeyImageOutboxRow, string>;
+  readingIntervals!: Table<ReadingIntervalRow, string>;
 
   /**
    * @param name - Database name (tests pass their own).
@@ -82,6 +93,7 @@ export class WorkspaceDatabase extends Dexie {
       reportDrafts: "caseId",
       keyImageOutbox: "id, caseId",
     });
+    this.version(3).stores({ readingIntervals: "id" });
   }
 }
 
@@ -117,11 +129,13 @@ export const getWorkspaceDatabase = (
           database.meta,
           database.reportDrafts,
           database.keyImageOutbox,
+          database.readingIntervals,
         ],
         async () => {
           await database.settings.clear();
           await database.reportDrafts.clear();
           await database.keyImageOutbox.clear();
+          await database.readingIntervals.clear();
           await database.meta.put({
             id: EPOCH_ROW_ID,
             value: STORAGE_CONFIG.epoch,

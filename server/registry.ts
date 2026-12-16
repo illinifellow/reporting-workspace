@@ -6,6 +6,7 @@
  * endpoint other than the one listed. Adding an endpoint = a route module, a `pages/api` file
  * re-exporting its endpoint, and one line here.
  */
+import { conclusionEndpoint, reviewEndpoint } from "@/server/assist/routes";
 import { sessionEndpoint } from "@/server/auth/routes";
 import {
   caseEndpoint,
@@ -28,9 +29,16 @@ import {
   docsPageEndpoint,
   openApiEndpoint,
 } from "@/server/openapi/routes";
+import { pdfEndpoint } from "@/server/pdf/routes";
 import { signRulesEndpoint } from "@/server/signcheck/routes";
 import { stateBatchEndpoint, stateEndpoint } from "@/server/state/routes";
 import { statsEndpoints } from "@/server/stats/routes";
+import {
+  voiceSessionEndpoint,
+  voiceSessionsEndpoint,
+  voiceStepEndpoint,
+  voiceUtterancesEndpoint,
+} from "@/server/voice/routes";
 
 /** Every endpoint by its file, relative to the repository root. */
 export const ENDPOINTS_BY_FILE: Readonly<Record<string, Endpoint>> = {
@@ -46,6 +54,9 @@ export const ENDPOINTS_BY_FILE: Readonly<Record<string, Endpoint>> = {
   "pages/api/cases/[id]/level-maps.ts": levelMapsEndpoint,
   "pages/api/key-images/[id].ts": keyImageEndpoint,
   "pages/api/dicom-web/[...path].ts": dicomwebEndpoint,
+  "pages/api/cases/[id]/report/conclusion.ts": conclusionEndpoint,
+  "pages/api/cases/[id]/report/review.ts": reviewEndpoint,
+  "pages/api/cases/[id]/report/pdf.ts": pdfEndpoint,
   "pages/api/report/sign-rules.ts": signRulesEndpoint,
   "pages/api/reading-intervals.ts": readingIntervalsEndpoint,
   "pages/api/state/index.ts": stateEndpoint,
@@ -57,6 +68,10 @@ export const ENDPOINTS_BY_FILE: Readonly<Record<string, Endpoint>> = {
   "pages/api/stats/fatigue.ts": statsEndpoints.fatigue,
   "pages/api/stats/factors.ts": statsEndpoints.factors,
   "pages/api/stats/bouts.ts": statsEndpoints.bouts,
+  "pages/api/voice/sessions/index.ts": voiceSessionsEndpoint,
+  "pages/api/voice/sessions/[id].ts": voiceSessionEndpoint,
+  "pages/api/voice/utterances.ts": voiceUtterancesEndpoint,
+  "pages/api/voice/steps/[id].ts": voiceStepEndpoint,
   "pages/api/demo/reset.ts": resetEndpoint,
   "pages/api/openapi.json.ts": openApiEndpoint,
   "pages/api/docs/index.ts": docsPageEndpoint,

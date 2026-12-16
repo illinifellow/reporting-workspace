@@ -1,7 +1,7 @@
 {
   "name": "reporting-workspace",
   "version": "0.1.0",
-  "description": "Reporting Workspace \u2014 the radiologist reporting workstation.",
+  "description": "Reporting Workspace — the radiologist reporting workstation.",
   "author": {
     "name": "Ivan Novikov",
     "email": "illinifellow@gmail.com",
@@ -72,6 +72,7 @@
     "@radix-ui/react-toggle-group": "1.1.10",
     "@radix-ui/react-tooltip": "1.2.7",
     "@radix-ui/react-use-controllable-state": "1.2.2",
+    "@react-pdf/renderer": "^4",
     "@reduxjs/toolkit": "^2.16.0",
     "@tanstack/react-table": "8.21.3",
     "@tiptap/core": "3.35.2",

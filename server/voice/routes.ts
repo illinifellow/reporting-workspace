@@ -1,0 +1,272 @@
+/**
+ * The voice log API: sessions, a session's utterances with their steps, new utterances, step state.
+ */
+import { z } from "zod";
+import { createEndpoint, defineRoute } from "@/server/http/route";
+import {
+  errorResponse,
+  SESSION_ERRORS,
+  TIMESTAMP_SCHEMA,
+  UUID_SCHEMA,
+} from "@/server/http/schemas";
+import {
+  listVoiceSessions,
+  readVoiceSession,
+  storeUtterance,
+  updateStep,
+} from "@/server/voice/service";
+
+/** A timestamp in a body, parsed to a Date. */
+const MOMENT = z.iso
+  .datetime({ offset: true })
+  .transform((value) => new Date(value));
+
+/** Step statuses. */
+const STEP_STATUS = z.enum([
+  "pending",
+  "running",
+  "done",
+  "failed",
+  "cancelled",
+]);
+
+/** An error code of a failed step. */
+const STEP_ERROR = z.string().regex(/^[A-Z0-9_]{1,64}$/);
+
+/** A session row. */
+const SESSION = z
+  .object({
+    id: UUID_SCHEMA,
+    userId: UUID_SCHEMA,
+    caseId: UUID_SCHEMA.nullable(),
+    title: z.string(),
+    startedAt: TIMESTAMP_SCHEMA,
+    endedAt: TIMESTAMP_SCHEMA.nullable(),
+  })
+  .strict();
+
+/** A step row. */
+const STEP = z
+  .object({
+    id: UUID_SCHEMA,
+    seq: z.number().int(),
+    commandId: z.string(),
+    args: z.unknown(),
+    label: z.string(),
+    source: z.enum(["fast", "ai"]),
+    status: STEP_STATUS,
+    errorCode: z.string().nullable(),
+    startedAt: TIMESTAMP_SCHEMA.nullable(),
+    finishedAt: TIMESTAMP_SCHEMA.nullable(),
+  })
+  .strict();
+
+/** Errors of voice writes. */
+const WRITE_ERRORS = {
+  404: errorResponse("Unknown session, step or case (NOT_FOUND)."),
+  409: errorResponse(
+    "Utterance id or seq taken by another session (VOICE_UTTERANCE_CONFLICT), stale dataset (DATASET_EPOCH_STALE) or a reused Idempotency-Key.",
+  ),
+  413: errorResponse("Body above the route limit (PAYLOAD_TOO_LARGE)."),
+  415: errorResponse("Body is not application/json (UNSUPPORTED_MEDIA_TYPE)."),
+  422: errorResponse("Body does not match the schema (VALIDATION_FAILED)."),
+  ...SESSION_ERRORS,
+  403: errorResponse(
+    "Another user's case (CASE_FORBIDDEN), the role lacks the capability (FORBIDDEN_ROLE) or a foreign Origin.",
+  ),
+};
+
+/** `GET /api/voice/sessions`. */
+export const listSessionsRoute = defineRoute({
+  id: "voice.sessions.list",
+  method: "GET",
+  path: "/api/voice/sessions",
+  summary:
+    "The user's voice sessions, newest first; `caseId` keeps one case's.",
+  tags: ["voice"],
+  access: { kind: "session", capability: "cases.read" },
+  rateLimit: { routeClass: "read", by: "user" },
+  query: z.object({ caseId: UUID_SCHEMA.optional() }).strict(),
+  responses: {
+    200: {
+      description: "Up to 100 sessions.",
+      schema: z.object({ sessions: z.array(SESSION) }).strict(),
+    },
+    422: errorResponse("Query does not match the schema (VALIDATION_FAILED)."),
+    ...SESSION_ERRORS,
+  },
+  handler: async ({ query, session, database }) => ({
+    status: 200,
+    body: {
+      sessions: await listVoiceSessions(database, session.userId, query.caseId),
+    },
+  }),
+});
+
+/** `GET /api/voice/sessions/{id}`. */
+export const getSessionRoute = defineRoute({
+  id: "voice.sessions.get",
+  method: "GET",
+  path: "/api/voice/sessions/{id}",
+  summary:
+    "A session with a page of utterances (oldest first) and their steps; the next page starts after `cursor` (the previous `nextCursor`).",
+  tags: ["voice"],
+  access: { kind: "session", capability: "cases.read" },
+  rateLimit: { routeClass: "read", by: "user" },
+  params: z.object({ id: UUID_SCHEMA }).strict(),
+  query: z
+    .object({
+      cursor: z.coerce.number().int().min(0).max(2_147_483_647).optional(),
+    })
+    .strict(),
+  responses: {
+    200: {
+      description: "The session and one page of its log.",
+      schema: z
+        .object({
+          session: SESSION,
+          utterances: z.array(
+            z
+              .object({
+                id: UUID_SCHEMA,
+                seq: z.number().int(),
+                mode: z.enum(["dictation", "command"]),
+                text: z.string(),
+                confidence: z.number().nullable(),
+                startedAt: TIMESTAMP_SCHEMA,
+                endedAt: TIMESTAMP_SCHEMA,
+                steps: z.array(STEP),
+              })
+              .strict(),
+          ),
+          nextCursor: z.number().int().nullable(),
+        })
+        .strict(),
+    },
+    404: errorResponse("Unknown session (NOT_FOUND)."),
+    422: errorResponse(
+      "Params or query do not match the schema (VALIDATION_FAILED).",
+    ),
+    ...SESSION_ERRORS,
+  },
+  handler: async ({ params, query, session, database }) => ({
+    status: 200,
+    body: await readVoiceSession(
+      database,
+      session.userId,
+      params.id,
+      query.cursor,
+    ),
+  }),
+});
+
+/** `POST /api/voice/utterances`. */
+export const postUtteranceRoute = defineRoute({
+  id: "voice.utterances.create",
+  method: "POST",
+  path: "/api/voice/utterances",
+  summary:
+    "Store an utterance with its steps; the session is created on its first utterance. Replays are harmless.",
+  tags: ["voice"],
+  access: { kind: "session", capability: "cases.write" },
+  rateLimit: { routeClass: "write", by: "user" },
+  idempotent: true,
+  bodyLimitBytes: 65_536,
+  body: z
+    .object({
+      session: z
+        .object({
+          id: UUID_SCHEMA,
+          caseId: UUID_SCHEMA.nullable(),
+          title: z.string().min(1).max(200),
+          startedAt: MOMENT,
+        })
+        .strict(),
+      utterance: z
+        .object({
+          id: UUID_SCHEMA,
+          seq: z.number().int().min(0).max(1_000_000),
+          mode: z.enum(["dictation", "command"]),
+          text: z.string().max(5000),
+          confidence: z.number().min(0).max(1).nullable(),
+          startedAt: MOMENT,
+          endedAt: MOMENT,
+        })
+        .strict(),
+      steps: z
+        .array(
+          z
+            .object({
+              id: UUID_SCHEMA,
+              seq: z.number().int().min(0).max(1000),
+              commandId: z.string().regex(/^[a-z][a-zA-Z0-9.]{0,99}$/),
+              args: z.json(),
+              label: z.string().min(1).max(300),
+              source: z.enum(["fast", "ai"]),
+              status: STEP_STATUS,
+              errorCode: STEP_ERROR.nullable().optional(),
+              startedAt: MOMENT.nullable().optional(),
+              finishedAt: MOMENT.nullable().optional(),
+            })
+            .strict(),
+        )
+        .max(50),
+    })
+    .strict(),
+  responses: {
+    201: {
+      description: "Stored; `created` is false for a replay.",
+      schema: z.object({ created: z.boolean() }).strict(),
+    },
+    ...WRITE_ERRORS,
+  },
+  handler: async ({ body, session, database }) => ({
+    status: 201,
+    body: await storeUtterance(database, session.userId, body),
+  }),
+});
+
+/** `PATCH /api/voice/steps/{id}`. */
+export const patchStepRoute = defineRoute({
+  id: "voice.steps.update",
+  method: "PATCH",
+  path: "/api/voice/steps/{id}",
+  summary: "Update a step's state: status, error code, start and finish times.",
+  tags: ["voice"],
+  access: { kind: "session", capability: "cases.write" },
+  rateLimit: { routeClass: "write", by: "user" },
+  idempotent: true,
+  bodyLimitBytes: 1024,
+  params: z.object({ id: UUID_SCHEMA }).strict(),
+  body: z
+    .object({
+      status: STEP_STATUS.optional(),
+      errorCode: STEP_ERROR.nullable().optional(),
+      startedAt: MOMENT.nullable().optional(),
+      finishedAt: MOMENT.nullable().optional(),
+    })
+    .strict()
+    .refine((patch) => Object.keys(patch).length > 0, {
+      message: "Empty patch",
+    }),
+  responses: {
+    200: { description: "The step after the update.", schema: STEP },
+    ...WRITE_ERRORS,
+  },
+  handler: async ({ params, body, session, database }) => ({
+    status: 200,
+    body: await updateStep(database, session.userId, params.id, body),
+  }),
+});
+
+/** Endpoint of `pages/api/voice/sessions/index.ts`. */
+export const voiceSessionsEndpoint = createEndpoint([listSessionsRoute]);
+
+/** Endpoint of `pages/api/voice/sessions/[id].ts`. */
+export const voiceSessionEndpoint = createEndpoint([getSessionRoute]);
+
+/** Endpoint of `pages/api/voice/utterances.ts`. */
+export const voiceUtterancesEndpoint = createEndpoint([postUtteranceRoute]);
+
+/** Endpoint of `pages/api/voice/steps/[id].ts`. */
+export const voiceStepEndpoint = createEndpoint([patchStepRoute]);

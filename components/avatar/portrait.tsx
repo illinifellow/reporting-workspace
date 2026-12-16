@@ -25,6 +25,20 @@ import { useMemo } from "react";
  */
 const GROUNDS = ["1365fc", "7a5af8", "2f9e6f", "d8973c", "c2553f", "3aa5c4"];
 
+/**
+ * Builds the portrait of one seed: the single recipe every surface draws (the app, the PDF).
+ *
+ * @param seed - The string the portrait is generated from.
+ * @returns The generated avatar (SVG text via `toString()`, a data URI via `toDataUri()`).
+ */
+export const buildPortrait = (seed: string) =>
+  createAvatar(notionists, {
+    seed,
+    backgroundColor: GROUNDS,
+    radius: 50,
+    scale: 130,
+  });
+
 /** Props for {@link Portrait}. */
 export interface PortraitProps {
   /** The string the portrait is generated from. */
@@ -44,16 +58,7 @@ export const Portrait = ({ seed, className }: PortraitProps) => {
    * The portrait as a data URI, rebuilt only when the seed changes — rendering SVG
    * is cheap but not free, and this sits in the top bar of every screen.
    */
-  const portrait = useMemo(
-    () =>
-      createAvatar(notionists, {
-        seed,
-        backgroundColor: GROUNDS,
-        radius: 50,
-        scale: 130,
-      }).toDataUri(),
-    [seed],
-  );
+  const portrait = useMemo(() => buildPortrait(seed).toDataUri(), [seed]);
   // Decorative: the person's name stands beside it, so the mark announces nothing
   // of its own. Not `next/image`: the source is an inline data URI the optimizer
   // cannot improve on.

@@ -44,6 +44,8 @@ export const RATE_LIMIT_CLASSES = [
   "upload",
   "reset",
   "dicom",
+  "llm",
+  "llmDaily",
 ] as const;
 
 /** One rate-limit class. */
@@ -117,6 +119,35 @@ const SERVER_CONFIG_SCHEMA = z
         maxValueBytes: z.number().int().positive(),
       })
       .strict(),
+    llm: z
+      .object({
+        provider: z.enum(["gemini", "fake", "claude-local"]),
+        timeoutSeconds: z.number().positive(),
+        gemini: z
+          .object({
+            endpoint: z.url(),
+            models: z.array(z.string().min(1)).min(1),
+          })
+          .strict(),
+        claudeLocal: z
+          .object({ command: z.string().min(1), model: z.string().min(1) })
+          .strict(),
+        conclusion: z
+          .object({
+            title: z.string().min(1),
+            minChars: z.number().int().positive(),
+            maxChars: z.number().int().positive(),
+          })
+          .strict(),
+        review: z
+          .object({
+            maxSuggestions: z.number().int().positive(),
+            maxQuoteChars: z.number().int().positive(),
+            maxTextChars: z.number().int().positive(),
+          })
+          .strict(),
+      })
+      .strict(),
     stats: z
       .object({
         historyDays: z.number().int().positive(),
@@ -126,6 +157,7 @@ const SERVER_CONFIG_SCHEMA = z
       })
       .strict(),
     demo: z.object({ resetEnabled: z.boolean() }).strict(),
+    voice: z.object({ pageSize: z.number().int().positive() }).strict(),
   })
   .strict();
 
