@@ -1,0 +1,6 @@
+/* The middle-value tick of a group, drawn like a data line. */
+.middle {
+  stroke: var(--chartLineColor);
+  stroke-width: 2;
+  stroke-linecap: round;
+}

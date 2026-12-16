@@ -1,0 +1,136 @@
+/**
+ * The Stats screen: full screen in place of the dock, like Settings. The sub-screen list on the
+ * left (its own tile, with a note that the numbers are the reader's own), the open sub-screen on the
+ * right under its title, a one-line lead and the period switch. Today's work always shows today, so
+ * there the switch stays in place, inert, saying why. Mounting it loads the open sub-screen.
+ */
+import classnames from "classnames";
+import { useEffect, type ComponentType } from "react";
+import type { IconType } from "react-icons";
+import {
+  LuActivity,
+  LuChartNoAxesColumn,
+  LuClock,
+  LuListFilter,
+} from "react-icons/lu";
+import { CommandButton } from "@/modules/command/commandButton";
+import { formatUiString, useStrings } from "@/modules/i18n";
+import {
+  STATS_CONFIG,
+  type StatsRange,
+  type StatsSection,
+} from "@/modules/stats/config";
+import { statsActions } from "@/modules/stats/reducer";
+import { Fatigue } from "@/modules/stats/sections/fatigue";
+import { Overview } from "@/modules/stats/sections/overview";
+import { Slower } from "@/modules/stats/sections/slower";
+import { Today } from "@/modules/stats/sections/today";
+import {
+  selectStatsRange,
+  selectStatsSection,
+} from "@/modules/stats/selectors";
+import { resolveStatsStrings } from "@/modules/stats/strings";
+import styles from "@/modules/stats/index.module.scss";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
+/** Body and icon of each sub-screen. */
+const SECTIONS: Readonly<
+  Record<StatsSection, { body: ComponentType; icon: IconType }>
+> = {
+  overview: { body: Overview, icon: LuChartNoAxesColumn },
+  fatigue: { body: Fatigue, icon: LuActivity },
+  today: { body: Today, icon: LuClock },
+  slower: { body: Slower, icon: LuListFilter },
+};
+
+/**
+ * Today's date as the Today lead shows it.
+ *
+ * @returns E.g. `Tuesday 16 December`.
+ */
+const todayWords = () =>
+  new Date().toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+/** @returns The Stats screen. */
+export const StatsScreen = () => {
+  const dispatch = useAppDispatch();
+  const strings = useStrings(resolveStatsStrings);
+  const section = useAppSelector(selectStatsSection);
+  const chosenRange = useAppSelector(selectStatsRange);
+  const todayOnly = section === "today";
+  const range: StatsRange = todayOnly ? "today" : chosenRange;
+  const Body = SECTIONS[section].body;
+  useEffect(() => {
+    dispatch(statsActions.LOAD());
+  }, [dispatch]);
+  return (
+    <div className={styles.screen} data-surface={"stats"}>
+      <nav className={styles.sidebar} aria-label={strings.sectionsLabel}>
+        <p className={styles.sidebarTitle}>{strings.title}</p>
+        {STATS_CONFIG.sections.map((id) => {
+          const Icon = SECTIONS[id].icon;
+          return (
+            <button
+              key={id}
+              type={"button"}
+              className={classnames(styles.sidebarItem, {
+                [styles._current]: id === section,
+              })}
+              aria-current={id === section}
+              onClick={() => dispatch(statsActions.OPEN_SECTION(id))}
+            >
+              <Icon className={styles.sidebarIcon} aria-hidden={"true"} />
+              <span className={"truncate"}>{strings.sections[id]}</span>
+            </button>
+          );
+        })}
+        <p className={styles.privacy}>{strings.privacy}</p>
+      </nav>
+      <section className={styles.pane} aria-labelledby={"statsSectionTitle"}>
+        <header className={styles.header}>
+          <div className={styles.heading}>
+            <h1 id={"statsSectionTitle"} className={styles.title}>
+              {strings.sections[section]}
+            </h1>
+            <p className={styles.lead}>
+              {formatUiString(strings.leads[section], { date: todayWords() })}
+            </p>
+          </div>
+          <div
+            className={styles.ranges}
+            role={"radiogroup"}
+            aria-label={strings.rangeLabel}
+            aria-disabled={todayOnly}
+            title={todayOnly ? strings.rangeTodayOnly : undefined}
+          >
+            {STATS_CONFIG.ranges.map((id) => (
+              <button
+                key={id}
+                type={"button"}
+                role={"radio"}
+                aria-checked={id === range}
+                disabled={todayOnly}
+                className={classnames(styles.range, {
+                  [styles._current]: id === range,
+                })}
+                onClick={() => dispatch(statsActions.SET_RANGE(id))}
+              >
+                {strings.ranges[id]}
+              </button>
+            ))}
+          </div>
+          <CommandButton id={"settings.close"} />
+        </header>
+        <div className={styles.body} key={section}>
+          <Body />
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export default StatsScreen;

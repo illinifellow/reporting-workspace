@@ -1,0 +1,66 @@
+/* A chart tile on the Stats pane: a card one step above the pane, title and note on one line. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+  padding: var(--s3) var(--s4) var(--s4);
+  border-radius: var(--radiusTile);
+  background: var(--chartCardColor);
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s2);
+    min-width: 0;
+  }
+
+  .title {
+    flex: none;
+    margin: 0;
+    font-size: var(--textBody);
+    font-weight: 600;
+  }
+
+  .note {
+    overflow: hidden;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    animation: statsFadeIn var(--durationBase) var(--easeStandard);
+  }
+
+  .message {
+    margin: 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    text-align: center;
+  }
+}
+
+/* Keyframes are top-level by nature: the chart fades in where its skeleton stood. */
+@keyframes statsFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

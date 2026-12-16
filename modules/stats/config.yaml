@@ -1,0 +1,82 @@
+# Personal Stats screen: sections, periods and the frame of the day charts.
+
+# Sub-screens in the order of the side list; the first one opens by default.
+sections: [overview, fatigue, today, slower]
+# Periods of the period switch, in order.
+ranges: [today, week, month, 6months]
+# Period every section opens with.
+defaultRange: month
+# Period the typical day of "Speed through the day" is taken from.
+typicalRange: month
+# Hours the day charts always show (local time); work outside them widens the frame.
+dayStartHour: 7
+dayEndHour: 19
+# Working days the "Cases per working day" columns show at most.
+workingDays: 30
+# Long-span threshold of date axes: longer series tick month starts, shorter ones Mondays.
+longSpanDays: 62
+# Hours the heat map shows when there are no reads yet.
+emptyHeatmapHours: [8, 17]
+# Ticks of the continuous-work axis: every `step` minutes, every `longStep` past `longAfter`;
+# the axis spans at least `minSpan` minutes.
+minuteTicks: { step: 30, longStep: 60, longAfter: 240, minSpan: 30 }
+# Hours between labelled ticks of the speed-through-the-day axis.
+hourTickEvery: 2
+# Today's meter: the scale ends this factor past the larger of today and the median.
+meterHeadroom: 1.2
+# Colour steps above "empty" of the calendar and the heat map (the palette defines up to 4).
+colourSteps: 4
+
+# Chart geometry in pixels.
+chart:
+  # Plot margins: value labels on the left, time labels below.
+  margin: { top: 12, right: 12, bottom: 24, left: 36 }
+  # Extra room on the left when the value axis carries a title.
+  axisTitleRoom: 12
+  # Thickest column, thickest stacked column, the gap between stacked segments, the data-end radius.
+  maxBar: 24
+  maxStack: 48
+  segmentGap: 2
+  barRadius: 4
+  # Wished number of intervals on a value axis.
+  valueTicks: 4
+  # Pixels per labelled date tick.
+  tickSpacing: 80
+  # Distance of a direct label from its mark, room an end label needs before it flips left, marker radius.
+  labelOffset: 8
+  endLabelRoom: 120
+  markerRadius: 4
+  calendar: { left: 32, top: 16, gap: 3, minCell: 6, maxCell: 18, radius: 3 }
+  heatmap:
+    {
+      left: 36,
+      top: 16,
+      gap: 3,
+      row: 24,
+      minPitch: 8,
+      labelPitch: 24,
+      radius: 3,
+    }
+  timeline:
+    {
+      top: 28,
+      bar: 32,
+      height: 120,
+      side: 16,
+      labelMinWidth: 44,
+      hourPitch: 48,
+    }
+  ranges: { maxMark: 28, labelRoom: 40, captionMinSlot: 72 }
+  trend: { top: 22, bottom: 22, side: 8, endRoom: 110, padding: 0.1 }
+  # Chart heights (and their skeletons).
+  heights:
+    tiles: 112
+    calendar: 180
+    heatmap: 180
+    columns: 260
+    lines: 300
+    stacks: 300
+    timeline: 120
+    speed: 320
+    factor: 280
+    trend: 150

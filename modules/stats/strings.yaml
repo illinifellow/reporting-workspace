@@ -1,0 +1,115 @@
+# Copy of the Stats screen: sub-screens, periods, chart titles, legends and tooltips.
+en:
+  title: Stats
+  sectionsLabel: Stats sections
+  privacy: Your own work only. Nothing here is shared.
+  rangeLabel: Period
+  rangeTodayOnly: This screen always shows today.
+  sections:
+    overview: Overview
+    fatigue: Fatigue
+    today: Today
+    slower: Slower cases
+  leads:
+    overview: Today against your 30-day median, then the chosen period.
+    fatigue: How speed and flags change the longer you work without a break.
+    today: "{date}"
+    slower: Median minutes per case and the slowest tenth of cases, with the number of cases under each group; every panel uses the same scale.
+  ranges:
+    today: Today
+    week: Week
+    month: Month
+    6months: 6 months
+  rangeWords:
+    today: today
+    week: last 7 days
+    month: last 30 days
+    6months: last 6 months
+  failed: These numbers could not be loaded. Open Stats again to try once more.
+  empty: No signed cases in this period yet.
+  units:
+    cases: cases
+    case: case
+    min: min
+  tiles:
+    heading: Today vs your 30-day median
+    cases: Cases
+    activeTime: Active time
+    longestStretch: Longest stretch without a break
+    medianPerCase: Median time per case
+    baseline: 30-day median
+    above: above
+    below: below
+    same: same as usual
+    noBaseline: no earlier days yet
+  calendar:
+    title: Cases per day
+    cell: "{date}: {cases} cases"
+    note: "{range} · today outlined"
+    fewer: Fewer
+    more: More cases per day
+    tooltip: "{date} · {cases} cases · {active} active"
+  heatmap:
+    title: Time per case by weekday and hour
+    faster: Faster
+    slower: "Slower · median minutes per case, {range}"
+    tooltip: "{weekday} {hour} · {minutes} min per case · {reads} cases"
+  workingDays:
+    title: Cases per working day
+    note: "last {count} working days"
+    median: "30-day median {value}"
+    today: Today
+    tooltip: "{date} · {cases} cases"
+  fatigue:
+    speedTitle: Time per case by minutes of continuous work
+    speedNote: "median · {range}"
+    speedSeries: "Median, {range}"
+    flagsTitle: Flags per 100 cases
+    flagsNote: same minutes of continuous work
+    axisMinutes: minutes of continuous work
+    axisPerCase: minutes per case
+    axisPer100: per 100 cases
+    reopened: Reopened during hold
+    laterality: Laterality warning at Sign
+    validation: Failed validation
+    tooltip: "{from}–{to} min · {minutes} min per case · {reads} cases"
+    flagsTooltip: "{from}–{to} min · {reads} cases"
+    footnote: "Continuous work = no break of 15 min or more."
+  today:
+    boutsTitle: Work and breaks
+    boutsNote: bars = work without a break of 15 min or more
+    break: break
+    now: now
+    boutTooltip: "{from}–{to} · {active} active · {reads} cases"
+    breakTooltip: "{from}–{to} · break of {duration}"
+    noBouts: No work recorded today yet.
+    speedTitle: Speed through the day
+    speedNote: median minutes per case · today in violet
+    typical: Typical day, last 30 days
+    typicalBand: up to the 90th percentile
+    todaySeries: Today
+    tooltip: "{hour} · today {today} · typical {typical} min"
+    stretches: Stretches today
+    longest: Longest stretch
+    breaks: Breaks
+    breaksValue: "{count} · {duration} in total"
+    signed: Cases signed
+    active: Active time
+    median: Median per case today
+  slower:
+    priors: By number of priors
+    age: By patient age
+    region: By region
+    words: By report length (words)
+    keyImages: By key images
+    tooltip: "{group} · median {median} min · 90th percentile {p90} min · {reads} cases"
+    weeklyCases: Cases per week
+    weeklyMinutes: Median minutes per case
+    weeklyMinutesNote: per week
+    thisWeek: this week
+    extremes: "{max} max · {min} min"
+    regions:
+      cervical: Cervical
+      lumbar: Lumbar
+  weekdays: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+  months: [Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec]

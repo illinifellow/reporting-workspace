@@ -33,9 +33,5 @@
     inset: 0;
     z-index: var(--layerPopover);
     background: var(--groundColor);
-
-    &._padded {
-      padding: var(--dockGap);
-    }
   }
 }

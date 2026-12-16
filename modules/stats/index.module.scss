@@ -1,0 +1,197 @@
+/*
+ * The Stats screen: two tiles on the base layer like Settings — the sub-screen list and the open
+ * sub-screen — and the `--chart*` tokens every chart reads: type sizes, one grey for data, violet as
+ * the highlight (today), the GitHub-style violet steps of the calendar and the heat map, and the
+ * series colours (amber and red, used by the flags chart only).
+ */
+.screen {
+  /* Chart type sizes: axis numbers and chart labels. */
+  --chartAxisSize: 10px;
+  --chartLabelSize: 11px;
+  /* Chart palette (graphite). */
+  --chartCardColor: var(--cardColor);
+  --chartGridColor: color-mix(in srgb, var(--textColor) 7%, transparent);
+  --chartDataColor: #555555;
+  --chartDataHoverColor: #6a6a6a;
+  --chartLineColor: #c4c4c4;
+  --chartBandColor: color-mix(in srgb, var(--textColor) 9%, transparent);
+  --chartHighlightColor: #a99cf0;
+  --chartStep0: #1d1d1d;
+  --chartStep1: #3b3470;
+  --chartStep2: #5a4fa6;
+  --chartStep3: #8174d6;
+  --chartStep4: #b3a9f5;
+  --chartSeries1: #cf8f2a;
+  --chartSeries2: #a8581a;
+  --chartSeries3: #e8706a;
+
+  display: grid;
+  grid-template-columns: calc(var(--u) * 100) minmax(0, 1fr);
+  gap: var(--paneGap);
+  height: 100%;
+  padding: var(--dockGap);
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--panePadding);
+    border-radius: var(--radiusTile);
+    background: var(--panelColor);
+  }
+
+  .sidebarTitle {
+    margin: 0 0 var(--s2) var(--s2);
+    color: var(--mutedTextColor);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .sidebarItem {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    height: var(--controlHeightCompact);
+    padding: 0 var(--s2);
+    border: none;
+    border-radius: var(--radiusControl);
+    background: transparent;
+    color: var(--secondaryTextColor);
+    font: inherit;
+    white-space: nowrap;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--durationFast) var(--easeStandard),
+      color var(--durationFast) var(--easeStandard);
+
+    &:hover {
+      background: var(--hoverColor);
+      color: var(--textColor);
+    }
+
+    &._current {
+      background: var(--cardColor);
+      color: var(--textColor);
+    }
+  }
+
+  .sidebarIcon {
+    width: var(--iconSize);
+    height: var(--iconSize);
+    flex: none;
+  }
+
+  .privacy {
+    margin: auto var(--s2) 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-radius: var(--radiusTile);
+    background: var(--panelColor);
+  }
+
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--s3);
+    padding: var(--panePadding) var(--s5) 0;
+  }
+
+  .heading {
+    flex: 1 1 calc(var(--u) * 120);
+    min-width: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--textTitle);
+    font-weight: 600;
+  }
+
+  .lead {
+    margin: var(--s1) 0 0;
+    color: var(--secondaryTextColor);
+  }
+
+  .ranges {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radiusControl);
+    background: var(--sunkenCardColor);
+
+    &[aria-disabled="true"] {
+      opacity: var(--opacityFaint);
+    }
+  }
+
+  .range {
+    height: var(--controlHeightCompact);
+    padding: 0 var(--s3);
+    border: none;
+    border-radius: calc(var(--radiusControl) - 3px);
+    background: transparent;
+    color: var(--secondaryTextColor);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--durationFast) var(--easeStandard),
+      color var(--durationFast) var(--easeStandard);
+
+    &:hover:not(:disabled) {
+      color: var(--textColor);
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &._current {
+      background: var(--cardColor);
+      color: var(--textColor);
+    }
+
+    &:focus-visible {
+      box-shadow: var(--focusRing);
+      outline: none;
+    }
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding: var(--s4) var(--s5) var(--s5);
+    overflow-y: auto;
+    container: statsBody / inline-size;
+  }
+}
+
+/* The light theme's chart palette: a theme selector outranks the module root by necessity. */
+:global(:root[data-theme="milk"]) .screen {
+  --chartDataColor: #c2beb6;
+  --chartDataHoverColor: #aaa59c;
+  --chartLineColor: #5e5a54;
+  --chartHighlightColor: #6c5fc7;
+  --chartStep0: #e6e3dc;
+  --chartStep1: #d9d3f6;
+  --chartStep2: #b3a8ec;
+  --chartStep3: #8a7cdc;
+  --chartStep4: #5d4fbf;
+  --chartSeries1: #d08a20;
+  --chartSeries2: #8a4a12;
+  --chartSeries3: #e0546a;
+}

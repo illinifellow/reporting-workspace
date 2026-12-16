@@ -87,9 +87,5 @@ en:
     retryHint: Sends everything waiting at once
     retryDisabled: Nothing is waiting to be sent.
     close: Close
-  stats:
-    title: Stats
-    emptyTitle: Your stats are on their way
-    emptyBody: Once they arrive, this screen shows how much you read, how long, and when you work best.
   window:
     returnPane: Return to the workspace

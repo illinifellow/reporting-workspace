@@ -12,9 +12,9 @@ import { HoverHintProvider } from "@/components/hoverHint";
 import { CommandPalette } from "@/modules/command/palette";
 import { SettingsScreen } from "@/modules/settings";
 import { useKeyboardLayer } from "@/modules/shortcuts/useKeyboardLayer";
+import { StatsScreen } from "@/modules/stats";
 import { StatusBar } from "@/modules/status/statusBar";
 import { Rail } from "@/modules/workstation/components/rail";
-import { StatsScreen } from "@/modules/workstation/components/statsScreen";
 import { WorkspaceDock } from "@/modules/workstation/components/workspaceDock";
 import type { PaneId } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
@@ -69,7 +69,7 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
           </div>
         ) : null}
         {screen === "stats" ? (
-          <div className={`${styles.screen} ${styles._padded}`}>
+          <div className={styles.screen}>
             <StatsScreen />
           </div>
         ) : null}

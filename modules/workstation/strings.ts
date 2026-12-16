@@ -72,7 +72,6 @@ export interface WorkstationStrings {
     retryDisabled: string;
     close: string;
   };
-  stats: { title: string; emptyTitle: string; emptyBody: string };
   window: { returnPane: string };
 }
 

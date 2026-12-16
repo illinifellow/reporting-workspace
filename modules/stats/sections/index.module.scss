@@ -1,0 +1,76 @@
+/* Layout of the Stats sub-screens: tile rows, chart pairs that wrap, the Today grid. */
+.heading {
+  margin: 0;
+  color: var(--mutedTextColor);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tileRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 100), 1fr));
+  gap: var(--s3);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 200), 1fr));
+  gap: var(--s3);
+}
+
+.factors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 110), 1fr));
+  gap: var(--s3);
+}
+
+.footnote {
+  margin: 0;
+  color: var(--mutedTextColor);
+  font-size: var(--textMeta);
+}
+
+.todayGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 120);
+  gap: var(--s3);
+  align-items: start;
+
+  @container statsBody (width < 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    min-width: 0;
+  }
+
+  .facts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding: var(--s3) var(--s4);
+    border-radius: var(--radiusTile);
+    background: var(--chartCardColor);
+  }
+
+  .fact {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+  }
+
+  .factLabel {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .factValue {
+    font-family: var(--monoFont);
+    font-size: var(--textBody);
+  }
+}

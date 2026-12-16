@@ -1,0 +1,171 @@
+/*
+ * The shared look of the Stats charts: recessive hairline grid, mono axis numbers, one grey for
+ * data, the highlight colour for the one item a chart singles out, the reference line, the hover
+ * tooltip and the stepped cells.
+ */
+.box {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--chartGridColor);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.axisText {
+  fill: var(--mutedTextColor);
+  font-family: var(--monoFont);
+  font-size: var(--chartAxisSize);
+}
+
+.axisStrong {
+  composes: axisText;
+  fill: var(--chartHighlightColor);
+}
+
+.axisTitle {
+  fill: var(--mutedTextColor);
+  font-size: var(--chartLabelSize);
+}
+
+.label {
+  fill: var(--secondaryTextColor);
+  font-size: var(--chartLabelSize);
+}
+
+.labelHighlight {
+  fill: var(--chartHighlightColor);
+  font-size: var(--chartLabelSize);
+}
+
+.number {
+  fill: var(--secondaryTextColor);
+  font-family: var(--monoFont);
+  font-size: var(--chartAxisSize);
+}
+
+.dataFill {
+  fill: var(--chartDataColor);
+  transition: fill var(--durationFast) var(--easeStandard);
+
+  &:hover {
+    fill: var(--chartDataHoverColor);
+  }
+}
+
+.highlightFill {
+  fill: var(--chartHighlightColor);
+}
+
+.dataLine {
+  fill: none;
+  stroke: var(--chartLineColor);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.highlightLine {
+  composes: dataLine;
+  stroke: var(--chartHighlightColor);
+}
+
+.band {
+  fill: var(--chartBandColor);
+}
+
+.dot {
+  fill: var(--chartHighlightColor);
+  stroke: var(--panelColor);
+  stroke-width: 2;
+}
+
+.reference {
+  stroke: var(--secondaryTextColor);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.crosshair {
+  stroke: var(--secondaryTextColor);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: var(--layerPopover, 10);
+  padding: var(--s1) var(--s2);
+  border-radius: var(--radiusSmall);
+  background: var(--cardColor);
+  box-shadow: var(--elevationMd);
+  color: var(--textColor);
+  font-family: var(--monoFont);
+  font-size: var(--chartLabelSize);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+/* A square of the stepped colour scale; a highlighted one carries a ring. */
+.stepCell {
+  fill: var(--chartStep0);
+  transition: fill var(--durationBase) var(--easeStandard);
+
+  &[data-step="1"] {
+    fill: var(--chartStep1);
+  }
+
+  &[data-step="2"] {
+    fill: var(--chartStep2);
+  }
+
+  &[data-step="3"] {
+    fill: var(--chartStep3);
+  }
+
+  &[data-step="4"] {
+    fill: var(--chartStep4);
+  }
+
+  &:hover {
+    stroke: var(--secondaryTextColor);
+    stroke-width: 1;
+  }
+
+  &[data-highlight="true"] {
+    stroke: var(--textColor);
+    stroke-width: 1.5;
+  }
+}
+
+.dataDot {
+  fill: var(--chartLineColor);
+  stroke: var(--panelColor);
+  stroke-width: 2;
+}
+
+/* A filled mark of series <n> (stacked segments). */
+.seriesFill {
+  fill: var(--chartSeries1);
+
+  &[data-series="2"] {
+    fill: var(--chartSeries2);
+  }
+
+  &[data-series="3"] {
+    fill: var(--chartSeries3);
+  }
+}

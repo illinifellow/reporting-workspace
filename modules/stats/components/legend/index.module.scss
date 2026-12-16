@@ -1,0 +1,56 @@
+/* Legend swatches: series colours by position, scale steps by number, centred on their words. */
+.key,
+.scale {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.scale {
+  gap: 3px;
+  color: var(--mutedTextColor);
+  font-size: var(--chartLabelSize);
+
+  .word:first-child {
+    margin-right: var(--s1);
+  }
+
+  .word:last-child {
+    margin-left: var(--s1);
+  }
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--chartSeries1);
+
+  &[data-series="2"] {
+    background: var(--chartSeries2);
+  }
+
+  &[data-series="3"] {
+    background: var(--chartSeries3);
+  }
+
+  &[data-step="0"] {
+    background: var(--chartStep0);
+  }
+
+  &[data-step="1"] {
+    background: var(--chartStep1);
+  }
+
+  &[data-step="2"] {
+    background: var(--chartStep2);
+  }
+
+  &[data-step="3"] {
+    background: var(--chartStep3);
+  }
+
+  &[data-step="4"] {
+    background: var(--chartStep4);
+  }
+}

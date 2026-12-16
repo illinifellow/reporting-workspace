@@ -1,0 +1,77 @@
+/* Four headline tiles in a row; they wrap two by two when the pane is narrow. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 100), 1fr));
+  gap: var(--s3);
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-width: 0;
+    padding: var(--s3) var(--s4);
+    border-radius: var(--radiusTile);
+    background: var(--chartCardColor);
+  }
+
+  .label {
+    overflow: hidden;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .value {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: var(--leadTight);
+  }
+
+  /* The track, the fill (::before) and the reference mark (::after). */
+  .meter {
+    position: relative;
+    height: 4px;
+    border-radius: var(--radiusRound);
+    background: var(--chartGridColor);
+
+    &::before {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: calc(var(--meterFill) * 100%);
+      border-radius: inherit;
+      background: var(--chartHighlightColor);
+      content: "";
+      transition: width var(--durationSlow) var(--easeStandard);
+    }
+
+    &::after {
+      position: absolute;
+      top: -4px;
+      left: calc(var(--meterMark) * 100%);
+      width: 2px;
+      height: 12px;
+      border-radius: 1px;
+      background: var(--textColor);
+      content: "";
+      transition: left var(--durationSlow) var(--easeStandard);
+    }
+
+    &[data-mark="false"]::after {
+      display: none;
+    }
+  }
+
+  .caption {
+    overflow: hidden;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .number {
+    color: var(--secondaryTextColor);
+    font-family: var(--monoFont);
+  }
+}

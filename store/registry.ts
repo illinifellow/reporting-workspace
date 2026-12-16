@@ -17,6 +17,7 @@ import { lateralityStore } from "@/modules/laterality/registry";
 import { reportStore } from "@/modules/report/registry";
 import { settingsStore } from "@/modules/settings/registry";
 import { shortcutsStore } from "@/modules/shortcuts/registry";
+import { statsStore } from "@/modules/stats/registry";
 import { statusStore } from "@/modules/status/registry";
 import { trackerStore } from "@/modules/tracker/registry";
 import { userStore } from "@/modules/user/registry";
@@ -52,6 +53,7 @@ export const STORE_MODULES: readonly StoreModule[] = [
   lateralityStore,
   historyStore,
   trackerStore,
+  statsStore,
 ];
 
 /** Every slice reducer by root key; a module's slices are spread in here once. */
@@ -71,4 +73,5 @@ export const ROOT_REDUCERS = {
   ...assistStore.reducers,
   ...lateralityStore.reducers,
   ...historyStore.reducers,
+  ...statsStore.reducers,
 };

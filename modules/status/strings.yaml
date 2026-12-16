@@ -8,6 +8,8 @@ en:
     reportRestored: "Version from {time} restored"
     worklistUpdated: "Worklist updated {time}"
     worklistFailed: "The worklist could not be loaded. We'll try again."
+    statsUpdated: "Stats updated {time}"
+    statsFailed: "Some stats could not be loaded. Open Stats again to try once more."
     caseOpened: "Opened {name}"
     settingSaved: Setting saved
     settingFailed: "The setting could not be saved on this computer."
