@@ -61,6 +61,7 @@
       appearance: none;
       transition:
         border-color var(--durationFast) var(--easeStandard),
+        background-color var(--durationFast) var(--easeStandard),
         var(--themeTransition);
 
       &::placeholder {
@@ -72,9 +73,14 @@
         border-color: var(--lineColor);
       }
 
-      &:focus-visible {
+      /* Focus: the field's own 1px edge turns violet and its fill lifts a step; no ring grows
+         around the box, so the field keeps its size and reads as the place the text goes. */
+      &:focus-visible,
+      &:not(:disabled):not(:read-only):hover:focus-visible {
         outline: none;
-        box-shadow: var(--focusRing);
+        box-shadow: none;
+        border-color: var(--fieldFocusEdgeColor);
+        background-color: var(--fieldFocusColor);
       }
 
       &:disabled {

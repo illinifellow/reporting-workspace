@@ -1,8 +1,8 @@
 /**
  * Display: theme (Graphite or Milk), text size, bionic reading.
  */
-import SegmentTabs from "@/components/segmentTabs";
-import { SettingRow } from "@/components/settingRow";
+import FilterChips from "@/components/filterchips";
+import { FieldLine } from "@/components/fieldline";
 import { useStrings } from "@/modules/i18n";
 import { SETTINGS_CONFIG } from "@/modules/settings/config";
 import { ToggleRow } from "@/modules/settings/sections/toggleRow";
@@ -20,17 +20,17 @@ export const DisplaySection = () => {
   const [textSize, setTextSize] = usePreference("display", "textSize");
   return (
     <>
-      <SettingRow label={strings.theme} description={strings.themeDescription}>
+      <FieldLine name={strings.theme} explanation={strings.themeDescription}>
         {() => (
-          <SegmentTabs
-            segments={THEME_NAMES.map((name) => ({
+          <FilterChips
+            chips={THEME_NAMES.map((name) => ({
               key: name,
-              label: strings.themes[name],
-              accent: "neutral",
+              text: strings.themes[name],
+              tone: "neutral",
               count: null,
             }))}
-            activeKeys={[theme]}
-            onSelect={(name) => {
+            selectedKeys={[theme]}
+            onPick={(name) => {
               setTheme(name);
               dispatch(
                 statusActions.POST({
@@ -42,26 +42,26 @@ export const DisplaySection = () => {
             }}
           />
         )}
-      </SettingRow>
-      <SettingRow
-        label={strings.textSize}
-        description={strings.textSizeDescription}
+      </FieldLine>
+      <FieldLine
+        name={strings.textSize}
+        explanation={strings.textSizeDescription}
       >
         {() => (
-          <SegmentTabs
-            segments={(
+          <FilterChips
+            chips={(
               Object.keys(SETTINGS_CONFIG.textSizes) as (typeof textSize)[]
             ).map((size) => ({
               key: size,
-              label: strings.textSizes[size],
-              accent: "neutral",
+              text: strings.textSizes[size],
+              tone: "neutral",
               count: null,
             }))}
-            activeKeys={[textSize]}
-            onSelect={(size) => setTextSize(size as typeof textSize)}
+            selectedKeys={[textSize]}
+            onPick={(size) => setTextSize(size as typeof textSize)}
           />
         )}
-      </SettingRow>
+      </FieldLine>
       <ToggleRow
         section={"display"}
         field={"bionicReading"}

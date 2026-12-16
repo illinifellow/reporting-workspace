@@ -1,9 +1,12 @@
 /*
  * The settings screen: two tiles on the base layer — the section list and the open section —
- * with the rows of the reference settings design (components/settingRow) in direction E's palette,
+ * with the rows of the reference settings design (components/fieldline) in direction E's palette,
  * radii and spacing.
  */
 .screen {
+  /* The reading measure of a section's rows; the section's plate is never wider than it. */
+  --settingsMeasure: calc(var(--u) * 440);
+
   display: grid;
   grid-template-columns: calc(var(--u) * 100) minmax(0, 1fr);
   gap: var(--paneGap);
@@ -60,9 +63,14 @@
     flex: none;
   }
 
+  /* The open section's plate hugs its rows up to the reading measure; past it the base layer
+     shows, so a short section never leaves an empty plate on the right. */
   .pane {
     display: flex;
     flex-direction: column;
+    justify-self: start;
+    width: 100%;
+    max-width: calc(var(--settingsMeasure) + var(--s5) * 2);
     min-width: 0;
     min-height: 0;
     border-radius: var(--radiusTile);
@@ -100,7 +108,6 @@
 
     > * {
       width: 100%;
-      max-width: var(--settingsMeasure);
     }
   }
 }
@@ -116,14 +123,9 @@
   color: var(--secondaryTextColor);
 }
 
-.identity {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-}
-
-.identityMark {
-  --userpicSize: calc(var(--u) * 20);
+.sigil {
+  color: var(--mutedTextColor);
+  user-select: none;
 }
 
 .stack {

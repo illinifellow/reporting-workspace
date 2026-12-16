@@ -8,7 +8,7 @@
  * business (`contents`); so are extra status-bar segments.
  */
 import { useEffect, useRef, type ReactNode } from "react";
-import { HoverHintProvider } from "@/components/hoverHint";
+import { DwellHintProvider } from "@/components/dwellhint";
 import { CommandPalette } from "@/modules/command/palette";
 import { Notices } from "@/modules/notices";
 import { SettingsScreen } from "@/modules/settings";
@@ -87,9 +87,9 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
  * @returns The workstation.
  */
 export const Workstation = (props: WorkstationProps) => (
-  <HoverHintProvider>
+  <DwellHintProvider>
     <Shell {...props} />
-  </HoverHintProvider>
+  </DwellHintProvider>
 );
 
 export default Workstation;

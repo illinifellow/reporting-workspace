@@ -8,9 +8,9 @@ import classnames from "classnames";
 import { LuMoveRight } from "react-icons/lu";
 import Button from "@/components/button";
 import { GridGlyph } from "@/components/gridglyph";
-import { Orderable } from "@/components/orderable";
+import { RankList } from "@/components/ranklist";
 import { Select } from "@/components/select";
-import { SettingRow } from "@/components/settingRow";
+import { FieldLine } from "@/components/fieldline";
 import { useStrings } from "@/modules/i18n";
 import {
   SETTINGS_CONFIG,
@@ -155,9 +155,9 @@ export const ViewerSection = () => {
         description={strings.multiviewerDescription}
       />
       <h3 className={styles.subheading}>{strings.targetHeading}</h3>
-      <SettingRow
-        label={strings.targetLayout}
-        description={strings.targetLayoutDescription}
+      <FieldLine
+        name={strings.targetLayout}
+        explanation={strings.targetLayoutDescription}
       >
         {() => (
           <span className={styles.stack}>
@@ -182,7 +182,7 @@ export const ViewerSection = () => {
             />
           </span>
         )}
-      </SettingRow>
+      </FieldLine>
       <ToggleRow
         section={"viewer"}
         field={"useLayoutEverywhere"}
@@ -192,9 +192,9 @@ export const ViewerSection = () => {
       {useEverywhere ? null : (
         <>
           <h3 className={styles.subheading}>{strings.priorHeading}</h3>
-          <SettingRow
-            label={strings.priorLayout}
-            description={strings.priorLayoutDescription}
+          <FieldLine
+            name={strings.priorLayout}
+            explanation={strings.priorLayoutDescription}
           >
             {() => (
               <span className={styles.stack}>
@@ -212,21 +212,21 @@ export const ViewerSection = () => {
                 />
               </span>
             )}
-          </SettingRow>
+          </FieldLine>
         </>
       )}
-      <SettingRow
-        label={strings.seriesOrder}
-        description={strings.seriesOrderDescription}
-        below={
+      <FieldLine
+        name={strings.seriesOrder}
+        explanation={strings.seriesOrderDescription}
+        under={
           <div className={styles.order}>
-            <Orderable<SeriesOrderEntry>
-              items={order}
-              onChange={setOrder}
-              itemKey={seriesPairKey}
-              strings={strings.orderable}
-              createItem={() => firstFreePair(order, planes, weightings)}
-              renderItem={(entry, index, update) => {
+            <RankList<SeriesOrderEntry>
+              entries={order}
+              onUpdate={setOrder}
+              entryKey={seriesPairKey}
+              labels={strings.rankList}
+              makeEntry={() => firstFreePair(order, planes, weightings)}
+              renderEntry={(entry, index, update) => {
                 const held = pairsHeldElsewhere(order, index);
                 return (
                   <span className={styles.orderEntry}>
@@ -274,7 +274,7 @@ export const ViewerSection = () => {
         }
       >
         {() => null}
-      </SettingRow>
+      </FieldLine>
       <ToggleRow
         section={"viewer"}
         field={"useOrderEverywhere"}

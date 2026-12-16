@@ -12,7 +12,7 @@
  * caller. Controlled only: the value lives in the store, the switch reports wishes.
  */
 import classnames from "classnames";
-import { useHoverHint } from "@/components/hoverHint";
+import { useDwellHint } from "@/components/dwellhint";
 import styles from "@/components/switch/index.module.scss";
 
 /** Props of {@link Switch}. */
@@ -56,7 +56,7 @@ export const Switch = ({
       [styles._compact]: size === "compact",
       [styles._disabled]: disabled,
     })}
-    {...useHoverHint(hint)}
+    {...useDwellHint(hint)}
   >
     <input
       className={styles.input}

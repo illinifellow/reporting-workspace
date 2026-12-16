@@ -26,8 +26,8 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { TbLayoutSidebarLeftExpand } from "react-icons/tb";
-import { useHoverHint } from "@/components/hoverHint";
+import { useDwellHint } from "@/components/dwellhint";
+import { PaneFoldIcon } from "@/modules/dock/foldIcon";
 import { armThresholdDrag } from "@/modules/dock/thresholdGesture";
 import styles from "@/modules/dock/chrome.module.scss";
 
@@ -98,8 +98,8 @@ export const DockPaneRail = forwardRef(function DockPaneRail(
   // dragged, when no render runs (React 18 passes a ref through `forwardRef`).
   ref: Ref<HTMLDivElement>,
 ) {
-  const railHintHandlers = useHoverHint(railHint);
-  const restoreHintHandlers = useHoverHint(restoreHint);
+  const railHintHandlers = useDwellHint(railHint);
+  const restoreHintHandlers = useDwellHint(restoreHint);
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     if (onDragStart) armThresholdDrag(event, { onStart: onDragStart });
@@ -131,7 +131,7 @@ export const DockPaneRail = forwardRef(function DockPaneRail(
           }}
           {...restoreHintHandlers}
         >
-          <TbLayoutSidebarLeftExpand />
+          <PaneFoldIcon />
         </button>
         {/* ONE ROTATED LINE: a pinned pane's mark and the name inside the same turned box,
             so the mark leads the name along the rail exactly as it leads the title on a

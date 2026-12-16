@@ -16,14 +16,12 @@ export interface ViewerPaneStrings {
   noStudy: { title: string; body: string };
   /** Study rows of the series panel: role chip words and the locale dates are written in. */
   studyHeader: { target: string; prior: string; dateLocale: string };
-  /** Hints of the toolbar's compare, slice link and cine toggles, per state. */
+  /** Hints of the toolbar's compare and slice link toggles, per state. */
   viewTools: {
     compare: string;
     linked: string;
     unlinked: string;
     linkUnavailable: string;
-    cinePlay: string;
-    cinePause: string;
   };
 }
 

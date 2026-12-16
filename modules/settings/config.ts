@@ -57,7 +57,12 @@ export const PREFERENCES_SCHEMA = z
         useOrderEverywhere: z.boolean(),
       })
       .strict(),
-    profile: z.object({ avatarSeed: z.string().nullable() }).strict(),
+    profile: z
+      .object({
+        likeness: z.boolean(),
+        redraws: z.record(z.string(), z.number().int().nonnegative()),
+      })
+      .strict(),
   })
   .strict();
 

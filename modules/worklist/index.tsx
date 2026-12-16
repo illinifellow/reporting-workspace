@@ -9,16 +9,18 @@
  * the first time, skeletons hold the rows' places; a failed load says so and offers to try again.
  */
 import classnames from "classnames";
+import { SexMark } from "@/components/sexmark";
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
 import FloatingScrollbar from "@/components/scrollbar";
 import SearchBox from "@/components/searchbox";
-import SegmentTabs from "@/components/segmentTabs";
+import FilterChips from "@/components/filterchips";
 import { SkeletonGrid } from "@/components/skeleton";
-import Table, { type TableColumnDefinition } from "@/components/table";
+import { DataGrid, type DataGridColumn } from "@/components/datagrid";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { formatUiString, useStrings } from "@/modules/i18n";
+import { PatientSheet } from "@/modules/patient";
 import { CaseCard } from "@/modules/worklist/components/card";
 import { StatusChip } from "@/modules/worklist/components/statusChip";
 import { WORKLIST_CONFIG, type SortKey } from "@/modules/worklist/config";
@@ -118,12 +120,12 @@ export const Worklist = () => {
       ) : null}
     </button>
   );
-  const columns: TableColumnDefinition<WorklistCase, SortKey>[] = [
+  const columns: DataGridColumn<WorklistCase, SortKey>[] = [
     {
-      key: "patientName",
-      renderHeader: sortHeader("patientName"),
-      minWidthPx: 160,
-      renderCell: (item) => (
+      id: "patientName",
+      heading: sortHeader("patientName"),
+      minWidth: 160,
+      cell: (item) => (
         <button
           type={"button"}
           className={`${styles.rowButton} truncate`}
@@ -136,34 +138,36 @@ export const Worklist = () => {
       ),
     },
     {
-      key: "ageYears",
-      renderHeader: sortHeader("ageYears"),
-      widthPx: 72,
-      renderCell: (item) => (
-        <span className={"mono"}>{`${item.ageYears} · ${item.sex}`}</span>
+      id: "ageYears",
+      heading: sortHeader("ageYears"),
+      width: 72,
+      cell: (item) => (
+        <span className={"mono"}>
+          {item.ageYears} · <SexMark sex={item.sex} />
+        </span>
       ),
     },
     {
-      key: "region",
-      renderHeader: sortHeader("region"),
-      widthPx: 88,
-      renderCell: (item) => (
+      id: "region",
+      heading: sortHeader("region"),
+      width: 88,
+      cell: (item) => (
         <span className={"truncate"}>{strings.regions[item.region]}</span>
       ),
     },
     {
-      key: "studyDate",
-      renderHeader: sortHeader("studyDate"),
-      widthPx: 104,
-      renderCell: (item) => (
+      id: "studyDate",
+      heading: sortHeader("studyDate"),
+      width: 104,
+      cell: (item) => (
         <span className={"mono"}>{formatStudyDate(item.studyDate, true)}</span>
       ),
     },
     {
-      key: "priorsCount",
-      renderHeader: sortHeader("priorsCount"),
-      widthPx: 72,
-      renderCell: (item) => (
+      id: "priorsCount",
+      heading: sortHeader("priorsCount"),
+      width: 72,
+      cell: (item) => (
         <span
           className={"mono"}
           title={formatPriors(item.priorsCount, strings)}
@@ -173,18 +177,18 @@ export const Worklist = () => {
       ),
     },
     {
-      key: "status",
-      renderHeader: sortHeader("status"),
-      widthPx: 124,
-      renderCell: (item) => (
+      id: "status",
+      heading: sortHeader("status"),
+      width: 124,
+      cell: (item) => (
         <StatusChip status={item.status} holdUntil={item.holdUntil} now={now} />
       ),
     },
     {
-      key: "updatedAt",
-      renderHeader: sortHeader("updatedAt"),
-      widthPx: 88,
-      renderCell: (item) => (
+      id: "updatedAt",
+      heading: sortHeader("updatedAt"),
+      width: 88,
+      cell: (item) => (
         <span className={`${styles.muted} mono`}>
           {formatUpdated(item.updatedAt, now, strings)}
         </span>
@@ -204,17 +208,15 @@ export const Worklist = () => {
           clearLabel={strings.searchClear}
           onChange={(text) => dispatch(worklistActions.SET_QUERY(text))}
         />
-        <SegmentTabs
-          segments={WORKLIST_CONFIG.tabs.map((entry) => ({
+        <FilterChips
+          chips={WORKLIST_CONFIG.tabs.map((entry) => ({
             key: entry.id,
-            label: strings.tabs[entry.id],
-            accent: TAB_ACCENTS[entry.id],
+            text: strings.tabs[entry.id],
+            tone: TAB_ACCENTS[entry.id],
             count: fetchedAt === null ? null : counts[entry.id],
           }))}
-          activeKeys={[tab]}
-          onSelect={(key) =>
-            dispatch(worklistActions.SET_TAB(key as typeof tab))
-          }
+          selectedKeys={[tab]}
+          onPick={(key) => dispatch(worklistActions.SET_TAB(key as typeof tab))}
         />
       </div>
       <div
@@ -245,15 +247,20 @@ export const Worklist = () => {
             body={query ? strings.noMatches.body : strings.empty.body}
           />
         ) : wide ? (
-          <Table<WorklistCase, SortKey>
+          <DataGrid<WorklistCase, SortKey>
             rows={cases}
             columns={columns}
-            getRowKey={(item) => item.id}
-            getRowIsCurrent={(item) => item.id === openId}
-            getRowClassName={(item) =>
+            rowId={(item) => item.id}
+            isCurrent={(item) => item.id === openId}
+            drawer={(item) =>
+              item.id === openId ? (
+                <PatientSheet caseId={item.id} className={styles.rowSheet} />
+              ) : null
+            }
+            rowClassName={(item) =>
               classnames(styles.row, { [styles._cursor]: item.id === cursorId })
             }
-            noData={null}
+            empty={null}
           />
         ) : (
           <ul className={styles.cards}>
@@ -266,6 +273,9 @@ export const Worklist = () => {
                   now={now}
                   onOpen={open}
                 />
+                {item.id === openId && (
+                  <PatientSheet caseId={item.id} className={styles.cardSheet} />
+                )}
               </li>
             ))}
           </ul>

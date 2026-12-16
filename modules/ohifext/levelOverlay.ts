@@ -1,0 +1,148 @@
+/**
+ * The level labels layer of one viewport: a canvas over the image with the vertebrae and discs near
+ * the slice on screen.
+ *
+ * Attached to a Cornerstone viewport element when Cornerstone enables it and detached when it
+ * disables it. The labels are redrawn after every render of the viewport (new slice, window, zoom,
+ * pan, resize) from the series' level map: each label within the configured distance of the slice
+ * plane, projected to the canvas (`placeLevelLabels`), from the series' own map or else the study's
+ * (`labelsOfImage`). Sizes come from `config.yaml` `levels`, inks and font from the look's
+ * `--viewerLevel*` tokens. The layer lives beside Cornerstone's own canvas and SVG annotation layer,
+ * so a captured frame (rendered from those) never holds it.
+ */
+import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
+import type { StackViewportLike } from "@/modules/ohifext/cornerstone";
+import { readImageFacts } from "@/modules/ohifext/cornerstone";
+import {
+  labelsOfImage,
+  placeLevelLabels,
+  type LevelMap,
+} from "@/modules/ohifext/levelmap";
+import styles from "@/modules/ohifext/overlay.module.scss";
+
+/** Cornerstone's event after a viewport drew. */
+const IMAGE_RENDERED = "CORNERSTONE_IMAGE_RENDERED";
+
+/** What an attached layer reads on every draw. */
+export interface OverlaySource {
+  /** Level maps by SeriesInstanceUID. */
+  levelMaps: () => Readonly<Record<string, LevelMap>>;
+  /** Whether the labels show. */
+  visible: () => boolean;
+}
+
+/** An attached layer. */
+export interface LevelOverlay {
+  /** Draws the labels again (the maps or the switch changed). */
+  redraw: () => void;
+  /** Removes the layer and its listener. */
+  detach: () => void;
+}
+
+/**
+ * Reads one of the look's tokens on the viewport.
+ *
+ * @param element - The viewport element.
+ * @param name - Custom property name.
+ * @returns Its value.
+ * @throws {Error} When the look does not define it.
+ */
+const readToken = (element: HTMLElement, name: string) => {
+  const value = getComputedStyle(element).getPropertyValue(name).trim();
+  if (!value)
+    throw new Error(
+      `Level labels need the look's ${name} token; it is not defined on the viewport`,
+    );
+  return value;
+};
+
+/**
+ * Draws the labels of the viewport's current slice.
+ *
+ * @param canvas - The labels canvas, sized to the viewport.
+ * @param viewport - The Cornerstone viewport.
+ * @param source - Maps and switch.
+ */
+const drawLabels = (
+  canvas: HTMLCanvasElement,
+  viewport: StackViewportLike,
+  source: OverlaySource,
+) => {
+  const ratio = window.devicePixelRatio || 1;
+  const width = viewport.element.clientWidth;
+  const height = viewport.element.clientHeight;
+  if (canvas.width !== Math.round(width * ratio))
+    canvas.width = Math.round(width * ratio);
+  if (canvas.height !== Math.round(height * ratio))
+    canvas.height = Math.round(height * ratio);
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  const imageId = viewport.getCurrentImageId?.();
+  if (!source.visible() || !imageId) return;
+  const facts = readImageFacts(imageId);
+  const labels = labelsOfImage(
+    source.levelMaps(),
+    facts.seriesInstanceUid,
+    facts.studyInstanceUid,
+  );
+  const camera = viewport.getCamera();
+  if (!labels.length || !camera.focalPoint || !camera.viewPlaneNormal) return;
+  const { levels } = OHIFEXT_CONFIG;
+  const placed = placeLevelLabels({
+    labels,
+    planePoint: camera.focalPoint,
+    normal: camera.viewPlaneNormal,
+    toCanvas: (point) => viewport.worldToCanvas(point),
+    maxDistanceMm: levels.maxPlaneDistanceMm,
+    mergeDistancePx: levels.mergeDistancePx,
+  });
+  const { element } = viewport;
+  const ink = {
+    level: readToken(element, "--viewerLevelDiscInk"),
+    vertebra: readToken(element, "--viewerLevelVertebraInk"),
+  };
+  context.font = `${levels.fontWeight} ${levels.fontSizePx}px ${readToken(element, "--viewerLevelFont")}`;
+  context.textBaseline = "middle";
+  context.lineJoin = "round";
+  context.lineWidth = levels.haloWidthPx;
+  context.strokeStyle = readToken(element, "--viewerLevelHalo");
+  for (const label of placed) {
+    context.fillStyle = ink[label.kind];
+    context.beginPath();
+    context.arc(label.x, label.y, levels.markerRadiusPx, 0, Math.PI * 2);
+    context.fill();
+    const textX = label.x + levels.labelOffsetPx;
+    context.strokeText(label.label, textX, label.y);
+    context.fillText(label.label, textX, label.y);
+  }
+};
+
+/**
+ * Attaches the layer to a viewport.
+ *
+ * @param viewport - The Cornerstone viewport just enabled.
+ * @param source - Maps and switch.
+ * @returns The layer.
+ */
+export const attachLevelOverlay = (
+  viewport: StackViewportLike,
+  source: OverlaySource,
+): LevelOverlay => {
+  const { element } = viewport;
+  const canvas = document.createElement("canvas");
+  canvas.className = styles.labels;
+  canvas.setAttribute("aria-hidden", "true");
+  element.appendChild(canvas);
+  const redraw = () => drawLabels(canvas, viewport, source);
+  element.addEventListener(IMAGE_RENDERED, redraw);
+  redraw();
+  return {
+    redraw,
+    detach: () => {
+      element.removeEventListener(IMAGE_RENDERED, redraw);
+      canvas.remove();
+    },
+  };
+};

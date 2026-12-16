@@ -1,5 +1,20 @@
 # The workspace's OHIF extension (modules/ohifext). Read through modules/ohifext/config.ts.
 
+# Level labels drawn over every slice from the case's level maps (switch: `viewer.levels`); their
+# inks are the look's `--viewerLevel*` tokens.
+levels:
+  # A label shows on a slice when its position lies within this distance of the slice plane, mm.
+  maxPlaneDistanceMm: 40
+  # Labels that land closer than this on screen keep only the one nearest the plane, px.
+  mergeDistancePx: 14
+  # Label text size and weight, the marker's radius and the text's inset from its marker, CSS px.
+  fontSizePx: 11
+  fontWeight: 600
+  markerRadiusPx: 2.5
+  labelOffsetPx: 6
+  # Width of the dark halo around the text, px.
+  haloWidthPx: 3
+
 # Key image capture.
 capture:
   # WebP quality, 0..1.
@@ -53,14 +68,12 @@ cornerText:
     ageWeeks: "{value}WK"
     ageDays: "{value}D"
 
-# The toolbar's view toggles, after "Add key image": compare (the prior beside the study), slice link
-# (both series scroll together, offered while comparing) and cine (the active viewport steps through its
-# series every `cineStepMs`). Ids are OHIF button ids, icons the names they are registered under.
+# The toolbar's view toggles, after "Add key image": compare (the prior beside the study) and slice
+# link (both series scroll together, offered while comparing). Ids are OHIF button ids, icons the
+# names they are registered under.
 viewTools:
   compare: { id: ViewCompare, icon: viewer-compare }
   link: { id: ViewSliceLink, icon: viewer-link, iconLinked: viewer-linked }
-  cine: { id: ViewCine, icon: viewer-play, iconPlaying: viewer-pause }
-  cineStepMs: 600
 
 # "Add key image" in OHIF's toolbar: button id, OHIF icon name and the toolbar section it opens.
 keyImageButton: { id: AddKeyImage, icon: clipboard, section: primary }
@@ -74,3 +87,5 @@ viewport:
   windowLevelText: false
   # The layout menu's advanced presets (MPR, 3D); spine MR stacks are read in 2D.
   advancedLayouts: false
+  # Undo and redo at the toolbar's trailing end (measurements are removed from their panel instead).
+  undoRedo: false

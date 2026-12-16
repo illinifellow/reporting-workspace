@@ -1,6 +1,7 @@
 /**
  * Settings copy, resolved per locale (see `strings.yaml`).
  */
+import type { RankListLabels } from "@/components/ranklist";
 import { defineStrings } from "@/modules/i18n";
 import rawStrings from "@/modules/settings/strings.yaml";
 
@@ -17,10 +18,7 @@ export interface SettingsStrings {
   };
   workflow: Record<string, string>;
   viewer: Record<string, string> & {
-    orderable: Record<
-      "drag" | "moveUp" | "moveDown" | "remove" | "add",
-      string
-    >;
+    rankList: RankListLabels;
     layouts: Record<string, string>;
     planes: Record<string, string>;
   };

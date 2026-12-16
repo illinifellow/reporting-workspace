@@ -56,6 +56,7 @@ bindings:
   - { command: worklist.tab.hold, leader: H }
   - { command: worklist.tab.signed, leader: S }
   - { command: worklist.sort, leader: Y }
+  - { command: case.info, chord: Mod+Period, leader: I }
   - { command: viewer.tool.stackScroll, chord: Shift+KeyS, leader: S }
   - { command: viewer.tool.windowLevel, chord: Shift+KeyW, leader: W }
   - { command: viewer.tool.zoom, chord: Shift+KeyZ, leader: Z }
@@ -70,6 +71,7 @@ bindings:
   - { command: viewer.layout, chord: Shift+KeyG, leader: G }
   - { command: viewer.viewport.maximize, chord: Shift+KeyM, leader: M }
   - { command: viewer.keyImage, chord: Shift+KeyK, leader: K }
+  - { command: viewer.levels, chord: Shift+KeyO, leader: O }
   - { command: dock.focus.worklist, chord: Mod+Digit1, leader: W }
   - { command: dock.focus.viewer, chord: Mod+Digit2, leader: V }
   - { command: dock.focus.report, chord: Mod+Digit3, leader: R }

@@ -1,6 +1,6 @@
 /**
  * The viewer's commands (`viewer.*`): mouse tools, reset, slice and series steps, layout, the
- * one-up view and "Add key image".
+ * one-up view, the level labels and "Add key image".
  *
  * Each is a descriptor of the command registry, so the toolbar buttons, the tier-1 chords
  * (`Shift+<letter>` while a viewer has the focus), the leader map, the palette and voice run the
@@ -21,6 +21,7 @@ import {
   LuMove,
   LuRotateCcw,
   LuRuler,
+  LuTags,
   LuTriangleRight,
   LuZoomIn,
 } from "react-icons/lu";
@@ -95,6 +96,9 @@ export const VIEWER_TOOLS: readonly {
 /** Command id of "Add key image". */
 export const KEY_IMAGE_COMMAND_ID = "viewer.keyImage";
 
+/** Command id of the level labels switch. */
+export const LEVELS_COMMAND_ID = "viewer.levels";
+
 /** The viewer's commands. */
 export const VIEWER_COMMANDS: readonly CommandDescriptor[] = [
   ...VIEWER_TOOLS.map(({ tool, id, icon }) =>
@@ -110,6 +114,15 @@ export const VIEWER_COMMANDS: readonly CommandDescriptor[] = [
   }),
   runCommand("viewer.layout", LuLayoutGrid, { kind: "layoutNext" }),
   runCommand("viewer.viewport.maximize", LuMaximize2, { kind: "maximize" }),
+  {
+    id: LEVELS_COMMAND_ID,
+    area: "viewer",
+    icon: LuTags,
+    pane: "viewer",
+    surface: () => "pane.viewer",
+    when: viewerBlock,
+    run: () => viewerActions.TOGGLE_LEVELS(),
+  },
   {
     id: KEY_IMAGE_COMMAND_ID,
     area: "viewer",

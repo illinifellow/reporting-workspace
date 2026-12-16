@@ -92,9 +92,21 @@
     outline-offset: -1px;
   }
 
+  /* Every bare-glyph button of every toolbar, footer and pane header: one box, one glyph, from the
+     shared icon-button tokens, whether the glyph comes as `Icon` or as a child. */
   &[data-variant="icon"] {
+    width: var(--iconButtonBox);
+    height: var(--iconButtonBox);
+    padding: 0;
     color: var(--textColor);
     opacity: 0.75;
+
+    .icon,
+    > svg {
+      display: block;
+      width: var(--iconButtonGlyph);
+      height: var(--iconButtonGlyph);
+    }
 
     &:hover:not(:disabled),
     &[data-active] {

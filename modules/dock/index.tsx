@@ -42,6 +42,7 @@ import { renderDockChild } from "@/modules/dock/dockSplit";
 import { DockPaneHeader } from "@/modules/dock/dockPaneHeader";
 import { PaneNote } from "@/modules/dock/paneNote";
 import { DockPaneRail } from "@/modules/dock/dockPaneRail";
+import { useJustEnded, useMoveWindow } from "@/modules/dock/motion";
 import {
   applyDrop,
   collapsePanel,
@@ -518,6 +519,7 @@ export const DockRoot = ({
   const [isResizing, setIsResizing] = useState(false);
   const resizingRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { moving, startMove } = useMoveWindow(rootRef);
   /** Live leaf-slot elements keyed by leaf id, for measurement + observation. */
   const slotElementsRef = useRef<Map<string, HTMLDivElement>>(new Map());
   /**
@@ -1006,6 +1008,8 @@ export const DockRoot = ({
     slotsChangedRef.current = false;
     measuredRootRef.current = state.root;
     if (resizingRef.current) return;
+    // A new arrangement is a move: the boxes tween to the rects measured below.
+    if (isTreeChanged) startMove();
     if (measureFrameRef.current !== null) {
       cancelAnimationFrame(measureFrameRef.current);
       measureFrameRef.current = null;
@@ -1015,7 +1019,14 @@ export const DockRoot = ({
 
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => scheduleMeasure());
+    // A RESIZED DOCK MOVES ITS BOXES IN THE SAME FRAME. The observer answers after layout and
+    // before paint, so the boxes are put over their slots right here (no render) and every
+    // edge lands together; the state follows on the next frame. Left to that frame alone, a
+    // box moved with the dock first and took its new width one frame later.
+    const observer = new ResizeObserver(() => {
+      if (!resizingRef.current) syncBoxesRef.current();
+      scheduleMeasure();
+    });
     resizeObserverRef.current = observer;
     if (rootRef.current) observer.observe(rootRef.current);
     slotElementsRef.current.forEach((element) => observer.observe(element));
@@ -1587,6 +1598,13 @@ export const DockRoot = ({
    * mints fresh node ids, and recomputing per frame would remeasure the whole dock.
    */
   const [hop, setHop] = useState<DockNode | null>(null);
+  // THE LANDING IS A MOVE TOO: on the render that drops the carried pane its offset clears and
+  // the box travels into its hole, so that render already wears the move class, and the window
+  // stays open for the travel.
+  const landing = useJustEnded(dragState !== null);
+  useIsomorphicLayoutEffect(() => {
+    if (landing) startMove();
+  }, [landing, startMove]);
   const dragRef = useRef(dragState);
   dragRef.current = dragState;
   /**
@@ -2118,7 +2136,11 @@ export const DockRoot = ({
         // frame the measured arrangement is ready — so the first thing seen is the last
         // thing that would have been seen anyway.
         animate ? null : styles._settling,
-        animate && !isResizing ? styles._animated : null,
+        // Boxes tween only inside a move (a new arrangement, a landing, a carried pane), never
+        // while the dock itself is resized and its rects follow the frame.
+        animate && !isResizing && (moving || landing || dragState !== null)
+          ? styles._animated
+          : null,
       ]
         .filter(Boolean)
         .join(" ")}

@@ -13,7 +13,7 @@
 import classnames from "classnames";
 import { useState, type MouseEvent } from "react";
 import { LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
-import { useHoverHint } from "@/components/hoverHint";
+import { useDwellHint } from "@/components/dwellhint";
 import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
 import { useCommand } from "@/modules/command/useCommand";
@@ -71,6 +71,7 @@ const RailItem = ({
   meta,
   onContextMenu,
   badge,
+  tooltip = true,
 }: {
   id: string;
   args?: unknown;
@@ -79,9 +80,11 @@ const RailItem = ({
   meta?: string;
   onContextMenu?: (event: MouseEvent) => void;
   badge?: string;
+  /** Show the browser tooltip; off where the label is on screen and the tip would cover the row. */
+  tooltip?: boolean;
 }) => {
   const view = useCommand(id, args);
-  const hintHandlers = useHoverHint(view.hint);
+  const hintHandlers = useDwellHint(view.hint);
   const Icon = view.icon;
   return (
     <button
@@ -90,7 +93,7 @@ const RailItem = ({
       className={classnames(styles.item, { [styles._active]: active })}
       aria-current={active || undefined}
       aria-label={label}
-      title={view.hint}
+      title={tooltip ? view.hint : undefined}
       disabled={view.blocked !== null}
       onClick={() => view.invoke("pointer")}
       onContextMenu={onContextMenu}
@@ -147,14 +150,14 @@ export const Rail = () => {
   const role = useAppSelector(selectRole);
   const [menuPane, setMenuPane] = useState<PaneId | null>(null);
   const toggleHint = expanded ? strings.rail.collapse : strings.rail.expand;
-  const toggleHandlers = useHoverHint(toggleHint);
+  const toggleHandlers = useDwellHint(toggleHint);
   const avatarHint = profile
     ? formatUiString(strings.rail.avatarHint, {
         name: profile.displayName,
         role: role ?? "",
       })
     : "";
-  const avatarHandlers = useHoverHint(avatarHint);
+  const avatarHandlers = useDwellHint(avatarHint);
   const ToggleIcon = expanded ? LuPanelLeftClose : LuPanelLeftOpen;
   return (
     <nav
@@ -188,7 +191,12 @@ export const Rail = () => {
               id={`dock.focus.${status.pane}`}
               label={strings.panes[status.pane]}
               active={screen === "workspace" && status.focused}
-              meta={strings.rail.states[paneStateWord(status)]}
+              tooltip={!expanded}
+              meta={
+                paneStateWord(status) === "open"
+                  ? undefined
+                  : strings.rail.states[paneStateWord(status)]
+              }
               onContextMenu={(event) => {
                 event.preventDefault();
                 setMenuPane(menuPane === status.pane ? null : status.pane);

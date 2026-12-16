@@ -3,9 +3,9 @@
  * body below, on the base layer with the bezel on every side (no side bar in a pane window).
  */
 import { useEffect, type ReactNode } from "react";
-import { LuArrowDownToLine } from "react-icons/lu";
+import { LuSquareArrowDownLeft } from "react-icons/lu";
 import Button from "@/components/button";
-import { HoverHintProvider } from "@/components/hoverHint";
+import { DwellHintProvider } from "@/components/dwellhint";
 import { useStrings } from "@/modules/i18n";
 import { settingsActions } from "@/modules/settings/reducer";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
@@ -44,7 +44,7 @@ export const PaneWindow = ({
     document.title = strings.panes[paneFamily(pane)];
   }, [pane, strings]);
   return (
-    <HoverHintProvider>
+    <DwellHintProvider>
       <div className={styles.window}>
         <section
           className={styles.tile}
@@ -62,7 +62,7 @@ export const PaneWindow = ({
             <Button
               variant={"ghost"}
               size={"small"}
-              Icon={LuArrowDownToLine}
+              Icon={LuSquareArrowDownLeft}
               onClick={() => returnFromPaneWindow(pane)}
             >
               {strings.window.returnPane}
@@ -74,7 +74,7 @@ export const PaneWindow = ({
         </section>
       </div>
       <Notices />
-    </HoverHintProvider>
+    </DwellHintProvider>
   );
 };
 

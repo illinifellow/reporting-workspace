@@ -47,7 +47,7 @@ import {
   MenuSheet,
   type ChoiceEntry,
 } from "@/components/actionmenu";
-import { useHoverHint } from "@/components/hoverHint";
+import { useDwellHint } from "@/components/dwellhint";
 import styles from "@/components/select/index.module.scss";
 
 /** Distance between the control and its sheet, px. */
@@ -163,7 +163,7 @@ const SelectInTree = ({
       }),
     ],
   );
-  const hintHandlers = useHoverHint(title);
+  const hintHandlers = useDwellHint(title);
   const pick = (index: number) => {
     const option = options[index];
     if (!option || option.disabled) return;
@@ -283,7 +283,7 @@ const OptionButton = ({
   <MenuEntryButton
     ref={rowRef}
     chosen={chosen}
-    {...useHoverHint(option.hint)}
+    {...useDwellHint(option.hint)}
     {...itemProps}
     aria-disabled={option.disabled || undefined}
     className={classnames(styles.option, {

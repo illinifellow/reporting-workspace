@@ -1,10 +1,14 @@
 /**
- * The signed-in reader's avatar: the DiceBear portrait drawn from the profile's seed (or the
- * seed the reader drew anew in Profile settings), initials while the profile loads.
+ * The signed-in reader's mark in the rail and elsewhere: the likeness or the initials disc, as
+ * chosen and redrawn in Profile settings; initials (blank) while the profile loads.
  */
 import { Userpic } from "@/components/userpic";
 import { Likeness } from "@/components/userpic/likeness";
-import { selectAvatarSeed } from "@/modules/settings/selectors";
+import {
+  selectLettersTint,
+  selectLikenessSeed,
+  selectShowsLikeness,
+} from "@/modules/user/mark";
 import { selectProfile } from "@/modules/user/selectors";
 import { useAppSelector } from "@/store/hooks";
 
@@ -24,16 +28,19 @@ export const initialsOf = (name: string): string =>
 
 /**
  * @param props.className - Placement from the caller.
- * @returns The avatar.
+ * @returns The reader's mark.
  */
 export const UserAvatar = ({ className }: { className?: string }) => {
   const profile = useAppSelector(selectProfile);
-  const seed = useAppSelector(selectAvatarSeed) ?? profile?.avatarSeed ?? "";
+  const showsLikeness = useAppSelector(selectShowsLikeness);
+  const seed = useAppSelector(selectLikenessSeed);
+  const tint = useAppSelector(selectLettersTint);
   return (
     <Userpic
       letters={profile ? initialsOf(profile.displayName) : ""}
       seed={seed}
-      showLikeness={Boolean(profile)}
+      tint={tint}
+      showLikeness={Boolean(profile) && showsLikeness}
       likeness={Likeness}
       className={className}
     />

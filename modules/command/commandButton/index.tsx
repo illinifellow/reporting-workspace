@@ -4,7 +4,7 @@
  * (`command/INVOKE`, source `pointer`). So a button never disagrees with its chord or its phrase.
  */
 import Button from "@/components/button";
-import { useHoverHint } from "@/components/hoverHint";
+import { useDwellHint } from "@/components/dwellhint";
 import { useCommand } from "@/modules/command/useCommand";
 
 /** Props of {@link CommandButton}. */
@@ -38,7 +38,7 @@ export const CommandButton = ({
   className,
 }: CommandButtonProps) => {
   const view = useCommand(id, args);
-  const hintHandlers = useHoverHint(view.hint);
+  const hintHandlers = useDwellHint(view.hint);
   return (
     <Button
       {...hintHandlers}

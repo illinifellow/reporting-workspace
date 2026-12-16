@@ -1,5 +1,5 @@
 /*
- * The report editor: toolbar row, then the document in a centred text column that scrolls. A
+ * The report editor: toolbar row, then the document across the pane's full width that scrolls. A
  * read-only report (on hold, signed) has no toolbar and its text is slightly dimmed.
  */
 .editor {
@@ -19,13 +19,13 @@
     --scrollCastInsetBottom: var(--s6);
   }
 
-  .column {
-    max-width: calc(var(--u) * 340);
-    margin: 0 auto;
+  &[data-editable="false"] .document {
+    opacity: var(--opacityNotice);
   }
 
-  &[data-editable="false"] .column {
-    opacity: var(--opacityNotice);
+  /* Bionic reading: the head of every word in bold, while the setting is on. */
+  &[data-bionic="true"] .bionicHead {
+    font-weight: 700;
   }
 }
 
@@ -48,28 +48,30 @@
     margin: 0 0 var(--s2);
   }
 
+  /* Headings: bold, in the text colour with a slight brand violet in it. */
   h1,
   h2,
   h3 {
     margin: var(--s4) 0 var(--s2);
+    color: var(--headingTintColor);
     line-height: var(--leadSnug);
   }
 
   h1 {
     font-size: var(--textTitle);
+    font-weight: 700;
   }
 
   h2 {
-    color: var(--secondaryTextColor);
     font-size: var(--textMeta);
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
   h3 {
     font-size: var(--textBody);
-    font-weight: 600;
+    font-weight: 700;
   }
 
   > :first-child {

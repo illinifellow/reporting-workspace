@@ -1,6 +1,6 @@
 /*
  * The bottom bar of the report pane: helper icons on the left, the sign state on the right, one row
- * at the control height. The icons are bare (no plate) and a step larger than toolbar glyphs.
+ * at the control height. The icons are the shared icon buttons, the same as the toolbar's.
  */
 .footer {
   display: flex;
@@ -13,16 +13,7 @@
   .helpers {
     display: flex;
     align-items: center;
-    gap: var(--s1);
-  }
-
-  .helper {
-    --iconSize: calc(var(--u) * 9);
-
-    svg {
-      width: calc(var(--u) * 9);
-      height: calc(var(--u) * 9);
-    }
+    gap: var(--iconButtonGap);
   }
 
   .sign {

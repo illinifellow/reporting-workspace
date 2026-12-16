@@ -1,5 +1,6 @@
 /**
- * The report module's config: autosave timings, toolbar layout, heading levels, highlight kinds.
+ * The report module's config: autosave timings, toolbar layout, heading levels, highlight kinds,
+ * bionic reading.
  */
 import { z } from "zod";
 import { parseConfig } from "@/config";
@@ -46,6 +47,12 @@ export const REPORT_CONFIG = parseConfig(
           })
           .strict(),
       ),
+      bionic: z
+        .object({
+          headShare: z.number().gt(0).lt(1),
+          shortWord: z.number().int().positive(),
+        })
+        .strict(),
     })
     .strict(),
   rawReportConfig,

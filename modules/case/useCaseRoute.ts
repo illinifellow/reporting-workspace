@@ -1,0 +1,66 @@
+/**
+ * @file case/useCaseRoute — keeps the address bar and the open case in step: opening a case puts
+ * `/case/<id>` in the address (one history entry per case, so back and forward walk the cases),
+ * and an address typed, bookmarked or reached by back/forward opens its case; `/` closes it.
+ * Used by the workspace page only; a pane in its own window follows the case over the window
+ * channel and keeps its own address.
+ */
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/router";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { caseActions } from "@/modules/case/reducer";
+import { selectOpenCaseId } from "@/modules/case/selectors";
+import { worklistActions } from "@/modules/worklist/reducer";
+
+/** The workspace page; `/case/<id>` is rewritten onto it with the id as this query key. */
+const HOME_PATH = "/";
+/** The address prefix of an open case. */
+const CASE_PATH = "/case/";
+/** The query key the rewrite puts the case id under. */
+const CASE_QUERY = "case";
+
+/**
+ * @param id - The case id, or `null` for none.
+ * @returns The address that shows it.
+ */
+export const casePath = (id: string | null): string =>
+  id ? `${CASE_PATH}${encodeURIComponent(id)}` : HOME_PATH;
+
+/**
+ * Binds the open case to the address. The address wins when it changes (load, back, forward);
+ * the store wins when the case changes inside the app (worklist, sign-and-next, a command).
+ */
+export const useCaseRoute = (): void => {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const openCaseId = useAppSelector(selectOpenCaseId);
+  const routeId =
+    typeof router.query[CASE_QUERY] === "string"
+      ? router.query[CASE_QUERY]
+      : null;
+  const ready = router.isReady;
+  const lastOpenRef = useRef(openCaseId);
+  useEffect(() => {
+    if (!ready || routeId === lastOpenRef.current) return;
+    lastOpenRef.current = routeId;
+    dispatch(
+      routeId ? worklistActions.OPEN_CASE(routeId) : caseActions.CLOSED(),
+    );
+  }, [ready, routeId, dispatch]);
+  useEffect(() => {
+    if (!ready || openCaseId === lastOpenRef.current) return;
+    lastOpenRef.current = openCaseId;
+    if (openCaseId !== routeId)
+      // One page serves both addresses, so the move is shallow: the workspace stays mounted.
+      void router.push(
+        {
+          pathname: HOME_PATH,
+          query: openCaseId ? { [CASE_QUERY]: openCaseId } : {},
+        },
+        casePath(openCaseId),
+        { shallow: true },
+      );
+    // The address is read, not followed: this effect answers the store alone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, openCaseId]);
+};

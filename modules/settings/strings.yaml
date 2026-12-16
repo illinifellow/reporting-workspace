@@ -17,9 +17,9 @@ en:
     handle: Handle
     role: Role
     roleDescription: Your role decides what you can do here. It comes from the password you signed in with.
-    portrait: Portrait
-    portraitDescription: Drawn from your name. Draw a new one any time; it stays on this computer.
-    redraw: Draw again
+    redraw: Draw a new picture
+    redrawHint: Draws a new picture for this account and role.
+    likeness: Use the generated portrait
     signOut: Sign out
     signOutDescription: Ends this session on this computer.
   display:
@@ -73,7 +73,7 @@ en:
     autoCompareDescription: Opens the latest prior study beside the current one when a case opens.
     autoSync: Sync scrolling automatically
     autoSyncDescription: Scrolling one study scrolls the other at the same level.
-    orderable:
+    rankList:
       drag: Drag to reorder
       moveUp: Move up
       moveDown: Move down

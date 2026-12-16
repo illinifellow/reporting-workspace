@@ -3,10 +3,10 @@
 en:
   titles:
     commands.palette: Show all commands
-    dock.focus.worklist: Focus the worklist
-    dock.focus.viewer: Focus the viewer
-    dock.focus.report: Focus the report
-    dock.focus.voice: Focus the voice pane
+    dock.focus.worklist: Show or hide the worklist
+    dock.focus.viewer: Show or hide the viewer
+    dock.focus.report: Show or hide the report
+    dock.focus.voice: Show or hide the voice pane
     dock.focusNext: Focus the next pane
     dock.toggleCollapse: Collapse or expand the focused pane
     dock.close: Close the focused pane
@@ -51,6 +51,7 @@ en:
     viewer.layout: Change the viewport layout
     viewer.viewport.maximize: Fill the viewer with the active viewport, or bring the layout back
     viewer.keyImage: Add the current slice to the report as a key image
+    viewer.levels: Show or hide the level labels
     worklist.next: Next case in the list
     worklist.previous: Previous case in the list
     worklist.open: Open the selected case
@@ -61,6 +62,7 @@ en:
     worklist.tab.hold: Show cases on hold
     worklist.tab.signed: Show signed cases
     worklist.sort: Sort by the next column
+    case.info: Show or hide the patient details of the open case
     settings.open: Open settings
     settings.profile: Open Profile settings
     settings.display: Open Display settings
@@ -124,6 +126,7 @@ en:
     viewer.layout: Layout
     viewer.viewport.maximize: One-up
     viewer.keyImage: Add key image
+    viewer.levels: Levels
     worklist.next: Next
     worklist.previous: Previous
     worklist.open: Open case
@@ -134,6 +137,7 @@ en:
     worklist.tab.hold: On hold
     worklist.tab.signed: Signed
     worklist.sort: Sort
+    case.info: Patient
     settings.open: Settings
     settings.profile: Profile
     settings.display: Display

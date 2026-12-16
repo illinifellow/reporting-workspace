@@ -6,7 +6,7 @@
 import { useState } from "react";
 import Button from "@/components/button";
 import Confirm from "@/components/confirm";
-import { SettingRow } from "@/components/settingRow";
+import { FieldLine } from "@/components/fieldline";
 import { useStrings } from "@/modules/i18n";
 import { settingsActions, type LocalReset } from "@/modules/settings/reducer";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
@@ -39,10 +39,10 @@ export const DataSection = () => {
       {LOCAL_RESETS.map((what) => {
         const blocked = what === "popped" && popped.length === 0;
         return (
-          <SettingRow
+          <FieldLine
             key={what}
-            label={strings[what]}
-            description={strings[`${what}Description`]}
+            name={strings[what]}
+            explanation={strings[`${what}Description`]}
           >
             {() => (
               <Button
@@ -55,11 +55,11 @@ export const DataSection = () => {
                 {strings.reset}
               </Button>
             )}
-          </SettingRow>
+          </FieldLine>
         );
       })}
       <h3 className={styles.subheading}>{strings.demoHeading}</h3>
-      <SettingRow label={strings.demo} description={strings.demoDescription}>
+      <FieldLine name={strings.demo} explanation={strings.demoDescription}>
         {() => (
           <Button
             variant={"danger"}
@@ -71,7 +71,7 @@ export const DataSection = () => {
             {strings.demo}
           </Button>
         )}
-      </SettingRow>
+      </FieldLine>
       <Confirm
         open={askingDemo}
         onCancel={() => setAskingDemo(false)}

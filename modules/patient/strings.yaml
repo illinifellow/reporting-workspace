@@ -1,0 +1,32 @@
+# Copy of the patient sheet under the open case of the worklist.
+en:
+  label: "Patient details of the open case"
+  sections:
+    patient: Patient
+    history: Clinical history
+    studies: Studies
+  toggleSection: "Show or hide {section}"
+  # How many entries a closed section holds, after its heading.
+  count: "({count})"
+  facts:
+    name: Name
+    sex: Sex
+    age: Age
+    birthDate: Date of birth
+    weight: Weight
+  sexes:
+    F: Female
+    M: Male
+    O: Other
+  age: "{value} years"
+  weight: "{value} kg"
+  notAvailable: "N/A"
+  noHistory: No clinical history came with this case.
+  target: Target
+  prior: Prior
+  copy: "Copy {value}"
+  copied: Copied
+  copyFailed: We couldn't copy that to your clipboard. Click into this window and try again.
+  failed: We couldn't load the patient's details.
+  retry: Try again
+  loadFailed: We couldn't load the patient's details. Please try again in a moment.

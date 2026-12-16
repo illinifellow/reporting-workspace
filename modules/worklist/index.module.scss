@@ -13,8 +13,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s2);
-    padding: 0 var(--panePadding) var(--s2);
+    gap: var(--s3);
+    padding: 0 var(--panePadding) var(--panePadding);
   }
 
   /* The shared search box, at the toolbar's dense text size, across the row. */
@@ -42,6 +42,11 @@
     margin: 0;
     padding: 0;
     list-style: none;
+
+    /* The open card's patient sheet sits just under it, closer than the next card. */
+    .cardSheet {
+      margin-top: var(--s1);
+    }
   }
 
   .row {
@@ -59,6 +64,11 @@
     &._cursor {
       box-shadow: var(--focusRingInset);
     }
+  }
+
+  /* The open row's patient sheet, between it and the next row. */
+  .rowSheet {
+    padding: var(--s1) 0 var(--s2);
   }
 
   /* The patient's button covers its whole row, so the row is one target. */

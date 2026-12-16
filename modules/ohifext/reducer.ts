@@ -56,12 +56,14 @@ export interface ViewerState {
     /** The case the studies and maps belong to. */
     caseId: string | null;
     studies: ViewerStudy[];
-    /** Level maps by SeriesInstanceUID; they name the disc of an axial key image. */
+    /** Level maps by SeriesInstanceUID: the level labels on the images and the disc of an axial key image. */
     levelMaps: Record<string, LevelMap>;
     instances: Record<string, ViewerInstanceState>;
     activeInstanceId: string | null;
   };
   ui: {
+    /** Whether the level labels are drawn on the images (`viewer.levels`). */
+    levelsVisible: boolean;
     /** Mouse tool by instance id; an instance without an entry uses window/level. */
     tools: Record<string, ViewerTool>;
     /** Instances showing their prior beside the target (the toolbar's compare toggle). */
@@ -80,7 +82,7 @@ export const VIEWER_INITIAL_STATE: ViewerState = {
     instances: {},
     activeInstanceId: null,
   },
-  ui: { tools: {}, comparing: {} },
+  ui: { levelsVisible: true, tools: {}, comparing: {} },
   requests: { case: "idle" },
   errors: { case: null, viewer: null },
 };
@@ -241,6 +243,14 @@ export const viewerSlice = createSlice({
         action.payload.instanceId ?? state.data.activeInstanceId;
       if (instanceId && action.payload.action.kind === "tool")
         state.ui.tools[instanceId] = action.payload.action.tool;
+    },
+    /** Shows or hides the level labels of every viewer. */
+    SET_LEVELS_VISIBLE: (state, action: PayloadAction<boolean>) => {
+      state.ui.levelsVisible = action.payload;
+    },
+    /** Flips the level labels of every viewer. */
+    TOGGLE_LEVELS: (state) => {
+      state.ui.levelsVisible = !state.ui.levelsVisible;
     },
   },
 });

@@ -23,6 +23,10 @@
      the base layer, in every state (focused, scrolled, folded to a strip). */
   &[data-chrome="pane"][data-variant="flush"] {
     --scrollCastColor: transparent;
+    /* Its edge against the page: a hairline inside the tile's radius; the focus ring below
+       takes its place. */
+    outline: 1px solid var(--lineColor);
+    outline-offset: -1px;
 
     &,
     .paneHeader,
@@ -31,8 +35,12 @@
     }
   }
 
-  &[data-focused] {
-    box-shadow: var(--focusRingInset);
+  /* The focused pane's ring is an outline drawn inside its edge: outlines paint above the
+     pane's own header and body, which cover an inset shadow. */
+  &[data-focused],
+  &[data-chrome][data-variant][data-focused] {
+    outline: var(--focusRingWidth) solid var(--focusRingColor);
+    outline-offset: calc(var(--focusRingWidth) * -1);
   }
 }
 
@@ -142,10 +150,8 @@
     margin-left: auto;
     display: inline-flex;
     align-items: center;
-    // Bare glyph buttons carry no padding of their own, so the row's gap is the sole
-    // breathing room between them — keep it comfortable so they never read as fused.
-    // Named from the spacing scale, which is where that comfortable step already was.
-    gap: var(--s2);
+    // The shared icon-button gap: every row of bare glyph buttons spaces them alike.
+    gap: var(--iconButtonGap);
     cursor: default;
     // Keep the header uncluttered: the reload / pop-out / minify controls stay hidden
     // and fade in only while the pane header is hovered (or a control is keyboard-
@@ -564,7 +570,7 @@
   /* A flush pane's strip has no plate at rest either; hover still lifts it as a target. */
   &[data-variant="flush"]:not(:hover) {
     background-color: transparent;
-    box-shadow: none;
+    box-shadow: inset 0 0 0 1px var(--lineColor);
   }
 
   // THE PANE CHANGED WHILE IT WAS MINIFIED. A fill under the rail's own content breathes
@@ -619,7 +625,7 @@
       box-shadow: none;
       background: transparent;
       padding: 0;
-      font-size: 1rem;
+      font-size: var(--iconButtonGlyph);
       color: var(--secondaryTextColor);
       cursor: pointer;
 

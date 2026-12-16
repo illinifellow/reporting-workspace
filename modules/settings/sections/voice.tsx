@@ -3,9 +3,9 @@
  * pause, the AI provider — each present and disabled with the reason, until voice arrives.
  */
 import { KeyCaps } from "@/components/keycaps";
-import SegmentTabs from "@/components/segmentTabs";
+import FilterChips from "@/components/filterchips";
 import { Select } from "@/components/select";
-import { SettingRow } from "@/components/settingRow";
+import { FieldLine } from "@/components/fieldline";
 import { useStrings } from "@/modules/i18n";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
@@ -17,9 +17,9 @@ export const VoiceSection = () => {
   return (
     <div className={styles.later} title={strings.later}>
       <p className={`${styles.note} wrap`}>{strings.later}</p>
-      <SettingRow
-        label={strings.microphone}
-        description={strings.microphoneDescription}
+      <FieldLine
+        name={strings.microphone}
+        explanation={strings.microphoneDescription}
       >
         {() => (
           <Select
@@ -31,38 +31,38 @@ export const VoiceSection = () => {
             onChange={() => undefined}
           />
         )}
-      </SettingRow>
-      <SettingRow label={strings.mode} description={strings.modeDescription}>
+      </FieldLine>
+      <FieldLine name={strings.mode} explanation={strings.modeDescription}>
         {() => (
-          <SegmentTabs
-            segments={["command", "dictation"].map((mode) => ({
+          <FilterChips
+            chips={["command", "dictation"].map((mode) => ({
               key: mode,
-              label: strings.modes[mode],
-              accent: "neutral",
+              text: strings.modes[mode],
+              tone: "neutral",
               count: null,
               disabled: true,
               hint: strings.later,
             }))}
-            activeKeys={["command"]}
-            onSelect={() => undefined}
+            selectedKeys={["command"]}
+            onPick={() => undefined}
           />
         )}
-      </SettingRow>
-      <SettingRow
-        label={strings.pushToTalk}
-        description={strings.pushToTalkDescription}
+      </FieldLine>
+      <FieldLine
+        name={strings.pushToTalk}
+        explanation={strings.pushToTalkDescription}
       >
         {() => <KeyCaps keys={[SHORTCUTS_CONFIG.leader.label]} />}
-      </SettingRow>
-      <SettingRow label={strings.pause} description={strings.pauseDescription}>
+      </FieldLine>
+      <FieldLine name={strings.pause} explanation={strings.pauseDescription}>
         {() => <span className={`${styles.readout} mono`}>1.2 s</span>}
-      </SettingRow>
-      <SettingRow
-        label={strings.provider}
-        description={strings.providerDescription}
+      </FieldLine>
+      <FieldLine
+        name={strings.provider}
+        explanation={strings.providerDescription}
       >
         {() => <span className={styles.readout}>{strings.notConnected}</span>}
-      </SettingRow>
+      </FieldLine>
     </div>
   );
 };

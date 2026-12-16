@@ -63,6 +63,7 @@ import {
   selectActiveInstanceId,
   selectComparing,
   selectLevelMaps,
+  selectLevelsVisible,
   selectPriorStudyUids,
   selectViewerInstances,
   selectViewerStudies,
@@ -266,10 +267,24 @@ function* compareSaga(
   yield call(hangSaga, action.payload.instanceId, true);
 }
 
+/** Pushes the level maps and the labels switch to one instance, or to all. */
+function* pushLevelsSaga(handle?: ViewerInstanceHandle) {
+  const maps: Record<string, LevelMap> = yield select(selectLevelMaps);
+  const visible: boolean = yield select(selectLevelsVisible);
+  const instances: Record<string, ViewerInstanceState> = yield select(
+    selectViewerInstances,
+  );
+  const targets = handle
+    ? [handle]
+    : Object.keys(instances).flatMap((id) => findInstance(id) ?? []);
+  targets.forEach((target) => target.setLevels(maps, visible));
+}
+
 /** Follows one instance until it stops. */
 function* instanceSaga(handle: ViewerInstanceHandle) {
   const { instanceId } = handle;
   yield put(viewerActions.INSTANCE_STARTED({ instanceId }));
+  yield call(pushLevelsSaga, handle);
   const events: EventChannel<ViewerEvent> = yield call(eventsOf, handle);
   let hanging: Task | null = null;
   try {
@@ -441,6 +456,16 @@ export const viewerEffects = (): ForkEffect[] => [
     yield put(viewerActions.CLEARED());
   }),
   takeEvery(viewerActions.GET_CASE_SUCCESS.type, hangAllSaga),
+  takeEvery(
+    [
+      viewerActions.GET_CASE_SUCCESS.type,
+      viewerActions.SET_LEVELS_VISIBLE.type,
+      viewerActions.TOGGLE_LEVELS.type,
+    ],
+    function* () {
+      yield call(pushLevelsSaga);
+    },
+  ),
   takeEvery(
     [
       viewerActions.GET_CASE.type,

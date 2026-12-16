@@ -6,6 +6,7 @@
 import classnames from "classnames";
 import { forwardRef } from "react";
 import { formatUiString, useStrings } from "@/modules/i18n";
+import { SexMark } from "@/components/sexmark";
 import { StatusChip } from "@/modules/worklist/components/statusChip";
 import {
   formatPriors,
@@ -54,12 +55,11 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
           </span>
         </span>
         <span className={`${styles.meta} clamp2`}>
-          {[
-            item.ageYears,
-            item.sex,
+          {item.ageYears} · <SexMark sex={item.sex} />
+          {` · ${[
             `${strings.regions[item.region]} ${strings.modality}`,
             formatPriors(item.priorsCount, strings),
-          ].join(" · ")}
+          ].join(" · ")}`}
         </span>
         <span className={styles.bottom}>
           <StatusChip

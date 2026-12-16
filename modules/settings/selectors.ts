@@ -15,6 +15,3 @@ export const selectSettingsSection = (state: RootState) =>
 export const selectAutoNext = (state: RootState) =>
   state.settings.data.preferences.workflow.autoNext;
 
-/** @returns The avatar seed override, or `null` for the profile's own. */
-export const selectAvatarSeed = (state: RootState) =>
-  state.settings.data.preferences.profile.avatarSeed;

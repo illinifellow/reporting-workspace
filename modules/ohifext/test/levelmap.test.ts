@@ -1,10 +1,12 @@
 /**
- * Level maps as caption data. Breaks if an axial key image is named after a vertebra, a disc too
- * far from the slice, or the wrong study's map.
+ * Level maps: the labels a slice shows and the disc an axial key image is named after. Breaks if
+ * labels far from the slice leak in, two axial levels stack on one spot, an axial key image is named
+ * after a vertebra or a disc too far from the slice, or the wrong study's map is read.
  */
 import {
   labelsOfImage,
   nearestDiscLevel,
+  placeLevelLabels,
   type LevelLabel,
   type LevelMap,
 } from "@/modules/ohifext/levelmap";
@@ -15,6 +17,56 @@ const LABELS: LevelLabel[] = [
   { label: "L5", kind: "vertebra", position: [0, 14, 10] },
   { label: "L5-S1", kind: "level", position: [0, 16, -5] },
 ];
+
+describe("placeLevelLabels", () => {
+  const project = (point: readonly number[]) =>
+    [point[1] * 10, -point[2] * 10] as const;
+
+  it("shows every label of a sagittal slice near the midline, nearest first", () => {
+    const placed = placeLevelLabels({
+      labels: LABELS,
+      planePoint: [3, 0, 0],
+      normal: [1, 0, 0],
+      toCanvas: project,
+      maxDistanceMm: 40,
+      mergeDistancePx: 14,
+    });
+    expect(placed.map((label) => label.label).sort()).toEqual([
+      "L4",
+      "L4-L5",
+      "L5",
+      "L5-S1",
+    ]);
+    expect(placed.every((label) => label.distanceMm === 3)).toBe(true);
+  });
+
+  it("leaves out labels beyond the distance", () => {
+    expect(
+      placeLevelLabels({
+        labels: LABELS,
+        planePoint: [60, 0, 0],
+        normal: [1, 0, 0],
+        toCanvas: project,
+        maxDistanceMm: 40,
+        mergeDistancePx: 14,
+      }),
+    ).toEqual([]);
+  });
+
+  it("keeps one label where several project onto one spot (an axial slice)", () => {
+    const placed = placeLevelLabels({
+      labels: LABELS,
+      planePoint: [0, 0, 22],
+      normal: [0, 0, 1],
+      toCanvas: () => [100, 100],
+      maxDistanceMm: 40,
+      mergeDistancePx: 14,
+    });
+    expect(placed).toEqual([
+      { label: "L4-L5", kind: "level", x: 100, y: 100, distanceMm: 3 },
+    ]);
+  });
+});
 
 describe("nearestDiscLevel", () => {
   it("names the disc an axial slice cuts, within the distance", () => {

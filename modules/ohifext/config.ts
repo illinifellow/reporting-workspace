@@ -5,10 +5,21 @@ import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawOhifextConfig from "@/modules/ohifext/config.yaml";
 
-/** The extension's config: key image capture, hanging, the corner text. */
+/** The extension's config: level labels, key image capture, hanging, the corner text. */
 export const OHIFEXT_CONFIG = parseConfig(
   z
     .object({
+      levels: z
+        .object({
+          maxPlaneDistanceMm: z.number().positive(),
+          mergeDistancePx: z.number().nonnegative(),
+          fontSizePx: z.number().positive(),
+          fontWeight: z.number().int().min(100).max(900),
+          markerRadiusPx: z.number().positive(),
+          labelOffsetPx: z.number().nonnegative(),
+          haloWidthPx: z.number().nonnegative(),
+        })
+        .strict(),
       capture: z
         .object({
           quality: z.number().min(0).max(1),
@@ -26,6 +37,7 @@ export const OHIFEXT_CONFIG = parseConfig(
           topLeftActions: z.array(z.string().min(1)),
           windowLevelText: z.boolean(),
           advancedLayouts: z.boolean(),
+          undoRedo: z.boolean(),
         })
         .strict(),
       viewTools: z
@@ -43,14 +55,6 @@ export const OHIFEXT_CONFIG = parseConfig(
               iconLinked: z.string().min(1),
             })
             .strict(),
-          cine: z
-            .object({
-              id: z.string().regex(/^[A-Za-z]+$/),
-              icon: z.string().min(1),
-              iconPlaying: z.string().min(1),
-            })
-            .strict(),
-          cineStepMs: z.number().int().positive(),
         })
         .strict(),
       keyImageButton: z

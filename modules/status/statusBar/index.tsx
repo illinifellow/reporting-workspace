@@ -8,9 +8,9 @@
  * saving state with its tone dot), the host's own
  * segments (`trailing`), and the language switch when more than one locale ships.
  */
-import classnames from "classnames";
 import type { ReactNode } from "react";
-import { useActiveHoverHint } from "@/components/hoverHint";
+import { LuInfo } from "react-icons/lu";
+import { useShownDwellHint } from "@/components/dwellhint";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import { LanguageSwitch, useStrings } from "@/modules/i18n";
@@ -50,29 +50,30 @@ export const StatusBar = ({ trailing }: StatusBarProps) => {
   const message = useAppSelector(selectContextMessage);
   const leaderHint = useAppSelector(selectLeaderHint);
   const openCaseId = useAppSelector(selectOpenCaseId);
-  const hoverHint = useActiveHoverHint();
-  const text = hoverHint
-    ? hoverHint
-    : message
-      ? messageText(message, strings, commandStrings)
-      : "";
+  const shownHint = useShownDwellHint();
   return (
     <footer className={styles.statusBar} data-surface={"statusBar"}>
-      <p
-        className={classnames(styles.context, {
-          [styles._hint]: Boolean(hoverHint),
-        })}
-        role={"status"}
-        aria-live={"polite"}
-      >
-        {!hoverHint && message ? (
-          <span
-            className={styles.dot}
-            data-tone={message.tone}
-            aria-hidden={"true"}
-          />
+      <p className={styles.context} role={"status"} aria-live={"polite"}>
+        {message ? (
+          <>
+            <span
+              className={styles.dot}
+              data-tone={message.tone}
+              aria-hidden={"true"}
+            />
+            <span className={"truncate"}>
+              {messageText(message, strings, commandStrings)}
+            </span>
+          </>
         ) : null}
-        <span className={"truncate"}>{text}</span>
+      </p>
+      <p className={styles.hint} aria-live={"polite"}>
+        {shownHint ? (
+          <>
+            <LuInfo className={styles.hintIcon} aria-hidden={"true"} />
+            <span className={"truncate"}>{shownHint}</span>
+          </>
+        ) : null}
       </p>
       <div className={styles.segments}>
         {leaderHint ? (

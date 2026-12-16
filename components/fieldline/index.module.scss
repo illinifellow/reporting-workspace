@@ -1,0 +1,174 @@
+/**
+ * FieldLine: no plate of its own (the section draws separators). The name's line box is the line
+ * everything aligns to: the leader sits on its baseline and the control is held to its height, so a
+ * taller control overhangs it evenly. The copy column keeps at least its longest word; the leader
+ * gives way first and hides when shorter than 1rem. `--fieldlineExplanationLines` reserves lines
+ * for every explanation of a list.
+ */
+.fieldline {
+  --fieldlineLine: 1.4rem;
+
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s5);
+  padding: var(--s2) 0;
+
+  .copy {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 0.14rem;
+    min-width: min-content;
+  }
+
+  .name {
+    font-size: var(--textBody);
+    font-weight: 600;
+    line-height: var(--fieldlineLine);
+    color: var(--textColor);
+  }
+
+  .glyph {
+    margin-inline-end: 0.3em;
+    color: var(--fieldlineGlyphColor, var(--secondaryTextColor));
+  }
+
+  .badge {
+    color: var(--fieldlineBadgeColor, var(--accentColor));
+  }
+
+  .glyph,
+  .badge {
+    .mark {
+      display: inline-block;
+      width: var(--iconSize);
+      height: var(--iconSize);
+      margin-inline-end: 0.2em;
+      vertical-align: -0.125em;
+      line-height: 0;
+    }
+
+    svg {
+      width: var(--iconSize);
+      height: var(--iconSize);
+    }
+  }
+
+  .glyph .mark {
+    margin-inline-end: 0;
+  }
+
+  &[data-one-line="true"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 0;
+    row-gap: 0.14rem;
+
+    .copy {
+      display: contents;
+    }
+
+    .name {
+      grid-area: 1 / 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .explanation {
+      grid-area: 2 / 1 / 3 / 3;
+    }
+
+    .under {
+      grid-column: 1 / -1;
+    }
+
+    .leader {
+      grid-area: 1 / 2;
+    }
+
+    .control {
+      grid-area: 1 / 3;
+      align-self: start;
+    }
+
+    @container (width < 26rem) {
+      .explanation {
+        grid-column: 1 / -1;
+      }
+
+      .leader {
+        display: none;
+      }
+
+      .control {
+        grid-area: 3 / 1 / 4 / -1;
+        justify-self: end;
+      }
+    }
+  }
+
+  .under {
+    display: block;
+    margin-top: var(--s1);
+  }
+
+  .explanation {
+    font-size: var(--textMeta);
+    line-height: var(--leadSnug);
+    min-block-size: calc(var(--fieldlineExplanationLines, 0) * 1lh);
+    color: var(--mutedTextColor);
+
+    a {
+      color: var(--accentColor);
+      text-decoration: underline;
+      text-underline-offset: 0.13rem;
+
+      &:hover {
+        color: var(--accentSurfaceColor);
+      }
+    }
+  }
+
+  .leader {
+    display: flex;
+    flex: 1 1 4rem;
+    min-width: 0;
+    height: 0;
+    position: relative;
+    container-type: inline-size;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-bottom: 0.0625rem dashed var(--lineColor);
+      transition: border-color var(--durationBase) var(--easeStandard);
+    }
+
+    @container (width < 1rem) {
+      &::after {
+        display: none;
+      }
+    }
+    margin: 0 var(--s3);
+    transition: border-color var(--durationBase) var(--easeStandard);
+  }
+
+  &:hover .leader::after {
+    border-color: var(--mutedTextColor);
+  }
+
+  .control {
+    align-self: flex-start;
+
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--s2);
+    height: var(--fieldlineLine);
+  }
+}

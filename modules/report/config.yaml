@@ -44,3 +44,10 @@ highlights:
   recheck:
     className: recheck
     fadeMs: 0
+
+# Bionic reading (Settings → Display): the head of every word of the report is set in bold.
+bionic:
+  # Share of a word's letters in its bold head, rounded up.
+  headShare: 0.4
+  # A word this long or shorter gets a one-letter head.
+  shortWord: 3

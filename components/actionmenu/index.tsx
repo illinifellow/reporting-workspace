@@ -44,7 +44,7 @@ import {
 } from "react";
 import { LuCheck, LuChevronRight, LuEllipsisVertical } from "react-icons/lu";
 import Button from "@/components/button";
-import { useHoverHint } from "@/components/hoverHint";
+import { useDwellHint } from "@/components/dwellhint";
 import FloatingScrollbar from "@/components/scrollbar";
 import styles from "@/components/actionmenu/index.module.scss";
 
@@ -254,7 +254,7 @@ const CommandRow = ({
     tone={tone}
     disabled={isHardDisabled(disabled, hint)}
     aria-disabled={disabled || undefined}
-    {...useHoverHint(hint)}
+    {...useDwellHint(hint)}
     onClick={() => {
       if (disabled) return;
       onSelect();
@@ -291,7 +291,7 @@ const OptionRow = ({
     trailing={
       chosen ? <LuCheck className={styles.tick} aria-hidden={"true"} /> : null
     }
-    {...useHoverHint(hint)}
+    {...useDwellHint(hint)}
     onClick={() => !disabled && onPick()}
   >
     {label}
@@ -337,7 +337,7 @@ const ChoiceRow = ({
     useDismiss(context, { bubbles: true }),
     useRole(context, { role: "menu" }),
   ]);
-  const hintHandlers = useHoverHint(entry.hint);
+  const hintHandlers = useDwellHint(entry.hint);
   const { options, value, onChange } = entry.choice;
   const valueLabel = value === null ? undefined : options[value]?.label;
   return (
@@ -404,7 +404,7 @@ const ActionMenuInTree = ({
 }: ActionMenuProps) => {
   const [open, setOpen] = useState(false);
   const empty = !entries.length;
-  const hintHandlers = useHoverHint(empty ? (emptyHint ?? hint) : hint);
+  const hintHandlers = useDwellHint(empty ? (emptyHint ?? hint) : hint);
   const nodeId = useFloatingNodeId();
   const { refs, floatingStyles, context } = useFloating({
     nodeId,

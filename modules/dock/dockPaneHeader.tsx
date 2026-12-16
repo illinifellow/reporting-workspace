@@ -19,8 +19,9 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { LuMinus, LuX } from "react-icons/lu";
-import { useHoverHint } from "@/components/hoverHint";
+import { LuX } from "react-icons/lu";
+import { PaneFoldIcon } from "@/modules/dock/foldIcon";
+import { useDwellHint } from "@/components/dwellhint";
 import { PaneHeaderIconButton } from "@/components/paneHeaderIconButton";
 import { armThresholdDrag } from "@/modules/dock/thresholdGesture";
 import {
@@ -129,8 +130,8 @@ export const DockPaneHeader = ({
 }: DockPaneHeaderProps) => {
   /** Timestamp of the last header press, for manual double-click detection. */
   const lastPointerDownRef = useRef(0);
-  const titleHintHandlers = useHoverHint(titleHint);
-  const dragHintHandlers = useHoverHint(onDragStart ? dragHint : undefined);
+  const titleHintHandlers = useDwellHint(titleHint);
+  const dragHintHandlers = useDwellHint(onDragStart ? dragHint : undefined);
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     // Manual double-click detection: the header preventDefault()s pointer-down to
@@ -208,7 +209,7 @@ export const DockPaneHeader = ({
         >
           {onMinify ? (
             <PaneHeaderIconButton
-              icon={<LuMinus />}
+              icon={<PaneFoldIcon />}
               label={minifyLabel}
               hint={minifyHint}
               onClick={onMinify}

@@ -48,7 +48,7 @@ export const ReportFooter = () => {
     <footer className={styles.footer}>
       <div className={styles.helpers}>
         {HELPERS.map((id) => (
-          <CommandButton key={id} id={id} className={styles.helper} />
+          <CommandButton key={id} id={id} />
         ))}
       </div>
       <div className={styles.sign} data-hold={hold.kind}>
@@ -70,6 +70,7 @@ export const ReportFooter = () => {
             ) : null}
             <Button
               variant={"primary"}
+              size={"small"}
               Icon={sign.icon}
               state={report.requests.sign === "pending" ? "loading" : null}
               disabled={sign.blocked !== null}
@@ -89,6 +90,7 @@ export const ReportFooter = () => {
             </span>
             <Button
               variant={"secondary"}
+              size={"small"}
               Icon={reopen.icon}
               className={styles.reopen}
               state={report.requests.reopen === "pending" ? "loading" : null}

@@ -1,0 +1,229 @@
+/* The patient sheet's body: sections separated by space, small muted headings, no lines. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-width: 0;
+  padding: var(--s3);
+  border-radius: var(--radiusControl);
+  background: var(--cardColor);
+  color: var(--textColor);
+  font-size: var(--textMeta);
+
+  &._failed {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+  }
+
+  .muted {
+    margin: 0;
+    color: var(--mutedTextColor);
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-width: 0;
+  }
+
+  .heading {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--mutedTextColor);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+    transition: color var(--durationFast) var(--easeStandard);
+
+    &:hover {
+      color: var(--secondaryTextColor);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focusRing);
+    }
+
+    &[aria-expanded="true"] .chevron {
+      transform: rotate(90deg);
+    }
+
+    .chevron {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      transition: transform var(--durationFast) var(--easeStandard);
+    }
+
+    .count {
+      flex: none;
+      text-transform: none;
+      letter-spacing: var(--monoTracking);
+    }
+  }
+
+  .body {
+    min-width: 0;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--s3);
+    row-gap: var(--s1);
+    margin: 0;
+  }
+
+  .fact {
+    display: contents;
+  }
+
+  .label {
+    color: var(--mutedTextColor);
+    white-space: nowrap;
+  }
+
+  .value {
+    min-width: 0;
+    margin: 0;
+    color: var(--textColor);
+  }
+
+  .sex {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    min-width: 0;
+
+    svg {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      color: var(--secondaryTextColor);
+    }
+  }
+
+  .history {
+    margin: 0;
+    color: var(--secondaryTextColor);
+    line-height: var(--lineHeight);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .sketchLines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+
+  .studies {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    /* With priors, a dot per study on one thread down the left edge. */
+    &._thread {
+      position: relative;
+      padding-left: var(--s3);
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: calc(var(--chipHeight) / 2);
+        bottom: calc(var(--chipHeight) / 2);
+        left: calc(var(--chipDotSize) / 2 - 0.5px);
+        width: 1px;
+        background: var(--lineColor);
+      }
+
+      .study::before {
+        content: "";
+        position: absolute;
+        top: calc(var(--chipHeight) / 2 - var(--chipDotSize) / 2);
+        left: calc(var(--s3) * -1);
+        width: var(--chipDotSize);
+        height: var(--chipDotSize);
+        border-radius: var(--radiusRound);
+        background: var(--mutedTextColor);
+      }
+
+      .study:first-child::before {
+        background: var(--accentSoftColor);
+      }
+    }
+  }
+
+  .study {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .studyLine {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    min-height: var(--chipHeight);
+  }
+
+  .tag {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: calc(var(--chipHeight) - var(--u) * 3);
+    padding: 0 var(--s1);
+    border-radius: var(--radiusSmall);
+    background: var(--hoverColor);
+    color: var(--secondaryTextColor);
+    font-size: 11px;
+    font-weight: 500;
+
+    &._target {
+      background: var(--accentTintColor);
+      color: var(--accentSoftColor);
+    }
+  }
+
+  .accession {
+    flex: 0 1 auto;
+    width: auto;
+    color: var(--textColor);
+  }
+
+  .date {
+    flex: none;
+    margin-left: auto;
+    color: var(--mutedTextColor);
+    font-size: 11px;
+  }
+
+  .description {
+    color: var(--secondaryTextColor);
+  }
+
+  .uid {
+    width: auto;
+    color: var(--mutedTextColor);
+    font-size: 11px;
+  }
+}

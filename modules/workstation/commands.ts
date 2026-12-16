@@ -17,12 +17,12 @@ import {
   LuList,
   LuMic,
   LuPanelLeft,
-  LuPanelTopClose,
-  LuArrowDownToLine,
+  LuSquareArrowDownLeft,
   LuX,
   LuArrowRightLeft,
 } from "react-icons/lu";
 import { z } from "zod";
+import { PaneFoldIcon } from "@/modules/dock/foldIcon";
 import { commandActions } from "@/modules/command/reducer";
 import type {
   CommandContext,
@@ -73,7 +73,12 @@ const focusCommand = (pane: BasePaneId): CommandDescriptor => ({
   surface: () => `pane.${pane}`,
   when: (context) =>
     CASE_PANES.includes(pane) && !context.openCaseId ? "noCase" : null,
-  run: () => workstationActions.FOCUS_PANE(pane),
+  // A toggle: a hidden pane comes back and takes the focus; a shown one (docked or folded to
+  // a strip) is hidden, kept mounted as a closed pane; a pane in its own window is focused.
+  run: (_args, context) =>
+    context.closedPanes.includes(pane) || context.poppedPanes.includes(pane)
+      ? workstationActions.FOCUS_PANE(pane)
+      : workstationActions.CLOSE_PANE(pane),
 });
 
 /** The shell's commands. */
@@ -109,7 +114,7 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
   {
     id: "dock.toggleCollapse",
     area: "dock",
-    icon: LuPanelTopClose,
+    icon: PaneFoldIcon,
     args: PANE_ARGS,
     when: (context, args) => {
       const pane = targetPane(args, context);
@@ -153,7 +158,7 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
   {
     id: "dock.return",
     area: "dock",
-    icon: LuArrowDownToLine,
+    icon: LuSquareArrowDownLeft,
     args: PANE_ARGS,
     when: (context, args) =>
       context.poppedPanes.includes(targetPane(args, context))

@@ -673,9 +673,38 @@ export const restorePanel = (
         share === undefined
       )
         return placed;
+      // THE SHARE IS TAKEN AGAINST THE NEIGHBOURS THAT ARE HERE. In memory the pane shared
+      // its split with siblings some of which may be absent now; its share of the present
+      // ones is its memory share over theirs and its own, so a pane shown again beside one
+      // neighbour takes back the proportion it had with that neighbour.
+      const homePanels = new Set(
+        home.split.children.flatMap((child, childIndex) =>
+          childIndex === home.index ? [] : collectPanelIds(child),
+        ),
+      );
+      const presentSiblings = split.children.reduce(
+        (sum, child, childIndex) =>
+          childIndex !== index &&
+          collectPanelIds(child).some((id) => homePanels.has(id))
+            ? sum + (child.size ?? 0)
+            : sum,
+        0,
+      );
+      const own =
+        presentSiblings > 0 ? share / (share + presentSiblings) : share;
+      // THE OTHERS KEEP THEIR PROPORTIONS FROM BEFORE THE PANE CAME BACK. Placing it split
+      // its neighbour in two, so the neighbour's halved size is not its own: each child is
+      // sized from the share it held in `root`, scaled into what the pane leaves free.
+      const before = (child: DockNode): number =>
+        (child.kind === "leaf"
+          ? findLeafById(root, child.id)
+          : findSplitById(root, child.id)
+        )?.size ??
+        child.size ??
+        0;
       const others = home.split.children.reduce(
         (sum, child, childIndex) =>
-          childIndex === home.index ? sum : sum + (child.size ?? 0),
+          childIndex === home.index ? sum : sum + before(child),
         0,
       );
       const resized = (node: DockNode): DockNode =>
@@ -688,10 +717,10 @@ export const restorePanel = (
                   ...child,
                   size:
                     childIndex === home.index
-                      ? share
+                      ? own
                       : others > 0
-                        ? ((child.size ?? 0) * (1 - share)) / others
-                        : (1 - share) / (node.children.length - 1),
+                        ? (before(child) * (1 - own)) / others
+                        : (1 - own) / (node.children.length - 1),
                 })),
               }
             : { ...node, children: node.children.map(resized) };

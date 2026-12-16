@@ -4,8 +4,8 @@
  * The only code of the extension that talks to OHIF's services and Cornerstone. It reports the
  * instance's events (series loaded, active viewport, the image a viewport shows, OHIF's error
  * notifications and failed image loads), runs the platform's discrete actions as OHIF commands,
- * fills the grid by a hanging plan, lets a viewport be dragged into the report (`frameDrag.ts`)
- * and captures key images; it puts "Add key image" and the view toggles into OHIF's toolbar
+ * fills the grid by a hanging plan, lets a viewport be dragged into the report (`frameDrag.ts`),
+ * draws the level labels over each viewport (`levelOverlay.ts`) and captures key images; it puts "Add key image" and the view toggles into OHIF's toolbar
  * (`keyImageButton.ts`, `viewTools.ts`). OHIF's toasts are routed to the platform (`uiNotificationService`'s
  * documented service implementation), so the workspace's status bar speaks for the viewer.
  */
@@ -34,7 +34,8 @@ import {
   addKeyImageButton,
   type ToolbarServiceLike,
 } from "@/modules/ohifext/keyImageButton";
-import { labelsOfImage } from "@/modules/ohifext/levelmap";
+import { labelsOfImage, type LevelMap } from "@/modules/ohifext/levelmap";
+import { attachLevelOverlay } from "@/modules/ohifext/levelOverlay";
 import { planeOf } from "@/modules/ohifext/plane";
 import {
   addViewTools,
@@ -178,8 +179,14 @@ export const createInstanceHandle = ({
   const instanceId = scopedId.split("#")[0];
   const services = servicesManager.services;
   const enginePrefix = `${scopedId}::`;
-  // The viewports this instance listens on, with the release of their listeners.
-  const viewports = new Map<string, () => void>();
+  // The viewports this instance listens on, with the release of their listeners and the redraw of
+  // their level labels.
+  const viewports = new Map<
+    string,
+    { release: () => void; redraw: () => void }
+  >();
+  let levelMaps: Readonly<Record<string, LevelMap>> = {};
+  let levelsVisible = true;
   let emit: ((event: ViewerEvent) => void) | null = null;
   // Set once a hanging's layout is in place, cleared by the first image drawn after it: renders of
   // OHIF's own default hanging, which ours replaces, do not count.
@@ -260,14 +267,22 @@ export const createInstanceHandle = ({
     element.addEventListener(CS_EVENTS.stackNewImage, onNewImage);
     element.addEventListener(CS_EVENTS.imageRendered, onRendered);
     const releaseFrameDrag = attachFrameDrag(viewport, instanceId);
-    viewports.set(viewportId, () => {
-      element.removeEventListener(CS_EVENTS.stackNewImage, onNewImage);
-      element.removeEventListener(CS_EVENTS.imageRendered, onRendered);
-      releaseFrameDrag();
+    const levels = attachLevelOverlay(viewport, {
+      levelMaps: () => levelMaps,
+      visible: () => levelsVisible,
+    });
+    viewports.set(viewportId, {
+      release: () => {
+        element.removeEventListener(CS_EVENTS.stackNewImage, onNewImage);
+        element.removeEventListener(CS_EVENTS.imageRendered, onRendered);
+        releaseFrameDrag();
+        levels.detach();
+      },
+      redraw: levels.redraw,
     });
   };
   const detach = (viewportId: string) => {
-    viewports.get(viewportId)?.();
+    viewports.get(viewportId)?.release();
     viewports.delete(viewportId);
   };
   const onEnabled = (event: Event) => {
@@ -375,6 +390,11 @@ export const createInstanceHandle = ({
     },
     run: runAction,
     showComparison: (state) => viewTools.showComparison(state),
+    setLevels: (maps, visible) => {
+      levelMaps = maps;
+      levelsVisible = visible;
+      viewports.forEach((viewport) => viewport.redraw());
+    },
     hang: (plan) => {
       awaitingPaint = false;
       void services.viewportGridService
@@ -464,11 +484,10 @@ export const createInstanceHandle = ({
     handle,
     release: () => {
       emit = null;
-      viewTools.release();
       eventTarget.removeEventListener(CS_EVENTS.elementEnabled, onEnabled);
       eventTarget.removeEventListener(CS_EVENTS.elementDisabled, onDisabled);
       eventTarget.removeEventListener(CS_EVENTS.imageLoadFailed, onLoadFailed);
-      viewports.forEach((release) => release());
+      viewports.forEach((viewport) => viewport.release());
       viewports.clear();
     },
   };

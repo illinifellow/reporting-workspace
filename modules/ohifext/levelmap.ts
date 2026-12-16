@@ -1,8 +1,10 @@
 /**
- * The case's level maps as caption data: which disc level an axial key image shows.
+ * The case's level maps: the level labels a slice shows and where, and the disc level an axial key
+ * image is named after.
  *
- * A level map lists the vertebrae and discs of one series at patient positions (LPS, mm). Nothing
- * is drawn from it; the capture names the level of an axial frame after the nearest disc. Pure.
+ * A level map lists the vertebrae and discs of one series at patient positions (LPS, mm). The
+ * viewer draws the labels near the slice on screen (`levelOverlay.ts`); the capture names the level
+ * of an axial frame after the nearest disc. Pure.
  */
 import type { Vec3 } from "@/modules/ohifext/plane";
 
@@ -19,6 +21,85 @@ export interface LevelMap {
   seriesInstanceUid: string;
   labels: readonly LevelLabel[];
 }
+
+/** A label placed on screen. */
+export interface PlacedLabel {
+  label: string;
+  kind: LevelLabel["kind"];
+  /** Canvas position, CSS px. */
+  x: number;
+  y: number;
+  /** Distance of the label from the slice plane, mm. */
+  distanceMm: number;
+}
+
+/**
+ * Distance of a point from a plane.
+ *
+ * @param point - The point.
+ * @param planePoint - A point of the plane.
+ * @param normal - Unit normal of the plane.
+ * @returns The distance, mm.
+ */
+const planeDistance = (point: Vec3, planePoint: Vec3, normal: Vec3) =>
+  Math.abs(
+    point.reduce(
+      (sum, value, axis) => sum + (value - planePoint[axis]) * normal[axis],
+      0,
+    ),
+  );
+
+/** Inputs of {@link placeLevelLabels}. */
+export interface PlaceLabelsInput {
+  labels: readonly LevelLabel[];
+  /** A point of the slice plane (the camera's focal point). */
+  planePoint: Vec3;
+  /** Unit normal of the slice plane. */
+  normal: Vec3;
+  /** Projects a patient point to canvas CSS px (Cornerstone's `worldToCanvas`). */
+  toCanvas: (point: Vec3) => readonly [number, number];
+  /** Labels farther from the plane are left out, mm. */
+  maxDistanceMm: number;
+  /** Labels closer than this on screen keep only the one nearest the plane, px. */
+  mergeDistancePx: number;
+}
+
+/**
+ * Places the labels a slice shows.
+ *
+ * @param input - See {@link PlaceLabelsInput}.
+ * @returns Labels within the distance, nearest the plane first, with no two closer on screen than
+ *   the merge distance (an axial slice between two levels shows the nearer one).
+ */
+export const placeLevelLabels = ({
+  labels,
+  planePoint,
+  normal,
+  toCanvas,
+  maxDistanceMm,
+  mergeDistancePx,
+}: PlaceLabelsInput): PlacedLabel[] => {
+  const candidates = labels
+    .map((entry) => ({
+      entry,
+      distanceMm: planeDistance(entry.position, planePoint, normal),
+    }))
+    .filter(({ distanceMm }) => distanceMm <= maxDistanceMm)
+    .sort((a, b) => a.distanceMm - b.distanceMm);
+  const placed: PlacedLabel[] = [];
+  for (const { entry, distanceMm } of candidates) {
+    const [x, y] = toCanvas(entry.position);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (
+      placed.some(
+        (other) => Math.hypot(other.x - x, other.y - y) < mergeDistancePx,
+      )
+    )
+      continue;
+    placed.push({ label: entry.label, kind: entry.kind, x, y, distanceMm });
+  }
+  return placed;
+};
 
 /**
  * Names the disc an axial slice cuts.
@@ -39,12 +120,7 @@ export const nearestDiscLevel = (
     .filter((entry) => entry.kind === "level")
     .map((entry) => ({
       label: entry.label,
-      distance: Math.abs(
-        entry.position.reduce(
-          (sum, value, axis) => sum + (value - slicePoint[axis]) * normal[axis],
-          0,
-        ),
-      ),
+      distance: planeDistance(entry.position, slicePoint, normal),
     }))
     .filter((entry) => entry.distance <= maxDistanceMm)
     .sort((a, b) => a.distance - b.distance)[0]?.label;

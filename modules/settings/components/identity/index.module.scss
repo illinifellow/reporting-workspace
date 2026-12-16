@@ -1,0 +1,99 @@
+/**
+ * Identity band: a tile holding the mark (the form in use in front, the other offset behind,
+ * trading places on the switch), the name over the role, and the likeness switch at the end.
+ */
+.identity {
+  --identityMarkSize: calc(var(--u) * 22);
+
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  border-radius: var(--radiusControl);
+  background-color: var(--fieldColor);
+
+  .mark {
+    position: relative;
+    flex: none;
+    width: calc(var(--identityMarkSize) * 1.27);
+    height: var(--identityMarkSize);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    &:hover .redraw,
+    &:focus-visible .redraw {
+      opacity: 1;
+    }
+
+    .front,
+    .behind {
+      --userpicSize: var(--identityMarkSize);
+
+      position: absolute;
+      top: 0;
+      left: 0;
+      transition:
+        left var(--durationBase) var(--easeStandard),
+        transform var(--durationBase) var(--easeStandard),
+        box-shadow var(--durationBase) var(--easeStandard);
+    }
+
+    .front {
+      z-index: 1;
+      box-shadow: 0 0 0 0.13rem var(--fieldColor);
+    }
+
+    .behind {
+      left: calc(var(--identityMarkSize) * 0.27);
+      transform: scale(0.88);
+    }
+
+    .redraw {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      box-sizing: border-box;
+      width: var(--identityMarkSize);
+      height: var(--identityMarkSize);
+      padding: calc(var(--identityMarkSize) * 0.3);
+      border-radius: 50%;
+      background-color: color-mix(in srgb, var(--accentColor) 70%, transparent);
+      color: var(--accentTextColor);
+      opacity: 0;
+      transition: opacity var(--durationBase) var(--easeStandard);
+      pointer-events: none;
+    }
+  }
+
+  .who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    .name {
+      font-size: var(--textBody);
+      font-weight: 600;
+      color: var(--textColor);
+    }
+
+    .role {
+      font-size: var(--textMeta);
+      color: var(--mutedTextColor);
+    }
+  }
+
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    margin-left: auto;
+
+    .choiceLabel {
+      font-size: var(--textMeta);
+      color: var(--mutedTextColor);
+    }
+  }
+}

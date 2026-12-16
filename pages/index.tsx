@@ -1,7 +1,8 @@
 /**
- * `/`: the workstation. Decides what each pane holds, the
+ * `/` and `/case/<id>`: the workstation. Keeps the address and the open case in step, decides what each pane holds, the
  * status bar's counts; the shell does the rest.
  */
+import { useCaseRoute } from "@/modules/case/useCaseRoute";
 import { ReportPane } from "@/modules/report";
 import { useViewerPanes } from "@/modules/ohifext/viewerPane";
 import { Workstation } from "@/modules/workstation";
@@ -18,6 +19,7 @@ const CONTENTS = {
 };
 
 const Home = () => {
+  useCaseRoute();
   const unread = useUnreadFact();
   const viewer = useViewerPanes();
   return (

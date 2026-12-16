@@ -1,0 +1,22 @@
+/* The glyph sits on the text's optical centre at the text's own size; the code is kept for
+   screen readers and copying, out of sight. */
+.sexmark {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  color: var(--sexMarkColor, var(--mutedTextColor));
+
+  .glyph {
+    width: 1em;
+    height: 1em;
+  }
+
+  .code {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

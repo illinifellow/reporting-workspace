@@ -1,7 +1,8 @@
 /**
  * The OHIF customizations of the workspace's viewer, for OHIF's app config: the corner text
- * (`cornerText.ts`), the series panel's study rows (`studyHeader.tsx`), the slice scrollbar variant, the top-left viewport actions, the window-level
- * text and the layout menu's advanced presets (`config.yaml` `viewport`).
+ * (`cornerText.ts`), the series panel's study rows (`studyHeader.tsx`), the slice scrollbar variant,
+ * the top-left viewport actions, the window-level text, the layout menu's advanced presets and the
+ * header's undo and redo (`config.yaml` `viewport`).
  */
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import { buildCornerTextCustomization } from "@/modules/ohifext/cornerText";
@@ -16,12 +17,18 @@ const TOP_LEFT_ACTIONS_SECTION = "viewportActionMenu.topLeft";
  * @returns Entries for OHIF's `customizationService` app config, applied in order.
  */
 export const buildViewerCustomizations = () => {
-  const { sliceScrollbar, topLeftActions, windowLevelText, advancedLayouts } =
-    OHIFEXT_CONFIG.viewport;
+  const {
+    sliceScrollbar,
+    topLeftActions,
+    windowLevelText,
+    advancedLayouts,
+    undoRedo,
+  } = OHIFEXT_CONFIG.viewport;
   return [
     buildCornerTextCustomization(),
     { "studyBrowser.studyHeader": { $set: CaseStudyHeader } },
     { "viewportScrollbar.variant": { $set: sliceScrollbar } },
+    { "viewerHeader.undoRedo": { $set: undoRedo } },
     {
       "cornerstone.toolbarSections": {
         $merge: { [TOP_LEFT_ACTIONS_SECTION]: topLeftActions },

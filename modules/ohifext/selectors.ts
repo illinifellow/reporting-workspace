@@ -9,9 +9,13 @@ import type { RootState } from "@/store/state";
 /** Mouse tool of a viewer with no choice yet (OHIF's default primary tool). */
 export const DEFAULT_VIEWER_TOOL: ViewerTool = "windowLevel";
 
-/** @returns Level maps by SeriesInstanceUID (caption data of key images). */
+/** @returns Level maps by SeriesInstanceUID (level labels and key image captions). */
 export const selectLevelMaps = (state: RootState) =>
   state.viewer.data.levelMaps;
+
+/** @returns Whether the level labels are drawn. */
+export const selectLevelsVisible = (state: RootState) =>
+  state.viewer.ui.levelsVisible;
 
 /** @returns The open case's studies, target first. */
 export const selectViewerStudies = (state: RootState) =>

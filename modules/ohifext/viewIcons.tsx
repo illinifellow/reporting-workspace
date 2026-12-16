@@ -1,7 +1,7 @@
 /**
  * Glyphs of the toolbar's view toggles, registered in OHIF's icon set under the names
  * `config.yaml` `viewTools` gives them: compare (two studies trading places), slice link open and
- * closed, cine play and pause.
+ * closed.
  */
 import type { SVGProps } from "react";
 import { Icons } from "@ohif/ui-next";
@@ -55,42 +55,14 @@ const linkGlyph = (closed: boolean) => {
   return Link;
 };
 
-/** One filled glyph drawn at three quarters of its box, centred on (224, 256) of a 512 grid. */
-const solidGlyph = (path: string) => {
-  const side = 512 / 0.75;
-  const viewBox = [224 - side / 2, 256 - side / 2, side, side]
-    .map((value) => Math.round(value * 100) / 100)
-    .join(" ");
-  const Glyph = (props: GlyphProps) => (
-    <svg
-      viewBox={viewBox}
-      width={24}
-      height={24}
-      fill={"currentColor"}
-      aria-hidden={"true"}
-      {...props}
-    >
-      <path d={path} />
-    </svg>
-  );
-  return Glyph;
-};
-
-const PLAY_PATH =
-  "M424.4 214.7L72.4 6.6C43.8-10.3 0 6.1 0 47.9V464c0 37.5 40.7 60.1 72.4 41.3l352-208c31.4-18.5 31.5-64.1 0-82.6z";
-const PAUSE_PATH =
-  "M144 479H48c-26.5 0-48-21.5-48-48V79c0-26.5 21.5-48 48-48h96c26.5 0 48 21.5 48 48v352c0 26.5-21.5 48-48 48zm304-48V79c0-26.5-21.5-48-48-48h-96c-26.5 0-48 21.5-48 48v352c0 26.5 21.5 48 48 48h96c26.5 0 48-21.5 48-48z";
-
 let registered = false;
 
 /** Adds the glyphs to OHIF's icon set; OHIF keeps one set per page, so later calls do nothing. */
 export const registerViewIcons = () => {
   if (registered) return;
   registered = true;
-  const { compare, link, cine } = OHIFEXT_CONFIG.viewTools;
+  const { compare, link } = OHIFEXT_CONFIG.viewTools;
   Icons.addIcon(compare.icon, Compare);
   Icons.addIcon(link.icon, linkGlyph(false));
   Icons.addIcon(link.iconLinked, linkGlyph(true));
-  Icons.addIcon(cine.icon, solidGlyph(PLAY_PATH));
-  Icons.addIcon(cine.iconPlaying, solidGlyph(PAUSE_PATH));
 };

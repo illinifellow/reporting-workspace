@@ -6,6 +6,8 @@
  */
 .rail {
   --railTile: calc(var(--u) * 20); /* 40 */
+  /* One glyph size for every rail tile, the side-bar toggle included, so all sit on one axis. */
+  --railGlyph: calc(var(--u) * 9); /* 18 */
   display: flex;
   flex-direction: column;
   gap: var(--s1);
@@ -13,7 +15,8 @@
   height: 100%;
   padding: var(--bezel) calc((var(--railWidth) - var(--railTile)) / 2);
   overflow: visible;
-  transition: width var(--durationBase) var(--easeStandard);
+  /* No width tween: the side bar opens in one step, so the dock beside it relayouts once instead
+     of chasing a width that changes every frame. */
 
   &._expanded {
     width: calc(var(--u) * 116); /* 232 */
@@ -33,8 +36,8 @@
     cursor: pointer;
 
     svg {
-      width: var(--iconSize);
-      height: var(--iconSize);
+      width: var(--railGlyph);
+      height: var(--railGlyph);
     }
 
     &:hover {
@@ -150,8 +153,16 @@
   }
 
   .icon {
-    width: calc(var(--u) * 9);
-    height: calc(var(--u) * 9);
+    width: var(--railGlyph);
+    height: var(--railGlyph);
+  }
+
+  /* A hidden pane's item is off: its glyph and name faint until it is shown again. */
+  .paneRow[data-state="closed"] .item:not(:hover) {
+    .icon,
+    .label {
+      opacity: var(--opacityFaint);
+    }
   }
 
   .badge {
@@ -219,7 +230,7 @@
 
   .actions {
     display: flex;
-    gap: 0;
+    gap: var(--iconButtonGap);
   }
 
   .avatarButton {

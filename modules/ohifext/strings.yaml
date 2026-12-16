@@ -1,6 +1,6 @@
 # Copy of the viewer panes: the fact after a viewer pane's name, the states a pane shows before its
 # viewer starts, and the study rows of the viewer's series panel (role chips; dates are written in
-# `dateLocale`), and the hints of the toolbar's compare, link and cine toggles.
+# `dateLocale`), and the hints of the toolbar's compare and link toggles.
 en:
   current: Current
   prior: "Prior {date}"
@@ -20,5 +20,3 @@ en:
     linked: Scrolling is linked. Click to unlink
     unlinked: Scroll both series together
     linkUnavailable: Two image series must be on screen
-    cinePlay: Play the series
-    cinePause: Pause the series

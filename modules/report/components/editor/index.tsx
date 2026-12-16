@@ -25,6 +25,7 @@ import {
   registerEditor,
   unregisterEditor,
 } from "@/modules/report/editor/bridge";
+import { Bionic } from "@/modules/report/editor/bionic";
 import { DropZone } from "@/modules/report/editor/dropZone";
 import { Highlights } from "@/modules/report/editor/highlights";
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
@@ -38,6 +39,7 @@ import { reportActions } from "@/modules/report/reducer";
 import type { DocumentNode } from "@/modules/report/schema";
 import { selectReportEditable } from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
+import { usePreference } from "@/modules/settings/usePreference";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 
 /** Props of {@link ReportEditor}. */
@@ -59,6 +61,7 @@ export const ReportEditor = ({
   const store = useAppStore();
   const strings = useStrings(resolveReportStrings);
   const editable = useAppSelector(selectReportEditable);
+  const [bionic] = usePreference("display", "bionicReading");
   const captionBlock = useRef<string | null>(null);
   // A click on a "please re-check" phrase opens its remark in the Checks panel.
   const openCheck = (event: MouseEvent<HTMLDivElement>) => {
@@ -107,6 +110,7 @@ export const ReportEditor = ({
         Highlights.configure({
           classNames: { added: styles.added, recheck: styles.recheck },
         }),
+        Bionic.configure({ className: styles.bionicHead }),
         DropZone.configure({
           indicatorClassName: styles.dropIndicator,
           canDrop: () => selectReportEditable(store.getState()),
@@ -162,10 +166,14 @@ export const ReportEditor = ({
       editor.setEditable(editable, false);
   }, [editor, editable]);
   return (
-    <div className={styles.editor} data-editable={editable}>
+    <div
+      className={styles.editor}
+      data-editable={editable}
+      data-bionic={bionic}
+    >
       <ReportToolbar editor={editor} formatting={editable} />
       <Scroller className={styles.scroller} onClick={openCheck} casts>
-        <EditorContent editor={editor} className={styles.column} />
+        <EditorContent editor={editor} />
       </Scroller>
     </div>
   );

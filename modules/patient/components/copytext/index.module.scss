@@ -1,0 +1,32 @@
+/* A copyable value: plain text at rest, a quiet tint under the pointer, success tint once copied. */
+.copytext {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radiusSmall);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: copy;
+  transition:
+    background var(--durationFast) var(--easeStandard),
+    color var(--durationFast) var(--easeStandard);
+
+  &:hover {
+    background: var(--hoverColor);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focusRing);
+  }
+
+  &[data-copied] {
+    color: var(--infoColor);
+  }
+}

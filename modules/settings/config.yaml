@@ -26,7 +26,8 @@ defaults:
       - { plane: axial, weighting: T2 }
     useOrderEverywhere: true
   profile:
-    avatarSeed: null
+    likeness: true
+    redraws: {}
 
 # Text sizes of the workstation, px of the base text.
 textSizes: { small: 13, medium: 14, large: 16 }

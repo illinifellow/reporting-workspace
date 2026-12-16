@@ -91,11 +91,11 @@
     min-width: 0;
     min-height: 0;
 
-    // A RAIL'S CELL IS ONE PANE-HEADER WIDE. Authored here rather than written into the
-    // cell's inline style, which carries only what is derived from the model — the share
-    // a live cell is sized from.
+    // A RAIL'S CELL IS ONE STRIP WIDE (the strip-width token). Authored here rather than
+    // written into the cell's inline style, which carries only what is derived from the
+    // model — the share a live cell is sized from.
     &._rail {
-      flex: 0 0 var(--paneHead, var(--paneHeaderHeight));
+      flex: 0 0 var(--paneStripWidth);
     }
 
     // The vertical floor: a live pane in a COLUMN can never be dragged shorter than its

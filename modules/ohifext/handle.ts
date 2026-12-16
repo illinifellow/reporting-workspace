@@ -109,8 +109,18 @@ export interface ViewerInstanceHandle {
    */
   showComparison: (state: { available: boolean; active: boolean }) => void;
   /**
+   * Gives the instance the level maps of its studies and whether their labels are drawn.
+   *
+   * @param maps - Level maps by SeriesInstanceUID.
+   * @param visible - Whether the level labels are drawn.
+   */
+  setLevels: (
+    maps: Readonly<Record<string, LevelMap>>,
+    visible: boolean,
+  ) => void;
+  /**
    * Renders a viewport's current image at its natural size, with the window and the reader's
-   * measurements, without the corner text or cursor.
+   * measurements, without the level labels, corner text or cursor.
    *
    * @param viewportId - The viewport; absent means the active one.
    * @param context - Which studies are priors, and the level maps that name a frame's disc.

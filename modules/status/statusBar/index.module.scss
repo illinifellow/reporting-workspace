@@ -9,17 +9,32 @@
   color: var(--secondaryTextColor);
   font-size: var(--textMeta);
 
-  .context {
+  /* Three slots that never overlap: the latest status on the left, the hover hint in the
+     middle, the segments on the right; each clips with an ellipsis when the bar is narrow. */
+  .context,
+  .hint {
     display: flex;
     align-items: center;
     gap: var(--s2);
-    flex: 1;
     min-width: 0;
     margin: 0;
+  }
 
-    &._hint {
-      color: var(--textColor);
-    }
+  .context {
+    flex: 0 1 auto;
+    max-width: 40%;
+  }
+
+  .hint {
+    flex: 1 1 0;
+    gap: var(--s1);
+    color: var(--hintColor);
+  }
+
+  .hintIcon {
+    width: var(--textMeta);
+    height: var(--textMeta);
+    flex: none;
   }
 
   .dot {

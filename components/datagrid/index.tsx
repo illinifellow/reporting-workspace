@@ -1,0 +1,337 @@
+"use client";
+/**
+ * @file DataGrid: rows of cells laid on one column grid shared with a sticky header. Column widths
+ * are computed from the measured width (fixed columns keep theirs, flexible ones share the rest up
+ * to their maximum, then every non-rigid column takes an equal part of what remains). Rows are
+ * inert layout; a row can carry a lead and a drawer, and one row can be pinned above the rest.
+ */
+import classnames from "classnames";
+import {
+  Fragment,
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { useDwellHint } from "@/components/dwellhint";
+import styles from "@/components/datagrid/index.module.scss";
+
+/** Horizontal placement of a column's content. */
+type CellAlign = "start" | "end" | "center";
+
+/** One column. */
+export interface DataGridColumn<Row, Id extends string = string> {
+  /** Column identity (React key, `data-column-key`, test ids). */
+  id: Id;
+  /** Header content, or a function drawing it (e.g. a sort button). */
+  heading: (() => ReactNode) | ReactNode;
+  /** Hover hint of the header; absent: none. */
+  headingHint?: string;
+  /** Draws the cell of a row. */
+  cell: (row: Row) => ReactNode;
+  /** Fixed width in px; absent: the column is flexible. */
+  width?: number;
+  /** Least width of a flexible column in px; default {@link DEFAULT_MIN_WIDTH}. */
+  minWidth?: number;
+  /** Most a flexible column grows to in px; absent: no limit. */
+  maxWidth?: number;
+  /** Keeps a fixed column out of the final equal share of leftover width. */
+  rigid?: boolean;
+  /** Content placement; default `start`. */
+  align?: CellAlign;
+  /** Leaves the column out entirely. */
+  hidden?: boolean;
+}
+
+/** Props of {@link DataGrid}. */
+export interface DataGridProps<Row, Id extends string = string> {
+  /** Rows in display order. */
+  rows: Row[];
+  /** Columns in display order. */
+  columns: DataGridColumn<Row, Id>[];
+  /** Stable key of a row. */
+  rowId: (row: Row) => string;
+  /** Shown instead of rows when there are none; `null` shows nothing. */
+  empty: ReactNode;
+  /** Extra class on the root. */
+  className?: string;
+  /** Extra class per row. */
+  rowClassName?: (row: Row) => string | undefined;
+  /** Extra class on the empty block. */
+  emptyClassName?: string;
+  /** `data-testid` of the grid; cells get `<testId>-cell-<id>`, the pinned row `<testId>-pinned`. */
+  testId?: string;
+  /** Row drawn above the body; absent: none. */
+  pinned?: Row | null;
+  /** Marks a row `aria-current`. */
+  isCurrent?: (row: Row) => boolean;
+  /**
+   * Content under a row; when given, each row and its lead and drawer share one slot
+   * (`data-row-slot` `body` or `pinned`) that reports the pointer.
+   */
+  drawer?: (row: Row) => ReactNode;
+  /** Content before a row's cells inside its slot (only with `drawer`). */
+  lead?: (row: Row) => ReactNode;
+  /** Pointer entered a row's slot. */
+  onRowEnter?: (row: Row) => void;
+  /** Pointer left a row's slot. */
+  onRowLeave?: (row: Row) => void;
+}
+
+/** Computed track sizes. */
+interface GridSizing {
+  /** `grid-template-columns` of every row and the header. */
+  tracks: string;
+  /** Width of the grid, px. */
+  width: number;
+  /** Sum of every column's least width, px. */
+  minWidth: number;
+}
+
+/** Least width of a flexible column without its own, px. */
+const DEFAULT_MIN_WIDTH = 64;
+
+/** Below this many px a leftover is treated as none. */
+const EPSILON = 0.5;
+
+/**
+ * Track sizes for a width.
+ *
+ * @param columns - Visible columns.
+ * @param available - Measured width, px (0 before the first measure).
+ * @returns The sizing; widths never fall below each column's least width.
+ */
+const sizeColumns = <Row, Id extends string>(
+  columns: DataGridColumn<Row, Id>[],
+  available: number,
+): GridSizing => {
+  const fixedOf = (column: DataGridColumn<Row, Id>) =>
+    column.width == null ? null : Math.max(column.width, 0);
+  const widths = columns.map(
+    (column) =>
+      fixedOf(column) ?? Math.max(column.minWidth ?? DEFAULT_MIN_WIDTH, 0),
+  );
+  const minWidth = widths.reduce((sum, width) => sum + width, 0);
+  const room = (index: number) => {
+    const { maxWidth } = columns[index] ?? {};
+    return maxWidth === undefined
+      ? Infinity
+      : Math.max(maxWidth - widths[index], 0);
+  };
+  let spare = Math.max(available - minWidth, 0);
+  let growing = columns
+    .map((column, index) => (fixedOf(column) === null ? index : -1))
+    .filter((index) => index >= 0 && room(index) > 0);
+  while (spare > EPSILON && growing.length) {
+    const share = spare / growing.length;
+    let used = 0;
+    growing.forEach((index) => {
+      const added = Math.min(share, room(index));
+      widths[index] += added;
+      used += added;
+    });
+    if (used < EPSILON) break;
+    spare -= used;
+    growing = growing.filter((index) => room(index) > EPSILON);
+  }
+  const soft = columns
+    .map((column, index) => (column.rigid ? -1 : index))
+    .filter((index) => index >= 0);
+  if (spare > EPSILON && soft.length)
+    soft.forEach((index) => (widths[index] += spare / soft.length));
+  return {
+    tracks: widths.map((width) => `${width}px`).join(" "),
+    width: Math.max(minWidth, available || minWidth),
+    minWidth,
+  };
+};
+
+/** @returns Alignment classes of a cell. */
+const alignClasses = (align?: CellAlign) => ({
+  [styles.toEnd]: align === "end",
+  [styles.toCenter]: align === "center",
+});
+
+/**
+ * A header cell; a component so it can hold the hover-hint hook.
+ *
+ * @param props.column - Its column.
+ * @returns The cell.
+ */
+const HeadingCell = <Row, Id extends string>({
+  column,
+}: {
+  column: DataGridColumn<Row, Id>;
+}) => (
+  <div
+    className={classnames(styles.heading, alignClasses(column.align))}
+    data-column-key={column.id}
+    {...useDwellHint(column.headingHint)}
+  >
+    {typeof column.heading === "function" ? column.heading() : column.heading}
+  </div>
+);
+
+/** Props of {@link RowCells}. */
+interface RowCellsProps<Row, Id extends string> {
+  row: Row;
+  columns: DataGridColumn<Row, Id>[];
+  id: string;
+  className: string | undefined;
+  current: boolean;
+  tracks: string;
+  testId?: string;
+}
+
+/**
+ * One row of cells, memoised so unchanged rows skip rendering.
+ *
+ * @param props - {@link RowCellsProps}.
+ * @returns The row.
+ */
+const RowCells = memo(
+  <Row, Id extends string>({
+    row,
+    columns,
+    id,
+    className,
+    current,
+    tracks,
+    testId,
+  }: RowCellsProps<Row, Id>) => (
+    <div
+      className={classnames(styles.row, className)}
+      style={{ gridTemplateColumns: tracks }}
+      aria-current={current ? "true" : undefined}
+    >
+      {columns.map((column) => (
+        <div
+          className={classnames(styles.cell, alignClasses(column.align))}
+          key={`${id}-${column.id}`}
+          data-column-key={column.id}
+          data-testid={testId ? `${testId}-cell-${column.id}` : undefined}
+        >
+          {column.cell(row)}
+        </div>
+      ))}
+    </div>
+  ),
+) as <Row, Id extends string>(props: RowCellsProps<Row, Id>) => ReactNode;
+
+/**
+ * @param props - {@link DataGridProps}.
+ * @returns The grid; it measures its own width with a `ResizeObserver` (disconnected on unmount).
+ */
+export const DataGrid = <Row, Id extends string = string>({
+  rows,
+  columns,
+  rowId,
+  empty,
+  className,
+  rowClassName = () => "",
+  emptyClassName,
+  testId,
+  pinned,
+  isCurrent = () => false,
+  drawer,
+  lead,
+  onRowEnter,
+  onRowLeave,
+}: DataGridProps<Row, Id>) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState(0);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const measure = () => setAvailable(root.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+  const shown = useMemo(
+    () => columns.filter(({ hidden }) => !hidden),
+    [columns],
+  );
+  const sizing = useMemo(
+    () => sizeColumns(shown, available),
+    [shown, available],
+  );
+  const cellsOf = (row: Row) => (
+    <RowCells
+      row={row}
+      columns={shown}
+      id={rowId(row)}
+      className={rowClassName(row)}
+      current={isCurrent(row)}
+      tracks={sizing.tracks}
+      testId={testId}
+    />
+  );
+  const rowOf = (row: Row, slot: "body" | "pinned" = "body") => {
+    const id = rowId(row);
+    if (!drawer) return <Fragment key={id}>{cellsOf(row)}</Fragment>;
+    return (
+      <div
+        key={id}
+        className={styles.slot}
+        data-item={id}
+        data-row-slot={slot}
+        onMouseEnter={() => onRowEnter?.(row)}
+        onMouseLeave={() => onRowLeave?.(row)}
+      >
+        {lead?.(row)}
+        {cellsOf(row)}
+        {drawer(row)}
+      </div>
+    );
+  };
+  return (
+    <div ref={rootRef} className={classnames(styles.datagrid, className)}>
+      <div
+        className={styles.sheet}
+        style={
+          {
+            minWidth: `${sizing.minWidth}px`,
+            width: `${sizing.width}px`,
+          } as CSSProperties
+        }
+        data-testid={testId}
+      >
+        <div className={styles.head}>
+          <div
+            className={styles.headings}
+            style={{ gridTemplateColumns: sizing.tracks }}
+          >
+            {shown.map((column) => (
+              <HeadingCell key={column.id} column={column} />
+            ))}
+          </div>
+        </div>
+        <div className={styles.body}>
+          {pinned != null && (
+            <div
+              className={styles.pinned}
+              data-testid={testId ? `${testId}-pinned` : undefined}
+            >
+              {rowOf(pinned, "pinned")}
+            </div>
+          )}
+          {rows.length ? (
+            rows.map((row) => rowOf(row))
+          ) : empty ? (
+            <div className={classnames(styles.empty, emptyClassName)}>
+              {empty}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DataGrid;

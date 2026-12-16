@@ -20,7 +20,7 @@ import {
   type SVGProps,
 } from "react";
 import { LuX } from "react-icons/lu";
-import { useHoverHint } from "@/components/hoverHint";
+import { useDwellHint } from "@/components/dwellhint";
 import styles from "@/components/textfield/index.module.scss";
 
 /** A glyph component. */
@@ -86,7 +86,7 @@ export const TextField = ({
 }: TextFieldProps) => {
   const innerRef = useRef<HTMLInputElement>(null);
   const fieldRef = inputRef ?? innerRef;
-  const actionHint = useHoverHint(action?.hint ?? action?.label);
+  const actionHint = useDwellHint(action?.hint ?? action?.label);
   const editable = !disabled && !readOnly;
   const clearable = Boolean(clearLabel && value && editable);
   const keepFocus = {

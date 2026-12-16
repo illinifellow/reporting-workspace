@@ -1133,7 +1133,11 @@
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
   .bg-muted
-  [data-cy="trackedMeasurements-btn"] {
+  [data-cy="trackedMeasurements-btn"],
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .bg-bkg-med
+  [data-cy="panelMeasurement-btn"] {
   width: 28px !important;
   transform: translateY(1px) !important;
 }
@@ -1248,7 +1252,8 @@
   [data-panel-id="viewerLayoutResizableLeftPanel"]
   button:has(#icon-thumbnail-view)
   svg,
-:where(.ohifViewer) svg[viewBox="0 0 15.7826087 15.7826087"] {
+:where(.ohifViewer) svg[viewBox="0 0 15.7826087 15.7826087"],
+:where(.ohifViewer) [data-cy="panelMeasurement-btn"] svg {
   color: hsl(var(--foreground)) !important;
   opacity: 0.75 !important;
   transition:
@@ -1268,13 +1273,15 @@
   [data-panel-id="viewerLayoutResizableLeftPanel"]
   button:has(#icon-thumbnail-view):hover
   svg,
-:where(.ohifViewer) svg[viewBox="0 0 15.7826087 15.7826087"]:hover {
+:where(.ohifViewer) svg[viewBox="0 0 15.7826087 15.7826087"]:hover,
+:where(.ohifViewer) [data-cy="panelMeasurement-btn"]:hover svg {
   opacity: 1 !important;
 }
 :where(.ohifViewer) [data-cy="side-panel-header-left"]:focus-visible svg,
 :where(.ohifViewer) [data-cy="side-panel-header-right"]:focus-visible svg,
 :where(.ohifViewer) [data-cy="panelSegmentation-btn"]:focus-visible svg,
-:where(.ohifViewer) [data-cy="trackedMeasurements-btn"]:focus-visible svg {
+:where(.ohifViewer) [data-cy="trackedMeasurements-btn"]:focus-visible svg,
+:where(.ohifViewer) [data-cy="panelMeasurement-btn"]:focus-visible svg {
   opacity: 1 !important;
   color: var(--viewerHighlight) !important;
 }
@@ -1294,7 +1301,8 @@
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableLeftPanel"]
   button:has(#icon-more):disabled
-  svg {
+  svg,
+:where(.ohifViewer) [data-cy="panelMeasurement-btn"]:disabled svg {
   opacity: var(--viewerOpacityDimmed) !important;
   color: hsl(var(--foreground)) !important;
 }
@@ -1303,6 +1311,9 @@
   svg,
 :where(.ohifViewer)
   [data-cy="trackedMeasurements-btn"]:has(.bg-customblue-40)
+  svg,
+:where(.ohifViewer)
+  [data-cy="panelMeasurement-btn"]:has(.bg-customblue-40)
   svg {
   opacity: 1 !important;
   color: var(--viewerTypePrimary) !important;
@@ -1347,7 +1358,9 @@
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableLeftPanel"]
   button:has(#icon-thumbnail-view)
-  * {
+  *,
+:where(.ohifViewer) [data-cy="panelMeasurement-btn"],
+:where(.ohifViewer) [data-cy="panelMeasurement-btn"] * {
   background: none !important;
   background-color: transparent !important;
   border: 0 !important;
@@ -1371,7 +1384,8 @@
   width: 14.39px !important;
   height: 14.39px !important;
 }
-:where(.ohifViewer) [data-cy="trackedMeasurements-btn"] svg {
+:where(.ohifViewer) [data-cy="trackedMeasurements-btn"] svg,
+:where(.ohifViewer) [data-cy="panelMeasurement-btn"] svg {
   width: 12.15px !important;
   height: 12.15px !important;
 }
@@ -4636,11 +4650,94 @@
 :root[data-theme="milk"] {
 }
 
-/* OHIF 3.13 changed three of its 3.12 colour tokens; the viewer keeps the 3.12 values. */
-:where(.ohifViewer) {
-  --highlight: 216 100% 70%;
-  --background: 236 62% 5%;
-  --secondary: 214 66% 48%;
+/* The viewer is neutral graphite (milk in the light theme) with no blue: OHIF's own colour tokens
+   (HSL triplets its utilities read) and the viewer's highlight take the theme's neutral inks, so an
+   active viewport, a selected card, an active tool or a modality mark is told apart by a lighter
+   (darker on milk) neutral line or glyph, never by a hue. */
+:where(.ohifViewer),
+:where([data-ohif-portal]) {
+  --background: 0 0% 4%;
+  --foreground: 0 0% 96%;
+  --card: 0 0% 13%;
+  --card-foreground: 0 0% 96%;
+  --popover: 0 0% 10%;
+  --popover-foreground: 0 0% 96%;
+  --primary: 0 0% 90%;
+  --primary-foreground: 0 0% 4%;
+  --secondary: 0 0% 25%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 0 0% 13%;
+  --muted-foreground: 0 0% 64%;
+  --accent: 0 0% 16%;
+  --accent-foreground: 0 0% 96%;
+  --highlight: 0 0% 90%;
+  --input: 0 0% 25%;
+  --border: 0 0% 21%;
+  --ring: 0 0% 60%;
+}
+:root[data-theme="milk"] :where(.ohifViewer),
+:root[data-theme="milk"] :where([data-ohif-portal]) {
+  --background: 50 11% 91%;
+  --foreground: 20 4% 13%;
+  --card: 45 22% 94%;
+  --card-foreground: 20 4% 13%;
+  --popover: 45 22% 94%;
+  --popover-foreground: 20 4% 13%;
+  --primary: 20 4% 13%;
+  --primary-foreground: 45 22% 94%;
+  --secondary: 43 8% 72%;
+  --secondary-foreground: 20 4% 13%;
+  --muted: 50 11% 91%;
+  --muted-foreground: 30 4% 40%;
+  --accent: 43 11% 83%;
+  --accent-foreground: 20 4% 13%;
+  --highlight: 20 4% 13%;
+  --input: 43 8% 72%;
+  --border: 43 8% 78%;
+  --ring: 30 4% 40%;
+}
+:root {
+  --viewerHighlight: #e6e6e6;
+  --viewerHighlightLight: #f4f4f4;
+  --viewerHighlightRgb: 230 230 230;
+  --viewerHighlightSoft: rgba(230, 230, 230, 0.12);
+  /* The toolbar row stands on the pane's own surface, as the report's toolbar does, and its
+     buttons take the workstation's one icon-button set: box, glyph and gap. */
+  --viewerToolbarSheet: var(--panelColor);
+  --viewerControlHeight: var(--iconButtonBox, var(--controlHeightCompact));
+  --viewerToolbarInk: var(--iconButtonGlyph, var(--iconSize));
+  /* Level labels over the image (`levelOverlay.ts`): discs warm, vertebrae white, on a dark halo;
+     the image stage is black in both themes. */
+  --viewerLevelDiscInk: #ffd479;
+  --viewerLevelVertebraInk: var(--viewerInkOnImage);
+  --viewerLevelHalo: rgb(0 0 0 / 0.75);
+  --viewerLevelFont: var(--viewerTypeFont);
+}
+:root[data-theme="milk"] {
+  --viewerHighlight: #232120;
+  --viewerHighlightLight: #4a4642;
+  --viewerHighlightRgb: 35 33 32;
+  --viewerHighlightSoft: color-mix(
+    in srgb,
+    var(--viewerHighlight) 10%,
+    transparent
+  );
+  --viewerToolbarSheet: var(--panelColor);
+}
+:where(.ohifViewer) .bg-popover.z-20 button svg {
+  width: var(--viewerToolbarInk) !important;
+  height: var(--viewerToolbarInk) !important;
+}
+:where(.ohifViewer) .bg-popover.z-20 .gap-\[4px\] {
+  gap: var(--iconButtonGap, var(--s1));
+}
+/* No plate under an icon at rest: the side panels' collapse buttons are bare glyphs. */
+:where(.ohifViewer) [data-cy^="side-panel-header"] {
+  background-color: transparent !important;
+}
+/* OHIF 3.13's header rules between its right-hand groups. */
+:where(.ohifViewer) .bg-popover.z-20 .absolute.right-0 .border-muted.border-r {
+  display: none !important;
 }
 
 /* Study items of the series panel (`data-study`, `data-study-edge` on OHIF's study item when the

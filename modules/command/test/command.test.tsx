@@ -61,7 +61,7 @@ describe("command/INVOKE", () => {
 describe("CommandButton", () => {
   it("is disabled with the reason as its title when the command cannot run", () => {
     renderWithStore(<CommandButton id={"dock.focus.report"} />);
-    const button = screen.getByRole("button", { name: "Focus the report" });
+    const button = screen.getByRole("button", { name: "Show or hide the report" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute(
       "title",

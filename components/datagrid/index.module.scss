@@ -1,0 +1,112 @@
+/**
+ * DataGrid: the root clips sideways; the sheet takes the computed width. The header block sticks
+ * to `--datagridStickyTop`, painted with the panel colour, and can reach past the sheet by
+ * `--datagridStickyReach` and cover `--datagridStickyCover` above itself. A slot stacks its row
+ * over the lead and drawer in one grid cell.
+ */
+.datagrid {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100%;
+  }
+
+  .heading {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+    color: inherit;
+    font: inherit;
+    height: var(--controlHeightCompact);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+    padding-top: var(--s2);
+
+    .pinned {
+      position: relative;
+    }
+  }
+
+  .slot {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    > .row {
+      grid-area: 1 / 1;
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: var(--s2) var(--s1);
+  }
+
+  .toEnd {
+    justify-content: flex-end;
+  }
+
+  .toCenter {
+    justify-content: center;
+  }
+}
+
+// Top level: `composes` is allowed only on a top-level single class.
+.head {
+  position: sticky;
+  top: var(--datagridStickyTop);
+  z-index: var(--layerContent);
+  background-color: var(--panelColor, transparent);
+  margin-inline: calc(var(--datagridStickyReach, 0rem) * -1);
+  padding-inline: var(--datagridStickyReach, 0rem);
+  composes: castsBelow from global;
+
+  &::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: var(--datagridStickyCover, 0);
+    background-color: var(--panelColor, transparent);
+  }
+
+  .headings {
+    display: grid;
+    align-items: center;
+    user-select: none;
+    padding: var(--s1) 0;
+  }
+}
+
+// Top level, so a consumer's row class of the same weight overrides it.
+.row {
+  display: grid;
+  min-height: 3.25rem;
+  contain: layout paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 3.75rem;
+}
+
+// Top level, so the consumer's empty class overrides it.
+.empty {
+  width: 100%;
+}

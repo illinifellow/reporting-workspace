@@ -8,6 +8,7 @@
  * - the embedded Postgres (PGlite, wasm) and the native argon2 binding load from `node_modules` on the
  *   server instead of being bundled;
  * - `/dicom-web/*` is served by the authenticated API route `/api/dicom-web/*` on the same origin;
+ * - `/case/<id>` is the workspace page with that case open (`modules/case/useCaseRoute`);
  * - every response carries the security headers of `server/http/securityHeaders.js`;
  * - the embedded OHIF viewer builds with the app (`modules/viewer/build/webpack.js`).
  *
@@ -32,6 +33,7 @@ module.exports = (phase) => ({
   async rewrites() {
     return [
       { source: "/dicom-web/:path*", destination: "/api/dicom-web/:path*" },
+      { source: "/case/:case", destination: "/?case=:case" },
     ];
   },
   async headers() {

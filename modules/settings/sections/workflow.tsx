@@ -2,7 +2,7 @@
  * Workflow: pin the active case, open the next case automatically after signing (Auto Next,
  * on by default), fix look-alike letters, and how saving works.
  */
-import { SettingRow } from "@/components/settingRow";
+import { FieldLine } from "@/components/fieldline";
 import { useStrings } from "@/modules/i18n";
 import { ToggleRow } from "@/modules/settings/sections/toggleRow";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
@@ -30,12 +30,12 @@ export const WorkflowSection = () => {
         label={strings.fixLookalike}
         description={strings.fixLookalikeDescription}
       />
-      <SettingRow
-        label={strings.autosave}
-        description={strings.autosaveDescription}
+      <FieldLine
+        name={strings.autosave}
+        explanation={strings.autosaveDescription}
       >
         {() => null}
-      </SettingRow>
+      </FieldLine>
     </>
   );
 };

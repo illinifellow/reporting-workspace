@@ -1,0 +1,16 @@
+# The patient sheet under the open case of the worklist. Read through modules/patient/config.ts.
+
+# Sections of the sheet, top to bottom, and whether each stands open on a first visit.
+sections:
+  - { id: patient, open: true }
+  - { id: history, open: true }
+  - { id: studies, open: true }
+
+# Whether the sheet is shown on a first visit.
+shown: true
+
+# Browser-storage key of the reader's choices (sheet shown, sections open).
+settingKey: patient.sheet
+
+# How long a copied value says "Copied", ms.
+copiedMs: 1200

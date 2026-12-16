@@ -48,6 +48,12 @@
   --accentTextColor: #ffffff;
   /* The accent's light form on dark surfaces: the focus ring and violet tints. */
   --accentSoftColor: #a99fdc;
+  /* Report headings: the text colour with a slight brand violet in it. */
+  --headingTintColor: color-mix(
+    in srgb,
+    var(--accentSoftColor) 35%,
+    var(--textColor)
+  );
   --accentSurfaceColor: color-mix(
     in srgb,
     var(--accentSoftColor) 14%,
@@ -102,6 +108,11 @@
   --accentColor: #6c5fc7;
   --accentTextColor: #ffffff;
   --accentSoftColor: var(--accentColor);
+  --headingTintColor: color-mix(
+    in srgb,
+    var(--accentColor) 40%,
+    var(--textColor)
+  );
   --accentSurfaceColor: color-mix(
     in srgb,
     var(--accentColor) 12%,
@@ -147,7 +158,24 @@
   /* The same ring drawn inside a box (panes, cards, rows), so it never spills over a neighbour. */
   --focusRingInset: inset 0 0 0 var(--focusRingWidth) var(--focusRingColor);
   /* The violet tint of a selected item (rail entry, settings section, open case, current row); translucent, so it reads on any surface. */
-  --accentTintColor: color-mix(in srgb, var(--accentSoftColor) 14%, transparent);
+  --accentTintColor: color-mix(
+    in srgb,
+    var(--accentSoftColor) 14%,
+    transparent
+  );
+  /* A hover hint in the status bar: a muted amber, noticeable without shouting, in both themes. */
+  --hintColor: color-mix(
+    in srgb,
+    var(--warnColor) 70%,
+    var(--secondaryTextColor)
+  );
+  /* A focused text field: its edge in the soft accent, its fill one step lifted. */
+  --fieldFocusEdgeColor: color-mix(
+    in srgb,
+    var(--accentSoftColor) 70%,
+    transparent
+  );
+  --fieldFocusColor: color-mix(in srgb, var(--textColor) 4%, var(--fieldColor));
   /* Controls. */
   --controlHeight: calc(var(--u) * 20); /* 40 */
   /* Type. */
@@ -180,10 +208,17 @@
   --panePadding: var(--s3);
   --paneHeaderHeight: calc(var(--u) * 20); /* 40 */
   --paneHeaderGap: var(--s2);
+  /* A pane folded to a strip: narrower than a header is tall, wide enough for its glyph and name. */
+  --paneStripWidth: calc(var(--u) * 16); /* 32 */
   --paneMinHeight: calc(var(--u) * 60);
   --statusBarHeight: calc(var(--u) * 16); /* 32 */
   --controlHeightCompact: calc(var(--u) * 14); /* 28 */
   --iconSize: calc(var(--u) * 8); /* 16 */
+  /* The one icon-button set: the square box of every bare-glyph control, its glyph, and the gap
+     between neighbours in a toolbar, footer or pane header. */
+  --iconButtonBox: var(--controlHeightCompact); /* 28 */
+  --iconButtonGlyph: var(--iconSize); /* 16 */
+  --iconButtonGap: var(--s1); /* 4 */
   --focusRingOffsetOutside: 2px;
   /* Type roles. */
   --textMeta: 12px;
