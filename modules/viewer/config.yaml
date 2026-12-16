@@ -1,0 +1,11 @@
+# Embedded OHIF viewer (modules/viewer). Read by the component (config.ts) and by the webpack setup
+# (build/webpack.js), so the root class lives in one place.
+# Root class of every viewer instance; OHIF's page-wide CSS is scoped to it.
+scopeClass: ohifViewer
+# Same-origin DICOMweb root the server serves behind the session.
+dicomwebPath: /dicom-web
+# OHIF data source and mode route names of the embedded viewer.
+dataSourceName: workspace
+modeRoute: workspace
+# Upper bound of DICOM decode workers, shared by every viewer on the page.
+maxWebWorkers: 4

@@ -8,13 +8,15 @@
  * - the embedded Postgres (PGlite, wasm) and the native argon2 binding load from `node_modules` on the
  *   server instead of being bundled;
  * - `/dicom-web/*` is served by the authenticated API route `/api/dicom-web/*` on the same origin;
- * - every response carries the security headers of `server/http/securityHeaders.js`.
+ * - every response carries the security headers of `server/http/securityHeaders.js`;
+ * - the embedded OHIF viewer builds with the app (`modules/viewer/build/webpack.js`).
  *
  * @param {string} phase - Next build phase; the development server needs `eval` for live reload.
  * @returns {import("next").NextConfig} The configuration.
  */
 const { PHASE_DEVELOPMENT_SERVER } = require("next/constants");
 const { buildSecurityHeaders } = require("./server/http/securityHeaders.js");
+const { applyViewerWebpack } = require("./modules/viewer/build/webpack.js");
 
 module.exports = (phase) => ({
   reactStrictMode: true,
@@ -42,9 +44,9 @@ module.exports = (phase) => ({
       },
     ];
   },
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
     config.resolve.extensions.push(".yaml", ".yml");
     config.module.rules.push({ test: /\.ya?ml$/, use: "yaml-loader" });
-    return config;
+    return applyViewerWebpack(config, { isServer });
   },
 });

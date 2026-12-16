@@ -22,6 +22,7 @@ export default defineConfig([
     "**/coverage/",
     "next-env.d.ts",
     "server/db/migrations/",
+    "modules/viewer/ohif/",
     "**/test/**",
     "**/*.test.ts",
     "**/*.test.tsx",
