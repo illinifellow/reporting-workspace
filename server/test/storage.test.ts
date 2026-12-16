@@ -1,13 +1,18 @@
 /**
  * Storage keys and DICOMweb paths: only safe keys reach a backend, and only the three DICOMweb shapes
  * map to storage. Breaks if a crafted path (`..`, absolute, odd characters) could read outside the
- * storage root or an unlisted file could be served.
+ * storage root, an unlisted file could be served, or an R2 body is announced with a length other
+ * than the bytes streamed on.
  */
 import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { resolveDicomwebPath } from "@/server/dicomweb/routes";
-import { createLocalStorage, isSafeStorageKey } from "@/server/storage";
+import {
+  createLocalStorage,
+  decodedContentLength,
+  isSafeStorageKey,
+} from "@/server/storage";
 
 describe("storage keys", () => {
   it.each(["../etc/passwd", "/abs", "a/../b", "a//b", "a/b\u0000", ""])(
@@ -31,6 +36,28 @@ describe("storage keys", () => {
     for await (const chunk of stored!.body) chunks.push(chunk as Buffer);
     expect(Buffer.concat(chunks).toString()).toBe("hello");
     expect(await storage.get("dicom-web/missing")).toBeNull();
+  });
+});
+
+describe("R2 body length", () => {
+  // R2 answers JSON gzip-encoded without Content-Length; announcing 0 for it would send every
+  // DICOMweb JSON file to the viewer empty.
+  it("is unknown without Content-Length or for a content-encoded body", () => {
+    expect(
+      decodedContentLength(new Headers({ "content-encoding": "gzip" })),
+    ).toBeNull();
+    expect(
+      decodedContentLength(
+        new Headers({ "content-length": "120", "content-encoding": "gzip" }),
+      ),
+    ).toBeNull();
+    expect(decodedContentLength(new Headers())).toBeNull();
+  });
+
+  it("is the announced length for a plain body", () => {
+    expect(
+      decodedContentLength(new Headers({ "content-length": "2508800" })),
+    ).toBe(2508800);
   });
 });
 

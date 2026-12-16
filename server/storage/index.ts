@@ -112,6 +112,23 @@ export interface R2Settings {
 }
 
 /**
+ * Size of a fetched body as the reader will receive it.
+ *
+ * R2 answers compressible objects gzip-encoded and without `Content-Length`; `fetch` decodes the body,
+ * so any announced length then describes the encoded bytes, not the ones streamed on.
+ *
+ * @param headers - Response headers.
+ * @returns The length when `Content-Length` is present and the body is not content-encoded, else
+ *   `null`.
+ */
+export const decodedContentLength = (headers: Headers): number | null => {
+  const header = headers.get("content-length");
+  if (header === null || headers.get("content-encoding")) return null;
+  const length = Number(header);
+  return Number.isSafeInteger(length) && length >= 0 ? length : null;
+};
+
+/**
  * Storage in a private R2 bucket over the S3 API (signed requests, no public URLs).
  *
  * @param settings - Account, keys and bucket.
@@ -138,12 +155,11 @@ export const createR2Storage = (settings: R2Settings): ObjectStorage => {
       if (response.status === 404) return null;
       if (!response.ok || !response.body)
         throw new Error(`R2 GET answered ${response.status}`);
-      const length = Number(response.headers.get("content-length"));
       return {
         body: Readable.fromWeb(
           response.body as import("node:stream/web").ReadableStream<Uint8Array>,
         ),
-        contentLength: Number.isFinite(length) ? length : null,
+        contentLength: decodedContentLength(response.headers),
       };
     },
     put: async (key, bytes, contentType) => {

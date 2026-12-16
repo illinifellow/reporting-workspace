@@ -1,0 +1,38 @@
+# Conversion rules of the private demo snapshot (`scripts/load-snapshot.ts`).
+
+# Report section headings of the snapshot, matched case-insensitively without a trailing colon, mapped
+# to the headings written into the report document. `level` 2 is a section, 3 a part of a section;
+# `within` names the section a part belongs to, and that section's heading is inserted before the
+# part when the report has not opened it yet. A heading missing here stops the load.
+headings:
+  EXAM: { title: Exam, level: 2 }
+  HISTORY: { title: History, level: 2 }
+  CLINICAL HISTORY: { title: History, level: 2 }
+  INDICATION: { title: History, level: 2 }
+  COMPARISON: { title: Comparison, level: 2 }
+  COMPARISON STUDIES: { title: Comparison, level: 2 }
+  TECHNIQUE: { title: Technique, level: 2 }
+  FINDINGS: { title: Findings, level: 2 }
+  IMPRESSION: { title: Conclusion, level: 2 }
+  CONCLUSION: { title: Conclusion, level: 2 }
+  GENERAL: { title: General, level: 3, within: Findings }
+  LEVELS: { title: Levels, level: 3, within: Findings }
+  CONUS AND INTRASPINAL:
+    { title: Conus and intraspinal, level: 3, within: Findings }
+  CORD AND INTRASPINAL:
+    { title: Cord and intraspinal, level: 3, within: Findings }
+
+# Section headings every report must end up with.
+requiredHeadings: [Findings, Conclusion]
+
+# Characters replaced before the Latin-only check (typographic quotes, spaces and hyphens).
+replacements:
+  "‘": "'"
+  "’": "'"
+  "“": '"'
+  "”": '"'
+  " ": " "
+  " ": " "
+  " ": " "
+  "‐": "-"
+  "‑": "-"
