@@ -1,0 +1,198 @@
+# Operations
+
+How to run Reporting Workspace locally, configure it, load data, reset the demo, test it, read its logs and deploy it.
+
+## Requirements
+
+- Node.js 24 (`.nvmrc`), Yarn 1.
+- Nothing else for a local run: the database is an embedded Postgres (PGlite) and storage is a local folder.
+- For a deployment: a Vercel project, a Neon Postgres database, a private Cloudflare R2 bucket and, for the AI helpers, a Gemini API key.
+
+## Local run
+
+```bash
+cp .env.example .env
+yarn install
+yarn hash-password tester     # type a password, paste the printed line into .env
+yarn local                    # install + next dev over HTTPS on port 3000
+```
+
+Open [https://localhost:3000](https://localhost:3000).
+
+`yarn local` is `yarn install --non-interactive && yarn start`; `yarn start` is `next dev --webpack --experimental-https -p 3000`. HTTPS is needed because the session cookie uses the `__Host-` prefix (always `Secure`) and the viewer needs a secure context. Next.js creates a development certificate in `certificates/` on the first start (ignored by git).
+
+### What the first start does
+
+With `DATABASE_URL` unset, the server opens PGlite in `.data/pglite` (`server/config.yaml` → `database.pgliteDataDir`), applies the migrations from `server/db/migrations`, and, because `database.seedPhantomWhenEmpty` is on and `seed_cases` is empty, fills it with generated phantom data:
+
+- six fictional patients (Jane Doe, Sherlock Holmes, Ellen Ripley, Marty McFly, Sarah Connor, Atticus Finch) with lumbar or cervical spine MR studies, some with priors (`server/demo/phantom.yaml`);
+- for every study a sagittal and an axial T2 series of synthetic slices, written as static DICOMweb files (series list, metadata, frames) into `.data/storage/dicom-web/` (`storage.localDir`);
+- level maps for every series, a prefilled report per case, and six months of generated statistics history.
+
+The phantom generator is deterministic and uses no input data. Delete `.data/` to start over. A database that already holds a snapshot is never touched by the phantom fill.
+
+The `.data/pglite` folder can be open in one process only. Stop the dev server before pointing another tool (for example the snapshot loader) at the same folder.
+
+## Environment variables
+
+Every variable is optional for a local run. All are described in `.env.example`; `.env` is never committed (`.gitignore` keeps only `.env.example`).
+
+- **`DATABASE_URL`** — Neon connection string (pooled URL from the Neon console); unset: embedded PGlite in `.data/pglite`
+- **`AUTH_PASSWORD_HASH_RADIOLOGIST`** — argon2id hash of the radiologist password; unset: that role cannot sign in
+- **`AUTH_PASSWORD_HASH_TESTER`** — argon2id hash of the tester password; unset: that role cannot sign in
+- **`AUTH_PASSWORD_HASH_ADMIN`** — argon2id hash of the admin password; unset: that role cannot sign in
+- **`R2_ACCOUNT_ID`** — Cloudflare account id (dashboard → R2 → Account ID); unset: all four needed for R2; otherwise `.data/storage`
+- **`R2_ACCESS_KEY_ID`** — R2 API token access key id
+- **`R2_SECRET_ACCESS_KEY`** — R2 API token secret
+- **`R2_BUCKET`** — bucket name
+- **`LLM_PROVIDER`** — `gemini`, `fake` or `claude-local`; unset: `llm.provider` in `server/config.yaml` (`fake`)
+- **`GEMINI_API_KEY`** — Google AI Studio key (free tier works); unset: with `gemini`: AI buttons answer 503 `LLM_NOT_CONFIGURED`
+
+With none of the three password hashes set, sign-in answers 503 `AUTH_NOT_CONFIGURED`.
+
+### Language-model providers
+
+- `gemini` — the deployed stand. The models in `llm.gemini.models` are tried in order; one that is missing, overloaded or out of quota passes the request to the next. A call slower than 15 s fails with 502 `LLM_FAILED`.
+- `fake` — deterministic answers from the request text (the conclusion is "Findings summarised: " plus the first sentence of Findings; the review suggests one change). For tests and local runs without a key.
+- `claude-local` — runs the `claude` command-line tool on a developer's own machine (`llm.claudeLocal`). It cannot work on a deployment.
+
+Per user at most 10 calls in 10 minutes; the whole deployment at most 300 a day (`rateLimits.llm`, `rateLimits.llmDaily`).
+
+## Passwords
+
+Passwords are never stored or printed. Only argon2id hashes live in the environment.
+
+```bash
+yarn hash-password radiologist
+```
+
+Type the password (it is not echoed; it can also be piped in) and press Enter. The script prints:
+
+1. the hash as is — paste it into a hosting dashboard (Vercel environment variables);
+2. a ready `.env` line such as `AUTH_PASSWORD_HASH_RADIOLOGIST=\$argon2id\$v=19\$…`, with every `$` escaped as `\$`, because Next.js expands `$NAME` inside `.env` values and would cut an unescaped hash at its first `$`.
+
+The role argument (`radiologist`, `tester`, `admin`) only names the variable in the printed line; the hash is the same either way. To change a password, generate a new hash and replace the variable; existing sessions stay valid until they expire or sign out.
+
+## Demo data
+
+### The seed
+
+The initial demo state lives in the database itself, in the `seed_*` tables. It is filled once by a loader, never by migrations:
+
+- locally and in tests, by the phantom generator (automatic on an empty embedded database);
+- on the stand, by the private snapshot loader.
+
+Nothing about the stand's cases (studies, reports, level maps) is in the repository. The repository holds only the loader and its conversion rules.
+
+### Loading the private snapshot
+
+The snapshot is a folder kept outside the repository: `snapshot.json` (patients, studies with series, cases with priors, the reports as sections of paragraphs, level maps as per-slice labels in image pixels) and a `dicomweb/` folder beside it with each series' metadata.
+
+```bash
+# into Neon (the stand)
+DATABASE_URL='postgres://…' npx tsx --require ./scripts/yamlRequire.cjs \
+  scripts/load-snapshot.ts <path-to-seed>/snapshot.json
+
+# into a local embedded database (not the folder a running dev server holds)
+npx tsx --require ./scripts/yamlRequire.cjs \
+  scripts/load-snapshot.ts <path-to-seed>/snapshot.json --pglite .data/pglite-snapshot
+```
+
+Options:
+
+- `--dicomweb <folder>` — where the series metadata is read for level-map geometry; default `dicomweb/` beside the snapshot;
+- `--pglite <folder>` — load into an embedded database instead of `DATABASE_URL`.
+
+The loader insists on exactly one target: `DATABASE_URL` or `--pglite`, never both or neither, so an unset variable never falls through to a local database by accident.
+
+What it does, in one transaction: validates the snapshot against its schema; converts each report into the report document format (headings renamed by `server/demo/snapshot.yaml`, typographic characters normalised, then the server's own document and Latin-only checks); turns pixel label positions into patient coordinates from the DICOM metadata; replaces the `seed_*` tables; restores the working tables from them (every case `unread`, assigned to the default user, with one `prefill` version); raises `meta.dataset_epoch`. Every problem found is printed and the run exits non-zero with nothing written. Ids are deterministic, so a re-run yields the same rows. A re-run replaces the demo set.
+
+The loader does not copy image files. The DICOMweb files must already be in storage under `dicom-web/studies/<StudyInstanceUID>/…` (series list as `series/index.json`, each series' metadata as `series/<SeriesInstanceUID>/metadata`, frames as `…/instances/<SOPInstanceUID>/frames/<n>`). Upload them to the R2 bucket with any S3-compatible tool, or copy them into `.data/storage/dicom-web/` for a local run.
+
+### Demo reset
+
+A tester or admin presses Settings → Data → **Reset demo data** (`POST /api/demo/reset`, `{ "resetSettings": false }`). In one transaction:
+
+- report versions, key image records, reading intervals, read facts, voice logs and other work data are deleted;
+- cases, statuses and prefilled reports are copied back from `seed_*`;
+- the statistics become the generated six-month history again;
+- the user's settings (`user_state`) are cleared only when `resetSettings` is true;
+- `meta.dataset_epoch` grows, so any tab that loaded data before the reset has its stale writes refused and reloads.
+
+Key image files and DICOM files stay in storage (key images are content-addressed and harmless). Restored cases keep a fixed arrival order spread over the last 12 hours (`demo.arrivalSpreadMinutes`). The reset is limited to 5 per hour per user and can be switched off with `demo.resetEnabled: false`.
+
+## Database migrations
+
+The schema source is `server/db/schema.ts`.
+
+```bash
+yarn db:generate   # writes a new SQL migration into server/db/migrations
+yarn db:migrate    # applies pending migrations to DATABASE_URL
+```
+
+The embedded database applies migrations by itself on first use. Against Neon, `yarn build` runs `scripts/migrate.ts` before `next build`, so every deployment migrates first; without `DATABASE_URL` that step does nothing. A failed migration stops the build.
+
+## Tests
+
+```bash
+yarn test                                   # every suite
+yarn test modules/report                    # suites under a path
+yarn test --findRelatedTests modules/report/merge.ts
+```
+
+`yarn test` is `NODE_OPTIONS=--experimental-vm-modules jest --maxWorkers=2`. The VM-modules flag is required: PGlite loads its WebAssembly through a dynamic `import()`, and `@react-pdf/renderer` and the avatar library ship ES modules only. Started without the flag, `jest.config.js` stops at once with that instruction. Two workers keep the machine usable.
+
+Two jest projects share one config (built on `next/jest`, SWC transform, `.env` loading, YAML compiled the way webpack serves it):
+
+- `client` — jsdom: components, modules, sagas, store (set-up in `test/clientSetup.ts`, helpers such as `test/renderWithStore.tsx`);
+- `server` — Node: files under `server/` or named `*.server.test.ts`; each runs on a fresh in-memory PGlite database (`test/serverSetup.ts`).
+
+The server suites (`server/test/`) call the real route handlers through `server/test/harness.ts`, so they test the API end to end: sign-in, sessions, the route layer (405, 401, 403, origin, epoch, 429, 413, 415, 422 depth and size, malformed JSON, extra fields), case reads, versions with 409 and 423, sign and hold, key image uploads (forged files, mismatched pixels), storage, DICOMweb, snapshot conversion, the phantom generator, statistics facts and metrics, the AI helpers on the fake provider, and the endpoint registry. Client suites cover the dock layout algebra, the merge, the laterality check, the validator, the outbox drain and journal, state sync, the keymap, the command layer, the caption builder, history grouping and difference, and the components.
+
+There is no end-to-end browser suite yet.
+
+Other checks:
+
+```bash
+yarn typecheck   # tsc --noEmit
+yarn lint        # eslint
+```
+
+## Logs
+
+The server writes one JSON line per event (`modules/logger`): `info` and `debug` to stdout, `warn` and `error` to stderr. Fields: `time`, `level`, `msg`, plus structured ones such as `requestId`, `route`, `status`, `durationMs`, `code`. The route layer writes one line per request; an unexpected failure is logged at `error` with the request id that the client also receives in the error body. No request body, report text or personal detail is logged.
+
+On Vercel these lines appear in the project's runtime logs and can be filtered by `requestId`. There is no error-tracking service.
+
+## Deployment
+
+The stand runs at [r.illinifellow.com](https://r.illinifellow.com) on Vercel, with Neon Postgres and a private Cloudflare R2 bucket.
+
+### Setting one up
+
+1. **Neon.** Create a project and database; copy the pooled connection string.
+2. **R2.** Create a private bucket (no public access, no custom domain) and an API token with read and write rights on it. Upload the DICOMweb files under `dicom-web/` (see [Loading the private snapshot](#loading-the-private-snapshot)).
+3. **Vercel.** Import the repository as a Next.js project on Node.js 24. Set the environment variables: `DATABASE_URL`, the password hashes you want (as printed by `yarn hash-password`, the unescaped form), the four `R2_*` variables, `LLM_PROVIDER=gemini` and `GEMINI_API_KEY`.
+4. **First deploy.** Vercel runs `yarn build`: migrations against Neon, then `next build`.
+5. **Data.** Run the snapshot loader against `DATABASE_URL` from your machine. A Neon database is never filled with phantom data.
+6. Open the deployment and sign in.
+
+Vercel deploys `master` on every push. There is no separate CI.
+
+### What the build ships
+
+- Next.js pages and API routes (serverless functions). `next.config.js` keeps PGlite and argon2 as external server packages, traces the migrations into every API function and the Swagger UI files into `/api/docs/[asset]`.
+- Rewrites: `/dicom-web/*` → `/api/dicom-web/*`, `/case/<id>` → `/?case=<id>`.
+- Security headers on every response (`server/http/securityHeaders.js`): a Content-Security-Policy that allows the same origin only, plus `wasm-unsafe-eval`, workers and `blob:` for the viewer's image codecs and captured frames; COOP and COEP for cross-origin isolation, which the viewer needs for `SharedArrayBuffer`.
+- The proxy (`proxy.ts`) sends a page request without a session cookie to `/login?next=<path>`; the API answers 401 on its own. Paths served without a session are listed once in `modules/routes/config.yaml`.
+
+## Troubleshooting
+
+- **"Sign-in is not set up"** — no `AUTH_PASSWORD_HASH_*` is set; generate one and restart
+- **the right password is refused locally** — the hash in `.env` was pasted without `\$` escapes; use the `.env` line the script prints
+- **jest stops with "Jest needs Node's VM modules"** — run `yarn test`, or set `NODE_OPTIONS=--experimental-vm-modules`
+- **the loader says "Name exactly one target"** — set `DATABASE_URL` or pass `--pglite`, not both
+- **the loader cannot open the PGlite folder** — a dev server holds it; stop it or load into another folder
+- **AI buttons answer 503** — `LLM_PROVIDER=gemini` without `GEMINI_API_KEY`
+- **AI buttons answer 429 `LLM_DAILY_CAP`** — the deployment's daily cap is spent; it resets after 24 h
+- **a tab keeps reloading its data after a reset** — expected once: its writes carried the old dataset epoch

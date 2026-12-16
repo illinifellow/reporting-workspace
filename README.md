@@ -1,13 +1,190 @@
 # Reporting Workspace
 
-A workspace where a radiologist goes through a list of studies, opens one, looks at its images, writes the report, puts key images right into the text and signs it.
+Reporting Workspace is a workstation for a radiologist. It shows the list of cases assigned to the reader, opens a case with its imaging studies in an embedded viewer, and gives a report editor beside the images. The reader writes the report as rich text, places key images from the viewer right into the text with a caption under each one, and signs the report when it is done. Every change is saved automatically, a reload brings the report back exactly as it was (key images in their places), two tabs or two computers never overwrite each other without the reader knowing, and work done without a network is kept and sent once the connection returns.
 
-This page will grow with the project. Right now the repository holds the empty application shell.
+The application is one Next.js project: the pages and the API live together, the data lives in Postgres, and the image files and key images live in object storage.
+
+- Live stand: [r.illinifellow.com](https://r.illinifellow.com). The sign-in screen asks for a password only; the password is handed over together with the link and is never shown on the screen or written in this repository.
+- API reference of a running instance: `/api/docs` (Swagger UI, generated from the code; open to the tester and admin roles).
+
+## Contents
+
+- [What the product does](#what-the-product-does)
+- [Running it on your computer](#running-it-on-your-computer)
+- [Passwords and roles](#passwords-and-roles)
+- [Configuration](#configuration)
+- [How the open questions are answered](#how-the-open-questions-are-answered)
+- [How it is built, in short](#how-it-is-built-in-short)
+- [Tests](#tests)
+- [Deployment](#deployment)
+- [Known gaps](#known-gaps)
+- [Documentation](#documentation)
+
+## What the product does
+
+| Area        | What the reader gets                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| Worklist    | cases with status Unread, Draft, On hold, Signed; tabs, search, sort, cards or a table by pane width   |
+| Viewer      | embedded OHIF viewer: target study and priors, scroll, window/level, zoom, pan, measurements, layouts  |
+| Report      | rich text (headings, bold, italic, underline, lists), undo and redo, a prefilled draft per case        |
+| Key images  | captured from the viewer into the caret, by button, shortcut or drag; caption under each; move, delete |
+| Saving      | autosave with a constant indicator (saved, saving, offline, failed), exact restore after a reload      |
+| Two windows | one editing tab per case, a three-way merge or an explicit choice when two windows changed one report  |
+| Sign        | sign checks, a 10-minute hold with Reopen, then the report is signed for good and read-only            |
+| Checks      | blocking sign checks, warnings, a deterministic laterality check, AI review suggestions                |
+| AI helpers  | Generate conclusion and Review with AI through a language model (Gemini on the stand)                  |
+| History     | every saved version, grouped into editing sessions, with the difference shown and Restore              |
+| Offline     | every write waits in a browser journal and is sent in order when the server answers again              |
+| Keyboard    | command palette (⌘K / Ctrl+K), chords, a Space leader key, every shortcut rebindable in Settings       |
+| PDF         | Download PDF of the report, with patient panel, key images and signature block                         |
+| Stats       | the reader's own reading statistics: Today, Speed, Second looks, Reporting, Workload                   |
+| Layout      | a dock of panes the reader can resize, move, fold, close and pop out into separate browser windows     |
+| Voice       | dictation and spoken commands, developed on the `voice` branch (see [Known gaps](#known-gaps))         |
+
+The full walk-through for a reader is in [docs/user-guide.md](docs/user-guide.md).
+
+"Sent to the clinic" in the report's bottom bar is a status label: it means the hold is over and the report is signed for good. Nothing is delivered to any outside system.
 
 ## Running it on your computer
 
-1. Install Node.js 24 from [nodejs.org](https://nodejs.org) and Yarn 1 with `npm install -g yarn`.
-2. Download the project: `git clone https://github.com/illinifellow/reporting-workspace.git`, then `cd reporting-workspace`.
-3. Install its libraries: `yarn install`.
-4. Copy `.env.example` to a new file named `.env` and fill in the values it describes.
-5. Start it: `yarn start`, then open [https://localhost:3000](https://localhost:3000) in the browser. The first start creates a local database with a few made-up demo cases; signing in needs a password hash in `.env` (see `.env.example`).
+You need a Mac, Linux or Windows computer with a terminal. No database server, Docker or cloud account is needed for a local run: the app brings its own embedded Postgres (PGlite) and keeps its files in a folder of the project.
+
+1. Install Node.js 24 from [nodejs.org](https://nodejs.org) (the repository's `.nvmrc` says `24`; with nvm, run `nvm use`).
+2. Install Yarn 1: `npm install -g yarn`.
+3. Download the project and enter its folder:
+
+   ```bash
+   git clone https://github.com/illinifellow/reporting-workspace.git
+   cd reporting-workspace
+   ```
+
+4. Make your own settings file: copy `.env.example` to a new file named `.env` in the same folder. Every variable in it is optional for a local run, but without at least one password hash nobody can sign in, so do the next step.
+5. Make a password for yourself (see [Passwords and roles](#passwords-and-roles)):
+
+   ```bash
+   yarn install
+   yarn hash-password tester
+   ```
+
+   Type the password you want, press Enter, and copy the printed `.env` line into `.env`.
+
+6. Start the app:
+
+   ```bash
+   yarn local
+   ```
+
+   `yarn local` installs the libraries and starts the development server over HTTPS on port 3000 (`next dev --experimental-https`). On the first start Next.js creates a local certificate in `certificates/`; the browser may ask you to trust it.
+
+7. Open [https://localhost:3000](https://localhost:3000), type your password and press Enter.
+
+On the first request the server creates the embedded database in `.data/pglite`, applies the migrations and fills it with six generated phantom cases (synthetic lumbar and cervical spine MR studies, some with priors, with fictional patients and prefilled reports). Their image files go to `.data/storage`. Both folders are ignored by git. Delete `.data/` to start over from nothing.
+
+Other commands:
+
+| Command              | What it does                                                              |
+| -------------------- | ------------------------------------------------------------------------- |
+| `yarn start`         | the development server only, without the install step                     |
+| `yarn build`         | migrations against `DATABASE_URL` (skipped without it), then `next build` |
+| `yarn start:prod`    | serves a production build                                                 |
+| `yarn test`          | the jest suites (client in jsdom, server on an in-memory PGlite)          |
+| `yarn typecheck`     | `tsc --noEmit`                                                            |
+| `yarn lint`          | ESLint over the project                                                   |
+| `yarn db:generate`   | generates a SQL migration from `server/db/schema.ts` (drizzle-kit)        |
+| `yarn db:migrate`    | applies the migrations to the Neon database in `DATABASE_URL`             |
+| `yarn hash-password` | prints the argon2id hash of a password for one of the role variables      |
+
+More detail, including loading the private demo snapshot and resetting the demo data, is in [docs/operations.md](docs/operations.md).
+
+## Passwords and roles
+
+There is one user, John Doe (`server/config.yaml` → `defaultUser`). There is no user name to type: the password alone decides the role the session gets.
+
+| Role          | Variable holding its hash        | What it may do                                                  |
+| ------------- | -------------------------------- | --------------------------------------------------------------- |
+| `radiologist` | `AUTH_PASSWORD_HASH_RADIOLOGIST` | read cases, write and sign reports, own settings and statistics |
+| `tester`      | `AUTH_PASSWORD_HASH_TESTER`      | everything above, plus Reset demo data and the API docs         |
+| `admin`       | `AUTH_PASSWORD_HASH_ADMIN`       | every capability                                                |
+
+The rules behind this table are data in `modules/guard/config.yaml`, read by the client (to disable a button with the reason) and by the server (to refuse the request) alike.
+
+Passwords are never stored anywhere: not in the repository, not in the database, not in logs. Only argon2id hashes live in the environment. To make one, run `yarn hash-password <role>`, type the password (it is not echoed) and press Enter. The script prints the hash twice:
+
+- as is, for a hosting dashboard such as Vercel's environment variables;
+- as a ready `.env` line with every `$` written `\$`, because Next.js expands `$NAME` inside `.env` values and would otherwise cut the hash at its first `$`.
+
+A role whose variable is unset cannot sign in. With none of the three set, sign-in answers "Sign-in is not set up" (503 `AUTH_NOT_CONFIGURED`). Repeated wrong passwords from one address make the server wait longer before each next try (`signInBackoff` in `server/config.yaml`).
+
+## Configuration
+
+Everything that can be a setting is a YAML file read and validated at start; a wrong key or value stops the start with a message naming the file and the key.
+
+- **`config/app.yaml`** — product name, UI locales
+- **`server/config.yaml`** — database folder, storage folder, sessions, hold length, limits, rate limits, LLM, stats
+- **`modules/<name>/config.yaml`** — each module's own behaviour (timings, layout, toolbar, columns, rules)
+- **`modules/<name>/strings.yaml`** — each module's interface text, one block per locale
+- **`modules/guard/config.yaml`** — who may do what, and in which case status
+- **`modules/report/schema.yaml`** — what a report document may hold, its size limits and the allowed character set
+- **`modules/shortcuts/config.yaml`** — default key bindings, leader areas, reserved browser chords
+- **`modules/settings/config.yaml`** — every Settings section, its rows and the preference defaults
+
+Secrets never live in YAML. They are environment variables, all listed with an explanation in `.env.example`:
+
+- **`DATABASE_URL`** — Neon Postgres connection string; when unset: embedded PGlite in `.data/pglite`
+- **`AUTH_PASSWORD_HASH_RADIOLOGIST`, `_TESTER`, `_ADMIN`** — argon2id hash per role; when unset: that role cannot sign in
+- **`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`** — private Cloudflare R2 bucket; when unset: local folder `.data/storage`
+- **`LLM_PROVIDER`** — `gemini`, `fake` or `claude-local`; when unset: `llm.provider` from `server/config.yaml` (`fake`)
+- **`GEMINI_API_KEY`** — Gemini API key (Google AI Studio); when unset: with `gemini`: the AI buttons answer 503
+
+## How the open questions are answered
+
+**How a key image is placed and moved in the text.** A key image is a block of its own in the report document, holding only the image id and an editable caption. It goes where the report's caret is, three ways: the "Add key image" button in the viewer's toolbar, the shortcut `Shift+K` while a viewer has the focus, or dragging a frame from a viewport onto the report while holding `Alt` (a line shows where it will land). The editor remembers its caret while the focus is in the viewer, so the reader can scroll to the right slice and press the button without clicking back into the text. The capture is the viewport as the reader set it up (window, zoom, rotation, own measurements) without the level labels and corner text, and its caption is filled from what the frame shows ("Sag T2, right parasagittal, L4-L5, image 7/15"). The image moves by its drag handle or with `Alt+↑` / `Alt+↓`; the caption is edited in place under the image; the image is removed by its remove button or by Backspace/Delete while it is selected, with Undo.
+
+**What happens when two tabs disagree.** In one browser, one tab edits a case at a time: the tab that opened the case last takes a Web Lock for it and the other turns read-only and says so. Across browsers or computers, every save names the version it grew from (`baseSeq`); the server appends a version only on top of the latest one and answers 409 with the latest version otherwise. The client then merges three ways (the common base, its own text, the other text). A clean merge is saved as a new version and the reader sees "Merged with changes made in another window"; when the two texts cannot be merged, a dialog shows both with their differences and the reader picks which one stays. The other text is never lost: it stays in the version history.
+
+**What happens to a key image when the text around it is deleted.** Nothing. The image is a top-level block, so deleting text before or after it never takes it along; it goes away only when it is selected and removed on purpose.
+
+**How a narrow window behaves.** Below 960 px (`narrowWidth` in `modules/workstation/config.yaml`) panes do not shrink into each other or stack as tabs: the focused pane stays open and the others fold into thin strips with a vertical name. A click on a pane in the side bar opens it and folds the previous one. The worklist switches from a table to cards when its pane is narrow, and every toolbar folds the controls it cannot hold into a "⋯" menu instead of squeezing them.
+
+**API shape and data model.** A REST API under `/api`, one definition per route that drives validation, access, rate limits and the OpenAPI document together. Every error has one shape, `{ error: { code, debug, requestId, issues? } }`. The report is not a field of the case: every save appends a row to `report_versions`, and the case keeps the latest `seq` and its status. See [docs/api.md](docs/api.md) and [docs/data-model.md](docs/data-model.md).
+
+## How it is built, in short
+
+- **Frontend:** Next.js 16 (Pages Router), React 18, Redux Toolkit with redux-saga, CSS Modules (Sass), TipTap (ProseMirror) for the report, OHIF Viewer 3.13.19 embedded as a module (not an iframe), Dexie over IndexedDB, a service worker for opening offline.
+- **Backend:** Next.js API routes, zod schemas on every input and output, Drizzle ORM over Neon Postgres (or PGlite locally), argon2id passwords, opaque session tokens in an httpOnly cookie, rate limits and idempotency keys stored in Postgres.
+- **Storage:** DICOMweb files (series lists, metadata, frames) and key images (re-encoded to WebP) in a private Cloudflare R2 bucket, served only through session-checked routes.
+- **Structure:** `components/` (impersonal UI parts), `modules/` (one folder per domain, each with its own slice, sagas, selectors, config and strings), `pages/`, `server/`, `store/` (wiring only).
+- **One path for input:** every action is a command; buttons, shortcuts, the palette and voice all send `command/INVOKE`, so a button, its chord and its spoken phrase never disagree.
+
+The full picture is in [docs/architecture.md](docs/architecture.md).
+
+## Tests
+
+```bash
+yarn test
+```
+
+`yarn test` runs jest with `NODE_OPTIONS=--experimental-vm-modules` and two workers. The flag is needed because PGlite, `@react-pdf/renderer` and the avatar library are ES modules only; started without it, the jest config stops at once and says so. Two projects share the config: `client` (jsdom: components, modules, store) and `server` (Node: the route layer and the services on an in-memory PGlite database). The server suites call the real route handlers, so they cover the API end to end: malformed, huge and deeply nested input, extra fields, a foreign id, XSS in text, a forged image, 409, 423, 429 and the hold. See [docs/operations.md](docs/operations.md#tests).
+
+## Deployment
+
+The stand runs on Vercel, the database on Neon, the files in Cloudflare R2. Vercel builds `master` on every push; `yarn build` applies the database migrations to `DATABASE_URL` before `next build`. There is no other CI. Setting up a deployment from nothing is described in [docs/operations.md](docs/operations.md#deployment).
+
+## Known gaps
+
+- **Voice** (dictation and spoken commands) lives on the `voice` branch and is not merged into `master`. On `master` the Voice pane is a placeholder, the Settings → Voice rows are inert with a reason, and the server already stores the voice log (`/api/voice/*`).
+- **No end-to-end browser suite** yet; tests are jest unit, component and API suites.
+- **No error tracking service**; errors go to the structured server log only.
+- **One user and one locale** (English). Adding a locale is a line in `config/app.yaml` and a block in each `strings.yaml`.
+- **No desktop wrapper**; the app runs in the browser, and panes pop out into browser windows.
+- **The demo data is a closed snapshot**: no way to add cases from the interface; Reset demo data brings the initial set back.
+
+## Documentation
+
+- **[docs/user-guide.md](docs/user-guide.md)** — the reader; what it covers: every screen and action, shortcuts, settings, offline, demo reset
+- **[docs/architecture.md](docs/architecture.md)** — developers; what it covers: modules, store, dock, commands, viewer embedding, sync, stats, voice
+- **[docs/data-model.md](docs/data-model.md)** — developers; what it covers: every table, field and index; versions, key images, lifecycle
+- **[docs/api.md](docs/api.md)** — developers; what it covers: routes, error contract, codes, headers, limits
+- **[docs/validation.md](docs/validation.md)** — developers; what it covers: input guards, document schema, sign checks, Latin-only, laterality
+- **[docs/operations.md](docs/operations.md)** — developers, ops; what it covers: local run, environment, data loading, reset, tests, logs, deployment
+- **[docs/design-system.md](docs/design-system.md)** — developers; what it covers: tokens, themes, type, spacing, components and conventions
