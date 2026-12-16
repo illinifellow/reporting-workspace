@@ -3,6 +3,8 @@
  */
 import { formatUiString } from "@/modules/i18n";
 import type { WorklistStrings } from "@/modules/worklist/strings";
+import { formatDateTime } from "@/modules/datetime";
+import { WORKLIST_CONFIG } from "@/modules/worklist/config";
 
 const DAY_MS = 86_400_000;
 
@@ -58,12 +60,7 @@ export const formatEdited = (
  * @returns The date.
  */
 export const formatStudyDate = (isoDate: string, exact = false): string =>
-  new Date(`${isoDate}T00:00:00`).toLocaleDateString(
-    "en-GB",
-    exact
-      ? { weekday: "long", day: "numeric", month: "long", year: "numeric" }
-      : { day: "numeric", month: "short", year: "numeric" },
-  );
+  formatDateTime(isoDate, exact ? "studyDateLong" : "studyDate");
 
 /**
  * Time left of a hold.
@@ -111,7 +108,96 @@ export const formatPriors = (
  * @returns It in full for a tooltip ("16 Dec 2026, 13:00").
  */
 export const formatExactTime = (iso: string): string =>
-  new Date(iso).toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
+  formatDateTime(iso, "exact");
+
+/**
+ * The priors part of a case with the latest prior's date: "no priors", "2 priors · last 22 May 2020".
+ *
+ * @param count - Number of priors.
+ * @param lastDate - ISO date of the latest prior; `null` without priors.
+ * @param strings - Worklist copy.
+ * @returns The summary.
+ */
+export const formatPriorsSummary = (
+  count: number,
+  lastDate: string | null,
+  strings: Pick<
+    WorklistStrings,
+    "priors" | "onePrior" | "noPriors" | "priorsSummary"
+  >,
+): string =>
+  lastDate === null || count === 0
+    ? formatPriors(count, strings)
+    : formatUiString(strings.priorsSummary, {
+        priors: formatPriors(count, strings),
+        date: formatStudyDate(lastDate),
+      });
+
+/**
+ * A time span as the queue shows it, whole units rounded down: "12 min", "2 h", "3 d".
+ *
+ * @param ms - The span; below a minute reads as one minute.
+ * @param strings - Worklist copy.
+ * @returns The span.
+ */
+export const formatDuration = (
+  ms: number,
+  strings: Pick<
+    WorklistStrings,
+    "durationMinutes" | "durationHours" | "durationDays"
+  >,
+): string => {
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  if (minutes < 60)
+    return formatUiString(strings.durationMinutes, { count: minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24)
+    return formatUiString(strings.durationHours, { count: hours });
+  return formatUiString(strings.durationDays, {
+    count: Math.floor(hours / 24),
   });
+};
+
+/**
+ * How long a case has waited in the queue.
+ *
+ * @param receivedAt - ISO time the case arrived.
+ * @param now - Now, ms.
+ * @param strings - Worklist copy.
+ * @returns The span ({@link formatDuration}).
+ */
+export const formatWaiting = (
+  receivedAt: string,
+  now: number,
+  strings: Pick<
+    WorklistStrings,
+    "durationMinutes" | "durationHours" | "durationDays"
+  >,
+): string => formatDuration(now - Date.parse(receivedAt), strings);
+
+/**
+ * A study description to read: one written in capitals and longer than `sentenceCase.fromLength`
+ * goes to sentence case, the words of `sentenceCase.keepWords` keeping their capitals; any other
+ * description is returned as it is.
+ *
+ * @param text - The description.
+ * @param rule - The rule (default: `config.yaml` → `sentenceCase`).
+ * @returns The description to show.
+ */
+export const readableDescription = (
+  text: string,
+  rule = WORKLIST_CONFIG.sentenceCase,
+): string => {
+  if (
+    text.length <= rule.fromLength ||
+    text !== text.toUpperCase() ||
+    text === text.toLowerCase()
+  )
+    return text;
+  const kept = new Set(rule.keepWords.map((word) => word.toUpperCase()));
+  const lowered = text
+    .split(" ")
+    .map((word) => (kept.has(word) ? word : word.toLowerCase()))
+    .join(" ");
+  return lowered.charAt(0).toUpperCase() + lowered.slice(1);
+};

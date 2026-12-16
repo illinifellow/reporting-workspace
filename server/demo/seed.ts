@@ -10,6 +10,7 @@
  */
 import { eq, sql } from "drizzle-orm";
 import { ensureDefaultUser } from "@/server/auth/session";
+import { SERVER_CONFIG } from "@/server/config";
 import type { Database } from "@/server/db";
 import {
   caseReads,
@@ -83,7 +84,8 @@ export const writeSeedSnapshot = async (
  * Puts the working clinical and report tables back to the `seed_*` state and regenerates the
  * statistics: work data (versions beyond the seed, key image rows, voice log, reading intervals,
  * read facts, roll-ups, idempotency keys, refused-sign counters) is deleted, the clinical and report
- * rows are copied from `seed_*`, and the demo history is written again ending yesterday.
+ * rows are copied from `seed_*` (each case arriving before `now` by a time fixed by its id, within
+ * `demo.arrivalSpreadMinutes`), and the demo history is written again ending yesterday.
  *
  * @param database - Database or an enclosing transaction.
  * @param now - Moment the history is anchored to (default: the current time).
@@ -121,7 +123,9 @@ export const restoreWorkingFromSeed = async (
     );
     await transaction.execute(
       sql`INSERT INTO ${cases} (id, target_study_id, assignee_id, status, latest_seq, hold_until, signed_at, is_historical, created_at, updated_at)
-          SELECT id, target_study_id, ${userId}, status, latest_seq, hold_until, signed_at, is_historical, now(), now() FROM ${seedCases}`,
+          SELECT id, target_study_id, ${userId}, status, latest_seq, hold_until, signed_at, is_historical,
+            ${now}::timestamptz - make_interval(mins => abs(hashtext(id::text) % ${SERVER_CONFIG.demo.arrivalSpreadMinutes})),
+            now() FROM ${seedCases}`,
     );
     await transaction.execute(
       sql`INSERT INTO ${casePriors} (case_id, study_id, position) SELECT case_id, study_id, position FROM ${seedCasePriors}`,

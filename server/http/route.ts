@@ -140,8 +140,6 @@ export interface RouteDefinition<
   tags: string[];
   access: TAccess;
   rateLimit?: RouteRateLimit;
-  /** Byte cap of the body; defaults to `http.bodyLimitBytes`. */
-  bodyLimitBytes?: number;
   /** Accepts `Idempotency-Key` (mutations replayed from the offline journal). */
   idempotent?: boolean;
   /** Skips the `X-Dataset-Epoch` check (the demo reset itself, which moves the epoch). */
@@ -461,7 +459,8 @@ const runRoute = async (
       );
     rawBody = await readRawBody(
       request,
-      route.bodyLimitBytes ?? SERVER_CONFIG.http.bodyLimitBytes,
+      SERVER_CONFIG.http.bodyLimits[route.id] ??
+        SERVER_CONFIG.http.bodyLimitBytes,
     );
     const parsed = parseJsonBody(rawBody, {
       maxDepth: SERVER_CONFIG.http.maxJsonDepth,

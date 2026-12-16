@@ -34,6 +34,7 @@ import {
   addKeyImageButton,
   type ToolbarServiceLike,
 } from "@/modules/ohifext/keyImageButton";
+import { addToolbarFold } from "@/modules/ohifext/toolbarFold";
 import { labelsOfImage, type LevelMap } from "@/modules/ohifext/levelmap";
 import { attachLevelOverlay } from "@/modules/ohifext/levelOverlay";
 import { planeOf } from "@/modules/ohifext/plane";
@@ -207,6 +208,7 @@ export const createInstanceHandle = ({
     (name, options) => commandsManager.runCommand(name, options),
     () => emit?.({ kind: "compareRequested" }),
   );
+  addToolbarFold(services.toolbarService);
   services.uiNotificationService.setServiceImplementation({
     show: ({
       type,
@@ -261,7 +263,11 @@ export const createInstanceHandle = ({
     if (viewportOf(viewportId)?.getImageData?.()) onPainted();
   };
   const attach = (viewportId: string, element: HTMLDivElement) => {
-    if (viewportId === CAPTURE_VIEWPORT_ID || viewports.has(viewportId)) return;
+    if (viewportId === CAPTURE_VIEWPORT_ID) return;
+    // A viewport enabled again under the same id is a new object: the layers bound to the
+    // destroyed one are released first, so nothing draws through a viewport that no longer works.
+    viewports.get(viewportId)?.release();
+    viewports.delete(viewportId);
     const viewport = viewportOf(viewportId);
     if (!viewport) return;
     element.addEventListener(CS_EVENTS.stackNewImage, onNewImage);

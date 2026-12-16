@@ -17,6 +17,7 @@ import { reportActions } from "@/modules/report/reducer";
 import { selectReport } from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { formatDateTime } from "@/modules/datetime";
 
 /**
  * Formats a clock time.
@@ -24,12 +25,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
  * @param at - Milliseconds or an ISO time.
  * @returns "14:41".
  */
-const clock = (at: number | string): string =>
-  new Date(at).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+const clock = (at: number | string): string => formatDateTime(at, "clock");
 
 /** @returns The dialog (open while `report.ui.conflictDialog`). */
 export const ConflictDialog = () => {

@@ -21,7 +21,6 @@ export const resetRoute = defineRoute({
   rateLimit: { routeClass: "reset", by: "user" },
   idempotent: true,
   epochExempt: true,
-  bodyLimitBytes: 1024,
   body: z.object({ resetSettings: z.boolean().default(false) }).strict(),
   responses: {
     200: {

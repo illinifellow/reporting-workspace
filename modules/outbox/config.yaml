@@ -16,13 +16,18 @@ channelName: reporting-workspace.outbox
 signatureKind: report.sign
 
 # The service worker keeps the app shell (pages, scripts, styles, fonts) for opening offline. It
-# never stores answers under these prefixes: API answers live in the journal or nowhere, and image
-# frames are not kept.
+# never stores answers under the bypass prefixes: API answers live in the journal or nowhere.
+# Images are kept apart: every DICOMweb answer (metadata and frames) of a study once viewed is kept
+# in its own cache, served from there first (an image never changes), up to `maxBytes`; past it the
+# least recently viewed answers go first.
 serviceWorker:
   scriptUrl: /sw.js
   cacheName: reporting-workspace-shell
   bypassPrefixes:
     - /api/
-    - /dicom-web/
     - /_next/webpack-hmr
     - /_next/static/webpack/
+  images:
+    prefix: /dicom-web/
+    cacheName: reporting-workspace-images
+    maxBytes: 2000000000

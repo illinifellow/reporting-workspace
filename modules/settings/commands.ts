@@ -2,35 +2,21 @@
  * Commands of the settings screen and the profile: open settings at a section, close them,
  * switch the theme, sign out.
  */
-import {
-  LuDatabase,
-  LuKeyboard,
-  LuLogOut,
-  LuMic,
-  LuMonitor,
-  LuScanLine,
-  LuSlidersHorizontal,
-  LuSunMoon,
-  LuUser,
-  LuWorkflow,
-  LuX,
-} from "react-icons/lu";
+import { LuLogOut, LuSlidersHorizontal, LuSunMoon, LuX } from "react-icons/lu";
 import type { CommandDescriptor, CommandIcon } from "@/modules/command/types";
-import type { SettingsSection } from "@/modules/settings/config";
+import {
+  SETTINGS_CONFIG,
+  type SettingsSection,
+} from "@/modules/settings/config";
+import { SECTION_GLYPHS } from "@/modules/settings/glyphs";
 import { settingsActions } from "@/modules/settings/reducer";
 import { userActions } from "@/modules/user/reducer";
 import { workstationActions } from "@/modules/workstation/reducer";
 
-/** Icons of the settings sections, shared by the screen's navigation. */
-export const SECTION_ICONS: Readonly<Record<SettingsSection, CommandIcon>> = {
-  profile: LuUser,
-  display: LuMonitor,
-  workflow: LuWorkflow,
-  viewer: LuScanLine,
-  shortcuts: LuKeyboard,
-  voice: LuMic,
-  data: LuDatabase,
-};
+/** Icons of the settings sections, shared by the screen's navigation, in screen order. */
+export const SECTION_ICONS = Object.fromEntries(
+  SETTINGS_CONFIG.sections.map(({ id, icon }) => [id, SECTION_GLYPHS[icon]]),
+) as Readonly<Record<SettingsSection, CommandIcon>>;
 
 const sectionCommand = (section: SettingsSection): CommandDescriptor => ({
   id: `settings.${section}`,
@@ -49,7 +35,11 @@ export const SETTINGS_COMMANDS: readonly CommandDescriptor[] = [
     guard: "settings.own",
     area: "settings",
     icon: LuSlidersHorizontal,
-    run: () => workstationActions.OPEN_SCREEN("settings"),
+    // A toggle: open settings, or back to the workspace when they are open.
+    run: (_args, context) =>
+      workstationActions.OPEN_SCREEN(
+        context.screen === "settings" ? "workspace" : "settings",
+      ),
   },
   ...(Object.keys(SECTION_ICONS) as SettingsSection[]).map(sectionCommand),
   {

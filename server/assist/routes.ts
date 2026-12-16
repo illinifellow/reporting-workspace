@@ -67,7 +67,6 @@ export const conclusionRoute = defineRoute({
   access: { kind: "session", capability: "cases.write" },
   rateLimit: { routeClass: "llm", by: "user" },
   idempotent: true,
-  bodyLimitBytes: 1024,
   params: PARAMS,
   body: BODY,
   responses: {
@@ -112,7 +111,6 @@ export const reviewRoute = defineRoute({
   tags: ["report"],
   access: { kind: "session", capability: "cases.write" },
   rateLimit: { routeClass: "llm", by: "user" },
-  bodyLimitBytes: 1024,
   params: PARAMS,
   body: BODY,
   responses: {

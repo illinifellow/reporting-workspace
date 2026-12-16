@@ -99,7 +99,7 @@
     height: var(--iconButtonBox);
     padding: 0;
     color: var(--textColor);
-    opacity: 0.75;
+    opacity: var(--iconIdleOpacity);
 
     .icon,
     > svg {

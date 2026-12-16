@@ -5,6 +5,7 @@
 import { formatUiString } from "@/modules/i18n";
 import type { PatientStrings } from "@/modules/patient/strings";
 import type { CasePatient, CaseStudy } from "@/modules/patient/types";
+import { formatDateTime } from "@/modules/datetime";
 
 /** One row of the patient section. */
 export interface PatientFact {
@@ -48,13 +49,7 @@ export const stripCodeMarks = (history: string): string =>
  * @returns `12 Mar 1970`, empty for an empty date.
  */
 export const formatBirthDate = (isoDate: string): string =>
-  isoDate
-    ? new Date(`${isoDate}T00:00:00`).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "";
+  formatDateTime(isoDate, "birthDate");
 
 /**
  * The rows of the patient section, always the same five in the same order.

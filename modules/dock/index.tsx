@@ -43,6 +43,7 @@ import { DockPaneHeader } from "@/modules/dock/dockPaneHeader";
 import { PaneNote } from "@/modules/dock/paneNote";
 import { DockPaneRail } from "@/modules/dock/dockPaneRail";
 import { glide, useJustEnded, useMoveWindow } from "@/modules/dock/motion";
+import { DockResizingContext } from "@/modules/dock/resizing";
 import {
   applyDrop,
   collapsePanel,
@@ -73,7 +74,7 @@ import {
   type DockDragState,
   type DropTarget,
 } from "@/modules/dock/useDockDrag";
-import { DOCK_TUNING, PANE_NOTE_DELAY_MS } from "@/modules/dock/types";
+import { DOCK_TUNING } from "@/modules/dock/types";
 import type {
   DockCommand,
   DockCopy,
@@ -432,10 +433,10 @@ export const DockRoot = ({
     }
     const revealTimeout = setTimeout(
       () => setRipeNotedPanelKey(notedPanelKey),
-      PANE_NOTE_DELAY_MS,
+      tuning.noteDelay,
     );
     return () => clearTimeout(revealTimeout);
-  }, [notedPanelKey]);
+  }, [notedPanelKey, tuning.noteDelay]);
   /**
    * Panes whose note has already done its work — the reader reached for a control in that
    * pane's header, so the arrow pointing them at it is spent. Retired for the rest of the
@@ -528,6 +529,8 @@ export const DockRoot = ({
   const resizingRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const { moving, startMove } = useMoveWindow(rootRef);
+  /** Each pane's last measured rect, so a pane that closes fades out where it stood. */
+  const lastRectsRef = useRef<Map<string, Rect>>(new Map());
   /** Live leaf-slot elements keyed by leaf id, for measurement + observation. */
   const slotElementsRef = useRef<Map<string, HTMLDivElement>>(new Map());
   /**
@@ -654,6 +657,9 @@ export const DockRoot = ({
    */
   const floorRuleRef = useRef(floorRule);
   floorRuleRef.current = floorRule;
+  /** The outer-edge share for drops resolved in callbacks that must not read a stale prop. */
+  const outerEdgeShareRef = useRef(tuning.outerEdgeShare);
+  outerEdgeShareRef.current = tuning.outerEdgeShare;
   /**
    * Where a seam pulls lightly when the hand comes within `tuning.snap` px — it never locks: the
    * split's set shares (quarters, thirds, half), the equal division of the split among its
@@ -664,6 +670,7 @@ export const DockRoot = ({
   const snapRule = useMemo(
     () => ({
       distance: tuning.snap,
+      flash: tuning.snapFlash,
       targets: (split: DockSplit, boundaryIndex: number, sizes: number[]) => {
         const floors = floorRuleRef.current(split);
         const startOf = (index: number) =>
@@ -695,7 +702,7 @@ export const DockRoot = ({
         return targets;
       },
     }),
-    [tuning.snap, tuning.snapShares],
+    [tuning.snap, tuning.snapShares, tuning.snapFlash],
   );
   /**
    * The pane in the reader's hand, mirrored outside React, and the size it was picked up
@@ -1007,6 +1014,8 @@ export const DockRoot = ({
   );
   /** Raised when a slot came or went in this commit; the layout effect below measures once. */
   const slotsChangedRef = useRef(false);
+  /** The boxes and rails on screen after the last commit (see the effect after the move). */
+  const shownRef = useRef<Set<HTMLElement>>(new Set());
   /** The tree the boxes were last measured against, so a new one is measured at once. */
   const measuredRootRef = useRef(state.root);
   // A CHANGED TREE OR SET OF SLOTS IS MEASURED IN THE SAME COMMIT, not a frame later. Closing
@@ -1026,7 +1035,53 @@ export const DockRoot = ({
       cancelAnimationFrame(measureFrameRef.current);
       measureFrameRef.current = null;
     }
+    // A NEW ARRANGEMENT IS GLIDED, AS ONE. `measure` writes every box over its new slot right
+    // here, before the move window's class reaches the page, so no CSS transition would see the
+    // change and the neighbours of a pane that closed or folded jumped. Each box and rail on
+    // screen is read before the write and glided from that rect to its new one, every edge on
+    // one clock, the way a host move is.
+    const root = rootRef.current;
+    const glided =
+      isTreeChanged && animate && root
+        ? [
+            ...panelElementsRef.current.values(),
+            ...railElementsRef.current.values(),
+          ].filter(
+            (element) => element.isConnected && shownRef.current.has(element),
+          )
+        : [];
+    const rootRect = root?.getBoundingClientRect();
+    const place = (element: HTMLElement) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        top: rect.top - (rootRect?.top ?? 0),
+        left: rect.left - (rootRect?.left ?? 0),
+        width: rect.width,
+        height: rect.height,
+      };
+    };
+    const before = glided.map(place);
     measure();
+    if (root && glided.length)
+      void glide(
+        glided.map((element, index) => ({
+          element,
+          from: before[index],
+          to: place(element),
+        })),
+        root,
+      );
+  });
+
+  // What stood on screen after the last commit: the boxes and rails a new arrangement glides
+  // from (one that was hidden has no rect worth leaving from).
+  useIsomorphicLayoutEffect(() => {
+    shownRef.current = new Set(
+      [
+        ...panelElementsRef.current.values(),
+        ...railElementsRef.current.values(),
+      ].filter((element) => element.style.visibility !== "hidden"),
+    );
   });
 
   /** The host's move announcement the boxes were last placed under. */
@@ -1351,7 +1406,13 @@ export const DockRoot = ({
       from,
       panelId: drag.panelId,
       target: drag.target,
-      root: applyDrop(from, drag.panelId, drag.target, floorRuleRef.current),
+      root: applyDrop(
+        from,
+        drag.panelId,
+        drag.target,
+        floorRuleRef.current,
+        outerEdgeShareRef.current,
+      ),
       // Built here, so it has never been laid out and nothing has measured it.
       drawn: false,
     };
@@ -1395,7 +1456,13 @@ export const DockRoot = ({
       if (target.kind !== "edge" && !findLeafById(current.root, target.leafId))
         return current;
       return {
-        root: applyDrop(current.root, panelId, target, floorRuleRef.current),
+        root: applyDrop(
+          current.root,
+          panelId,
+          target,
+          floorRuleRef.current,
+          outerEdgeShareRef.current,
+        ),
       };
     });
   }, []);
@@ -1690,7 +1757,13 @@ export const DockRoot = ({
       hopCommitRef.current = null;
       return;
     }
-    const next = applyDrop(from, drag.panelId, hopTarget, floorRuleRef.current);
+    const next = applyDrop(
+      from,
+      drag.panelId,
+      hopTarget,
+      floorRuleRef.current,
+      outerEdgeShareRef.current,
+    );
     // Kept beside the hop so the release commits THIS tree rather than mint a second one
     // with different ids — see `hopCommitRef`. It is about to be laid out and measured.
     hopCommitRef.current = {
@@ -1862,6 +1935,7 @@ export const DockRoot = ({
       resolveSplit,
       floor: floorRule,
       snap: snapRule,
+      dragThreshold: tuning.dragThreshold,
     }),
     [
       registerSlot,
@@ -1871,6 +1945,7 @@ export const DockRoot = ({
       resolveSplit,
       floorRule,
       snapRule,
+      tuning.dragThreshold,
     ],
   );
 
@@ -1938,18 +2013,26 @@ export const DockRoot = ({
           // clock; a pane with no leaf or no measurement has nowhere to go and keeps the
           // instant hide. The stylesheet needs the difference, which only this can tell.
           const isFolded = !!leaf && leaf.collapsed && !!rect;
+          // A CLOSED PANE LEAVES IN PLACE. With no leaf it has no rect of its own; it keeps the
+          // last one it had and fades out there on the exit motion while its neighbours take
+          // the room, rather than blinking out.
+          if (rect) lastRectsRef.current.set(panel.id, rect);
+          const closingRect = leaf
+            ? undefined
+            : lastRectsRef.current.get(panel.id);
+          const boxRect = rect ?? closingRect;
           // Inline MEASURED GEOMETRY: top/left/width/height are runtime pixel values read
           // from `getBoundingClientRect` (see `measure`), not authored CSS — so they are the
           // sanctioned exception to the dock's rem-only / CSS-Modules rules, which govern
           // authored styles only. The box is positioned in raw px to overlay its leaf slot's
           // exact rect (sub-pixel floats kept deliberately; see `measure`).
           const boxStyle: CSSProperties = {
-            ...(rect
+            ...(boxRect
               ? {
-                  top: rect.top,
-                  left: rect.left,
-                  width: rect.width,
-                  height: rect.height,
+                  top: boxRect.top,
+                  left: boxRect.left,
+                  width: boxRect.width,
+                  height: boxRect.height,
                 }
               : {}),
             // Hide via BOTH visibility and opacity. `visibility:hidden` keeps the box out
@@ -1998,6 +2081,7 @@ export const DockRoot = ({
                 chromeStyles.box,
                 isVisible ? null : styles._hidden,
                 isFolded ? styles._folded : null,
+                closingRect ? styles._closing : null,
                 // THE CARRY IS REACT'S TO DECLARE. Added by hand it was wiped by the next
                 // render of this layer, and with it the only mark saying which box was in
                 // the reader's hand.
@@ -2024,6 +2108,7 @@ export const DockRoot = ({
             >
               {panel.chrome === "none" ? null : (
                 <DockPaneHeader
+                  dragThreshold={tuning.dragThreshold}
                   revealed={shownNotePanelIds.has(panel.id)}
                   onActionUsed={() =>
                     setPromptedPanelIds((prompted) =>
@@ -2040,6 +2125,7 @@ export const DockRoot = ({
                       ? undefined
                       : () => handleCollapse(panel.id)
                   }
+                  doublePressMs={tuning.double}
                   minifyLabel={copy.minifyPane}
                   minifyHint={copy.minifyPaneHint}
                   titleHint={panel.hint}
@@ -2146,6 +2232,7 @@ export const DockRoot = ({
           return (
             <DockPaneRail
               key={leaf.id}
+              dragThreshold={tuning.dragThreshold}
               ref={(element: HTMLDivElement | null) => {
                 if (element) railElementsRef.current.set(leaf.id, element);
                 else railElementsRef.current.delete(leaf.id);
@@ -2214,98 +2301,100 @@ export const DockRoot = ({
       data-settling={animate ? undefined : true}
       data-dock-animated={animate && !isResizing ? true : undefined}
     >
-      {contentLayer}
-      {skeleton}
-      {rails}
-      {dragState && vacancy ? (
-        <div
-          className={styles.vacancy}
-          data-dock-vacancy={true}
-          // Measured geometry (px runtime rect), exempt from the rem-only rule — see the
-          // content-box note above; the hole overlays the dragged pane's own slot.
-          style={{
-            top: vacancy.top,
-            left: vacancy.left,
-            width: vacancy.width,
-            height: vacancy.height,
-          }}
-          aria-hidden={true}
-        />
-      ) : null}
-      {idleHint && emptyRegionBox ? (
-        <div
-          ref={idleRegionRef}
-          className={styles.idleHint}
-          // Measured geometry (px runtime rect), exempt from the rem-only rule — see the
-          // content-box note above; the hint overlays the empty-canvas region's union rect.
-          style={{
-            top: emptyRegionBox.top,
-            left: emptyRegionBox.left,
-            width: emptyRegionBox.width,
-            height: emptyRegionBox.height,
-          }}
-        >
-          {typeof idleHint === "function" ? idleHint(targetRect) : idleHint}
-        </div>
-      ) : null}
-      {dragState ? (
-        <div
-          className={styles.dragShield}
-          data-drag-shield={true}
-          onPointerMove={(event) => {
-            // ONE CARRY PASS PER FRAME, AND NOTHING MEASURED IN IT. A pointer reports
-            // faster than the screen refreshes, and reading the dock's rectangle and writing
-            // React state per report would cost a full reconciliation of the dock per
-            // event. So the position is put aside, the
-            // frame moves the pane by its own `transform`, and React hears only when the
-            // place under the cursor actually changes.
-            dragPointRef.current = { x: event.clientX, y: event.clientY };
-            if (dragFrameRef.current !== null) return;
-            if (typeof requestAnimationFrame === "undefined") {
-              resolveToPointer();
-              return;
-            }
-            dragFrameRef.current = requestAnimationFrame(() => {
+      <DockResizingContext.Provider value={isResizing}>
+        {contentLayer}
+        {skeleton}
+        {rails}
+        {dragState && vacancy ? (
+          <div
+            className={styles.vacancy}
+            data-dock-vacancy={true}
+            // Measured geometry (px runtime rect), exempt from the rem-only rule — see the
+            // content-box note above; the hole overlays the dragged pane's own slot.
+            style={{
+              top: vacancy.top,
+              left: vacancy.left,
+              width: vacancy.width,
+              height: vacancy.height,
+            }}
+            aria-hidden={true}
+          />
+        ) : null}
+        {idleHint && emptyRegionBox ? (
+          <div
+            ref={idleRegionRef}
+            className={styles.idleHint}
+            // Measured geometry (px runtime rect), exempt from the rem-only rule — see the
+            // content-box note above; the hint overlays the empty-canvas region's union rect.
+            style={{
+              top: emptyRegionBox.top,
+              left: emptyRegionBox.left,
+              width: emptyRegionBox.width,
+              height: emptyRegionBox.height,
+            }}
+          >
+            {typeof idleHint === "function" ? idleHint(targetRect) : idleHint}
+          </div>
+        ) : null}
+        {dragState ? (
+          <div
+            className={styles.dragShield}
+            data-drag-shield={true}
+            onPointerMove={(event) => {
+              // ONE CARRY PASS PER FRAME, AND NOTHING MEASURED IN IT. A pointer reports
+              // faster than the screen refreshes, and reading the dock's rectangle and writing
+              // React state per report would cost a full reconciliation of the dock per
+              // event. So the position is put aside, the
+              // frame moves the pane by its own `transform`, and React hears only when the
+              // place under the cursor actually changes.
+              dragPointRef.current = { x: event.clientX, y: event.clientY };
+              if (dragFrameRef.current !== null) return;
+              if (typeof requestAnimationFrame === "undefined") {
+                resolveToPointer();
+                return;
+              }
+              dragFrameRef.current = requestAnimationFrame(() => {
+                dragFrameRef.current = null;
+                resolveToPointer();
+              });
+            }}
+            onPointerUp={(event) => {
+              // THE RELEASE DOES NOT WAIT FOR A FRAME. Pointer moves are coalesced into one
+              // pass per frame, so a release arriving before that frame runs would commit
+              // the place resolved at the PREVIOUS position. The pending frame is dropped
+              // and the release point put through the hit-test right here, synchronously,
+              // so what the drop reads is where the hand actually let go.
+              if (
+                dragFrameRef.current !== null &&
+                typeof cancelAnimationFrame !== "undefined"
+              )
+                cancelAnimationFrame(dragFrameRef.current);
               dragFrameRef.current = null;
-              resolveToPointer();
-            });
-          }}
-          onPointerUp={(event) => {
-            // THE RELEASE DOES NOT WAIT FOR A FRAME. Pointer moves are coalesced into one
-            // pass per frame, so a release arriving before that frame runs would commit
-            // the place resolved at the PREVIOUS position. The pending frame is dropped
-            // and the release point put through the hit-test right here, synchronously,
-            // so what the drop reads is where the hand actually let go.
-            if (
-              dragFrameRef.current !== null &&
-              typeof cancelAnimationFrame !== "undefined"
-            )
-              cancelAnimationFrame(dragFrameRef.current);
-            dragFrameRef.current = null;
-            dragPointRef.current = null;
-            updateDrag(event.clientX, event.clientY);
-            // AND THE TREE IT COMMITS IS BUILT HERE, before the drop is fired. The line
-            // above can resolve a NEW place in this same event, while `hopCommitRef` is
-            // kept by an effect that runs a render later — so the drop would have found
-            // the previous place there and committed by computing `applyDrop` a second
-            // time, minting node ids the skeleton has to remount.
-            settleHop(peek());
-            // THE HOLE IS ALREADY WHERE THE PANE IS GOING; only the offset has to go. The
-            // box then travels out of the reader's hand and into that slot on the dock's
-            // own clock, and the arrangement it lands in is the one already on screen.
-            carryPane(dragState.panelId, null);
-            setHop(null);
-            endDrag();
-          }}
-          // A cancel (not a normal up) ABORTS: the pane hops back to the place it was
-          // picked up from, and nothing is committed.
-          onPointerCancel={() => {
-            carryPane(dragState.panelId, null);
-            setHop(null);
-            cancelDrag();
-          }}
-        />
-      ) : null}
+              dragPointRef.current = null;
+              updateDrag(event.clientX, event.clientY);
+              // AND THE TREE IT COMMITS IS BUILT HERE, before the drop is fired. The line
+              // above can resolve a NEW place in this same event, while `hopCommitRef` is
+              // kept by an effect that runs a render later — so the drop would have found
+              // the previous place there and committed by computing `applyDrop` a second
+              // time, minting node ids the skeleton has to remount.
+              settleHop(peek());
+              // THE HOLE IS ALREADY WHERE THE PANE IS GOING; only the offset has to go. The
+              // box then travels out of the reader's hand and into that slot on the dock's
+              // own clock, and the arrangement it lands in is the one already on screen.
+              carryPane(dragState.panelId, null);
+              setHop(null);
+              endDrag();
+            }}
+            // A cancel (not a normal up) ABORTS: the pane hops back to the place it was
+            // picked up from, and nothing is committed.
+            onPointerCancel={() => {
+              carryPane(dragState.panelId, null);
+              setHop(null);
+              cancelDrag();
+            }}
+          />
+        ) : null}
+      </DockResizingContext.Provider>
     </div>
   );
 };

@@ -52,6 +52,8 @@ chart:
   valueTicks: 4
   # Pixels per labelled date tick.
   tickSpacing: 80
+  # Most labelled ticks on a date axis.
+  mostDateTicks: 8
   # Distance of a direct label from its mark, room an end label needs before it flips left, marker radius.
   labelOffset: 8
   endLabelRoom: 120

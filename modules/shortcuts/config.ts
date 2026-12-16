@@ -46,6 +46,12 @@ export const SHORTCUTS_CONFIG = parseConfig(
           })
           .strict(),
       ),
+      keyboard: z
+        .object({
+          rows: z.array(z.array(z.string().min(1)).min(1)).min(1),
+          caps: z.record(z.string(), z.string().min(1)),
+        })
+        .strict(),
       bindings: z.array(
         z
           .object({

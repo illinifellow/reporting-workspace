@@ -39,6 +39,11 @@ export interface WorkstationStrings {
     settings: string;
     /** The microphone: listening for a spoken command. */
     listen: string;
+    /** The Sync item's hint per mark (`selectSyncMark`). */
+    syncStates: Record<
+      "saved" | "sending" | "waiting" | "failed" | "offline",
+      string
+    >;
     states: Record<
       "open" | "collapsed" | "closed" | "popped" | "focused" | "empty",
       string

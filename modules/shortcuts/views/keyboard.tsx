@@ -13,77 +13,13 @@ import { COMMANDS, findCommand } from "@/modules/command/catalog";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { chordKeys, codeLabel, isMacPlatform } from "@/modules/shortcuts/chord";
+import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import { areaLetter, isReservedChord } from "@/modules/shortcuts/keymap";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import { selectConflicts, selectKeymap } from "@/modules/shortcuts/selectors";
 import { resolveShortcutViewStrings } from "@/modules/shortcuts/views/strings";
 import styles from "@/modules/shortcuts/views/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-
-/** The drawn keyboard: rows of key codes. */
-export const KEYBOARD_ROWS: readonly (readonly string[])[] = [
-  [
-    "Backquote",
-    "Digit1",
-    "Digit2",
-    "Digit3",
-    "Digit4",
-    "Digit5",
-    "Digit6",
-    "Digit7",
-    "Digit8",
-    "Digit9",
-    "Digit0",
-    "Minus",
-    "Equal",
-    "Backspace",
-  ],
-  [
-    "Tab",
-    "KeyQ",
-    "KeyW",
-    "KeyE",
-    "KeyR",
-    "KeyT",
-    "KeyY",
-    "KeyU",
-    "KeyI",
-    "KeyO",
-    "KeyP",
-    "BracketLeft",
-    "BracketRight",
-    "Backslash",
-  ],
-  [
-    "Escape",
-    "KeyA",
-    "KeyS",
-    "KeyD",
-    "KeyF",
-    "KeyG",
-    "KeyH",
-    "KeyJ",
-    "KeyK",
-    "KeyL",
-    "Semicolon",
-    "Quote",
-    "Enter",
-  ],
-  [
-    "KeyZ",
-    "KeyX",
-    "KeyC",
-    "KeyV",
-    "KeyB",
-    "KeyN",
-    "KeyM",
-    "Comma",
-    "Period",
-    "Slash",
-    "ArrowUp",
-  ],
-  ["Space", "ArrowLeft", "ArrowDown", "ArrowRight"],
-];
 
 /** Modifier toggles, in chord order. */
 const MODIFIERS = ["Mod", "Ctrl", "Alt", "Shift"] as const;
@@ -121,7 +57,7 @@ export const KeyboardView = () => {
     });
     return map;
   }, [keymap]);
-  const allCodes = KEYBOARD_ROWS.flat();
+  const allCodes = SHORTCUTS_CONFIG.keyboard.rows.flat();
   const used = allCodes.filter((code) =>
     byChord.has(layerChord(modifiers, code)),
   ).length;
@@ -158,7 +94,7 @@ export const KeyboardView = () => {
           ))}
         </div>
         <div className={styles.keyboard} role={"grid"}>
-          {KEYBOARD_ROWS.map((row, rowIndex) => (
+          {SHORTCUTS_CONFIG.keyboard.rows.map((row, rowIndex) => (
             <div key={rowIndex} className={styles.keyRow} role={"row"}>
               {row.map((code) => {
                 const chord = layerChord(modifiers, code);

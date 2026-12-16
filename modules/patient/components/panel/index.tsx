@@ -14,7 +14,7 @@ import { LuChevronRight } from "react-icons/lu";
 import Button from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
 import { formatUiString } from "@/modules/i18n";
-import { CopyText } from "@/modules/patient/components/copytext";
+import { CopyText } from "@/components/copytext";
 import { PATIENT_CONFIG, type SectionId } from "@/modules/patient/config";
 import {
   resolvePatientFacts,
@@ -43,8 +43,7 @@ export interface PatientPanelProps {
 }
 
 /** Fact rows and study rows the sketch draws. */
-const SKETCH_FACTS = 5;
-const SKETCH_STUDIES = 2;
+const { facts: SKETCH_FACTS, studies: SKETCH_STUDIES } = PATIENT_CONFIG.sketch;
 
 /**
  * @param props - {@link PatientPanelProps}.

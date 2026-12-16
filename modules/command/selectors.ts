@@ -16,6 +16,7 @@ import {
 import type {
   CommandContext,
   CommandDescriptor,
+  CommandIcon,
 } from "@/modules/command/types";
 import {
   selectCaptionBlock,
@@ -147,4 +148,22 @@ export const selectCommandBlock = (
   const command = findCommand(id);
   if (!command) return "unknown";
   return commandBlockOf(command, selectCommandContext(state), args);
+};
+
+/**
+ * @param state - The store's state.
+ * @param id - Command id.
+ * @param args - Arguments it would run with.
+ * @returns The glyph the command shows now: its state's (`iconFor`) when it has one, else its own;
+ *   `undefined` for an unknown command or one without a glyph.
+ */
+export const selectCommandIcon = (
+  state: RootState,
+  id: string,
+  args?: unknown,
+): CommandIcon | undefined => {
+  const command = findCommand(id);
+  return command?.iconFor
+    ? command.iconFor(selectCommandContext(state), args)
+    : command?.icon;
 };

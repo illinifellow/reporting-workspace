@@ -14,9 +14,13 @@ import {
 } from "@/server/test/harness";
 import { signInRoute } from "@/server/auth/routes";
 import { hash } from "@node-rs/argon2";
+import { SERVER_CONFIG } from "@/server/config";
 
 const logLines: string[] = [];
 let counter = 0;
+
+// The echo route takes a small body, declared the way every route's cap is: by its id.
+SERVER_CONFIG.http.bodyLimits["test.echo"] = 200;
 
 const echoEndpoint = createEndpoint([
   defineRoute({
@@ -26,7 +30,6 @@ const echoEndpoint = createEndpoint([
     summary: "Echo",
     tags: ["test"],
     access: { kind: "public" },
-    bodyLimitBytes: 200,
     params: z.object({ id: z.uuid() }).strict(),
     query: z.object({ mode: z.enum(["a", "b"]).optional() }).strict(),
     body: z.object({ name: z.string().max(10) }).strict(),

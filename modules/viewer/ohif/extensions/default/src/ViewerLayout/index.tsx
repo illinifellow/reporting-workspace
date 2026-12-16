@@ -151,17 +151,16 @@ function ViewerLayout({
 
   return (
     // EMBEDDING: the layout fills the viewer's root box (a dock pane), not the browser window.
-    <div className="h-full">
+    // EMBEDDING: a column, so the body below takes whatever height the header leaves.
+    <div className="flex h-full flex-col">
       <ViewerHeader
         hotkeysManager={hotkeysManager}
         extensionManager={extensionManager}
         servicesManager={servicesManager}
         appConfig={appConfig}
       />
-      <div
-        className="relative flex w-full flex-row flex-nowrap items-stretch overflow-hidden bg-background"
-        style={{ height: 'calc(100% - 52px)' }}
-      >
+      {/* EMBEDDING: the body fills the rest under the header of any height, not 100% − 52px. */}
+      <div className="relative flex min-h-0 w-full flex-1 flex-row flex-nowrap items-stretch overflow-hidden bg-background">
         <React.Fragment>
           {showLoadingIndicator && (
             <LoadingIndicatorProgress className="h-full w-full bg-background" />

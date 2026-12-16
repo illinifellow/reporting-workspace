@@ -3,10 +3,7 @@
  */
 import type { ComponentType } from "react";
 import type { ControlName } from "@/modules/settings/config";
-import {
-  DemoResetControl,
-  LocalResetControl,
-} from "@/modules/settings/controls/data";
+import { DemoResetControl } from "@/modules/settings/controls/data";
 import { ThemeControl } from "@/modules/settings/controls/display";
 import {
   IdentityControl,
@@ -29,6 +26,7 @@ import {
   VoiceProviderControl,
 } from "@/modules/settings/controls/voice";
 import { ShortcutsSection } from "@/modules/shortcuts/views";
+import { ColumnChooser } from "@/modules/worklist/components/columnChooser";
 
 /** Every named control. */
 export const SETTINGS_CONTROLS: Readonly<
@@ -49,6 +47,6 @@ export const SETTINGS_CONTROLS: Readonly<
   pushToTalk: PushToTalkControl,
   speechPause: SpeechPauseControl,
   voiceProvider: VoiceProviderControl,
-  localReset: LocalResetControl,
   demoReset: DemoResetControl,
+  worklistColumns: ColumnChooser,
 };

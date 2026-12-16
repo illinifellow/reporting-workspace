@@ -32,6 +32,7 @@ export const DOCUMENT_CONFIG = parseConfig(
         .strict(),
       headingLevels: z.array(z.number().int().min(1).max(6)).min(1),
       extraCharacters: z.string(),
+      substitutes: z.record(z.string().length(1), z.string().max(1)),
     })
     .strict(),
   rawSchemaConfig,
@@ -200,16 +201,9 @@ export const isAllowedCharacter = buildCharacterTest(
 export const isLatinText = (text: string): boolean =>
   [...text].every(isAllowedCharacter);
 
-/** Typographic substitutes kept as their ASCII meaning instead of being dropped. */
-const SUBSTITUTES: Readonly<Record<string, string>> = {
-  " ": " ",
-  " ": " ",
-  " ": " ",
-  "‘": "'",
-  "‚": ",",
-  "•": "-",
-  "\r": "",
-};
+/** Typographic look-alikes kept as their Latin meaning instead of being dropped. */
+export const SUBSTITUTES: Readonly<Record<string, string>> =
+  DOCUMENT_CONFIG.substitutes;
 
 /**
  * Keeps the allowed characters of a text (the editor's input and paste filter).

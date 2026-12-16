@@ -34,6 +34,12 @@ en:
     sync: Sync
     settings: Settings
     listen: Listen for a command
+    syncStates:
+      saved: All your changes are saved
+      sending: Sending your changes to the server
+      waiting: Your changes are waiting to be sent
+      failed: Some changes could not be saved. Open Sync to see them.
+      offline: The server cannot be reached. Your changes wait on this computer.
     states:
       open: open
       collapsed: collapsed

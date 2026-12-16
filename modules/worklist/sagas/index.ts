@@ -13,9 +13,11 @@
  * - view: tab and sort are written to IndexedDB on change, and reset from Settings → Data;
  * - cursor: ↑ ↓ move over the visible rows; ↓ on the last loaded row loads the next batch first;
  * - open: `case/OPENED { id }` for every module that consumes the open case, and a status line; the
- *   first unread case is asked of the server, so it opens even when it is not loaded yet.
+ *   first unread case is asked of the server, so it opens even when it is not loaded yet;
+ * - holds: a timer set to the earliest `holdUntil` of the loaded cases ends those holds the moment
+ *   they run out, so rows, tabs and counts change then rather than at the next refresh.
  */
-import { eventChannel, type SagaIterator, type Task } from "redux-saga";
+import type { SagaIterator, Task } from "redux-saga";
 import {
   call,
   cancel,
@@ -23,21 +25,18 @@ import {
   delay,
   fork,
   put,
+  race,
   select,
   take,
   takeEvery,
   takeLatest,
 } from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
+import { selectOpenCaseId } from "@/modules/case/selectors";
 import { apiRequest } from "@/modules/http";
 import { logger } from "@/modules/logger";
-import { settingsActions } from "@/modules/settings/reducer";
 import { statusActions } from "@/modules/status/reducer";
-import {
-  isIndexedDbAvailable,
-  readSetting,
-  writeSetting,
-} from "@/modules/storage";
+import { isIndexedDbAvailable, readSetting } from "@/modules/storage";
 import { toRequestError } from "@/modules/user/sagas";
 import {
   SORT_KEYS,
@@ -67,6 +66,9 @@ import type {
   WorklistPage,
 } from "@/modules/worklist/types";
 import type { RootState } from "@/store/state";
+import { formatDateTime } from "@/modules/datetime";
+import { writeSyncedSaga } from "@/modules/statesync";
+import { pollSaga } from "@/modules/poll";
 
 /** IndexedDB key of the kept view. */
 export const VIEW_SETTING_KEY = "worklist.view";
@@ -75,6 +77,7 @@ export const VIEW_SETTING_KEY = "worklist.view";
 export const DEFAULT_VIEW: WorklistView = {
   tab: WORKLIST_CONFIG.tabs[0].id,
   sort: WORKLIST_CONFIG.defaultSort,
+  columns: {},
 };
 
 /**
@@ -85,7 +88,7 @@ export const DEFAULT_VIEW: WorklistView = {
  */
 export const parseView = (stored: unknown): WorklistView => {
   if (typeof stored !== "object" || stored === null) return DEFAULT_VIEW;
-  const { tab, sort } = stored as Record<string, unknown>;
+  const { tab, sort, columns } = stored as Record<string, unknown>;
   const tabs = WORKLIST_CONFIG.tabs.map((entry) => entry.id) as string[];
   const usableSort =
     typeof sort === "object" &&
@@ -99,6 +102,16 @@ export const parseView = (stored: unknown): WorklistView => {
   return {
     tab: tabs.includes(String(tab)) ? (tab as WorklistTab) : DEFAULT_VIEW.tab,
     sort: usableSort ? (sort as WorklistView["sort"]) : DEFAULT_VIEW.sort,
+    columns:
+      typeof columns === "object" && columns !== null
+        ? Object.fromEntries(
+            Object.entries(columns).filter(
+              ([column, visible]) =>
+                (SORT_KEYS as readonly string[]).includes(column) &&
+                typeof visible === "boolean",
+            ),
+          )
+        : DEFAULT_VIEW.columns,
   };
 };
 
@@ -108,12 +121,7 @@ export const parseView = (stored: unknown): WorklistView => {
  * @param at - Milliseconds since epoch.
  * @returns `HH:MM` in the browser's time zone.
  */
-export const clockTime = (at: number): string =>
-  new Date(at).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+export const clockTime = (at: number): string => formatDateTime(at, "clock");
 
 /** What one request for a page asks. */
 export interface CasesRequest {
@@ -347,24 +355,13 @@ export function* listTasksSaga(): SagaIterator {
   }
 }
 
-/** Fetches again on a timer and when the window regains focus. */
+/** Fetches again every `refreshMs` while the window is shown, and at once when it is shown again. */
 function* refreshSaga() {
-  if (typeof window === "undefined") return;
-  const focusChannel = eventChannel<true>((emit) => {
-    const onFocus = () => emit(true);
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  });
-  yield fork(function* () {
-    while (true) {
-      yield take(focusChannel);
-      yield put(worklistActions.GET_CASES());
-    }
-  });
-  while (true) {
-    yield delay(WORKLIST_CONFIG.refreshMs);
-    yield put(worklistActions.GET_CASES());
-  }
+  yield call(
+    pollSaga,
+    () => worklistActions.GET_CASES(),
+    WORKLIST_CONFIG.refreshMs,
+  );
 }
 
 /** Starts the list. */
@@ -381,12 +378,14 @@ export function* startSaga() {
   yield fork(refreshSaga);
 }
 
-/** Keeps the view on this computer. */
+/** Keeps the view (tab, sort, chosen columns) and syncs it. */
 export function* writeViewSaga() {
-  const { tab, sort } = yield select((state: RootState) => state.worklist.ui);
+  const { tab, sort, columns } = yield select(
+    (state: RootState) => state.worklist.ui,
+  );
   if (!isIndexedDbAvailable()) return;
   try {
-    yield call(writeSetting, VIEW_SETTING_KEY, { tab, sort });
+    yield call(writeSyncedSaga, VIEW_SETTING_KEY, { tab, sort, columns });
   } catch (error) {
     logger.error("worklist view write failed", {}, error);
   }
@@ -436,6 +435,61 @@ export function* moveCursorSaga(
  *
  * @param action - `worklist/OPEN_CASE`.
  */
+/** Actions after which the loaded cases' holds may differ. */
+const HOLD_TRIGGERS = [
+  worklistActions.GET_CASES_SUCCESS.type,
+  worklistActions.GET_MORE_CASES_SUCCESS.type,
+  worklistActions.CASE_RECEIVED.type,
+  worklistActions.CASE_STATE_CHANGED.type,
+];
+
+/**
+ * Ends holds as they run out: sleeps until the earliest `holdUntil` among the loaded cases on hold
+ * (or until the loaded cases change), then ends every hold that has passed.
+ */
+export function* holdExpirySaga(): SagaIterator {
+  while (true) {
+    const cases: Record<string, WorklistCase> = yield select(
+      (state: RootState) => state.worklist.data.cases,
+    );
+    const ends = Object.values(cases)
+      .filter((item) => item.status === "on_hold" && item.holdUntil)
+      .map((item) => ({ id: item.id, at: Date.parse(item.holdUntil ?? "") }));
+    if (!ends.length) {
+      yield take(HOLD_TRIGGERS);
+      continue;
+    }
+    const next = Math.min(...ends.map(({ at }) => at));
+    const { changed } = yield race({
+      due: delay(Math.max(0, next - Date.now())),
+      changed: take(HOLD_TRIGGERS),
+    });
+    if (changed) continue;
+    const now = Date.now();
+    yield put(
+      worklistActions.HOLDS_ENDED(
+        ends.filter(({ at }) => at <= now).map(({ id }) => id),
+      ),
+    );
+  }
+}
+
+/**
+ * A press on a case: opens it, or closes it back to the welcome when it is the open one.
+ *
+ * @param action - `worklist/TOGGLE_CASE` with the case id.
+ */
+export function* toggleCaseSaga(
+  action: ReturnType<typeof worklistActions.TOGGLE_CASE>,
+) {
+  const openId: string | null = yield select(selectOpenCaseId);
+  yield put(
+    openId === action.payload
+      ? caseActions.CLOSED()
+      : worklistActions.OPEN_CASE(action.payload),
+  );
+}
+
 export function* openCaseSaga(
   action: ReturnType<typeof worklistActions.OPEN_CASE>,
 ) {
@@ -482,17 +536,16 @@ export const worklistEffects = () => [
   takeLatest(worklistActions.START.type, startSaga),
   fork(listTasksSaga),
   takeLatest(
-    [worklistActions.SET_TAB.type, worklistActions.SORT_BY.type],
+    [
+      worklistActions.SET_TAB.type,
+      worklistActions.SORT_BY.type,
+      worklistActions.SET_COLUMN_VISIBLE.type,
+    ],
     writeViewSaga,
   ),
   takeEvery(worklistActions.MOVE_CURSOR.type, moveCursorSaga),
   takeEvery(worklistActions.OPEN_CASE.type, openCaseSaga),
+  takeEvery(worklistActions.TOGGLE_CASE.type, toggleCaseSaga),
+  fork(holdExpirySaga),
   takeLatest(worklistActions.OPEN_FIRST_UNREAD.type, openFirstUnreadSaga),
-  takeEvery(
-    settingsActions.RESET_LOCAL.type,
-    function* (action: ReturnType<typeof settingsActions.RESET_LOCAL>) {
-      if (action.payload === "worklistView")
-        yield put(worklistActions.VIEW_READ(DEFAULT_VIEW));
-    },
-  ),
 ];

@@ -1,0 +1,15 @@
+/* The fold's anchor: pinned to the toolbar row's trailing edge, outside the row's flow, so the
+   buttons that wrap past it never carry it off the visible line. */
+.fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+
+  .glyph {
+    width: var(--iconSize);
+    height: var(--iconSize);
+  }
+}

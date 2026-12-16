@@ -45,6 +45,14 @@ export interface FieldLineProps {
   className?: string;
   /** Keeps the name on one line, cut with an ellipsis, so a list's lines share one height. */
   oneLine?: boolean;
+  /** Draws a small mark before the name, with this text as its tooltip; absent: none. */
+  mark?: string;
+  /**
+   * Secondary actions after the control, in a column of fixed width (`--fieldlineActionsWidth`) so
+   * the controls of a list end on one line; faint at rest, raised while the line is hovered or
+   * holds the focus. Absent: no column.
+   */
+  actions?: ReactNode;
 }
 
 /**
@@ -63,6 +71,8 @@ export const FieldLine = ({
   children,
   className,
   oneLine = false,
+  mark,
+  actions,
 }: FieldLineProps) => {
   const explanationId = useId();
   const withBadge = Boolean(badge || BadgeGlyph);
@@ -76,6 +86,9 @@ export const FieldLine = ({
     >
       <div className={styles.copy}>
         <span className={styles.name}>
+          {mark ? (
+            <span className={styles.modified} title={mark} aria-label={mark} />
+          ) : null}
           {NameGlyph ? (
             <span
               className={styles.glyph}
@@ -121,6 +134,9 @@ export const FieldLine = ({
       </div>
       <i className={styles.leader} aria-hidden={true} />
       <div className={styles.control}>{children(explanationId)}</div>
+      {actions === undefined ? null : (
+        <div className={styles.actions}>{actions}</div>
+      )}
     </div>
   );
 };

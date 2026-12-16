@@ -8,9 +8,6 @@
  * the pulse ends.
  */
 
-/** How long the pulse attribute stays, ms (the ring's animation length in `pages/styles.scss`). */
-export const PULSE_MS = 900;
-
 /**
  * Finds a surface in the document.
  *
@@ -38,11 +35,13 @@ export const pulseSurface = (id: string, root?: ParentNode | null): boolean => {
   element.removeAttribute("data-voice-pulse");
   // Re-adding the attribute in the next frame restarts the animation of a repeated pulse.
   requestAnimationFrame(() => {
-    element.setAttribute("data-voice-pulse", "");
-    window.setTimeout(
+    // The attribute leaves when the ring's animation (`pages/styles.scss`) ends.
+    element.addEventListener(
+      "animationend",
       () => element.removeAttribute("data-voice-pulse"),
-      PULSE_MS,
+      { once: true },
     );
+    element.setAttribute("data-voice-pulse", "");
   });
   return true;
 };

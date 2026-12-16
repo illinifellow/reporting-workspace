@@ -9,6 +9,9 @@
   align-items: center;
   gap: var(--s3);
   padding: var(--s3);
+  // The plate reaches out by its own padding, so what it holds starts and ends on the section's
+  // content edges, on the same lines as every row's label and value.
+  margin-inline: calc(-1 * var(--s3));
   border-radius: var(--radiusControl);
   background-color: var(--fieldColor);
 

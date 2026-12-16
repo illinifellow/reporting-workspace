@@ -37,12 +37,13 @@ import {
 } from "@/modules/winsync/mirrored";
 import { winsyncActions, type WindowRole } from "@/modules/winsync/reducer";
 import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
+import { WINSYNC_CONFIG } from "@/modules/winsync/config";
 import type { PaneId } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { selectPoppedPanes } from "@/modules/workstation/selectors";
 
 /** How long a reloaded main window waits for pane windows to answer, ms. */
-export const HELLO_GRACE_MS = 1500;
+export const HELLO_GRACE_MS = WINSYNC_CONFIG.helloGraceMs;
 
 /** Handles of the pane windows this main window opened. */
 const paneWindows = new Map<PaneId, Window>();
@@ -171,8 +172,7 @@ function* mainSaga(channel: WinsyncChannel) {
           kind: "action",
           action: caseActions.OPENED({ id: openCaseId }),
         });
-    }
-    else if (message.kind === "return")
+    } else if (message.kind === "return")
       yield put(workstationActions.RETURN_PANE(message.pane));
     else if (message.kind === "bye") {
       const popped: PaneId[] = yield select(selectPoppedPanes);

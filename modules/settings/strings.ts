@@ -24,6 +24,17 @@ export interface SettingsStrings {
   };
   voice: Record<string, string> & { modes: Record<string, string> };
   data: Record<string, string>;
+  /** States of every Reset button and the per-row reset to default. */
+  resets: {
+    reset: string;
+    resetting: string;
+    done: string;
+    failed: string;
+    retry: string;
+    notAllowed: string;
+    toDefault: string;
+    modified: string;
+  };
 }
 
 /** Resolver of the settings copy. */

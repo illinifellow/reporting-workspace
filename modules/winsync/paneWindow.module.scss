@@ -10,6 +10,7 @@
     height: 100%;
     border-radius: var(--radiusTile);
     background: var(--panelColor);
+    box-shadow: var(--paneShadow);
 
     /* A flush pane has no plate in its own window either: it lies on the base layer. */
     &[data-variant="flush"] {

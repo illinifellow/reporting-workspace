@@ -57,17 +57,6 @@ export interface DockPaneCloseAction {
 export type PanelId = string;
 
 /**
- * How long a note waits before it is drawn.
- *
- * The pane's body states the failure the moment it happens; this is the SECOND thing said
- * about it — where to go from here — and two things arriving in one frame are read as one
- * and taken in as neither. Two seconds is also long enough that a pane which reloads by
- * itself never flashes a note up and takes it away again. Any other deferred line that
- * points somewhere waits the same, so the workstation has one such pause and not several.
- */
-export const PANE_NOTE_DELAY_MS = 2_000;
-
-/**
  * The dock engine's behaviour knobs. Every one arrives as a number so the engine holds
  * no policy of its own: the host authors them (`modules/workstation/config.yaml`) and hands them
  * over as `tuning`, and the engine falls back to {@link DOCK_TUNING} when it is run on
@@ -101,6 +90,19 @@ export interface DockTuning {
   snap: number;
   /** Shares of a split a seam snaps to, as fractions of the split's length. */
   snapShares: number[];
+  /**
+   * How long (ms) a pane's note waits before it is drawn. The pane's body states the failure
+   * the moment it happens; the note (where to go from here) is the second thing said, and two
+   * things arriving in one frame are read as one. Long enough that a pane which reloads by
+   * itself never flashes a note up and takes it away again.
+   */
+  noteDelay: number;
+  /** Pointer travel (px) before a press on a header, a rail or a seam turns into a drag. */
+  dragThreshold: number;
+  /** Share of the dock a pane dropped on an outer edge takes, as a fraction of its length. */
+  outerEdgeShare: number;
+  /** How long (ms) a seam bar stays brightened after it snaps. */
+  snapFlash: number;
 }
 
 /**
@@ -138,6 +140,10 @@ export const DOCK_TUNING: DockTuning = {
   announce: 400,
   snap: 8,
   snapShares: [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4],
+  noteDelay: 2_000,
+  dragThreshold: 4,
+  outerEdgeShare: 0.25,
+  snapFlash: 360,
 };
 
 /**

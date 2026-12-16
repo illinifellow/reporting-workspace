@@ -35,6 +35,7 @@ import {
 import { statusActions } from "@/modules/status/reducer";
 import { toRequestError } from "@/modules/user/sagas";
 import type { RootState } from "@/store/state";
+import { formatDateTime } from "@/modules/datetime";
 
 /**
  * Loads a page of versions.
@@ -160,11 +161,7 @@ export function* restoreSaga() {
         source: "report",
         key: "reportRestored",
         params: {
-          time: new Date(preview.createdAt).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          }),
+          time: formatDateTime(preview.createdAt, "clock"),
         },
         tone: "ok",
       }),

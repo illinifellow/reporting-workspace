@@ -35,6 +35,7 @@ import { resolveStatsStrings } from "@/modules/stats/strings";
 import styles from "@/modules/stats/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import Scroller from "@/components/scroller";
+import { formatDateTime } from "@/modules/datetime";
 
 /** Body and icon of each sub-screen. */
 const SECTIONS: Readonly<
@@ -52,12 +53,7 @@ const SECTIONS: Readonly<
  *
  * @returns E.g. `Tuesday 16 December`.
  */
-const todayWords = () =>
-  new Date().toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+const todayWords = () => formatDateTime(Date.now(), "today");
 
 /** @returns The Stats screen. */
 export const StatsScreen = () => {

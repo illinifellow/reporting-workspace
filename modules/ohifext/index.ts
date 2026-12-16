@@ -16,6 +16,7 @@ import {
 } from "@/modules/ohifext/adapter";
 import { registerInstance } from "@/modules/ohifext/instances";
 import { LabelButton } from "@/modules/ohifext/components/labelbutton";
+import { ToolbarFold } from "@/modules/ohifext/components/toolbarfold";
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 
 /** Extension id, the prefix of every module it registers (`<id>.<moduleType>.<name>`). */
@@ -27,11 +28,18 @@ const releases = new WeakMap<object, () => void>();
 /** The extension object OHIF's `ExtensionManager` registers. */
 export const ohifExtension = {
   id: OHIFEXT_ID,
-  /** The toolbar's button kinds: the glyph-and-words button "Add key image" uses. */
+  /**
+   * The toolbar's button kinds: the glyph-and-words button "Add key image" uses, and the fold
+   * that lists the buttons a narrow toolbar has no room for.
+   */
   getToolbarModule: () => [
     {
       name: OHIFEXT_CONFIG.keyImageButton.uiType,
       defaultComponent: LabelButton,
+    },
+    {
+      name: OHIFEXT_CONFIG.toolbarFold.uiType,
+      defaultComponent: ToolbarFold,
     },
   ],
   /**

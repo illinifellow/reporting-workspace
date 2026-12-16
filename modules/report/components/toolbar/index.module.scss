@@ -1,7 +1,8 @@
 /* The formatting toolbar: one row of small icon buttons, groups split by a hairline; what the pane
    cannot hold folds into the three-dot menu (`components/foldbar` owns the arrangement). */
 .toolbar {
-  padding: 0 var(--panePadding) var(--s2);
+  /* Bare glyphs at both ends: their glyphs, not their boxes, stand on the title's line. */
+  padding: 0 var(--iconRowInset) var(--s2);
 
   .divider {
     width: 1px;

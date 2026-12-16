@@ -6,6 +6,7 @@
  * so one binding serves both; on macOS a held Ctrl is its own `Ctrl`. Physical codes keep a
  * binding on the same key whatever the keyboard layout types.
  */
+import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 
 /** Whether the platform is macOS-like (⌘ is the main modifier). */
 export const isMacPlatform = (): boolean =>
@@ -54,40 +55,16 @@ export const chordFromEvent = (
   return parts.join("+");
 };
 
-/** Key cap labels of codes that are not a letter or a digit. */
-const CODE_LABELS: Readonly<Record<string, string>> = {
-  ArrowDown: "↓",
-  ArrowUp: "↑",
-  ArrowLeft: "←",
-  ArrowRight: "→",
-  Enter: "↵",
-  Escape: "Esc",
-  Space: "Space",
-  Backspace: "⌫",
-  Tab: "Tab",
-  Comma: ",",
-  Period: ".",
-  Slash: "/",
-  Backslash: "\\",
-  BracketLeft: "[",
-  BracketRight: "]",
-  Minus: "-",
-  Equal: "=",
-  Semicolon: ";",
-  Quote: "'",
-  Backquote: "`",
-};
-
 /**
  * The key cap label of one code.
  *
  * @param code - A `KeyboardEvent.code`.
- * @returns `K` for `KeyK`, `1` for `Digit1`, a glyph for named keys, else the code.
+ * @returns `K` for `KeyK`, `1` for `Digit1`, the configured cap for named keys, else the code.
  */
 export const codeLabel = (code: string): string => {
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
   if (/^Digit\d$/.test(code)) return code.slice(5);
-  return CODE_LABELS[code] ?? code;
+  return SHORTCUTS_CONFIG.keyboard.caps[code] ?? code;
 };
 
 /**

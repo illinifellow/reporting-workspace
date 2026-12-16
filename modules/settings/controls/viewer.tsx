@@ -1,11 +1,9 @@
 /**
- * Viewer controls: the target viewer's layout, the prior viewers' layout (each a glyph picker
- * with what a reset would change) and the series order. The rows around them, and which mode
+ * Viewer controls: the target viewer's layout, the prior viewers' layout (each a glyph picker)
+ * and the series order; their rows carry the changed mark and the reset to default. The rows around them, and which mode
  * shows which, are in `config.yaml`.
  */
 import classnames from "classnames";
-import { LuMoveRight } from "react-icons/lu";
-import Button from "@/components/button";
 import { GridGlyph } from "@/components/gridglyph";
 import { RankList } from "@/components/ranklist";
 import { Select } from "@/components/select";
@@ -15,17 +13,16 @@ import {
   SETTINGS_CONFIG,
   type SeriesOrderEntry,
 } from "@/modules/settings/config";
-import { settingsActions } from "@/modules/settings/reducer";
 import {
   firstFreePair,
   pairsHeldElsewhere,
   seriesPairKey,
   type SeriesPair,
 } from "@/modules/settings/seriesOrder";
+import type { SettingsControlProps } from "@/modules/settings/controls/types";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
 import { usePreference } from "@/modules/settings/usePreference";
 import styles from "@/modules/settings/index.module.scss";
-import { useAppDispatch } from "@/store/hooks";
 
 /**
  * The layout picker: one glyph button per configured layout.
@@ -67,114 +64,40 @@ const LayoutPicker = ({
   </span>
 );
 
-/**
- * "current ⟶ default" with Reset: what a reset would change, drawn as two glyphs.
- *
- * @param props - Current and target layouts, captions, the reset handler and copy.
- * @returns The arrangement readout.
- */
-const Arrangement = ({
-  current,
-  target,
-  targetCaption,
-  onReset,
-  strings,
-}: {
-  current: string;
-  target: string;
-  targetCaption: string;
-  onReset: () => void;
-  strings: Record<string, string> & { layouts: Record<string, string> };
-}) => {
-  const glyph = (id: string) => {
-    const layout = SETTINGS_CONFIG.layouts[id];
-    return layout ? (
-      <GridGlyph
-        rows={layout.rows}
-        columns={layout.columns}
-        label={strings.layouts[id]}
-      />
-    ) : null;
-  };
-  return (
-    <span className={styles.arrangement}>
-      {glyph(current)}
-      <span className={styles.arrangementCaption}>{strings.current}</span>
-      <LuMoveRight className={styles.arrangementArrow} aria-hidden={"true"} />
-      {glyph(target)}
-      <span className={styles.arrangementCaption}>{targetCaption}</span>
-      <Button
-        variant={"secondary"}
-        size={"small"}
-        disabled={current === target}
-        title={strings.resetHint}
-        onClick={onReset}
-      >
-        {strings.reset}
-      </Button>
-    </span>
-  );
-};
-
-/** @returns The target viewer's layout picker with its reset to the default. */
+/** @returns The target viewer's layout picker; its row resets it to the default. */
 export const TargetLayoutControl = () => {
-  const dispatch = useAppDispatch();
   const strings = useStrings(resolveSettingsStrings).viewer;
   const [targetLayout, setTargetLayout] = usePreference(
     "viewer",
     "targetLayout",
   );
   return (
-    <span className={styles.stack}>
-      <LayoutPicker
-        value={targetLayout}
-        onChange={setTargetLayout}
-        labels={strings.layouts}
-      />
-      <Arrangement
-        current={targetLayout}
-        target={SETTINGS_CONFIG.defaults.viewer.targetLayout}
-        targetCaption={strings.defaultLabel}
-        onReset={() =>
-          dispatch(
-            settingsActions.RESET_PREFERENCES({
-              section: "viewer",
-              keys: ["targetLayout"],
-            }),
-          )
-        }
-        strings={strings}
-      />
-    </span>
+    <LayoutPicker
+      value={targetLayout}
+      onChange={setTargetLayout}
+      labels={strings.layouts}
+    />
   );
 };
 
-/** @returns The prior viewers' layout picker with its reset to the target's layout. */
+/** @returns The prior viewers' layout picker; its row resets it to the default. */
 export const PriorLayoutControl = () => {
   const strings = useStrings(resolveSettingsStrings).viewer;
-  const [targetLayout] = usePreference("viewer", "targetLayout");
   const [priorLayout, setPriorLayout] = usePreference("viewer", "priorLayout");
   return (
-    <span className={styles.stack}>
-      <LayoutPicker
-        value={priorLayout}
-        onChange={setPriorLayout}
-        labels={strings.layouts}
-      />
-      <Arrangement
-        current={priorLayout}
-        target={targetLayout}
-        targetCaption={strings.targetsLabel}
-        onReset={() => setPriorLayout(targetLayout)}
-        strings={strings}
-      />
-    </span>
+    <LayoutPicker
+      value={priorLayout}
+      onChange={setPriorLayout}
+      labels={strings.layouts}
+    />
   );
 };
 
 /** @returns The series order row: a ranked list of plane and weighting pairs, and its reset. */
-export const SeriesOrderControl = () => {
-  const dispatch = useAppDispatch();
+export const SeriesOrderControl = ({
+  rowMark,
+  rowActions,
+}: SettingsControlProps) => {
   const strings = useStrings(resolveSettingsStrings).viewer;
   const [order, setOrder] = usePreference("viewer", "seriesOrder");
   const { planes, weightings } = SETTINGS_CONFIG;
@@ -197,6 +120,8 @@ export const SeriesOrderControl = () => {
     <FieldLine
       name={strings.seriesOrder}
       explanation={strings.seriesOrderDescription}
+      mark={rowMark}
+      actions={rowActions}
       under={
         <div className={styles.order}>
           <RankList<SeriesOrderEntry>
@@ -235,20 +160,6 @@ export const SeriesOrderControl = () => {
               );
             }}
           />
-          <Button
-            variant={"ghost"}
-            size={"small"}
-            onClick={() =>
-              dispatch(
-                settingsActions.RESET_PREFERENCES({
-                  section: "viewer",
-                  keys: ["seriesOrder"],
-                }),
-              )
-            }
-          >
-            {strings.resetOrder}
-          </Button>
         </div>
       }
     >

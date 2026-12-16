@@ -8,11 +8,8 @@ import type { ShortcutOverrides } from "@/modules/shortcuts/keymap";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import { selectOverrides } from "@/modules/shortcuts/selectors";
 import { statusActions } from "@/modules/status/reducer";
-import {
-  isIndexedDbAvailable,
-  readSetting,
-  writeSetting,
-} from "@/modules/storage";
+import { isIndexedDbAvailable, readSetting } from "@/modules/storage";
+import { writeSyncedSaga } from "@/modules/statesync";
 
 /** IndexedDB key of the overrides. */
 export const OVERRIDES_SETTING_KEY = "shortcuts.overrides";
@@ -65,7 +62,7 @@ export function* writeOverridesSaga(action: { type: string }) {
   const overrides: ShortcutOverrides = yield select(selectOverrides);
   try {
     if (isIndexedDbAvailable())
-      yield call(writeSetting, OVERRIDES_SETTING_KEY, overrides);
+      yield call(writeSyncedSaga, OVERRIDES_SETTING_KEY, overrides);
     yield put(shortcutsActions.WRITE_OVERRIDES_SUCCESS());
     yield put(
       statusActions.POST({

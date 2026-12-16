@@ -6,7 +6,10 @@ import { useCallback } from "react";
 import { shallowEqual } from "react-redux";
 import { findCommand } from "@/modules/command/catalog";
 import { commandActions } from "@/modules/command/reducer";
-import { selectCommandBlock } from "@/modules/command/selectors";
+import {
+  selectCommandBlock,
+  selectCommandIcon,
+} from "@/modules/command/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import type { CommandIcon, CommandSource } from "@/modules/command/types";
 import { useStrings } from "@/modules/i18n";
@@ -64,6 +67,7 @@ const describeCommand = (
   reasonKey: string | null,
   binding: ReturnType<ReturnType<typeof selectBinding>>,
   invoke: CommandView["invoke"],
+  icon: CommandIcon | undefined,
 ): CommandView => {
   const title = strings.titles[id];
   const blocked = reasonKey
@@ -80,7 +84,7 @@ const describeCommand = (
   const ready = shortcut ? `${title} (${shortcut})` : title;
   return {
     title,
-    icon: findCommand(id)?.icon,
+    icon,
     blocked,
     chordKeys: keys,
     leaderKeys: leader,
@@ -105,12 +109,13 @@ export const useCommand = (id: string, args?: unknown): CommandView => {
     selectCommandBlock(state, id, args),
   );
   const binding = useAppSelector(selectBinding(id));
+  const icon = useAppSelector((state) => selectCommandIcon(state, id, args));
   const invoke = useCallback(
     (source: CommandSource = "pointer") =>
       dispatch(commandActions.INVOKE({ id, args, source })),
     [dispatch, id, args],
   );
-  return describeCommand(id, strings, reasonKey, binding, invoke);
+  return describeCommand(id, strings, reasonKey, binding, invoke, icon);
 };
 
 /**
@@ -131,6 +136,10 @@ export const useCommandViews = (ids: readonly string[]): CommandView[] => {
     (state) => ids.map((id) => selectBinding(id)(state)),
     shallowEqual,
   );
+  const icons = useAppSelector(
+    (state) => ids.map((id) => selectCommandIcon(state, id)),
+    shallowEqual,
+  );
   return ids.map((id, index) =>
     describeCommand(
       id,
@@ -138,6 +147,7 @@ export const useCommandViews = (ids: readonly string[]): CommandView[] => {
       reasonKeys[index],
       bindings[index],
       (source = "pointer") => dispatch(commandActions.INVOKE({ id, source })),
+      icons[index],
     ),
   );
 };

@@ -35,11 +35,15 @@ en:
       medium: Medium
       large: Large
     bionic: Bionic reading
+    resetSection: Display settings
+    resetSectionDescription: Puts the text size and bionic reading back to their defaults.
     bionicDescription: Sets the start of each word in bold so the eye moves faster through the report.
   workflow:
     pinActiveCase: Pin the active case
     pinActiveCaseDescription: Keeps the case you are reading at the top of the worklist.
     autoNext: Open the next case automatically
+    resetSection: Workflow settings
+    resetSectionDescription: Puts every workflow switch back to its default.
     autoNextDescription: After you sign a report, the next unread case opens by itself.
     fixLookalike: Fix look-alike letters
     fixLookalikeDescription: Replaces letters from other alphabets that look like Latin ones, so the report stays in Latin characters.
@@ -55,18 +59,21 @@ en:
     useLayoutEverywhereDescription: Turn this off to give the viewers of prior studies a layout of their own.
     priorHeading: Layout for prior viewers
     priorLayout: Prior viewers layout
-    priorLayoutDescription: Reset makes it the same as the target viewer's layout.
-    current: current
-    defaultLabel: default
-    targetsLabel: target viewer's
-    reset: Reset
-    resetHint: Put this back to its default
+    priorLayoutDescription: How the series of a prior study are laid out in its own viewers.
     seriesOrder: Series order
     seriesOrderDescription: The order series open in, for the target viewer.
     plane: Plane
     weighting: Weighting
     pairTaken: This plane and weighting are already in the order.
-    resetOrder: Reset the series order to the default
+    resetHeading: Reset
+    resetCompareSync: Compare and sync
+    resetCompareSyncDescription: Puts the automatic compare and the linked scrolling back to their defaults.
+    resetHangingProtocol: Hanging protocol
+    resetHangingProtocolDescription: Puts the layouts of the target and prior viewers back to their defaults.
+    resetSeriesOrder: Series order
+    resetSeriesOrderDescription: Puts the order of the series list back to the default.
+    resetSection: All viewer settings
+    resetSectionDescription: Puts every viewer setting back to its default.
     useOrderEverywhere: Use this order in every viewer
     useOrderEverywhereDescription: Turn this off to give the viewers of prior studies an order of their own.
     autoCompare: Compare with the prior automatically
@@ -110,7 +117,7 @@ en:
   data:
     heading: Stored on this computer
     worklistView: Worklist view
-    worklistViewDescription: Forgets the worklist's tab, sort order and column widths.
+    worklistViewDescription: Forgets the worklist's tab, sort order and chosen columns.
     layout: Layout
     layoutDescription: Forgets where the panes are, their sizes and which ones are closed.
     popped: Detached panes
@@ -118,6 +125,21 @@ en:
     poppedNone: No pane is in its own window.
     shortcuts: All shortcuts
     shortcutsDescription: Puts every shortcut back to its default.
+    drafts: Local drafts
+    draftsDescription: Forgets the report text this computer keeps for cases you have not opened since. The open case keeps its text.
+    draftsNone: This computer keeps no local drafts.
+    draftsTitle: Forget the local drafts?
+    draftsLead: Text kept on this computer for cases you are not reading now is forgotten.
+    draftsWarning: Text that has not reached the server yet is lost for good.
+    draftsConfirm: Forget the drafts
+    draftsCancel: Keep them
+    everything: Everything
+    everythingDescription: Puts the worklist view, the layout, the panes, the shortcuts and every setting back to their defaults.
+    everythingTitle: Reset everything?
+    everythingLead: The worklist view, the layout, the panes, the shortcuts and every setting go back to their defaults.
+    everythingWarning: Your reports and local drafts stay as they are.
+    everythingConfirm: Reset everything
+    everythingCancel: Keep my settings
     reset: Reset
     demoHeading: Demo
     demo: Reset demo data
@@ -129,3 +151,13 @@ en:
     demoConfirm: Reset demo data
     demoCancel: Keep my data
     demoFailed: We couldn't reset the demo data. Please try again in a moment.
+  # The states of every Reset button and the per-row reset to default.
+  resets:
+    reset: Reset
+    resetting: Resetting…
+    done: Done
+    failed: We couldn't reset this.
+    retry: Try again
+    notAllowed: Your role does not allow this. Please ask an administrator.
+    toDefault: Put this back to its default
+    modified: Changed from the default

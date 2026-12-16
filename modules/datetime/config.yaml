@@ -1,0 +1,58 @@
+# Date and time formats: every date and time the workspace prints goes through one of these
+# (`modules/datetime`), in the locale of the interface language (`localeCode` in
+# `modules/datetime/strings.yaml`). Validated at load: an unknown kind or field throws.
+#
+#   <name>.kind     calendar  a date as written (`2026-11-24`, `20261124`, or the date part of an
+#                             ISO date and time); printed as that date in every timezone, never
+#                             shifted by the reader's offset (study dates, birth dates)
+#                   instant   a moment, printed in the reader's timezone, or in the zone the caller
+#                             names (the signer's zone in the PDF)
+#   <name>.localeCode  optional: a locale this one format is always printed in, whatever the
+#                   interface language (the viewer's study header writes dates the US way)
+#   <name>.fields   what is printed, as `Intl.DateTimeFormat` options: weekday, year, month, day,
+#                   hour, minute (instant only), hourCycle, dateStyle, timeStyle, timeZoneName
+formats:
+  # A time of day: saves, versions, syncs, worklist and stats refreshes.
+  clock:
+    kind: instant
+    fields: { hour: 2-digit, minute: 2-digit, hourCycle: h23 }
+  # The day of a moment, before its clock in the report history.
+  day:
+    kind: instant
+    fields: { day: numeric, month: short, year: numeric }
+  # A moment in full, for a tooltip.
+  exact:
+    kind: instant
+    fields: { dateStyle: medium, timeStyle: short }
+  # Today's date heading the Stats screen.
+  today:
+    kind: instant
+    fields: { weekday: long, day: numeric, month: long }
+  # The study's acquisition date: worklist, patient panel, viewer titles.
+  studyDate:
+    kind: calendar
+    fields: { day: numeric, month: short, year: numeric }
+  # The study date in full, for a tooltip.
+  studyDateLong:
+    kind: calendar
+    fields: { weekday: long, day: numeric, month: long, year: numeric }
+  # The study date in the viewer's study header.
+  studyHeaderDate:
+    kind: calendar
+    localeCode: en-US
+    fields: { month: 2-digit, day: 2-digit, year: numeric }
+  # The patient's birth date.
+  birthDate:
+    kind: calendar
+    fields: { day: numeric, month: short, year: numeric }
+  # Dates in the report PDF: the study and birth dates, and the signing day in the signer's zone.
+  pdfDate:
+    kind: calendar
+    fields: { day: 2-digit, month: short, year: numeric }
+  pdfDay:
+    kind: instant
+    fields: { day: 2-digit, month: short, year: numeric }
+  # The signing time in the report PDF, with the zone's short name.
+  pdfTime:
+    kind: instant
+    fields: { hour: 2-digit, minute: 2-digit, timeZoneName: short }

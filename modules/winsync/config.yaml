@@ -1,0 +1,6 @@
+# The window family: the main window and the panes popped out into their own windows. Read through
+# modules/winsync/config.ts.
+
+# How long a reloaded main window waits for its pane windows to answer before it takes back the
+# panes no window claimed, ms.
+helloGraceMs: 1500

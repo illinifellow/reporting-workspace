@@ -4,6 +4,14 @@
  * `--datagridStickyReach` and cover `--datagridStickyCover` above itself. A slot stacks its row
  * over the lead and drawer in one grid cell.
  */
+// The rows' side inset, registered as a length so a host can read it resolved in px (it adds to
+// the least width the grid needs).
+@property --datagridRowInset {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .datagrid {
   display: flex;
   flex-direction: column;
@@ -93,17 +101,25 @@
     display: grid;
     align-items: center;
     user-select: none;
-    padding: var(--s1) 0;
+    padding: var(--s1) var(--datagridRowInset, 0rem);
   }
 }
 
-// Top level, so a consumer's row class of the same weight overrides it.
+// Top level, so a consumer's row class of the same weight overrides it. A row and the headings
+// keep `--datagridRowInset` inside their sides, so the first column's text stands where a card's
+// does.
 .row {
   display: grid;
+  padding-inline: var(--datagridRowInset, 0rem);
   min-height: 3.25rem;
   contain: layout paint;
   content-visibility: auto;
   contain-intrinsic-size: 3.75rem;
+}
+
+// A placeholder row: the real row's height and tracks, inert.
+._placeholder {
+  pointer-events: none;
 }
 
 // Top level, so the consumer's empty class overrides it.

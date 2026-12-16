@@ -23,8 +23,13 @@ export const PANE_IDS: readonly BasePaneId[] = WORKSTATION_CONFIG.panes.map(
   (pane) => pane.id,
 );
 
+/** Panes shown only while a case is open (the welcome screen stands in their place). */
+export const CASE_PANES: readonly BasePaneId[] = WORKSTATION_CONFIG.panes
+  .filter((pane) => pane.needsCase)
+  .map((pane) => pane.id);
+
 /** Most prior viewer panes a case opens. */
-export const MAX_PRIOR_VIEWER_PANES = 9;
+export const MAX_PRIOR_VIEWER_PANES = WORKSTATION_CONFIG.maxPriorViewerPanes;
 
 const PRIOR_VIEWER_PANE = /^viewer-prior-([1-9])$/;
 

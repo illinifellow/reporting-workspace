@@ -31,13 +31,12 @@ import {
 import type { DockPaneCloseAction } from "@/modules/dock/types";
 import styles from "@/modules/dock/chrome.module.scss";
 
-/** Max gap (ms) between two header presses to count as a double-click (minify). */
-const DOUBLE_CLICK_MS = 350;
-
 /**
  * Props for {@link DockPaneHeader}.
  */
 export interface DockPaneHeaderProps {
+  /** Pointer travel (px) before a press on the header turns into a drag. */
+  dragThreshold: number;
   /**
    * The pane's line of text, as separate facts. The header joins them with its own
    * separator; a caller never punctuates them itself.
@@ -58,6 +57,8 @@ export interface DockPaneHeaderProps {
    * pane), in which case no minify affordance is shown.
    */
   onMinify?: () => void;
+  /** Max gap (ms) between two header presses that minifies the pane (`DockTuning.double`). */
+  doublePressMs: number;
   /**
    * Close capability granted by the host, rendered after minify and before the host's own
    * actions. Omitted, the pane shows no close affordance at all.
@@ -115,12 +116,14 @@ export interface DockPaneHeaderProps {
  * @returns The header element.
  */
 export const DockPaneHeader = ({
+  dragThreshold,
   revealed,
   onActionUsed,
   title,
   actions,
   close,
   onMinify,
+  doublePressMs,
   minifyLabel,
   minifyHint,
   titleHint,
@@ -140,7 +143,7 @@ export const DockPaneHeader = ({
     // gesture is not its mirror: a minified pane restores on a SINGLE click of its
     // rail (`dockPaneRail`), since a rail has nothing else a click could mean.
     const now = event.timeStamp;
-    if (onMinify && now - lastPointerDownRef.current < DOUBLE_CLICK_MS) {
+    if (onMinify && now - lastPointerDownRef.current < doublePressMs) {
       lastPointerDownRef.current = 0;
       event.preventDefault();
       onMinify();
@@ -155,6 +158,7 @@ export const DockPaneHeader = ({
     // hands off to the shield after start.
     if (onDragStart)
       armThresholdDrag(event, {
+        threshold: dragThreshold,
         onStart: (clientX, clientY) => {
           // A PRESS THAT BECAME A DRAG IS NOT HALF OF A DOUBLE-CLICK. Left standing, its
           // timestamp made the NEXT press within the double-click window minify the pane

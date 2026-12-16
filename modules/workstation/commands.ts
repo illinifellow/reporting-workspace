@@ -6,15 +6,11 @@
  * focused pane, which is what a chord or the palette means.
  */
 import {
-  LuAudioLines,
   LuChartColumn,
   LuCloud,
   LuSearch,
   LuExternalLink,
-  LuFileText,
-  LuImage,
   LuLayoutDashboard,
-  LuList,
   LuMic,
   LuPanelLeft,
   LuSquareArrowDownLeft,
@@ -22,14 +18,18 @@ import {
   LuArrowRightLeft,
 } from "react-icons/lu";
 import { z } from "zod";
-import { PaneFoldIcon } from "@/modules/dock/foldIcon";
+import { PaneFoldIcon, PaneUnfoldIcon } from "@/modules/dock/foldIcon";
 import { commandActions } from "@/modules/command/reducer";
 import type {
   CommandContext,
   CommandDescriptor,
+  CommandIcon,
 } from "@/modules/command/types";
+import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
+import { PANE_GLYPHS } from "@/modules/workstation/glyphs";
 import { workstationActions } from "@/modules/workstation/reducer";
 import {
+  CASE_PANES,
   isPaneId,
   paneFamily,
   PANE_IDS,
@@ -55,16 +55,10 @@ export const targetPane = (args: unknown, context: CommandContext): PaneId => {
   return isPaneId(pane) ? pane : context.focusedPane;
 };
 
-/** Icons of the panes, shared by the side bar and the palette. */
-export const PANE_ICONS = {
-  worklist: LuList,
-  viewer: LuImage,
-  report: LuFileText,
-  voice: LuAudioLines,
-} as const;
-
-/** Panes that exist only while a case is open (the welcome screen stands in their place). */
-export const CASE_PANES: readonly BasePaneId[] = ["viewer", "report"];
+/** Icons of the panes, shared by the side bar, the palette and the empty states. */
+export const PANE_ICONS = Object.fromEntries(
+  WORKSTATION_CONFIG.panes.map((pane) => [pane.id, PANE_GLYPHS[pane.icon]]),
+) as Readonly<Record<BasePaneId, CommandIcon>>;
 
 const focusCommand = (pane: BasePaneId): CommandDescriptor => ({
   id: `dock.focus.${pane}`,
@@ -115,6 +109,10 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
     id: "dock.toggleCollapse",
     area: "dock",
     icon: PaneFoldIcon,
+    iconFor: (context, args) =>
+      context.foldedPanes.includes(targetPane(args, context))
+        ? PaneUnfoldIcon
+        : PaneFoldIcon,
     args: PANE_ARGS,
     when: (context, args) => {
       const pane = targetPane(args, context);
@@ -207,13 +205,17 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
     guard: "stats.own",
     area: "general",
     icon: LuChartColumn,
-    when: (context) => (context.screen === "stats" ? "alreadyOpen" : null),
-    run: () => workstationActions.OPEN_SCREEN("stats"),
+    // A toggle: open the stats, or back to the workspace when they are open.
+    run: (_args, context) =>
+      workstationActions.OPEN_SCREEN(
+        context.screen === "stats" ? "workspace" : "stats",
+      ),
   },
   {
     id: "sync.open",
     area: "general",
     icon: LuCloud,
-    run: () => workstationActions.SET_SYNC_OPEN(true),
+    // A toggle: open the sync centre, or close it when it is open.
+    run: () => workstationActions.TOGGLE_SYNC(),
   },
 ];

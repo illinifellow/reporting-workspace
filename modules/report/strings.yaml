@@ -70,7 +70,7 @@ en:
     conflict: The report was changed in another window
     loading: Loading report…
     signed: Signed
-    onHold: "On hold · {left}"
+    onHold: On hold
   toasts:
     keyImageRemoved: Key image removed
     undo: Undo
@@ -81,8 +81,7 @@ en:
     unsavedOnTakeover: "This case was opened in another tab. Your unsaved changes couldn't be saved, so they were kept on this computer."
   footer:
     sign: Sign
-    reopen: "Reopen · {left} left"
-    onHold: "On hold · {left}"
+    reopen: "Reopen · {left}"
     signQueued: Signed — waiting for connection
     withdraw: Reopen
     signed: Signed

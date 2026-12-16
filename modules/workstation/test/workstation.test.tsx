@@ -6,6 +6,9 @@
  */
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { Rail } from "@/modules/workstation/components/rail";
+import { outboxActions } from "@/modules/outbox/reducer";
+import type { OutboxItem } from "@/modules/outbox/journal";
+import { selectSyncMark } from "@/modules/workstation/selectors";
 import { PANE_IDS } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { parseSavedShell } from "@/modules/workstation/sagas";
@@ -158,5 +161,23 @@ describe("side bar", () => {
     const { store } = renderWithStore(<Rail />);
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(store.getState().workstation.ui.screen).toBe("workspace");
+  });
+});
+
+describe("sync mark", () => {
+  /** A journal item in a given state; only the state matters to the mark. */
+  const item = (state: string) => ({ state }) as unknown as OutboxItem;
+
+  it("marks work in flight first, then trouble, then work waiting, and saved when nothing waits", () => {
+    const store = createStore();
+    expect(selectSyncMark(store.getState())).toBe("saved");
+    store.dispatch(outboxActions.LOADED([item("waiting")]));
+    expect(selectSyncMark(store.getState())).toBe("waiting");
+    store.dispatch(outboxActions.CONNECTION_CHANGED("offline"));
+    expect(selectSyncMark(store.getState())).toBe("offline");
+    store.dispatch(outboxActions.LOADED([item("waiting"), item("failed")]));
+    expect(selectSyncMark(store.getState())).toBe("failed");
+    store.dispatch(outboxActions.LOADED([item("failed"), item("sending")]));
+    expect(selectSyncMark(store.getState())).toBe("sending");
   });
 });

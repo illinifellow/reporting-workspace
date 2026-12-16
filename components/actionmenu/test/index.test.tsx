@@ -5,7 +5,7 @@
  * opens, when a disabled entry or option still acts, or when a choice does not report the picked
  * value and close the whole menu.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ActionMenu, { type MenuEntry } from "@/components/actionmenu";
 
 /**
@@ -33,12 +33,13 @@ describe("ActionMenu", () => {
   });
 
   /** A command runs once and closes the menu; fails on a second run or a sheet left open. */
-  it("runs a command once and closes", () => {
+  it("runs a command once and closes", async () => {
     const onSelect = jest.fn();
     fireEvent.click(renderMenu([{ id: "a", label: "Archive", onSelect }]));
     fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("menuitem")).toBeNull();
+    // The sheet unmounts once its exit motion has played.
+    await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
   });
 
   /** No entries: the trigger is inert; fails when an empty sheet opens. */
@@ -70,7 +71,7 @@ describe("ActionMenu", () => {
   });
 
   /** A choice shows its value, picks a new one and closes; fails when the pick is lost or repeated. */
-  it("shows a choice's value, reports a new pick and closes", () => {
+  it("shows a choice's value, reports a new pick and closes", async () => {
     const onChange = jest.fn();
     fireEvent.click(
       renderMenu([
@@ -96,6 +97,7 @@ describe("ActionMenu", () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Large" }));
     expect(onChange).toHaveBeenCalledWith("large");
-    expect(screen.queryByRole("menuitem")).toBeNull();
+    // The sheet unmounts once its exit motion has played.
+    await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
   });
 });

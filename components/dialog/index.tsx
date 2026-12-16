@@ -10,8 +10,9 @@
  * not scroll behind it, and it fades and rises in and out. Escape and a press outside close it
  * through `onClose` unless `dismissible` is off (a question that must be answered).
  *
- * Built on `@floating-ui/react` (overlay, focus trap, dismissal, dialog role, transition status).
- * Presses inside never reach the page under it.
+ * Built on `@floating-ui/react` (overlay, focus trap, dismissal, dialog role); stays mounted while
+ * it leaves through {@link usePresence}, so the stylesheet's exit motion alone sets how long that
+ * takes. Presses inside never reach the page under it.
  */
 import {
   FloatingFocusManager,
@@ -24,16 +25,14 @@ import {
   useFloatingNodeId,
   useFloatingParentNodeId,
   useInteractions,
+  useMergeRefs,
   useRole,
-  useTransitionStatus,
 } from "@floating-ui/react";
 import classnames from "classnames";
 import type { HTMLAttributes, ReactNode } from "react";
+import { usePresence } from "@/components/presence";
 import Scroller from "@/components/scroller";
 import styles from "@/components/dialog/index.module.scss";
-
-/** Milliseconds of the open and close animation; the stylesheet reads the same token. */
-export const DIALOG_MOTION_MS = 120;
 
 /** Props of {@link Dialog}; other attributes (an `aria-label`, `data-*`) land on the panel. */
 export interface DialogProps extends Omit<
@@ -103,10 +102,10 @@ const DialogInTree = ({
     }),
     useRole(context, { role: "dialog" }),
   ]);
-  const { isMounted, status } = useTransitionStatus(context, {
-    duration: DIALOG_MOTION_MS,
-  });
-  if (!isMounted) return null;
+  const presence = usePresence<HTMLDivElement>(open);
+  const panelRef = useMergeRefs([refs.setFloating, presence.ref]);
+  if (!presence.mounted) return null;
+  const status = presence.exiting ? "close" : "open";
   return (
     <FloatingNode id={nodeId}>
       <FloatingPortal>
@@ -118,7 +117,7 @@ const DialogInTree = ({
         >
           <FloatingFocusManager context={context} modal outsideElementsInert>
             <div
-              ref={refs.setFloating}
+              ref={panelRef}
               className={classnames(styles.panel, className)}
               data-status={status}
               aria-modal={true}

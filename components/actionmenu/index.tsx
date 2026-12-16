@@ -31,6 +31,7 @@ import {
   useFloatingParentNodeId,
   useHover,
   useInteractions,
+  useMergeRefs,
   useRole,
 } from "@floating-ui/react";
 import classnames from "classnames";
@@ -45,6 +46,7 @@ import {
 import { LuCheck, LuChevronRight, LuEllipsisVertical } from "react-icons/lu";
 import Button from "@/components/button";
 import { useDwellHint } from "@/components/dwellhint";
+import { usePresence } from "@/components/presence";
 import FloatingScrollbar from "@/components/scrollbar";
 import styles from "@/components/actionmenu/index.module.scss";
 
@@ -337,6 +339,8 @@ const ChoiceRow = ({
     useDismiss(context, { bubbles: true }),
     useRole(context, { role: "menu" }),
   ]);
+  const presence = usePresence<HTMLDivElement>(shown);
+  const sheetRef = useMergeRefs([refs.setFloating, presence.ref]);
   const hintHandlers = useDwellHint(entry.hint);
   const { options, value, onChange } = entry.choice;
   const valueLabel = value === null ? undefined : options[value]?.label;
@@ -361,12 +365,13 @@ const ChoiceRow = ({
       >
         {entry.label}
       </MenuEntryButton>
-      {shown && (
+      {presence.mounted && (
         <FloatingPortal>
           <MenuSheet
-            ref={refs.setFloating}
+            ref={sheetRef}
             style={floatingStyles}
             {...getFloatingProps()}
+            {...presence.exitProps}
           >
             {Object.entries(options).map(([key, option]) => (
               <OptionRow
@@ -432,6 +437,8 @@ const ActionMenuInTree = ({
     useDismiss(context),
     useRole(context, { role: "menu" }),
   ]);
+  const presence = usePresence<HTMLDivElement>(open && !empty);
+  const sheetRef = useMergeRefs([refs.setFloating, presence.ref]);
   const close = () => setOpen(false);
   // A press on the trigger or the sheet never reaches the row or pane underneath (a card that
   // would open, a header that would start a drag).
@@ -455,13 +462,14 @@ const ActionMenuInTree = ({
       >
         {trigger}
       </Button>
-      {open && !empty && (
+      {presence.mounted && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false}>
             <MenuSheet
-              ref={refs.setFloating}
+              ref={sheetRef}
               style={floatingStyles}
               {...getFloatingProps(keepPressHere)}
+              {...presence.exitProps}
             >
               {entries.map((entry) =>
                 entry.choice ? (

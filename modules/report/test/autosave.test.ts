@@ -149,7 +149,10 @@ describe("autosave", () => {
         studyDate: "2026-12-16",
         region: "lumbar",
         description: "MR lumbar spine",
+        receivedAt: "2026-12-16T08:00:00Z",
         priorsCount: 0,
+        lastPriorDate: null,
+        keyImagesCount: 0,
       }),
     );
     store.dispatch(

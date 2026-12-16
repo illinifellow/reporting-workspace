@@ -4,7 +4,8 @@
  * One row per key with a revision. A change carries the revision it was made from: it applies when
  * that is still the stored revision (any revision for a key not stored, e.g. after a settings reset)
  * and the revision grows by one; otherwise the
- * change is stale and the answer carries the stored value, which the client writes back to IDB.
+ * change is stale and the answer carries the stored value and when it was written, so the client
+ * keeps the newer of the two (`modules/statesync`).
  * A change whose value already equals the stored one counts as applied without a write, so a
  * replayed queue never doubles anything and never reports a false conflict.
  */
@@ -40,6 +41,8 @@ export type StateChangeResult =
       status: "stale";
       revision: number;
       value: unknown;
+      /** When the stored value was written, so the client can tell the newer of two changes. */
+      updatedAt: Date;
     };
 
 /**
@@ -86,6 +89,7 @@ export const applyStateChanges = (
         key: userState.key,
         value: userState.value,
         revision: userState.revision,
+        updatedAt: userState.updatedAt,
       })
       .from(userState)
       .where(and(eq(userState.userId, userId), inArray(userState.key, keys)))
@@ -110,6 +114,7 @@ export const applyStateChanges = (
           status: "stale",
           revision: stored.revision,
           value: stored.value,
+          updatedAt: stored.updatedAt,
         });
         continue;
       }
@@ -131,6 +136,7 @@ export const applyStateChanges = (
         key: change.key,
         value: change.value,
         revision,
+        updatedAt: now,
       });
       results.push({
         id: change.id,

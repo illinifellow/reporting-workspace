@@ -21,6 +21,7 @@ import { patientStore } from "@/modules/patient/registry";
 import { reportStore } from "@/modules/report/registry";
 import { settingsStore } from "@/modules/settings/registry";
 import { shortcutsStore } from "@/modules/shortcuts/registry";
+import { stateSyncStore } from "@/modules/statesync/registry";
 import { statsStore } from "@/modules/stats/registry";
 import { statusStore } from "@/modules/status/registry";
 import { trackerStore } from "@/modules/tracker/registry";
@@ -62,6 +63,7 @@ export const STORE_MODULES: readonly StoreModule[] = [
   trackerStore,
   statsStore,
   chunkStore,
+  stateSyncStore,
 ];
 
 /** Every slice reducer by root key; a module's slices are spread in here once. */
@@ -85,4 +87,5 @@ export const ROOT_REDUCERS = {
   ...lateralityStore.reducers,
   ...historyStore.reducers,
   ...statsStore.reducers,
+  ...stateSyncStore.reducers,
 };

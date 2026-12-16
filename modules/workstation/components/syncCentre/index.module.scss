@@ -11,7 +11,7 @@
   padding: var(--s4);
   border-radius: var(--radiusTile);
   background: var(--floatingColor);
-  backdrop-filter: var(--surfaceBlur);
+  backdrop-filter: var(--floatingBlur);
   box-shadow: var(--elevationLg);
 
   .header {
@@ -100,5 +100,26 @@
 
   .retry {
     align-self: flex-start;
+  }
+
+  /* Enters on the shared motion: a fade, a short rise, a hair of growth. */
+  transition:
+    opacity var(--motionEnter) var(--easeStandard),
+    translate var(--motionEnter) var(--easeStandard),
+    scale var(--motionEnter) var(--easeStandard);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 var(--motionRise);
+    scale: var(--motionScale);
+  }
+
+  /* Leaves the way it came, faster, taking no presses on the way out. */
+  &[data-exiting] {
+    opacity: 0;
+    translate: 0 var(--motionRise);
+    scale: var(--motionScale);
+    transition-duration: var(--motionExit);
+    pointer-events: none;
   }
 }

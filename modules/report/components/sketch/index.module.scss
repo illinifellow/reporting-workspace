@@ -10,7 +10,7 @@
     display: flex;
     align-items: center;
     gap: var(--iconButtonGap);
-    padding: 0 var(--panePadding) var(--s2);
+    padding: 0 var(--iconRowInset) var(--s2);
   }
 
   .group {
@@ -58,7 +58,7 @@
   align-items: center;
   justify-content: space-between;
   flex: none;
-  padding: var(--s2) var(--panePadding) var(--panePadding);
+  padding: var(--s2) var(--panePadding) var(--panePadding) var(--iconRowInset);
 
   .group {
     display: flex;

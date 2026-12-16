@@ -19,6 +19,7 @@ import styles from "@/modules/report/components/versionPreview/index.module.scss
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { useAppDispatch } from "@/store/hooks";
+import { formatDateTime } from "@/modules/datetime";
 
 /**
  * Builds the extension drawing the difference.
@@ -119,11 +120,7 @@ export const VersionPreview = ({ preview }: { preview: HistoryPreview }) => {
     },
     [preview],
   );
-  const time = new Date(preview.createdAt).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  const time = formatDateTime(preview.createdAt, "clock");
   return (
     <div className={styles.preview}>
       <div className={styles.bar} data-pane-toolbar>

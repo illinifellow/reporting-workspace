@@ -6,10 +6,10 @@
  */
 .sketch {
   /* The viewer toolbar's row, as measured on the viewer itself: its height, its start inset and
-     the width of its "Add key image" text button. */
+     the width of its "Add key image" text button; its glyph stands on the pane title's line. */
   --sketchToolbarHeight: 39px;
   --sketchToolbarTop: 5px;
-  --sketchToolbarInset: 16px;
+  --sketchToolbarInset: var(--iconRowInset);
   --sketchTextButtonWidth: 138px;
   /* Between two toolbar groups: the button gap on each side of a one-pixel divider. */
   --sketchGroupGap: calc(var(--iconButtonGap) * 2 + 1px);
@@ -19,7 +19,9 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  background: var(--panelColor);
+  /* No cover of its own: it stands on the pane's plate, and the viewer under it is hidden until
+     the reveal (`viewerPane`). */
+  background: transparent;
 
   /* Every toolbar shape is one glyph tall on one axis: the buttons are bare glyphs, so each box
      holds a glyph-sized mark, and the text button is its glyph and a label bar the width of its
@@ -42,7 +44,7 @@
       gap: var(--s2);
       width: var(--sketchTextButtonWidth);
       height: var(--iconButtonBox);
-      padding: 0 var(--s2);
+      padding: 0 var(--s2) 0 var(--glyphAllowance);
       box-sizing: border-box;
 
       .textGlyph {
@@ -100,7 +102,8 @@
       justify-content: space-between;
       gap: var(--s2);
       height: 2.5rem;
-      padding: 0 var(--s2);
+      /* The panel's rows start on the pane title's line, as the viewer's side panel does. */
+      padding: 0 var(--s2) 0 var(--panePadding);
 
       .glyph {
         width: 1.25rem;
@@ -134,7 +137,7 @@
         align-items: center;
         gap: var(--s2);
         height: 3.25rem;
-        padding: 0 var(--s2);
+        padding: 0 var(--s2) 0 var(--panePadding);
 
         .studyLines {
           display: flex;
@@ -171,7 +174,8 @@
   }
 
   // The image area: one cell per viewport of the remembered layout, the viewer's gaps between
-  // them and its inset under them, so each viewport reads as its own cell.
+  // them, reaching the pane's bottom edge as the viewer's own grid does. Each cell is the black of
+  // a real viewport, not a skeleton grey.
   .grid {
     display: grid;
     flex: 1;
@@ -179,9 +183,10 @@
     grid-template-columns: repeat(var(--sketchColumns), minmax(0, 1fr));
     gap: calc(var(--viewerThinline) * 2);
     min-width: 0;
-    padding-bottom: var(--viewerSidePaneInset);
 
     .viewport {
+      --skeletonColor: var(--viewerViewportStageFill);
+      --skeletonHighlightColor: var(--viewerViewportStageFill);
       height: auto;
       border-radius: var(--viewerRoundSm);
     }

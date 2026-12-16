@@ -26,6 +26,13 @@ export const OUTBOX_CONFIG = parseConfig(
           scriptUrl: z.string().startsWith("/"),
           cacheName: z.string().min(1),
           bypassPrefixes: z.array(z.string().startsWith("/")).min(1),
+          images: z
+            .object({
+              prefix: z.string().startsWith("/"),
+              cacheName: z.string().min(1),
+              maxBytes: z.number().int().positive(),
+            })
+            .strict(),
         })
         .strict(),
     })

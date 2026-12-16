@@ -20,6 +20,7 @@ import {
   getStorage,
   isSafeStorageKey,
 } from "@/server/storage";
+import { SERVER_CONFIG } from "@/server/config";
 
 /**
  * Path shapes served, with their media types and storage key suffixes. The series list is stored as
@@ -71,8 +72,8 @@ export const resolveDicomwebPath = (
 /** Path of the study search below `/dicom-web/`. */
 const STUDY_SEARCH_PATH = "studies";
 
-/** Most StudyInstanceUIDs one study search may name. */
-const STUDY_SEARCH_MAX_UIDS = 32;
+/** Most StudyInstanceUIDs one study search may name (`dicomweb.studySearchMaxUids`). */
+const STUDY_SEARCH_MAX_UIDS = SERVER_CONFIG.dicomweb.studySearchMaxUids;
 
 /**
  * Query of a DICOMweb request: the QIDO study search parameters OHIF sends (`StudyInstanceUID`, a

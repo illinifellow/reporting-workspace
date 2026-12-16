@@ -5,12 +5,36 @@
 # lays the pane on the base layer with no tile; `min` is the smallest readable width in px and
 # `minHeight` the smallest height (the pane's header, toolbar and footer and a few body lines): the
 # dock never squeezes a pane below either, so a pane opening beside one takes room from the others;
-# `closed: true` keeps the pane closed on a first visit (shown again from the rail).
+# `closed: true` keeps the pane closed on a first visit (shown again from the rail); `icon` names
+# the pane's glyph (modules/workstation/glyphs.ts) on the side bar, in the palette and in its empty
+# state; `needsCase: true` shows the pane only while a case is open (the welcome screen stands in).
 panes:
-  - { id: worklist, chrome: pane, min: 260, minHeight: 220 }
-  - { id: viewer, chrome: pane, min: 320, minHeight: 260 }
-  - { id: report, chrome: pane, min: 320, minHeight: 240 }
-  - { id: voice, chrome: pane, variant: flush, min: 260, minHeight: 160, closed: true }
+  - { id: worklist, chrome: pane, icon: list, min: 260, minHeight: 220 }
+  - {
+      id: viewer,
+      chrome: pane,
+      icon: image,
+      needsCase: true,
+      min: 320,
+      minHeight: 260,
+    }
+  - {
+      id: report,
+      chrome: pane,
+      icon: fileText,
+      needsCase: true,
+      min: 320,
+      minHeight: 240,
+    }
+  - {
+      id: voice,
+      chrome: pane,
+      icon: audioLines,
+      variant: flush,
+      min: 260,
+      minHeight: 160,
+      closed: true,
+    }
 
 # The arrangement of a first visit and of "Reset layout": one row, shares summing to 1.
 defaultLayout:
@@ -48,8 +72,11 @@ defaultLayout:
       }
 
 # The dock engine's knobs: smallest share a pane may hold, anti-flap margin (px), outer-edge
-# drop band (px), double-press window (ms), announce debounce (ms), seam snap reach (px) and the
-# shares a seam snaps to.
+# drop band (px), double-press window (ms), announce debounce (ms), seam snap reach (px), the
+# shares a seam snaps to, how long a pane's note waits before it is drawn (ms: the body states a
+# failure at once, the note pointing where to go next comes second, and a pane that reloads by
+# itself never flashes it), the pointer travel before a press becomes a drag (px), the share a pane
+# dropped on an outer edge takes, and how long a seam bar brightens after a snap (ms).
 dock:
   floor: 0.06
   slack: 6
@@ -58,12 +85,26 @@ dock:
   announce: 400
   snap: 10
   snapShares: [0.25, 0.3333, 0.5, 0.6667, 0.75]
+  noteDelay: 2000
+  dragThreshold: 4
+  outerEdgeShare: 0.25
+  snapFlash: 360
+
+# Pointer travel (px) after which a press on a side bar handle is a drag rather than a click.
+railDragSlop: 3
 
 # Below this window width (px) one pane is open (the focused one) and the others are strips.
 narrowWidth: 960
+
+# Most prior studies a case opened with one viewer per study shows, each in its own viewer pane
+# (1 to 9: a prior pane is numbered by one digit).
+maxPriorViewerPanes: 9
 
 # Size of a pane popped out into its own browser window, px.
 popout: { width: 960, height: 760 }
 
 # Idle time after the last layout gesture before the arrangement is written to IndexedDB, ms.
 saveDelayMs: 300
+
+# Commands the welcome screen offers before a case is open, in order (command ids).
+welcomeCommands: [commands.palette, worklist.openFirstUnread, dock.resetLayout]

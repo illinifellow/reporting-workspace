@@ -43,7 +43,7 @@ export const WORKLIST_COMMANDS: readonly CommandDescriptor[] = [
     when: (context) => (context.worklistCursorId ? null : "noCursor"),
     run: (_args, context) =>
       context.worklistCursorId
-        ? worklistActions.OPEN_CASE(context.worklistCursorId)
+        ? worklistActions.TOGGLE_CASE(context.worklistCursorId)
         : null,
   },
   {

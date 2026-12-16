@@ -75,6 +75,11 @@ viewTools:
   compare: { id: ViewCompare, icon: viewer-compare }
   link: { id: ViewSliceLink, icon: viewer-link, iconLinked: viewer-linked }
 
+# The fold of OHIF's toolbar: the button kind and id of the three-dot menu that takes, from the end
+# of the section, the buttons the row has no width for ("Add key image" heads the row and stays).
+toolbarFold:
+  { id: ToolbarFold, uiType: workspace.toolbarFold, section: primary }
+
 # "Add key image" in OHIF's toolbar: button id, OHIF icon name, the toolbar section it opens and the
 # button kind the extension registers for it (glyph and words).
 keyImageButton:
@@ -96,3 +101,29 @@ viewport:
   advancedLayouts: false
   # Undo and redo at the toolbar's trailing end (measurements are removed from their panel instead).
   undoRedo: false
+
+# The region words of a study description (lower-case, split on anything but letters and digits)
+# that pick the prior a comparison hangs beside the target: the newest prior naming a region the
+# target names. `regions`: region → the words naming it (a word names one region); `spineLetters`:
+# letters before the word `spine` (`C T L spine`) → the region each names.
+comparison:
+  regions:
+    cervical: [cspine, cervical, cerv, neck]
+    thoracic: [tspine, thoracic, thor, dorsal]
+    lumbar: [lspine, lumbar, lumb, lumbosacral, lsspine, sspine, sacrum, sacral]
+    head: [head, brain, skull]
+    shoulder: [shoulder]
+    elbow: [elbow]
+    wrist: [wrist]
+    hand: [hand]
+    hip: [hip]
+    knee: [knee]
+    ankle: [ankle]
+    foot: [foot]
+    pelvis: [pelvis]
+    abdomen: [abdomen]
+    chest: [chest]
+  spineLetters: { c: cervical, t: thoracic, l: lumbar, s: lumbar }
+
+# The viewer pane's loading sketch: chips of the toolbar's side rail.
+sketch: { railGlyphs: 3 }

@@ -32,6 +32,12 @@ en:
     layout: Layout
     popped: Detached panes
     shortcuts: Shortcuts
+    drafts: Local drafts
+    compareSync: Compare and sync
+    hangingProtocol: Hanging protocol
+    seriesOrder: Series order
+    preferences: Settings
+    everything: Everything
   panes:
     worklist: Worklist
     viewer: Viewer

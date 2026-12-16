@@ -43,7 +43,6 @@ export const signInRoute = defineRoute({
   tags: ["session"],
   access: { kind: "public" },
   rateLimit: { routeClass: "signIn", by: "ip" },
-  bodyLimitBytes: 1024,
   body: z.object({ password: z.string().min(1).max(256) }).strict(),
   responses: {
     201: {

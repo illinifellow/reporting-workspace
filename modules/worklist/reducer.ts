@@ -5,7 +5,8 @@
  * case ids in server order, the next batch's cursor and the per-status totals of its search), the
  * per-status totals of all the reader's cases, the dataset epoch and when the list was last
  * fetched. `ui` holds the open tab, the search text, the sort and the keyboard cursor (the row ↑ ↓
- * move and Enter opens). The view (tab and sort) is kept on this computer.
+ * move and Enter opens). The view (tab, sort and the columns the reader turned on or off) is kept
+ * and synced.
  *
  * A refresh replaces the current list and drops the others (statuses may have moved between them);
  * a first batch of another list keeps them, so switching back to a tab shows it at once. A page from
@@ -13,6 +14,7 @@
  */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import {
+  WORKLIST_COLUMNS,
   WORKLIST_CONFIG,
   type SortKey,
   type WorklistTab,
@@ -30,10 +32,15 @@ export interface WorklistSort {
   direction: "asc" | "desc";
 }
 
-/** The view kept on this computer. */
+/** The view kept and synced. */
 export interface WorklistView {
   tab: WorklistTab;
   sort: WorklistSort;
+  /**
+   * Columns the reader turned on (`true`) or off (`false`); a column absent here shows as
+   * `config.yaml` → `columns.<id>.visible` says.
+   */
+  columns: Partial<Record<SortKey, boolean>>;
 }
 
 /** One loaded list: the cases of a tab under a search and a sort. */
@@ -97,7 +104,10 @@ export const normalizeQuery = (query: string): string =>
  * @param query - Search text, as typed.
  * @returns A key unique per tab, sort column, direction and normalized search.
  */
-export const listKey = (view: WorklistView, query: string): string =>
+export const listKey = (
+  view: Pick<WorklistView, "tab" | "sort">,
+  query: string,
+): string =>
   JSON.stringify([
     view.tab,
     view.sort.key,
@@ -117,6 +127,7 @@ export const WORKLIST_INITIAL_STATE: WorklistState = {
   ui: {
     tab: WORKLIST_CONFIG.tabs[0].id,
     sort: WORKLIST_CONFIG.defaultSort,
+    columns: {},
     query: "",
     cursorId: null,
     cursorShown: false,
@@ -227,7 +238,17 @@ export const worklistSlice = createSlice({
     VIEW_READ: (state, action: PayloadAction<WorklistView>) => {
       state.ui.tab = action.payload.tab;
       state.ui.sort = action.payload.sort;
+      state.ui.columns = action.payload.columns;
       forgetMoreFailure(state);
+    },
+    /** Shows or hides a table column (a `fixed` column ignores it). */
+    SET_COLUMN_VISIBLE: (
+      state,
+      action: PayloadAction<{ column: SortKey; visible: boolean }>,
+    ) => {
+      const { column, visible } = action.payload;
+      if (WORKLIST_COLUMNS[column].fixed) return;
+      state.ui.columns[column] = visible;
     },
     SET_TAB: (state, action: PayloadAction<WorklistTab>) => {
       state.ui.tab = action.payload;
@@ -266,11 +287,36 @@ export const worklistSlice = createSlice({
     OPEN_CASE: (state, action: PayloadAction<string>) => {
       state.ui.cursorId = action.payload;
     },
+    /** Opens a case, or closes it when it is the open one (the saga decides which). */
+    TOGGLE_CASE: (state, action: PayloadAction<string>) => {
+      state.ui.cursorId = action.payload;
+    },
     /** Opens the first unread case in the worklist's sort, loaded or not (the saga asks the server). */
     OPEN_FIRST_UNREAD: () => undefined,
     /** Keeps a case read outside a list (the first unread case), so it can be named and opened. */
     CASE_RECEIVED: (state, action: PayloadAction<WorklistCase>) => {
       state.data.cases[action.payload.id] = action.payload;
+    },
+    /**
+     * Holds that ran out: each case on hold whose `holdUntil` has passed is signed at that moment
+     * (the server treats it so), and every count that held it moves from On hold to Signed.
+     */
+    HOLDS_ENDED: (state, action: PayloadAction<string[]>) => {
+      for (const id of action.payload) {
+        const known = state.data.cases[id];
+        if (!known || known.status !== "on_hold") continue;
+        known.status = "signed";
+        known.signedAt = known.holdUntil;
+        known.holdUntil = null;
+        const move = (totals: StatusTotals | null) => {
+          if (!totals || totals.on_hold <= 0) return;
+          totals.on_hold -= 1;
+          totals.signed += 1;
+        };
+        move(state.data.unfilteredTotals);
+        for (const list of Object.values(state.data.lists))
+          if (list.ids.includes(id)) move(list.totals);
+      }
     },
     /**
      * A write the server took changed a case's state (first save, sign, reopen): the row shows it at

@@ -283,12 +283,41 @@ describe("worklist paging", () => {
       "priorsCount",
       "status",
       "updatedAt",
+      "accession",
+      "description",
+      "receivedAt",
+      "waiting",
+      "keyImagesCount",
     ])
       for (const order of ["asc", "desc"]) {
         const whole = await page({ sort, order, limit: "50" });
         const paged = await walk({ sort, order, limit: "3" });
         expect(paged).toEqual(whole.body.cases.map((row) => row.id));
       }
+  });
+
+  it("gives each case its arrival, priors summary and key images, and sorts the queue time against the arrival", async () => {
+    type Row = {
+      id: string;
+      receivedAt: string;
+      priorsCount: number;
+      lastPriorDate: string | null;
+      keyImagesCount: number;
+    };
+    const rows = async (sort: string, order: string) =>
+      (await page({ sort, order, limit: "50" })).body.cases as unknown as Row[];
+    const arrived = await rows("receivedAt", "asc");
+    const times = arrived.map((row) => Date.parse(row.receivedAt));
+    expect(times.every((time) => Number.isFinite(time))).toBe(true);
+    expect(new Set(times).size).toBeGreaterThan(1);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect((await rows("waiting", "desc")).map((row) => row.id)).toEqual(
+      arrived.map((row) => row.id),
+    );
+    for (const row of arrived) {
+      expect(row.lastPriorDate === null).toBe(row.priorsCount === 0);
+      expect(row.keyImagesCount).toBe(0);
+    }
   });
 
   it("pages ten cases by default and counts every status with every page", async () => {

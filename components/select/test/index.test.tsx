@@ -5,7 +5,7 @@
  * reported for the value already chosen, when a disabled option is pickable, or when a disabled
  * select opens.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Select, {
   selectChoiceEntry,
   type SelectOption,
@@ -52,12 +52,13 @@ describe("Select", () => {
   });
 
   /** A new pick is reported once and closes; fails when it is lost or the sheet stays. */
-  it("reports a new pick and closes", () => {
+  it("reports a new pick and closes", async () => {
     const { onChange, control } = renderSelect("axial");
     fireEvent.click(control);
     fireEvent.click(screen.getByRole("option", { name: "Sagittal" }));
     expect(onChange).toHaveBeenCalledWith("sagittal");
-    expect(screen.queryByRole("option")).toBeNull();
+    // The sheet unmounts once its exit motion has played.
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
   });
 
   /** A disabled option and the current value report nothing; fails on a spurious change. */
@@ -70,10 +71,11 @@ describe("Select", () => {
   });
 
   /** A disabled select never opens; fails when its options appear. */
-  it("stays shut when disabled", () => {
+  it("stays shut when disabled", async () => {
     const { control } = renderSelect("axial", true);
     fireEvent.click(control);
-    expect(screen.queryByRole("option")).toBeNull();
+    // The sheet unmounts once its exit motion has played.
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
   });
 
   /** Folded into a menu it keeps value and options; fails when the menu row loses them. */

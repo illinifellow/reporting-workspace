@@ -6,8 +6,20 @@
  * PGlite database. A server test file lives under `server/` or carries `.server.test.ts`. YAML files
  * are compiled to JSON modules the way webpack's `yaml-loader` serves them. Run with
  * `--maxWorkers=2`.
+ *
+ * PGlite loads its WebAssembly through a dynamic `import()`, and `@react-pdf/renderer` and
+ * `@dicebear/*` ship ES modules only; Jest runs them, untransformed like the rest of `node_modules`,
+ * only with Node's VM modules (`NODE_OPTIONS=--experimental-vm-modules`, which `yarn test` sets).
+ * Started without them, the config stops with that instruction instead of failing every database,
+ * PDF and avatar suite one by one.
  */
+const { SourceTextModule } = require("node:vm");
 const nextJest = require("next/jest");
+
+if (typeof SourceTextModule !== "function")
+  throw new Error(
+    "Jest needs Node's VM modules: run `yarn test`, or set NODE_OPTIONS=--experimental-vm-modules before `jest`.",
+  );
 
 /** Jest-config factory bound to the project root. */
 const createJestConfig = nextJest({ dir: "./" });
@@ -56,14 +68,6 @@ const buildProject = async (
   return {
     ...config,
     transform: { ...sharedConfig.transform, ...config.transform },
-    // next/jest skips all of node_modules; the avatar library ships ES modules only, so it is
-    // compiled like the project's own code (patched after the factory, which would overwrite it).
-    transformIgnorePatterns: [
-      "/node_modules/(?!(@dicebear)/)",
-      ...(config.transformIgnorePatterns ?? []).filter(
-        (pattern) => !pattern.startsWith("/node_modules/"),
-      ),
-    ],
   };
 };
 

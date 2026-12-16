@@ -31,7 +31,13 @@ export const Tiles = ({ tiles }: TilesProps) => (
     {tiles.map((tile) => (
       <article key={tile.key} className={styles.tile}>
         <span className={styles.label}>{tile.label}</span>
-        <strong className={styles.value}>{tile.value}</strong>
+        {/* A value is set in the value face; a word in its place ("On a break") in the text face. */}
+        <strong
+          className={styles.value}
+          data-words={/\d/.test(tile.value) ? undefined : ""}
+        >
+          {tile.value}
+        </strong>
         {tile.fill === null ? null : (
           <span
             className={styles.meter}

@@ -6,16 +6,21 @@
  * DICOMweb files (series list, DICOM JSON metadata, raw 16-bit frames), vertebra level maps of the
  * sagittal series, and a prefilled report per case. The images are geometric phantoms — a body
  * outline, vertebral bodies, discs and a spinal canal — not anatomy. Nothing produced here is
- * committed: it is written to storage and the `seed_*` tables at run time.
+ * committed: it is written to storage and the `seed_*` tables at run time. The cases, their series,
+ * the vertebrae per region and the field of view are declared in `phantom.yaml`.
  */
 import { createHash } from "node:crypto";
-import type {
-  seedCasePriors,
-  seedCases,
-  seedPatients,
-  seedReportVersions,
-  seedSeriesLevelMaps,
-  seedStudies,
+import { z } from "zod";
+import { parseConfig } from "@/config";
+import rawPhantomPlan from "@/server/demo/phantom.yaml";
+import {
+  studyRegion,
+  type seedCasePriors,
+  type seedCases,
+  type seedPatients,
+  type seedReportVersions,
+  type seedSeriesLevelMaps,
+  type seedStudies,
 } from "@/server/db/schema";
 import { DICOMWEB_STORAGE_PREFIX as DICOMWEB_PREFIX } from "@/server/storage";
 import { checkDocument, type DocumentNode } from "@/server/report/document";
@@ -64,128 +69,75 @@ export const DEFAULT_PHANTOM_OPTIONS: PhantomOptions = {
 /** Version label of the phantom snapshot. */
 export const PHANTOM_SNAPSHOT_VERSION = "phantom-1";
 
-/** Vertebra labels of the sagittal field of view, top to bottom, per region. */
-const VERTEBRAE = {
-  lumbar: ["T11", "T12", "L1", "L2", "L3", "L4", "L5", "S1"],
-  cervical: ["C2", "C3", "C4", "C5", "C6", "C7", "T1", "T2"],
-} as const;
+/** A `YYYY-MM-DD` date. */
+const DATE_SCHEMA = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** The plans of `phantom.yaml`: regions, series, field of view and cases. */
+const PHANTOM_PLAN = parseConfig(
+  z
+    .object({
+      vertebrae: z.record(z.string().min(1), z.array(z.string().min(1)).min(2)),
+      series: z
+        .array(
+          z
+            .object({
+              label: z.string().regex(/^[a-z]+$/),
+              description: z.string().min(1),
+              plane: z.enum(["sagittal", "axial"]),
+              seriesNumber: z.number().int().positive(),
+            })
+            .strict(),
+        )
+        .min(1),
+      fieldOfViewMm: z
+        .object({
+          sagittal: z.number().positive(),
+          axial: z.number().positive(),
+        })
+        .strict(),
+      cases: z
+        .array(
+          z
+            .object({
+              patient: z.string().min(1),
+              sex: z.enum(["F", "M"]),
+              ageYears: z.number().int().positive(),
+              weightKg: z.number().positive(),
+              region: z.enum(studyRegion.enumValues),
+              history: z.string().min(1),
+              studyDate: DATE_SCHEMA,
+              priorDates: z.array(DATE_SCHEMA),
+              findings: z.array(z.string().min(1)).min(1),
+              conclusion: z.string().min(1),
+            })
+            .strict(),
+        )
+        .min(1),
+    })
+    .strict()
+    .refine(
+      ({ vertebrae, cases }) =>
+        cases.every(({ region }) => region in vertebrae),
+      "a case's region has its vertebrae",
+    ),
+  rawPhantomPlan,
+  "server/demo/phantom.yaml",
+);
 
 /** One planned case. */
-interface CasePlan {
-  patient: string;
-  sex: "F" | "M";
-  ageYears: number;
-  weightKg: number;
-  region: "lumbar" | "cervical";
-  history: string;
-  studyDate: string;
-  priorDates: string[];
-  findings: string[];
-  conclusion: string;
-}
+type CasePlan = (typeof PHANTOM_PLAN.cases)[number];
 
-/** The cases. Patients are fictional characters: recognisable, attached to no real person. */
-const CASE_PLANS: CasePlan[] = [
-  {
-    patient: "Jane Doe",
-    sex: "F",
-    ageYears: 52,
-    weightKg: 64,
-    region: "lumbar",
-    history: "Low back pain radiating to the left leg for 6 weeks.",
-    studyDate: "2026-11-30",
-    priorDates: ["2025-10-14"],
-    findings: [
-      "Alignment is normal. Vertebral body heights are preserved.",
-      "L4-L5: disc desiccation with a left paracentral protrusion contacting the descending left L5 nerve root. Mild left lateral recess narrowing.",
-      "L5-S1: mild disc bulge without canal or foraminal stenosis.",
-    ],
-    conclusion:
-      "Left paracentral L4-L5 protrusion contacting the left L5 nerve root, new since the prior study.",
-  },
-  {
-    patient: "Sherlock Holmes",
-    sex: "M",
-    ageYears: 61,
-    weightKg: 72,
-    region: "lumbar",
-    history: "Chronic low back pain, neurogenic claudication.",
-    studyDate: "2026-12-02",
-    priorDates: [],
-    findings: [
-      "Grade 1 anterolisthesis of L4 on L5.",
-      "L4-L5: broad-based disc bulge and facet hypertrophy with moderate central canal stenosis.",
-      "L3-L4: mild bilateral foraminal narrowing.",
-    ],
-    conclusion:
-      "Moderate central canal stenosis at L4-L5 with grade 1 anterolisthesis.",
-  },
-  {
-    patient: "Ellen Ripley",
-    sex: "F",
-    ageYears: 45,
-    weightKg: 58,
-    region: "cervical",
-    history: "Neck pain and right arm paresthesia.",
-    studyDate: "2026-12-05",
-    priorDates: ["2026-03-18"],
-    findings: [
-      "Straightening of the cervical lordosis.",
-      "C5-C6: right foraminal disc osteophyte complex with moderate right foraminal stenosis.",
-      "C6-C7: small central protrusion without cord contact.",
-    ],
-    conclusion:
-      "Moderate right C5-C6 foraminal stenosis, likely explaining the right arm symptoms.",
-  },
-  {
-    patient: "Marty McFly",
-    sex: "M",
-    ageYears: 34,
-    weightKg: 70,
-    region: "cervical",
-    history: "Neck pain after a fall from a skateboard.",
-    studyDate: "2026-12-08",
-    priorDates: [],
-    findings: [
-      "No fracture or ligamentous injury. Alignment is normal.",
-      "Discs are preserved at every level. The cord is normal in caliber and signal.",
-    ],
-    conclusion: "No acute injury of the cervical spine.",
-  },
-  {
-    patient: "Sarah Connor",
-    sex: "F",
-    ageYears: 39,
-    weightKg: 61,
-    region: "lumbar",
-    history: "Follow-up of a known L5-S1 herniation, right sciatica.",
-    studyDate: "2026-12-10",
-    priorDates: ["2026-06-02", "2025-12-20"],
-    findings: [
-      "L5-S1: right paracentral extrusion compressing the right S1 nerve root, slightly smaller than before.",
-      "L4-L5: normal disc height and signal.",
-    ],
-    conclusion:
-      "Right L5-S1 extrusion compressing the right S1 nerve root, mildly decreased in size.",
-  },
-  {
-    patient: "Atticus Finch",
-    sex: "M",
-    ageYears: 72,
-    weightKg: 80,
-    region: "cervical",
-    history: "Gait imbalance and hand clumsiness.",
-    studyDate: "2026-12-12",
-    priorDates: ["2024-09-09"],
-    findings: [
-      "Multilevel spondylosis from C3 to C7.",
-      "C4-C5: disc osteophyte complex with severe central canal stenosis and cord flattening. Faint T2 hyperintensity in the cord.",
-      "C5-C6: moderate central canal stenosis.",
-    ],
-    conclusion:
-      "Severe C4-C5 central canal stenosis with cord flattening and T2 signal change, compatible with myelopathy.",
-  },
-];
+/** Vertebra labels of the sagittal field of view, top to bottom, per region. */
+const VERTEBRAE = PHANTOM_PLAN.vertebrae;
+
+/** The cases. */
+const CASE_PLANS = PHANTOM_PLAN.cases;
+
+/** The series of every study. */
+const SERIES_PLANS = PHANTOM_PLAN.series;
+
+/** Field of view in millimetres, per plane. */
+const FIELD_OF_VIEW_MM = PHANTOM_PLAN.fieldOfViewMm;
 
 /**
  * Digest of a label, for deterministic ids.
@@ -232,23 +184,6 @@ const createNoise = (seed: number) => {
     return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   };
 };
-
-/** Geometry of one series. */
-interface SeriesPlan {
-  label: string;
-  description: string;
-  plane: "sagittal" | "axial";
-  seriesNumber: number;
-}
-
-/** The two series of every study. */
-const SERIES_PLANS: SeriesPlan[] = [
-  { label: "sag", description: "Sag T2", plane: "sagittal", seriesNumber: 1 },
-  { label: "ax", description: "Ax T2", plane: "axial", seriesNumber: 2 },
-];
-
-/** Field of view in millimetres, per plane. */
-const FIELD_OF_VIEW_MM = { sagittal: 280, axial: 180 } as const;
 
 /**
  * Draws one phantom frame.

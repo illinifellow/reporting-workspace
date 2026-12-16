@@ -52,7 +52,6 @@ export const putKeyImageRoute = defineRoute({
   rateLimit: { routeClass: "upload", by: "user" },
   idempotent: true,
   // Base64 of the 2 MB image limit plus the capture facts.
-  bodyLimitBytes: 3_000_000,
   params: z.object({ id: UUID_SCHEMA }).strict(),
   body: z
     .object({

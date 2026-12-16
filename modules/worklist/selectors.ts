@@ -8,7 +8,10 @@ import { selectOpenCaseId } from "@/modules/case/selectors";
 import { selectPreferences } from "@/modules/settings/selectors";
 import {
   CASE_STATUSES,
+  COLUMN_ORDER,
+  WORKLIST_COLUMNS,
   WORKLIST_CONFIG,
+  type SortKey,
   type WorklistTab,
 } from "@/modules/worklist/config";
 import {
@@ -54,6 +57,23 @@ export const selectWorklistQuery = (state: RootState) =>
 
 /** @returns The sort. */
 export const selectWorklistSort = (state: RootState) => state.worklist.ui.sort;
+
+/** @returns The columns the reader turned on or off (absent ones follow the config). */
+export const selectColumnChoices = (state: RootState) =>
+  state.worklist.ui.columns;
+
+/**
+ * The table's shown columns, in `config.yaml` order: a `fixed` column always, any other as the
+ * reader chose it, else as its `visible` default says.
+ */
+export const selectShownColumns = createSelector(
+  [selectColumnChoices],
+  (choices): SortKey[] =>
+    COLUMN_ORDER.filter((column) => {
+      const declared = WORKLIST_COLUMNS[column];
+      return declared.fixed || (choices[column] ?? declared.visible);
+    }),
+);
 
 /** @returns The state of the request that reads a list from its start. */
 export const selectGetCasesRequest = (state: RootState) =>

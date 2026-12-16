@@ -4,6 +4,7 @@
  */
 import { apiRequest } from "@/modules/http";
 import type { StatsRange } from "@/modules/stats/config";
+import type { SecondLookKind } from "@/modules/stats/shared";
 
 /** The window a ranged answer covers (local dates, inclusive) and the zone it was cut in. */
 export interface StatsWindow {
@@ -79,16 +80,7 @@ export interface StatsSpeed {
   };
 }
 
-/** Kinds of second look. */
-export const SECOND_LOOK_KINDS = [
-  "reopened",
-  "refused",
-  "laterality",
-  "conflict",
-] as const;
-
-/** One kind of second look. */
-export type SecondLookKind = (typeof SECOND_LOOK_KINDS)[number];
+export { SECOND_LOOK_KINDS, type SecondLookKind } from "@/modules/stats/shared";
 
 /** `GET /api/stats/secondlooks`. */
 export interface StatsSecondLooks {

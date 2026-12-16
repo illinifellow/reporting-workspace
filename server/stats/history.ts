@@ -32,8 +32,8 @@ import {
   localParts,
 } from "@/server/stats/local";
 
-/** Rows inserted per statement. */
-const INSERT_CHUNK = 500;
+/** Rows inserted per statement (`stats.insertChunk`). */
+const INSERT_CHUNK = SERVER_CONFIG.stats.insertChunk;
 
 /** A seeded random source. */
 interface Random {

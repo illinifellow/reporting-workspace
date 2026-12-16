@@ -38,6 +38,33 @@
     color: var(--fieldlineBadgeColor, var(--accentColor));
   }
 
+  // A value changed from its default: a small accent dot before the name, on the text's centre.
+  .modified {
+    display: inline-block;
+    width: var(--s1);
+    height: var(--s1);
+    margin-inline-end: var(--s1);
+    border-radius: 50%;
+    background: var(--accentColor);
+    vertical-align: 0.15em;
+  }
+
+  // Secondary actions: one fixed column, faint at rest, raised on hover or focus.
+  .actions {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    width: var(--fieldlineActionsWidth, var(--iconButtonBox));
+    margin-inline-start: calc(var(--s2) - var(--s5));
+    opacity: 0.45;
+    transition: opacity var(--durationFast) ease;
+  }
+
+  &:hover .actions,
+  &:focus-within .actions {
+    opacity: 1;
+  }
+
   .glyph,
   .badge {
     .mark {

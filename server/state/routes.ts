@@ -74,7 +74,6 @@ export const postStateBatchRoute = defineRoute({
   access: { kind: "session", capability: "settings.own" },
   rateLimit: { routeClass: "write", by: "user" },
   idempotent: true,
-  bodyLimitBytes: 1_048_576,
   body: z
     .object({
       changes: z
@@ -114,6 +113,7 @@ export const postStateBatchRoute = defineRoute({
                   status: z.literal("stale"),
                   revision: REVISION_SCHEMA,
                   value: z.json(),
+                  updatedAt: TIMESTAMP_SCHEMA,
                 })
                 .strict(),
             ]),

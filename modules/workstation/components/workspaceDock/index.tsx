@@ -23,10 +23,10 @@ import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
 import { useStrings } from "@/modules/i18n";
 import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
-import { CASE_PANES } from "@/modules/workstation/commands";
 import { PoppedPane } from "@/modules/workstation/components/poppedPane";
 import { Welcome } from "@/modules/workstation/components/welcome";
 import {
+  CASE_PANES,
   PANE_IDS,
   paneFamily,
   priorPositionOf,

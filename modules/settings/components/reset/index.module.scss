@@ -1,0 +1,34 @@
+/* Reset control: every state in one grid cell, the inactive ones hidden but sized, so the row keeps
+   its width whatever the state. */
+.reset {
+  display: inline-grid;
+  justify-items: end;
+  align-items: center;
+
+  .cell {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    visibility: hidden;
+    white-space: nowrap;
+    font-size: var(--textMeta);
+    color: var(--secondaryTextColor);
+  }
+
+  &[data-state="idle"] .cell[data-cell="idle"],
+  &[data-state="success"] .cell[data-cell="success"],
+  &[data-state="failure"] .cell[data-cell="failure"] {
+    visibility: visible;
+  }
+
+  .check {
+    width: var(--iconSize);
+    height: var(--iconSize);
+    color: var(--infoColor);
+  }
+
+  .failed {
+    color: var(--errorColor);
+  }
+}

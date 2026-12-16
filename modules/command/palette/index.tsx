@@ -5,13 +5,14 @@
  * Lists the catalogue grouped by area, filtered by every word typed (matched against the title,
  * the short name and the area). Each row shows the command's shortcut; an unavailable command
  * stays in the list, dimmed, with its reason. ↑ ↓ move, Enter runs the command (source
- * `palette`), Escape or a press outside closes.
+ * `palette`), Escape or a press outside closes; it fades out on the shared exit motion.
  */
 import classnames from "classnames";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LuSearch } from "react-icons/lu";
 import { KeyCaps } from "@/components/keycaps";
+import { usePresence } from "@/components/presence";
 import { COMMANDS } from "@/modules/command/catalog";
 import { leaderKeysOf } from "@/modules/command/useCommand";
 import { commandActions } from "@/modules/command/reducer";
@@ -81,6 +82,7 @@ export const CommandPalette = () => {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const presence = usePresence<HTMLDivElement>(open);
   const rows = useMemo<PaletteRow[]>(
     () =>
       COMMANDS.filter((command) => command.palette !== false).map((command) => {
@@ -94,7 +96,9 @@ export const CommandPalette = () => {
             ? chordKeys(binding.chord)
             : (leaderKeysOf(command.id, binding?.leader ?? null) ?? []),
           reason: reasonKey ? strings.reasons[reasonKey] : null,
-          icon: command.icon,
+          icon: command.iconFor
+            ? command.iconFor(context, undefined)
+            : command.icon,
         };
       }),
     [keymap, context, strings],
@@ -106,7 +110,7 @@ export const CommandPalette = () => {
     setCursor(0);
     inputRef.current?.focus();
   }, [open]);
-  if (!open || typeof document === "undefined") return null;
+  if (!presence.mounted || typeof document === "undefined") return null;
   const close = () => dispatch(commandActions.SET_PALETTE_OPEN(false));
   const run = (row: PaletteRow | undefined) => {
     if (!row || row.reason) return;
@@ -114,8 +118,9 @@ export const CommandPalette = () => {
     dispatch(commandActions.INVOKE({ id: row.id, source: "palette" }));
   };
   return createPortal(
-    <div className={styles.scrim} onPointerDown={close}>
+    <div className={styles.scrim} onPointerDown={close} {...presence.exitProps}>
       <div
+        ref={presence.ref}
         className={styles.palette}
         role={"dialog"}
         aria-label={copy.label}
@@ -165,7 +170,6 @@ export const CommandPalette = () => {
                   [styles._current]: index === cursor,
                   [styles._disabled]: row.reason !== null,
                 })}
-                title={row.reason ?? row.title}
                 onPointerEnter={() => setCursor(index)}
                 onClick={() => run(row)}
               >

@@ -28,6 +28,7 @@ import {
 } from "@/server/report/document";
 import { getStorage } from "@/server/storage";
 import { userTimezone } from "@/server/stats/facts";
+import { formatDateTime } from "@/modules/datetime";
 
 /** Points per CSS pixel. */
 const POINTS_PER_PIXEL = 0.75;
@@ -40,14 +41,9 @@ const POINTS_PER_PIXEL = 0.75;
  * @returns The text.
  */
 const formatDate = (moment: Date | string, timeZone = "UTC"): string =>
-  new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: typeof moment === "string" ? "UTC" : timeZone,
-  }).format(
-    typeof moment === "string" ? new Date(`${moment}T00:00:00Z`) : moment,
-  );
+  typeof moment === "string"
+    ? formatDateTime(moment, "pdfDate")
+    : formatDateTime(moment, "pdfDay", { timeZone });
 
 /**
  * Formats a time as "14:32 CET".
@@ -57,12 +53,7 @@ const formatDate = (moment: Date | string, timeZone = "UTC"): string =>
  * @returns The text.
  */
 const formatTime = (moment: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-    timeZoneName: "short",
-  }).format(moment);
+  formatDateTime(moment, "pdfTime", { timeZone });
 
 /**
  * Reads a stored object fully.

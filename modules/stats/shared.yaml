@@ -1,0 +1,8 @@
+# Statistics rules the screen and the server share (read by `modules/stats/shared.ts`).
+#
+#   rangeDays   each period of the statistics, with its length in days
+rangeDays:
+  today: 1
+  week: 7
+  month: 30
+  6months: 183

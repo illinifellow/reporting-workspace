@@ -20,6 +20,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
+import { SERVER_CONFIG } from "@/server/config";
 import type { DocumentNode } from "@/server/report/document";
 
 // Report text is not hyphenated: words break only at spaces.
@@ -31,10 +32,12 @@ export const PAGE = { width: 595.28, height: 841.89, margin: 50 };
 /** Width of the text column, in points. */
 export const COLUMN_WIDTH = PAGE.width - 2 * PAGE.margin;
 
-const INK = "#1d1f23";
-const MUTED = "#6b6f76";
-const PANEL = "#f2f3f5";
-const DRAFT_RED = "#a3261f";
+/** Colours of the PDF, from `server/config.yaml` → `report.pdfPalette`. */
+const PALETTE = SERVER_CONFIG.report.pdfPalette;
+const INK = PALETTE.ink;
+const MUTED = PALETTE.muted;
+const PANEL = PALETTE.panel;
+const DRAFT_RED = PALETTE.draft;
 
 const styles = StyleSheet.create({
   page: {
@@ -56,7 +59,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderWidth: 0.75,
     borderStyle: "dashed",
-    borderColor: "#b9bcc2",
+    borderColor: PALETTE.logoFrame,
     borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
@@ -67,7 +70,7 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
     fontSize: 8.5,
     letterSpacing: 1.6,
-    color: "#3d4046",
+    color: PALETTE.kicker,
   },
   reportDate: {
     fontFamily: "Helvetica",
@@ -102,7 +105,7 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
     fontSize: 7.5,
     letterSpacing: 1.2,
-    color: "#2c2f34",
+    color: PALETTE.heading,
     marginTop: 10,
     marginBottom: 3,
   },
@@ -123,7 +126,7 @@ const styles = StyleSheet.create({
     marginTop: 26,
     paddingTop: 12,
     borderTopWidth: 0.5,
-    borderTopColor: "#cfd2d7",
+    borderTopColor: PALETTE.rule,
     flexDirection: "row",
     alignItems: "center",
   },
@@ -132,7 +135,7 @@ const styles = StyleSheet.create({
   signedLine: {
     fontFamily: "Helvetica",
     fontSize: 8,
-    color: "#4a4d53",
+    color: PALETTE.signed,
     marginTop: 1,
   },
   footer: {

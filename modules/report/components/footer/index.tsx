@@ -1,8 +1,8 @@
 /**
  * The report's bottom bar: on the left three bare icons — Generate conclusion, Review with AI,
  * Download PDF (name and chord in the hover hint from the command registry); on the right the sign
- * state — the violet Sign (with the count of open checks beside it), "On hold · m:ss" with the white
- * "Reopen · m:ss left" while the hold runs, and "Signed" with the green "Sent to the clinic" once it
+ * state — the violet Sign (with the count of open checks beside it), the white "Reopen · m:ss" (the
+ * one place the hold's countdown shows) while the hold runs, and "Signed" with the green "Sent to the clinic" once it
  * ended; "Signed — waiting for connection" with "Reopen" (it withdraws the sign) while a sign waits
  * in the outbound journal. The countdown ticks on the client from the server's `holdUntil`; when it
  * runs out the report looks signed at once (the server treats it so).
@@ -24,13 +24,10 @@ import {
 import { resolveReportStrings } from "@/modules/report/strings";
 import { useNow } from "@/modules/worklist/useNow";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { REPORT_CONFIG } from "@/modules/report/config";
 
 /** The helpers on the left, in order. */
-export const FOOTER_HELPERS = [
-  "report.conclusion",
-  "report.review",
-  "report.pdf",
-] as const;
+export const FOOTER_HELPERS: readonly string[] = REPORT_CONFIG.footerHelpers;
 
 /** @returns The bottom bar. */
 export const ReportFooter = () => {
@@ -107,11 +104,6 @@ export const ReportFooter = () => {
           </>
         ) : hold.kind === "hold" ? (
           <>
-            <span className={styles.label}>
-              {formatUiString(strings.footer.onHold, {
-                left: formatHoldLeft(hold.leftMs),
-              })}
-            </span>
             <Button
               variant={"secondary"}
               size={"small"}

@@ -1,14 +1,14 @@
 /**
  * The status bar at the bottom of the workstation.
  *
- * Left: the hover hint of the control under the pointer, else the contextual status — the latest
- * message of the focused pane or open screen, else the latest of any source — with a tone dot
- * that is never its only meaning. Right: the leader hint (mono, while a leader sequence is in
- * progress), the report-save segment (always present while a case is open: the report module's
- * saving state with its tone dot), the host's own
- * segments (`trailing`), and the language switch when more than one locale ships.
+ * Every slot packs to the right edge, in the order `config.yaml` gives them from the most important
+ * (rightmost) to the least: the latest status update of the focused pane or open screen (else of
+ * any source) with a tone dot that is never its only meaning, the report-save segment while a case
+ * is open, the host's own segments (`trailing`), the leader hint while a leader sequence runs, the
+ * language switch when more than one locale ships, and the hover hint of the control under the
+ * pointer. The free space is on the left; when narrow, the least important slot clips first.
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { LuInfo } from "react-icons/lu";
 import { useShownDwellHint } from "@/components/dwellhint";
 import { selectOpenCaseId } from "@/modules/case/selectors";
@@ -19,6 +19,7 @@ import {
   selectContextMessage,
   selectLeaderHint,
 } from "@/modules/status/selectors";
+import { STATUS_CONFIG, type StatusSlot } from "@/modules/status/config";
 import { messageText, resolveStatusStrings } from "@/modules/status/strings";
 import styles from "@/modules/status/statusBar/index.module.scss";
 import { useAppSelector } from "@/store/hooks";
@@ -51,38 +52,48 @@ export const StatusBar = ({ trailing }: StatusBarProps) => {
   const leaderHint = useAppSelector(selectLeaderHint);
   const openCaseId = useAppSelector(selectOpenCaseId);
   const shownHint = useShownDwellHint();
+  const slots: Readonly<Record<StatusSlot, ReactNode>> = {
+    context: message ? (
+      <p className={styles.context} role={"status"} aria-live={"polite"}>
+        <span
+          className={styles.dot}
+          data-tone={message.tone}
+          aria-hidden={"true"}
+        />
+        <span className={"truncate"}>
+          {messageText(message, strings, commandStrings)}
+        </span>
+      </p>
+    ) : null,
+    report: openCaseId ? <ReportSegment /> : null,
+    trailing: trailing ? (
+      <span className={styles.segments}>{trailing}</span>
+    ) : null,
+    leader: leaderHint ? (
+      <span className={`${styles.leader} mono`}>{leaderHint}</span>
+    ) : null,
+    language: <LanguageSwitch label={strings.language} />,
+    hint: shownHint ? (
+      <p className={styles.hint} aria-live={"polite"}>
+        <LuInfo className={styles.hintIcon} aria-hidden={"true"} />
+        <span className={"truncate"}>{shownHint}</span>
+      </p>
+    ) : null,
+  };
   return (
     <footer className={styles.statusBar} data-surface={"statusBar"}>
-      <p className={styles.context} role={"status"} aria-live={"polite"}>
-        {message ? (
-          <>
-            <span
-              className={styles.dot}
-              data-tone={message.tone}
-              aria-hidden={"true"}
-            />
-            <span className={"truncate"}>
-              {messageText(message, strings, commandStrings)}
-            </span>
-          </>
-        ) : null}
-      </p>
-      <p className={styles.hint} aria-live={"polite"}>
-        {shownHint ? (
-          <>
-            <LuInfo className={styles.hintIcon} aria-hidden={"true"} />
-            <span className={"truncate"}>{shownHint}</span>
-          </>
-        ) : null}
-      </p>
-      <div className={styles.segments}>
-        {leaderHint ? (
-          <span className={`${styles.leader} mono`}>{leaderHint}</span>
-        ) : null}
-        {openCaseId ? <ReportSegment /> : null}
-        {trailing}
-        <LanguageSwitch label={strings.language} />
-      </div>
+      {STATUS_CONFIG.slots.map((slot, rank) =>
+        slots[slot] ? (
+          <span
+            key={slot}
+            className={styles.slot}
+            data-slot={slot}
+            style={{ "--statusSlotRank": rank } as CSSProperties}
+          >
+            {slots[slot]}
+          </span>
+        ) : null,
+      )}
     </footer>
   );
 };

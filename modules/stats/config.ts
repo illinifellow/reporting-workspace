@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawConfig from "@/modules/stats/config.yaml";
+import { STATS_RANGES } from "@/modules/stats/shared";
 
 /** Sub-screens of Stats. */
 export const STATS_SECTIONS = [
@@ -19,11 +20,7 @@ export const STATS_SECTIONS = [
 /** One sub-screen. */
 export type StatsSection = (typeof STATS_SECTIONS)[number];
 
-/** Periods the API answers (`?range=`). */
-export const STATS_RANGES = ["today", "week", "month", "6months"] as const;
-
-/** One period. */
-export type StatsRange = (typeof STATS_RANGES)[number];
+export { STATS_RANGES, type StatsRange } from "@/modules/stats/shared";
 
 /** A local hour. */
 const HOUR = z.number().int().min(0).max(24);
@@ -86,6 +83,7 @@ export const STATS_CONFIG = parseConfig(
           barRadius: PIXELS,
           valueTicks: z.number().int().min(1),
           tickSpacing: POSITIVE,
+          mostDateTicks: z.number().int().min(2),
           labelOffset: PIXELS,
           endLabelRoom: PIXELS,
           endLabelGap: PIXELS,

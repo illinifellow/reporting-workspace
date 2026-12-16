@@ -93,6 +93,11 @@ export interface CommandDescriptor {
   /** Glyph for buttons, the palette and the rail. */
   icon?: CommandIcon;
   /**
+   * The glyph for the current state, when it changes with it (a toggle showing what a press will
+   * do); absent, {@link CommandDescriptor.icon} always.
+   */
+  iconFor?: (context: CommandContext, args: unknown) => CommandIcon;
+  /**
    * A pane the command belongs to: its keyboard chord fires only while that pane holds the focus
    * (tier-1 chords act on the focused pane). Absent, the chord works everywhere.
    */

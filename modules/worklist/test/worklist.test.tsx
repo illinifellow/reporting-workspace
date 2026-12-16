@@ -39,7 +39,10 @@ const makeCase = (
   studyDate: "2026-12-10",
   region: "lumbar",
   description: "MRI lumbar spine",
+  receivedAt: "2026-12-16T08:00:00.000Z",
   priorsCount: 1,
+  lastPriorDate: "2020-05-22",
+  keyImagesCount: 0,
   ...patch,
 });
 
@@ -156,10 +159,15 @@ describe("worklist selectors", () => {
 
   it("keeps a usable stored view and the default for junk", () => {
     expect(
-      parseView({ tab: "hold", sort: { key: "studyDate", direction: "asc" } }),
+      parseView({
+        tab: "hold",
+        sort: { key: "waiting", direction: "asc" },
+        columns: { accession: false, keyImagesCount: true, nowhere: true },
+      }),
     ).toEqual({
       tab: "hold",
-      sort: { key: "studyDate", direction: "asc" },
+      sort: { key: "waiting", direction: "asc" },
+      columns: { accession: false, keyImagesCount: true },
     });
     expect(parseView({ tab: "nowhere", sort: { key: "x" } })).toEqual(
       DEFAULT_VIEW,
@@ -199,6 +207,22 @@ describe("keyboard and opening", () => {
     expect(store.getState().status.data.messages.at(-1)?.key).toBe(
       "caseOpened",
     );
+  });
+
+  it("closes the open case back to the welcome when Enter is pressed on it again", () => {
+    const store = loaded();
+    store.dispatch(workstationActions.FOCUS_PANE("worklist"));
+    store.dispatch(
+      commandActions.INVOKE({ id: "worklist.next", source: "keyboard" }),
+    );
+    const enter = () =>
+      store.dispatch(
+        commandActions.INVOKE({ id: "worklist.open", source: "keyboard" }),
+      );
+    enter();
+    expect(store.getState().case.data.openId).not.toBeNull();
+    enter();
+    expect(store.getState().case.data.openId).toBeNull();
   });
 
   it("opens the first unread case from anywhere, asking the server for it", async () => {
@@ -302,5 +326,26 @@ describe("worklist pane", () => {
       screen.getByRole("button", { name: "Open the case of Tom Cruise" }),
     );
     expect(store.getState().case.data.openId).toBe("b");
+  });
+});
+
+describe("holds", () => {
+  it("ends a hold the moment it runs out: the case reads as signed and the counts move", async () => {
+    const until = new Date(Date.now() + 80).toISOString();
+    const store = loaded([
+      { ...CASES[1], status: "on_hold", holdUntil: until },
+    ]);
+    const id = CASES[1].id;
+    expect(store.getState().worklist.data.cases[id].status).toBe("on_hold");
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(store.getState().worklist.data.cases[id]).toMatchObject({
+      status: "signed",
+      signedAt: until,
+      holdUntil: null,
+    });
+    expect(store.getState().worklist.data.unfilteredTotals).toMatchObject({
+      on_hold: TOTALS.on_hold - 1,
+      signed: TOTALS.signed + 1,
+    });
   });
 });

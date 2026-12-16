@@ -1,17 +1,17 @@
-// The notice stack: fixed in the workstation's top-right corner, notices growing downward, newest
-// last. The stack lets the pointer through; only a shown notice takes events. A notice is an opaque
+// The notice stack: fixed in the workstation's bottom-left corner, right of the side bar and above
+// the status bar, notices growing upward, newest last. The stack lets the pointer through; only a shown notice takes events. A notice is an opaque
 // plate in its kind's colour with light text, so nothing behind it enters the contrast; it arrives
-// from above and leaves the same way.
+// from below and leaves the same way.
 .stack {
   --noticeInset: var(--bezel);
   --noticeGap: var(--s2);
   position: fixed;
-  top: var(--noticeInset);
-  right: var(--noticeInset);
+  bottom: calc(var(--statusBarHeight) + var(--noticeInset));
+  left: calc(var(--railWidth) + var(--noticeInset));
   z-index: var(--layerToast);
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: column-reverse;
+  align-items: flex-start;
   gap: var(--noticeGap);
   max-width: min(calc(var(--u) * 190), calc(100vw - var(--noticeInset) * 2));
   pointer-events: none;
@@ -28,20 +28,22 @@
     padding: var(--s3);
     border-radius: var(--radiusControl);
     background-color: var(--noticePlateColor);
-    backdrop-filter: var(--surfaceBlur);
+    backdrop-filter: var(--floatingBlur);
     box-shadow: var(--elevationLg);
     color: var(--noticeTextColor);
     font-size: var(--textBody);
     font-weight: 500;
     line-height: var(--leadSnug);
+    /* Arrives on the shared enter motion dropping in from above, leaves on the exit motion (the
+       notices config waits as long before removing it). */
     opacity: 0;
-    transform: translateY(-0.5rem);
+    transform: translateY(var(--motionRise));
     visibility: hidden;
     pointer-events: none;
     transition:
-      opacity var(--durationFast) var(--easeStandard),
-      transform var(--durationFast) var(--easeStandard),
-      visibility 0s linear var(--durationFast),
+      opacity var(--motionExit) var(--easeStandard),
+      transform var(--motionExit) var(--easeStandard),
+      visibility 0s linear var(--motionExit),
       var(--themeTransition);
 
     &._shown {
@@ -49,10 +51,10 @@
       transform: none;
       visibility: visible;
       pointer-events: auto;
-      animation: noticeArrive var(--durationBase) var(--easeStandard);
+      animation: noticeArrive var(--motionEnter) var(--easeStandard);
       transition:
-        opacity var(--durationFast) var(--easeStandard),
-        transform var(--durationFast) var(--easeStandard),
+        opacity var(--motionEnter) var(--easeStandard),
+        transform var(--motionEnter) var(--easeStandard),
         visibility 0s linear 0s,
         var(--themeTransition);
     }
@@ -155,7 +157,7 @@
 @keyframes noticeArrive {
   from {
     opacity: 0;
-    transform: translateY(-0.5rem);
+    transform: translateY(var(--motionRise));
   }
   to {
     opacity: 1;

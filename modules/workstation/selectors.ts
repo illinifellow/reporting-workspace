@@ -4,6 +4,11 @@
 import { createSelector } from "@reduxjs/toolkit";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import {
+  selectOutboxConnection,
+  selectOutboxCounts,
+} from "@/modules/outbox/selectors";
+import {
+  CASE_PANES,
   PANE_IDS,
   paneFamily,
   type BasePaneId,
@@ -49,6 +54,27 @@ export const selectFocusHighlight = (state: RootState) =>
 export const selectListening = (state: RootState) =>
   state.workstation.ui.listening;
 
+/** What the side bar's Sync item marks: work in flight, then trouble, then work waiting. */
+export type SyncMark = "sending" | "failed" | "offline" | "waiting" | "saved";
+
+/**
+ * @returns `sending` while a write is on its way, `failed` when one was refused, `offline` while
+ *   the server does not answer, `waiting` while writes wait to go, `saved` when all is saved.
+ */
+export const selectSyncMark = createSelector(
+  [selectOutboxCounts, selectOutboxConnection],
+  (counts, connection): SyncMark =>
+    counts.sending > 0
+      ? "sending"
+      : counts.failed > 0
+        ? "failed"
+        : connection === "offline"
+          ? "offline"
+          : counts.waiting > 0
+            ? "waiting"
+            : "saved",
+);
+
 /** @returns Whether the sync centre shows. */
 export const selectSyncOpen = (state: RootState) =>
   state.workstation.ui.syncOpen;
@@ -80,9 +106,6 @@ export interface PaneStatus {
   available: boolean;
 }
 
-/** Panes that exist only while a case is open. */
-const CASE_ONLY: readonly BasePaneId[] = ["viewer", "report"];
-
 /** Every pane's state, in rail order. */
 export const selectPaneStatuses = createSelector(
   [
@@ -100,7 +123,7 @@ export const selectPaneStatuses = createSelector(
       folded: folded.includes(pane),
       // Only a shown pane is focused: with every pane hidden nothing is.
       focused: paneFamily(focused) === pane && !closed.includes(pane),
-      available: Boolean(openCaseId) || !CASE_ONLY.includes(pane),
+      available: Boolean(openCaseId) || !CASE_PANES.includes(pane),
     })),
 );
 

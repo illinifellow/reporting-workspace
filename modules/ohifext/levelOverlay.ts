@@ -62,15 +62,27 @@ const readToken = (element: HTMLElement, name: string) => {
 const CORNER_TEXT = '[data-cy^="viewport-overlay-"]';
 
 /**
- * Boxes of the corner text drawn over a viewport, relative to the viewport element.
+ * Boxes of the corner text drawn over a viewport, relative to the viewport element: one per line of
+ * text, measured on the text itself, so a corner block's empty reach (it spans a quarter of the
+ * viewport) hides no label.
  *
  * @param element - The viewport element.
- * @returns One box per corner block holding text; none when the wrapper has no overlay.
+ * @returns One box per drawn line of corner text; none when the wrapper has no overlay.
  */
 const cornerTextBoxes = (element: HTMLElement): CanvasBox[] => {
   const origin = element.getBoundingClientRect();
+  const range = document.createRange();
   return [...(element.parentElement?.querySelectorAll(CORNER_TEXT) ?? [])]
-    .map((block) => block.getBoundingClientRect())
+    .flatMap((block) => {
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+      const rects: DOMRect[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        range.selectNodeContents(node);
+        rects.push(...range.getClientRects());
+      }
+      return rects;
+    })
     .filter((rect) => rect.width > 0 && rect.height > 0)
     .map((rect) => ({
       left: rect.left - origin.left,

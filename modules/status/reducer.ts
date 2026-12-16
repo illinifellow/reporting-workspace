@@ -9,6 +9,7 @@
  */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { RequestError, RequestState } from "@/store/types";
+import { STATUS_CONFIG } from "@/modules/status/config";
 
 /** Tone of a message: the dot beside it (never the only carrier of meaning). */
 export type StatusTone = "default" | "ok" | "warn" | "error" | "busy";
@@ -33,7 +34,7 @@ export interface StatusMessage extends Required<Omit<StatusPost, "params">> {
 }
 
 /** How many messages the bus keeps (newest last). */
-export const STATUS_HISTORY = 50;
+export const STATUS_HISTORY = STATUS_CONFIG.historySize;
 
 /** State of the `status` slice. */
 export interface StatusState {

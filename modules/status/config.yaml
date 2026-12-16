@@ -1,0 +1,22 @@
+# The status bar: its slots, all packed to the right edge, from the most important (rightmost) to
+# the least (leftmost). When the bar is narrow the least important slot clips first.
+#   context  — the latest status update (what just happened: report saved, case opened, refused);
+#   report   — the open report's saving state;
+#   trailing — the host's segments (the worklist's case counts);
+#   leader   — the leader key's hint while a sequence is in progress;
+#   language — the language switch, when more than one locale ships;
+#   hint     — the hover hint of the control under the pointer.
+slots: [context, report, trailing, leader, language, hint]
+
+# Which messages the latest-update slot shows on each screen or focused pane: the message sources
+# it listens to there (a context not listed listens to its own name).
+contextSources:
+  settings: [settings, shortcuts]
+  stats: [stats]
+  worklist: [worklist]
+  viewer: [viewer]
+  report: [report]
+  voice: [voice]
+
+# Messages kept in the status history.
+historySize: 50

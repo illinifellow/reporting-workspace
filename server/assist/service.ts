@@ -39,25 +39,17 @@ import {
   type DocumentNode,
 } from "@/server/report/document";
 import { caseGuard } from "@/modules/guard";
-
-/** Characters a model may send that have a Latin-only equivalent. */
-const REPLACEMENTS: Record<string, string> = {
-  " ": " ",
-  " ": " ",
-  " ": " ",
-  "‘": "'",
-  "‑": "-",
-};
+import { SUBSTITUTES } from "@/modules/report/schema";
 
 /**
- * Cleans model text: known look-alike characters replaced, outer space trimmed.
+ * Cleans model text: the report schema's look-alike characters replaced, outer space trimmed.
  *
  * @param text - Model text.
  * @returns Clean text.
  */
 const cleanModelText = (text: string): string =>
   [...text]
-    .map((character) => REPLACEMENTS[character] ?? character)
+    .map((character) => SUBSTITUTES[character] ?? character)
     .join("")
     .trim();
 

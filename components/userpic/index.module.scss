@@ -17,15 +17,7 @@
   font-size: calc(var(--userpicSize, 1.57rem) * 0.46);
   line-height: var(--leadFlat);
 
-  // Six hues; each tint blends two neighbours. They stay the same in both themes, since the
-  // letters are always white and the dark theme's paler hues would not carry them.
-  --userpicHueA: #1365fc;
-  --userpicHueB: #7a5af8;
-  --userpicHueC: #2f9e6f;
-  --userpicHueD: #d8973c;
-  --userpicHueE: #c2553f;
-  --userpicHueF: #3aa5c4;
-
+  // Six hues (`--userpicHueA` … `F`, set by the host theme); each tint blends two neighbours.
   &._tint1 {
     background: linear-gradient(135deg, var(--userpicHueA), var(--userpicHueB));
   }

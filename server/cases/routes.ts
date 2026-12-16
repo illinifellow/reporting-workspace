@@ -194,7 +194,13 @@ export const listCasesRoute = defineRoute({
                 studyDate: z.iso.date(),
                 region: z.enum(["cervical", "lumbar"]),
                 description: z.string(),
+                /** When the case arrived in the reader's list. */
+                receivedAt: TIMESTAMP_SCHEMA,
                 priorsCount: z.number().int(),
+                /** Date of the latest prior study; `null` without priors. */
+                lastPriorDate: z.iso.date().nullable(),
+                /** Key images in the report's latest version. */
+                keyImagesCount: z.number().int(),
               })
               .strict(),
           ),
@@ -217,9 +223,7 @@ export const listCasesRoute = defineRoute({
       session.userId,
       {
         statuses:
-          query.status === undefined
-            ? undefined
-            : [query.status].flat(),
+          query.status === undefined ? undefined : [query.status].flat(),
         search: query.q,
         sort: query.sort,
         order: query.order,
@@ -299,7 +303,12 @@ export const listVersionsRoute = defineRoute({
   query: z
     .object({
       cursor: z.coerce.number().int().min(1).max(2_147_483_647).optional(),
-      limit: z.coerce.number().int().min(1).max(200).default(50),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(SERVER_CONFIG.reportVersions.maxPageSize)
+        .default(SERVER_CONFIG.reportVersions.pageSize),
     })
     .strict(),
   responses: {
@@ -334,7 +343,6 @@ export const appendVersionRoute = defineRoute({
   access: { kind: "session", capability: "cases.write" },
   rateLimit: { routeClass: "autosave", by: "userAndParam", param: "id" },
   idempotent: true,
-  bodyLimitBytes: 1_048_576,
   params: CASE_PARAMS_SCHEMA,
   body: z
     .object({
@@ -405,7 +413,6 @@ export const signRoute = defineRoute({
   access: { kind: "session", capability: "report.sign" },
   rateLimit: { routeClass: "write", by: "user" },
   idempotent: true,
-  bodyLimitBytes: 1024,
   params: CASE_PARAMS_SCHEMA,
   body: z
     .object({
@@ -461,7 +468,6 @@ export const reopenRoute = defineRoute({
   access: { kind: "session", capability: "report.sign" },
   rateLimit: { routeClass: "write", by: "user" },
   idempotent: true,
-  bodyLimitBytes: 1024,
   params: CASE_PARAMS_SCHEMA,
   body: z.object({ epoch: EPOCH_SCHEMA }).strict(),
   responses: {

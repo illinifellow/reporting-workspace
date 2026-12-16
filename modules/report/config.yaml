@@ -53,3 +53,17 @@ bionic:
 # The loading sketch of the report body: lines of text per section, in the order of the prefilled
 # template (exam, history, comparison, technique, findings, conclusion).
 sketchSections: [1, 2, 1, 2, 6, 3]
+
+# Helper actions of the report's bottom bar, in order (command ids).
+footerHelpers: [report.conclusion, report.review, report.pdf]
+
+# Timings, ms: how long a passing strip message stays; how long a key image capture may take; how
+# long Sign waits for the text to be saved first, and how often it looks.
+timings:
+  stripTransientMs: 5000
+  captureTimeoutMs: 15000
+  signFlushTimeoutMs: 15000
+  signFlushPollMs: 250
+
+# Session rows the history panel sketches while the first page of versions loads.
+historySketchRows: 3

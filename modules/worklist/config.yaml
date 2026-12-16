@@ -1,15 +1,50 @@
 # The worklist, read through modules/worklist/config.ts.
 
-# Filter tabs, in order: each shows the cases whose status is listed. "Today" is the whole list
+# Filter tabs, in order: each shows the cases whose status is listed, its count chip in `accent`
+# (neutral, progress, info, success). "Today" is the whole list
 # of the day: everything assigned to the reader.
 tabs:
-  - { id: today, statuses: [unread, draft, on_hold, signed] }
-  - { id: drafts, statuses: [draft] }
-  - { id: hold, statuses: [on_hold] }
-  - { id: signed, statuses: [signed] }
+  - { id: today, statuses: [unread, draft, on_hold, signed], accent: neutral }
+  - { id: drafts, statuses: [draft], accent: progress }
+  - { id: hold, statuses: [on_hold], accent: info }
+  - { id: signed, statuses: [signed], accent: success }
 
-# The pane's own width (px) at or above which the full table is drawn; below it, cards.
-tableMinWidth: 560
+# The table's columns, in the table's order, px: `width` holds a column at that size; `minWidth` is the least a
+# flexible column shrinks to (its text then ends in an ellipsis). `visible` is whether a first visit
+# shows it; the reader picks the shown columns in Settings → Workflow (kept with the worklist view).
+# Every column sorts by its header. The table shows while the pane holds every shown column at its
+# least width; a narrower pane shows the cards. A `fixed` column always shows (the patient's name is
+# the row's open button).
+columns:
+  - { id: patientName, minWidth: 160, visible: true, fixed: true }
+  - { id: ageYears, width: 72, visible: true }
+  - { id: region, width: 88, visible: true }
+  - { id: accession, width: 112, visible: true }
+  - { id: description, minWidth: 160, visible: false }
+  - { id: studyDate, width: 104, visible: true }
+  - { id: receivedAt, width: 96, visible: false }
+  - { id: waiting, width: 72, visible: false }
+  - { id: priorsCount, minWidth: 72, visible: true }
+  - { id: keyImagesCount, width: 88, visible: false }
+  - { id: status, width: 124, visible: true }
+  - { id: updatedAt, width: 88, visible: true }
+
+# The case card: statuses whose card says how long the case has waited in the queue ("In queue
+# 2 h"; a case on hold shows its countdown instead, a signed one nothing).
+waitingShownFor: [unread, draft]
+
+# How long a copied accession says so, ms.
+copiedMs: 1200
+
+# How often the queue times redraw while no countdown runs, ms.
+waitingTickMs: 30000
+
+# A study description written in capitals and longer than `fromLength` characters is shown in
+# sentence case ("MRI LUMBAR SPINE WO CONTRAST" → "MRI lumbar spine WO contrast"); the words of
+# `keepWords` keep their capitals.
+sentenceCase:
+  fromLength: 20
+  keepWords: [MRI, MR, CT, PET, WO, W/O, W, WWO, T1, T2, STIR, DWI]
 
 # How often the list is fetched again while the workspace is open, ms.
 refreshMs: 60000

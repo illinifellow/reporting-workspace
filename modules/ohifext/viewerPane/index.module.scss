@@ -19,11 +19,34 @@
     overflow: hidden;
     border-bottom-left-radius: var(--radiusTile);
     border-bottom-right-radius: var(--radiusTile);
+
+    // OHIF paints no ground of its own: the pane's translucent plate shows around the image
+    // stage, in the same tone as every other pane. OHIF's base layer paints its root with
+    // `!important` (Tailwind's `!bg-background` on what was its body), so only an important rule
+    // of higher weight reaches it.
+    .viewer {
+      background-color: transparent !important;
+    }
+
+    // Until the sketch lifts, the viewer under it is not drawn, so the sketch can stand on the
+    // pane's own plate instead of painting an opaque cover.
+    &:has([data-viewer-sketch]:not([data-revealed])) .viewer {
+      visibility: hidden;
+    }
+
+    // During a seam drag the viewer keeps the size it had when the drag began (written by the
+    // pane), so it is laid out once, on release.
+    &[data-held] .viewer {
+      width: var(--viewerHeldWidth);
+      height: var(--viewerHeldHeight);
+    }
   }
 }
 
 .viewer {
   height: 100%;
+  // The viewer's own width decides its layout: a narrow viewer gives its room to the images.
+  container: viewerPane / inline-size;
   // Every layer OHIF stacks (its overlays and our level labels included) stays inside the
   // viewer, so the loading sketch above it covers all of them until the reveal.
   isolation: isolate;
@@ -33,10 +56,36 @@
     left: 0;
     right: 0;
     transform: translateY(-50%);
-    padding-inline: inherit;
+    // The first tool's glyph stands on the pane title's line: its box, inside the cluster's own
+    // inset, starts a glyph allowance before it.
+    padding-inline: calc(var(--iconRowInset) - var(--viewerToolbarClusterInset))
+      var(--viewerSidePaneInset);
 
     :global(.justify-center) {
       justify-content: flex-start;
+    }
+
+    // THE ROW NEVER SHRINKS A BUTTON. It lays its buttons out on one visible line and wraps the
+    // rest onto a hidden one far below, so the last buttons leave first; the fold at its end
+    // (`components/toolbarfold`, pinned to the row's trailing edge) lists what wrapped, and the
+    // row keeps that end free for it while anything is folded.
+    :global(.relative.flex.justify-center) {
+      flex-wrap: wrap;
+      row-gap: var(--viewerControlHeight);
+      width: 100%;
+      height: var(--viewerControlHeight);
+      overflow: clip;
+      overflow-clip-margin: var(--s1);
+
+      &:has([data-toolbar-fold="true"]) {
+        padding-inline-end: calc(
+          var(--viewerControlHeight) + var(--iconButtonGap)
+        );
+      }
+    }
+
+    :global(.flex.items-center.justify-center.space-x-2) {
+      width: 100%;
     }
   }
 }
@@ -48,4 +97,25 @@
   background-color: transparent;
   font: inherit;
   color: inherit;
+}
+
+// THE IMAGES KEEP THEIR ROOM. Below this width the series panel and its seam step aside, so the
+// viewport grid is never squeezed to a sliver beside them; the panel comes back as the pane widens.
+// The panel library sizes panels by inline flex grow, so the panel is capped at nothing rather
+// than removed: the flex algorithm hands its share to the grid.
+@container viewerPane (max-width: 40rem) {
+  .viewer {
+    :global([data-panel-id="viewerLayoutResizableLeftPanel"]) {
+      min-width: 0 !important;
+      max-width: 0 !important;
+      overflow: hidden;
+    }
+
+    :global(
+      [data-panel-id="viewerLayoutResizableLeftPanel"]
+        + [data-panel-resize-handle-id]
+    ) {
+      display: none;
+    }
+  }
 }

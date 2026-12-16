@@ -1,8 +1,7 @@
 // The dialog: a scrim over the workspace and a centred panel of header, scrolling body and footer.
-// Portalled to the body, so the overlay is the root. Motion reads `--dialogMotion`, the same 120 ms
-// the component waits before unmounting.
+// Portalled to the body, so the overlay is the root. It enters on `--motionEnter` and leaves on
+// `--motionExit`; the component stays mounted until the panel's exit animation ends.
 .overlay {
-  --dialogMotion: var(--durationFast);
   position: fixed;
   inset: 0;
   z-index: var(--layerDialog);
@@ -24,11 +23,11 @@
   }
 
   &[data-status="open"]::before {
-    animation: dialogScrimIn var(--dialogMotion) var(--easeStandard) both;
+    animation: dialogScrimIn var(--motionEnter) var(--easeStandard) both;
   }
 
   &[data-status="close"]::before {
-    animation: dialogScrimOut var(--dialogMotion) var(--easeStandard) both;
+    animation: dialogScrimOut var(--motionExit) var(--easeStandard) both;
   }
 
   .panel {
@@ -43,19 +42,19 @@
     overflow: hidden;
     border-radius: var(--radiusTile);
     background: var(--floatingColor);
-    backdrop-filter: var(--surfaceBlur);
+    backdrop-filter: var(--floatingBlur);
     box-shadow: var(--elevationLg);
     color: var(--textColor);
     outline: none;
     opacity: 0;
-    transform: translateY(1rem) scale(0.98);
+    transform: translateY(var(--motionRise)) scale(var(--motionScale));
 
     &[data-status="open"] {
-      animation: dialogRise var(--dialogMotion) var(--easeStandard) both;
+      animation: dialogRise var(--motionEnter) var(--easeStandard) both;
     }
 
     &[data-status="close"] {
-      animation: dialogSink var(--dialogMotion) var(--easeStandard) both;
+      animation: dialogSink var(--motionExit) var(--easeStandard) both;
     }
 
     .header,
@@ -109,7 +108,7 @@
 @keyframes dialogRise {
   from {
     opacity: 0;
-    transform: translateY(1rem) scale(0.98);
+    transform: translateY(var(--motionRise)) scale(var(--motionScale));
   }
   to {
     opacity: 1;
@@ -124,6 +123,6 @@
   }
   to {
     opacity: 0;
-    transform: translateY(1rem) scale(0.98);
+    transform: translateY(var(--motionRise)) scale(var(--motionScale));
   }
 }

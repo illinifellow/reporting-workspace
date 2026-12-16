@@ -7,35 +7,10 @@
  * nothing but the way back.
  */
 import { useRouter } from "next/router";
-import { useEffect, type ReactNode } from "react";
-import { ReportPane } from "@/modules/report";
-import { ViewerPane } from "@/modules/ohifext/viewerPane";
-import { PaneWindow } from "@/modules/winsync/paneWindow";
-import { isPaneId, paneFamily } from "@/modules/workstation/panes";
-import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
-import { Worklist } from "@/modules/worklist";
-import { worklistActions } from "@/modules/worklist/reducer";
-import { useAppDispatch } from "@/store/hooks";
 import { PaneBoundary } from "@/modules/error/screen";
-
-/**
- * The worklist in its own window: it loads and refreshes its list itself.
- *
- * @returns The worklist, started.
- */
-const WindowWorklist = () => {
-  const dispatch = useAppDispatch();
-  useEffect(() => {
-    dispatch(worklistActions.START());
-  }, [dispatch]);
-  return <Worklist />;
-};
-
-/** Bodies of the panes a window can hold. */
-const BODIES: Record<string, ReactNode> = {
-  worklist: <WindowWorklist />,
-  report: <ReportPane />,
-};
+import { PaneWindow } from "@/modules/winsync/paneWindow";
+import { paneBody } from "@/modules/workstation/bodies";
+import { isPaneId } from "@/modules/workstation/panes";
 
 const PanePage = () => {
   const { query } = useRouter();
@@ -44,13 +19,7 @@ const PanePage = () => {
   if (!pane) return null;
   return (
     <PaneWindow pane={pane}>
-      <PaneBoundary pane={pane}>
-        {paneFamily(pane) === "viewer" ? (
-          <ViewerPane pane={pane} />
-        ) : (
-          (BODIES[pane] ?? <PanePlaceholder pane={pane} />)
-        )}
-      </PaneBoundary>
+      <PaneBoundary pane={pane}>{paneBody(pane, "window")}</PaneBoundary>
     </PaneWindow>
   );
 };

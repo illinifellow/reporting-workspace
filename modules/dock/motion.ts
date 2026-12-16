@@ -14,7 +14,7 @@ import {
 } from "react";
 
 /** The token naming how long one move lasts. */
-const MOVE_DURATION_TOKEN = "--durationBase";
+const MOVE_DURATION_TOKEN = "--motionEnter";
 /** The token naming the curve one move follows. */
 const MOVE_EASING_TOKEN = "--easeStandard";
 

@@ -20,12 +20,25 @@
 #   choice  — chips bound to `preference`, one per key of the config map `options`, named by the
 #             copy map `optionLabels`;
 #   readout — a value with nothing to change, drawn by `control`;
-#   action  — a control that changes something, drawn by `control`; `argument` is handed to it
-#             (which local data a reset clears).
-# `when: { preference: <section>.<key>, equals: <value> }` on a block or a row draws it only while
-# that preference holds the value; the rows of the other value are absent, never inert.
+#   action  — a control that changes something, drawn by `control`; `argument` is handed to it;
+#   reset   — a Reset button for `scope` (see `resets` below and RESET_SCOPES in config.ts); for
+#             scope `preferences`, `section` limits it to one section; `confirm` (a copy key prefix)
+#             asks first. The button spins while the reset runs, then says it is done or failed
+#             (with Try again).
+# A toggle, a choice, or a row or block naming the `preference` its control edits, carries a mark
+# before its label while the value differs from its default, and a reset-to-default button in the
+# actions column. One grid per section: every value ends on one line; the actions column (present
+# when any row of the section has one) has one width in every row; a reset row and a block drawn
+# whole end on the actions column's right edge.
+# `when` on a block or a row draws it only while its condition holds: a named condition
+# (singleViewer, multiviewer, ownPriorLayout) or `{ preference: <section>.<key>, equals: <value> }`;
+# the rows of the other value are absent, never inert.
+# `guard` on a block or a row names a role rule of modules/guard/config.yaml: a role failing it sees
+# the row in place, inert, with the reason.
+# `icon` names the section's glyph (modules/settings/glyphs.ts) in the navigation and the palette.
 sections:
   - id: profile
+    icon: user
     width: reading
     blocks:
       - from: identity
@@ -50,6 +63,7 @@ sections:
               control: signOut,
             }
   - id: display
+    icon: monitor
     width: reading
     blocks:
       - rows:
@@ -71,7 +85,15 @@ sections:
               label: bionic,
               description: bionicDescription,
             }
+          - {
+              kind: reset,
+              label: resetSection,
+              description: resetSectionDescription,
+              scope: preferences,
+              section: display,
+            }
   - id: workflow
+    icon: workflow
     width: reading
     blocks:
       - rows:
@@ -94,7 +116,17 @@ sections:
               description: fixLookalikeDescription,
             }
           - { kind: readout, label: autosave, description: autosaveDescription }
+      - from: worklistColumns
+      - rows:
+          - {
+              kind: reset,
+              label: resetSection,
+              description: resetSectionDescription,
+              scope: preferences,
+              section: workflow,
+            }
   - id: viewer
+    icon: scanLine
     width: reading
     blocks:
       # First: whether each study gets a viewer of its own.
@@ -112,6 +144,7 @@ sections:
               label: targetLayout,
               description: targetLayoutDescription,
               control: targetLayout,
+              preference: viewer.targetLayout,
             }
           - {
               kind: toggle,
@@ -121,15 +154,16 @@ sections:
             }
       # The prior viewers' own layout, only while they do not share the target's.
       - heading: priorHeading
-        when: { preference: viewer.useLayoutEverywhere, equals: false }
+        when: ownPriorLayout
         rows:
           - {
               kind: action,
               label: priorLayout,
               description: priorLayoutDescription,
               control: priorLayout,
+              preference: viewer.priorLayout,
             }
-      - from: seriesOrder
+      - { from: seriesOrder, preference: viewer.seriesOrder }
       - rows:
           - {
               kind: toggle,
@@ -149,11 +183,40 @@ sections:
               label: autoSync,
               description: autoSyncDescription,
             }
+      - heading: resetHeading
+        rows:
+          - {
+              kind: reset,
+              label: resetCompareSync,
+              description: resetCompareSyncDescription,
+              scope: compareSync,
+            }
+          - {
+              kind: reset,
+              label: resetHangingProtocol,
+              description: resetHangingProtocolDescription,
+              scope: hangingProtocol,
+            }
+          - {
+              kind: reset,
+              label: resetSeriesOrder,
+              description: resetSeriesOrderDescription,
+              scope: seriesOrder,
+            }
+          - {
+              kind: reset,
+              label: resetSection,
+              description: resetSectionDescription,
+              scope: preferences,
+              section: viewer,
+            }
   - id: shortcuts
+    icon: keyboard
     width: full
     blocks:
       - from: shortcuts
   - id: voice
+    icon: mic
     width: reading
     disabled: later
     blocks:
@@ -189,37 +252,48 @@ sections:
               control: voiceProvider,
             }
   - id: data
+    icon: database
     width: reading
     blocks:
       - heading: heading
         rows:
           - {
-              kind: action,
+              kind: reset,
               label: worklistView,
               description: worklistViewDescription,
-              control: localReset,
-              argument: worklistView,
+              scope: worklistView,
             }
           - {
-              kind: action,
+              kind: reset,
               label: layout,
               description: layoutDescription,
-              control: localReset,
-              argument: layout,
+              scope: layout,
             }
           - {
-              kind: action,
+              kind: reset,
               label: popped,
               description: poppedDescription,
-              control: localReset,
-              argument: popped,
+              scope: popped,
             }
           - {
-              kind: action,
+              kind: reset,
               label: shortcuts,
               description: shortcutsDescription,
-              control: localReset,
-              argument: shortcuts,
+              scope: shortcuts,
+            }
+          - {
+              kind: reset,
+              label: drafts,
+              description: draftsDescription,
+              scope: drafts,
+              confirm: drafts,
+            }
+          - {
+              kind: reset,
+              label: everything,
+              description: everythingDescription,
+              scope: everything,
+              confirm: everything,
             }
       - heading: demoHeading
         rows:
@@ -228,6 +302,7 @@ sections:
               label: demo,
               description: demoDescription,
               control: demoReset,
+              guard: demo.reset,
             }
 
 defaults:
@@ -275,4 +350,21 @@ weightings: [T1, T2, STIR, PD, FLAIR]
 speechPauseSeconds: 1.2
 
 # Idle time after the last change before preferences are written, ms.
+# The voice modes the Voice section offers, in order.
+voiceModes: [command, dictation]
+
 saveDelayMs: 250
+
+# What the grouped resets put back: preferences (<section>.<key>) returned to their defaults.
+resets:
+  compareSync: [viewer.autoCompare, viewer.autoSync]
+  hangingProtocol:
+    [viewer.targetLayout, viewer.priorLayout, viewer.useLayoutEverywhere]
+  seriesOrder: [viewer.seriesOrder, viewer.useOrderEverywhere]
+
+# What "Reset everything" runs, in order. Local drafts are left out: they may hold text not yet
+# saved, and have a reset of their own that asks first.
+resetAll: [worklistView, layout, popped, shortcuts, preferences]
+
+# How long a finished reset says "Done" (or "Couldn't reset") before its button comes back, ms.
+resetSettledMs: 4000

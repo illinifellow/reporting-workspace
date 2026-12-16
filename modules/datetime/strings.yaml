@@ -1,0 +1,3 @@
+# The locale every date and time is printed in, per interface language.
+en:
+  localeCode: en-GB

@@ -23,9 +23,10 @@ import {
 import { selectReport } from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { REPORT_CONFIG } from "@/modules/report/config";
 
 /** How long a transient message stays, in milliseconds. */
-const TRANSIENT_MS = 5000;
+const TRANSIENT_MS = REPORT_CONFIG.timings.stripTransientMs;
 
 /** @returns The strip. */
 export const ReportStrip = () => {

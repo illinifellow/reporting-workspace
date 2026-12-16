@@ -47,6 +47,16 @@ export const REPORT_CONFIG = parseConfig(
           .strict(),
       ),
       sketchSections: z.array(z.number().int().positive()).min(1),
+      footerHelpers: z.array(z.string().min(1)).min(1),
+      timings: z
+        .object({
+          stripTransientMs: z.number().int().positive(),
+          captureTimeoutMs: z.number().int().positive(),
+          signFlushTimeoutMs: z.number().int().positive(),
+          signFlushPollMs: z.number().int().positive(),
+        })
+        .strict(),
+      historySketchRows: z.number().int().positive(),
       bionic: z
         .object({
           headShare: z.number().gt(0).lt(1),

@@ -1,8 +1,9 @@
 /**
- * Surface pulses: the attribute set for one pulse on the named surface and removed after.
+ * Surface pulses: the attribute set for one pulse on the named surface and removed when the ring's
+ * animation ends.
  * Breaks if a pulse lands on the wrong element or stays behind.
  */
-import { pulseSurface, PULSE_MS } from "@/modules/surface";
+import { pulseSurface } from "@/modules/surface";
 
 describe("pulseSurface", () => {
   it("marks the named surface for one pulse", () => {
@@ -15,7 +16,7 @@ describe("pulseSurface", () => {
     expect(
       document.querySelector('[data-surface="pane.report"]'),
     ).not.toHaveAttribute("data-voice-pulse");
-    jest.advanceTimersByTime(PULSE_MS + 20);
+    viewer?.dispatchEvent(new Event("animationend"));
     expect(viewer).not.toHaveAttribute("data-voice-pulse");
     jest.useRealTimers();
   });

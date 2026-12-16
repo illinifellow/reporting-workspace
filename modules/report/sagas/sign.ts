@@ -49,9 +49,10 @@ import { statusActions } from "@/modules/status/reducer";
 import { toRequestError } from "@/modules/user/sagas";
 import { worklistActions } from "@/modules/worklist/reducer";
 import type { RootState } from "@/store/state";
+import { REPORT_CONFIG } from "@/modules/report/config";
 
 /** How long a sign waits for the pending save to land. */
-export const SIGN_FLUSH_TIMEOUT_MS = 15_000;
+export const SIGN_FLUSH_TIMEOUT_MS = REPORT_CONFIG.timings.signFlushTimeoutMs;
 
 /** @returns The report slice. */
 const selectReportState = (state: RootState): ReportState => state.report;
@@ -85,7 +86,7 @@ export function* flushSaga() {
         reportActions.VERSION_CONFLICT.type,
         reportActions.UNCHANGED.type,
       ]),
-      tick: delay(250),
+      tick: delay(REPORT_CONFIG.timings.signFlushPollMs),
     });
   }
   return "unknown";

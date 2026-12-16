@@ -28,6 +28,7 @@ import {
   useFloatingParentNodeId,
   useInteractions,
   useListNavigation,
+  useMergeRefs,
   useRole,
   useTypeahead,
 } from "@floating-ui/react";
@@ -48,6 +49,7 @@ import {
   type ChoiceEntry,
 } from "@/components/actionmenu";
 import { useDwellHint } from "@/components/dwellhint";
+import { usePresence } from "@/components/presence";
 import styles from "@/components/select/index.module.scss";
 
 /** Distance between the control and its sheet, px. */
@@ -184,6 +186,8 @@ const SelectInTree = ({
       ? ({ "--selectOptionColor": option.color } as CSSProperties)
       : undefined;
   const chosenOption = chosenIndex === null ? undefined : options[chosenIndex];
+  const presence = usePresence<HTMLDivElement>(open);
+  const sheetRef = useMergeRefs([refs.setFloating, presence.ref]);
   return (
     <FloatingNode id={nodeId}>
       <button
@@ -219,11 +223,12 @@ const SelectInTree = ({
         </span>
         <LuChevronDown className={styles.caret} aria-hidden={"true"} />
       </button>
-      {open && (
+      {presence.mounted && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false}>
             <MenuSheet
-              ref={refs.setFloating}
+              ref={sheetRef}
+              {...presence.exitProps}
               {...getFloatingProps({
                 className: styles.sheet,
                 style: floatingStyles,

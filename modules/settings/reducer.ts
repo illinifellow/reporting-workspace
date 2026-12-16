@@ -10,6 +10,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import {
   SETTINGS_CONFIG,
   type Preferences,
+  type ResetScope,
   type SettingsSection,
 } from "@/modules/settings/config";
 import type { RequestError, RequestState } from "@/store/types";
@@ -28,8 +29,18 @@ export type SetPreferencePayload = {
   }[keyof Preferences[Section]];
 }[PreferenceSection];
 
-/** What can be reset on this computer from the Data section. */
-export type LocalReset = "worklistView" | "layout" | "popped" | "shortcuts";
+/** One reset a row asks for: its scope, and for `preferences` the one section it covers. */
+export interface ResetRequest {
+  scope: ResetScope;
+  section?: PreferenceSection;
+}
+
+/**
+ * @param request - The reset.
+ * @returns The key its request state is kept under: the scope, or `preferences.<section>`.
+ */
+export const resetKeyOf = ({ scope, section }: ResetRequest): string =>
+  section ? `${scope}.${section}` : scope;
 
 /** State of the `settings` slice. */
 export interface SettingsState {
@@ -39,6 +50,8 @@ export interface SettingsState {
     readPreferences: RequestState;
     writePreferences: RequestState;
     resetDemo: RequestState;
+    /** Each reset row's run, by {@link resetKeyOf}; absent: idle. */
+    resets: Partial<Record<string, RequestState>>;
   };
   errors: {
     readPreferences: RequestError;
@@ -55,6 +68,7 @@ export const SETTINGS_INITIAL_STATE: SettingsState = {
     readPreferences: "idle",
     writePreferences: "idle",
     resetDemo: "idle",
+    resets: {},
   },
   errors: { readPreferences: null, writePreferences: null, resetDemo: null },
 };
@@ -106,8 +120,20 @@ export const settingsSlice = createSlice({
     OPEN_SECTION: (state, action: PayloadAction<SettingsSection>) => {
       state.ui.section = action.payload;
     },
-    /** Resets one kind of state kept on this computer (the saga carries it out). */
-    RESET_LOCAL: (_state, _action: PayloadAction<LocalReset>) => undefined,
+    /** Runs one reset (the saga carries it out); its button spins meanwhile. */
+    RESET: (state, action: PayloadAction<ResetRequest>) => {
+      state.requests.resets[resetKeyOf(action.payload)] = "pending";
+    },
+    RESET_SUCCESS: (state, action: PayloadAction<ResetRequest>) => {
+      state.requests.resets[resetKeyOf(action.payload)] = "success";
+    },
+    RESET_FAILURE: (state, action: PayloadAction<ResetRequest>) => {
+      state.requests.resets[resetKeyOf(action.payload)] = "failure";
+    },
+    /** The finished reset's word has been shown long enough: the button comes back. */
+    RESET_SETTLED: (state, action: PayloadAction<ResetRequest>) => {
+      delete state.requests.resets[resetKeyOf(action.payload)];
+    },
     /** Resets the demo dataset on the server (admin only); the page reloads on success. */
     RESET_DEMO: (state) => {
       state.requests.resetDemo = "pending";

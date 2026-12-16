@@ -14,4 +14,3 @@ export const selectSettingsSection = (state: RootState) =>
 /** @returns Whether to open the next unread case after signing. */
 export const selectAutoNext = (state: RootState) =>
   state.settings.data.preferences.workflow.autoNext;
-

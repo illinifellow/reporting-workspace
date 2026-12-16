@@ -10,6 +10,7 @@
  */
 import type { CSSProperties } from "react";
 import { Skeleton } from "@/components/skeleton";
+import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import styles from "@/modules/ohifext/components/sketch/index.module.scss";
 
 /**
@@ -184,9 +185,12 @@ export const ViewerSketch = ({
           ))}
         </div>
         <div className={styles.rail}>
-          {Array.from({ length: 3 }, (_unused, index) => (
-            <Skeleton key={index} shape={"chip"} className={styles.glyph} />
-          ))}
+          {Array.from(
+            { length: OHIFEXT_CONFIG.sketch.railGlyphs },
+            (_unused, index) => (
+              <Skeleton key={index} shape={"chip"} className={styles.glyph} />
+            ),
+          )}
         </div>
       </div>
     </div>

@@ -44,17 +44,12 @@ import {
   type PeriodStep,
   type ReadRow,
 } from "@/server/stats/metrics";
+import { STATS_RANGE_DAYS, type StatsRange } from "@/modules/stats/shared";
 
-/** Ranges of the statistics screen and their length in days. */
-export const STATS_RANGES = {
-  today: 1,
-  week: 7,
-  month: 30,
-  "6months": 183,
-} as const;
+/** Ranges of the statistics screen and their length in days, shared with the screen. */
+export const STATS_RANGES = STATS_RANGE_DAYS;
 
-/** One range. */
-export type StatsRange = keyof typeof STATS_RANGES;
+export type { StatsRange };
 
 /** A resolved range: local dates (inclusive) and the zone. */
 interface Window {

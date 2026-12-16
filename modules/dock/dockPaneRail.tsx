@@ -27,7 +27,7 @@ import {
   type Ref,
 } from "react";
 import { useDwellHint } from "@/components/dwellhint";
-import { PaneFoldIcon } from "@/modules/dock/foldIcon";
+import { PaneUnfoldIcon } from "@/modules/dock/foldIcon";
 import { armThresholdDrag } from "@/modules/dock/thresholdGesture";
 import styles from "@/modules/dock/chrome.module.scss";
 
@@ -35,6 +35,8 @@ import styles from "@/modules/dock/chrome.module.scss";
  * Props for {@link DockPaneRail}.
  */
 export interface DockPaneRailProps {
+  /** Pointer travel (px) before a press on the rail turns into a drag. */
+  dragThreshold: number;
   /** Pane title shown along the rail (reads bottom-to-top). */
   title: string;
   /** Absolute position/size of the rail, matching its measured slot rect. */
@@ -83,6 +85,7 @@ export interface DockPaneRailProps {
  */
 export const DockPaneRail = forwardRef(function DockPaneRail(
   {
+    dragThreshold,
     title,
     style,
     onRestore,
@@ -102,7 +105,11 @@ export const DockPaneRail = forwardRef(function DockPaneRail(
   const restoreHintHandlers = useDwellHint(restoreHint);
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    if (onDragStart) armThresholdDrag(event, { onStart: onDragStart });
+    if (onDragStart)
+      armThresholdDrag(event, {
+        threshold: dragThreshold,
+        onStart: onDragStart,
+      });
   };
   return (
     <div
@@ -131,7 +138,7 @@ export const DockPaneRail = forwardRef(function DockPaneRail(
           }}
           {...restoreHintHandlers}
         >
-          <PaneFoldIcon />
+          <PaneUnfoldIcon />
         </button>
         {/* ONE ROTATED LINE: a pinned pane's mark and the name inside the same turned box,
             so the mark leads the name along the rail exactly as it leads the title on a

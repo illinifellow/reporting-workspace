@@ -1,51 +1,22 @@
 /**
  * Which prior a comparison hangs beside the target: the newest prior of the same body region,
  * read from the studies' descriptions (`MR LUMBAR SPINE`, `C-SPINE`, `MRI L SPINE`). A prior of
- * another region is never compared; a study whose description names no region matches nothing.
+ * another region is never compared; a study whose description names no region matches nothing. The
+ * words and spine letters naming each region live in `config.yaml` → `comparison`.
  */
+import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import type { ViewerStudy } from "@/modules/ohifext/reducer";
 
-/** Words naming a region, by the region they name. */
-const REGION_OF_WORD: Readonly<Record<string, string>> = {
-  cspine: "cervical",
-  cervical: "cervical",
-  cerv: "cervical",
-  neck: "cervical",
-  tspine: "thoracic",
-  thoracic: "thoracic",
-  thor: "thoracic",
-  dorsal: "thoracic",
-  lspine: "lumbar",
-  lumbar: "lumbar",
-  lumb: "lumbar",
-  lumbosacral: "lumbar",
-  lsspine: "lumbar",
-  sspine: "lumbar",
-  sacrum: "lumbar",
-  sacral: "lumbar",
-  head: "head",
-  brain: "head",
-  skull: "head",
-  shoulder: "shoulder",
-  elbow: "elbow",
-  wrist: "wrist",
-  hand: "hand",
-  hip: "hip",
-  knee: "knee",
-  ankle: "ankle",
-  foot: "foot",
-  pelvis: "pelvis",
-  abdomen: "abdomen",
-  chest: "chest",
-};
+/** Words naming a region, by the region they name (from `config.yaml` → `comparison.regions`). */
+const REGION_OF_WORD: ReadonlyMap<string, string> = new Map(
+  Object.entries(OHIFEXT_CONFIG.comparison.regions).flatMap(([region, words]) =>
+    words.map((word) => [word, region] as const),
+  ),
+);
 
 /** Spine letters before the word `spine` (`C T L spine`). */
-const SPINE_LETTER: Readonly<Record<string, string>> = {
-  c: "cervical",
-  t: "thoracic",
-  l: "lumbar",
-  s: "lumbar",
-};
+const SPINE_LETTER: Readonly<Record<string, string>> =
+  OHIFEXT_CONFIG.comparison.spineLetters;
 
 /**
  * The body regions a description names.
@@ -60,7 +31,8 @@ export const regionsOf = (description: string): Set<string> => {
     .filter(Boolean);
   const regions = new Set<string>();
   words.forEach((word, index) => {
-    if (REGION_OF_WORD[word]) regions.add(REGION_OF_WORD[word]);
+    const region = REGION_OF_WORD.get(word);
+    if (region) regions.add(region);
     if (word !== "spine") return;
     for (let back = index - 1; back >= 0 && SPINE_LETTER[words[back]]; back--)
       regions.add(SPINE_LETTER[words[back]]);

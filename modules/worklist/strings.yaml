@@ -19,14 +19,34 @@ en:
   priors: "{count} priors"
   onePrior: "{count} prior"
   noPriors: no priors
+  priorsSummary: "{priors} · last {date}"
   columns:
     patientName: Patient
     ageYears: Age · Sex
     region: Region
+    description: Description
+    accession: Accession
     studyDate: Study date
+    receivedAt: Received
+    waiting: Waiting
     priorsCount: Priors
+    keyImagesCount: Key images
     status: Status
     updatedAt: Edited
+  # The column chooser in Settings → Workflow: its title and explanation, and why the patient's
+  # column cannot be hidden.
+  columnChooser:
+    title: Worklist columns
+    description: Choose the columns the worklist table shows. Every column sorts the list when you press its header.
+    fixed: The patient's name opens the case, so this column always shows.
+  copyAccession: "Copy the accession {accession}"
+  copied: Copied
+  copyFailed: We couldn't copy the accession. Please select it and copy it by hand.
+  inQueue: "In queue {duration}"
+  durationMinutes: "{count} min"
+  durationHours: "{count} h"
+  durationDays: "{count} d"
+  receivedAt: "Arrived {time}"
   sortBy: "Sort by {column}"
   open: "Open the case of {name}"
   yesterday: yesterday

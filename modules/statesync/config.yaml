@@ -1,0 +1,12 @@
+# Browser ↔ server state: the keys this computer keeps in IndexedDB and mirrors to the server's
+# `user_state`, each with the server revision it last saw.
+#
+#   keys          every synced key; a write of one of them goes to the server through the outbound
+#                 journal from the revision this computer holds
+#   historySize   how many values a conflict set aside are kept per key (newest first)
+keys:
+  - settings.preferences
+  - workstation.shell
+  - shortcuts.overrides
+  - worklist.view
+historySize: 5

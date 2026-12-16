@@ -299,12 +299,16 @@ export interface DockSplitBoxProps {
    * seam must come. Absent, seams never snap.
    */
   snap?: DockSnap;
+  /** Pointer travel (px) before a press on a seam turns into a resize. */
+  dragThreshold: number;
 }
 
 /** The seam-snapping rule a split box is handed. */
 export interface DockSnap {
   /** Snap distance in px; `0` turns snapping off. */
   distance: number;
+  /** How long (ms) the seam bar stays brightened after it snaps. */
+  flash: number;
   /**
    * @param split - The split being resized.
    * @param boundaryIndex - Index of the child the seam precedes.
@@ -317,9 +321,6 @@ export interface DockSnap {
     sizes: number[],
   ) => number[];
 }
-
-/** How long a seam bar stays brightened after it snaps, in ms. */
-const SNAP_FLASH_MS = 360;
 
 /**
  * Pulls a seam position onto the nearest snap target within reach.
@@ -368,6 +369,7 @@ export const renderDockChild = (
     | "resolveSplit"
     | "floor"
     | "snap"
+    | "dragThreshold"
   >,
   contentLeafIds: ReadonlySet<string> = EMPTY_CONTENT_LEAF_IDS,
   nonFillablePanelIds: ReadonlySet<string> = EMPTY_NON_FILLABLE,
@@ -405,6 +407,7 @@ const DockSplitBox = ({
   nonFillablePanelIds = EMPTY_NON_FILLABLE,
   floor = DOCK_TUNING.floor,
   snap,
+  dragThreshold,
 }: DockSplitBoxProps) => {
   const gear = {
     registerSlot,
@@ -414,6 +417,7 @@ const DockSplitBox = ({
     resolveSplit,
     floor,
     snap,
+    dragThreshold,
   };
   const isRow = split.direction === "row";
   const hasCollapsedChild = split.children.some(
@@ -567,7 +571,7 @@ const DockSplitBox = ({
             dividerEl.dataset.snapped = "true";
             window.setTimeout(() => {
               delete dividerEl.dataset.snapped;
-            }, SNAP_FLASH_MS);
+            }, snap.flash);
           }
         }
         active.snapped = snapped !== null;
@@ -642,6 +646,7 @@ const DockSplitBox = ({
       return true;
     };
     armThresholdDrag(event, {
+      threshold: dragThreshold,
       onStart: () => {
         const current = resolveSplit(split.id);
         if (!current) return;

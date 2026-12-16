@@ -1,12 +1,19 @@
-/* The patient sheet's body: sections separated by space, small muted headings, no lines. */
+/* The patient sheet's body: sections separated by space, small muted headings, no lines. A host
+   that tucks the sheet under something above it sets `--patientPanelTuck`: the plate then starts
+   that far up, behind it, and its content keeps the usual inset below the tuck; it may also square
+   the plate's top corners (`--patientPanelTopRadius`), so nothing of them shows beside it, and set
+   its fill (`--patientPanelColor`). */
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--s3);
   min-width: 0;
   padding: var(--s3);
-  border-radius: var(--radiusControl);
-  background: var(--cardColor);
+  padding-top: calc(var(--s3) + var(--patientPanelTuck, 0px));
+  border-radius: var(--patientPanelTopRadius, var(--radiusControl))
+    var(--patientPanelTopRadius, var(--radiusControl)) var(--radiusControl)
+    var(--radiusControl);
+  background: var(--patientPanelColor, var(--cardColor));
   color: var(--textColor);
   font-size: var(--textMeta);
 
@@ -40,7 +47,7 @@
     background: none;
     color: var(--mutedTextColor);
     font: inherit;
-    font-size: 11px;
+    font-size: var(--textCaption);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -185,7 +192,7 @@
     border-radius: var(--radiusSmall);
     background: var(--hoverColor);
     color: var(--secondaryTextColor);
-    font-size: 11px;
+    font-size: var(--textCaption);
     font-weight: 500;
 
     &._target {
@@ -204,7 +211,7 @@
     flex: none;
     margin-left: auto;
     color: var(--mutedTextColor);
-    font-size: 11px;
+    font-size: var(--textCaption);
   }
 
   .description {
@@ -214,6 +221,6 @@
   .uid {
     width: auto;
     color: var(--mutedTextColor);
-    font-size: 11px;
+    font-size: var(--textCaption);
   }
 }

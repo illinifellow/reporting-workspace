@@ -6,6 +6,9 @@ import { parseConfig } from "@/config";
 import rawOhifextConfig from "@/modules/ohifext/config.yaml";
 
 /** The extension's config: level labels, key image capture, hanging, the corner text. */
+/** A description word: lower-case letters and digits. */
+const WORD_SCHEMA = z.string().regex(/^[a-z0-9]+$/);
+
 export const OHIFEXT_CONFIG = parseConfig(
   z
     .object({
@@ -57,6 +60,13 @@ export const OHIFEXT_CONFIG = parseConfig(
             .strict(),
         })
         .strict(),
+      toolbarFold: z
+        .object({
+          id: z.string().regex(/^[A-Za-z]+$/),
+          uiType: z.string().min(1),
+          section: z.string().min(1),
+        })
+        .strict(),
       keyImageButton: z
         .object({
           id: z.string().regex(/^[A-Za-z]+$/),
@@ -95,6 +105,26 @@ export const OHIFEXT_CONFIG = parseConfig(
             .strict(),
         })
         .strict(),
+      comparison: z
+        .object({
+          regions: z
+            .record(z.string().min(1), z.array(WORD_SCHEMA).min(1))
+            .refine((regions) => {
+              const words = Object.values(regions).flat();
+              return new Set(words).size === words.length;
+            }, "a word names one region"),
+          spineLetters: z.record(
+            z.string().regex(/^[a-z]$/),
+            z.string().min(1),
+          ),
+        })
+        .strict()
+        .refine(
+          ({ regions, spineLetters }) =>
+            Object.values(spineLetters).every((region) => region in regions),
+          "a spine letter names a configured region",
+        ),
+      sketch: z.object({ railGlyphs: z.number().int().positive() }).strict(),
     })
     .strict(),
   rawOhifextConfig,

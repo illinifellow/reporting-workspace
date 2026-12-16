@@ -6,7 +6,10 @@
 .worklist {
   /* One case card's height: the card holds at least it, and its placeholder is drawn at it, so
      a loaded card replaces its placeholder without a jump. */
-  --caseCardHeight: calc(var(--u) * 56); /* 112: 16 insets, 8 between lines */
+  --caseCardLine: calc(var(--u) * 9); /* 18: one text line of a card */
+  --caseCardHeight: calc(
+    var(--s4) * 2 + var(--caseCardLine) * 4 + var(--chipHeight) + var(--s1) * 5
+  ); /* 16 insets, four text lines and the chip's line, 4 apart, the chip's line 4 lower */
 
   display: flex;
   flex-direction: column;
@@ -14,11 +17,28 @@
   min-height: 0;
 
   .toolbar {
+    container: worklistToolbar / inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s3);
     padding: 0 var(--panePadding) var(--panePadding);
+  }
+
+  /* The status tabs keep one line: in a narrow pane they draw closer together. Clipped sideways
+     only (never vertically), so a chosen tab's plate shows whole. */
+  .tabs {
+    flex: 1 1 100%;
+    min-width: 0;
+    white-space: nowrap;
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  @container worklistToolbar (max-width: 20rem) {
+    .tabs {
+      --filterchipsGap: var(--s1);
+    }
   }
 
   /* The shared search box, at the toolbar's dense text size, across the row. */
@@ -30,6 +50,8 @@
   }
 
   .body {
+    /* A table row's first text stands where a card's does: the card's inset, less the cell's own. */
+    --datagridRowInset: calc(var(--s4) - var(--s1));
     flex: 1;
     min-height: 0;
     padding: 0 var(--panePadding) var(--panePadding);
@@ -37,6 +59,16 @@
     // The scroll casts reach the pane's walls and floor over this padding.
     --scrollCastInsetX: var(--panePadding);
     --scrollCastInsetBottom: var(--panePadding);
+  }
+
+  /* The cards and the table cross in on the shared motion when the view switches. */
+  .cards,
+  .table {
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   .cards {
@@ -50,16 +82,25 @@
     /* The open card's patient sheet slides out from under it: its plate starts behind the card's
        bottom edge (the tuck) and grows to its height once, as it opens. */
     .cardSheet {
+      --patientPanelTuck: var(--sheetTuck);
+      --patientPanelTopRadius: 0;
+      --patientPanelColor: var(--openCaseSheetColor);
       position: relative;
       z-index: 0;
       margin-top: calc(-1 * var(--sheetTuck));
-      padding-top: calc(var(--s3) + var(--sheetTuck));
       overflow: hidden;
       interpolate-size: allow-keywords;
-      transition: height var(--durationBase) var(--easeStandard);
+      transition: height var(--motionEnter) var(--easeStandard);
 
       @starting-style {
         height: var(--sheetTuck);
+      }
+
+      /* Folds back under the card, faster, when the case closes. */
+      &[data-exiting] {
+        height: var(--sheetTuck);
+        transition-duration: var(--motionExit);
+        pointer-events: none;
       }
     }
   }
@@ -72,24 +113,45 @@
       background: var(--hoverColor);
     }
 
+    /* The open row lies over its patient sheet and casts on it, as an open card does. */
     &[aria-current="true"] {
-      background: var(--accentTintColor);
+      z-index: 1;
+      background: var(--openCaseColor);
+      box-shadow: var(--sheetCast);
     }
 
     &._cursor {
       box-shadow: var(--focusRingInset);
     }
+
+    &[aria-current="true"]._cursor {
+      box-shadow: var(--focusRingInset), var(--sheetCast);
+    }
   }
 
-  /* The open row's patient sheet, between it and the next row, sliding open from under the row. */
+  /* The open row's patient sheet slides out from under it, as the open card's does: its plate
+     starts behind the row's bottom edge (the tuck) and grows to its height once, as it opens. */
   .rowSheet {
-    padding: var(--s1) 0 var(--s2);
+    --patientPanelTuck: var(--sheetTuck);
+    --patientPanelTopRadius: 0;
+    --patientPanelColor: var(--openCaseSheetColor);
+    position: relative;
+    z-index: 0;
+    margin-top: calc(-1 * var(--sheetTuck));
+    margin-bottom: var(--s2);
     overflow: hidden;
     interpolate-size: allow-keywords;
-    transition: height var(--durationBase) var(--easeStandard);
+    transition: height var(--motionEnter) var(--easeStandard);
 
     @starting-style {
-      height: 0;
+      height: var(--sheetTuck);
+    }
+
+    /* Folds back under the row, faster, when the case closes. */
+    &[data-exiting] {
+      height: var(--sheetTuck);
+      transition-duration: var(--motionExit);
+      pointer-events: none;
     }
   }
 
@@ -123,7 +185,7 @@
     background: transparent;
     color: var(--mutedTextColor);
     font: inherit;
-    font-size: 11px;
+    font-size: var(--textCaption);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -141,5 +203,13 @@
 
   .muted {
     color: var(--mutedTextColor);
+  }
+
+  /* A copyable cell (the accession): above the row's stretched open button. */
+  .copyCell {
+    position: relative;
+    z-index: 1;
+    display: block;
+    min-width: 0;
   }
 }

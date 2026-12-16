@@ -1,0 +1,97 @@
+# The phantom dataset of local runs and tests (server/demo/phantom.ts draws the images from it).
+#
+# vertebrae      vertebra labels of the sagittal field of view, top to bottom, per region
+# series         the series of every study: id label, description, plane, series number
+# fieldOfViewMm  field of view per plane, millimetres
+# cases          the cases: a fictional patient (recognisable, attached to no real person), sex,
+#                age, weight, region (a key of vertebrae), history, study date, prior study dates
+#                (newest first), the findings paragraphs and the conclusion of the prefilled report
+vertebrae:
+  lumbar: [T11, T12, L1, L2, L3, L4, L5, S1]
+  cervical: [C2, C3, C4, C5, C6, C7, T1, T2]
+series:
+  - { label: sag, description: Sag T2, plane: sagittal, seriesNumber: 1 }
+  - { label: ax, description: Ax T2, plane: axial, seriesNumber: 2 }
+fieldOfViewMm: { sagittal: 280, axial: 180 }
+cases:
+  - patient: Jane Doe
+    sex: F
+    ageYears: 52
+    weightKg: 64
+    region: lumbar
+    history: Low back pain radiating to the left leg for 6 weeks.
+    studyDate: 2026-11-30
+    priorDates: [2025-10-14]
+    findings:
+      - Alignment is normal. Vertebral body heights are preserved.
+      - "L4-L5: disc desiccation with a left paracentral protrusion contacting the descending left
+        L5 nerve root. Mild left lateral recess narrowing."
+      - "L5-S1: mild disc bulge without canal or foraminal stenosis."
+    conclusion: Left paracentral L4-L5 protrusion contacting the left L5 nerve root, new since the prior study.
+  - patient: Sherlock Holmes
+    sex: M
+    ageYears: 61
+    weightKg: 72
+    region: lumbar
+    history: Chronic low back pain, neurogenic claudication.
+    studyDate: 2026-12-02
+    priorDates: []
+    findings:
+      - Grade 1 anterolisthesis of L4 on L5.
+      - "L4-L5: broad-based disc bulge and facet hypertrophy with moderate central canal stenosis."
+      - "L3-L4: mild bilateral foraminal narrowing."
+    conclusion: Moderate central canal stenosis at L4-L5 with grade 1 anterolisthesis.
+  - patient: Ellen Ripley
+    sex: F
+    ageYears: 45
+    weightKg: 58
+    region: cervical
+    history: Neck pain and right arm paresthesia.
+    studyDate: 2026-12-05
+    priorDates: [2026-03-18]
+    findings:
+      - Straightening of the cervical lordosis.
+      - "C5-C6: right foraminal disc osteophyte complex with moderate right foraminal stenosis."
+      - "C6-C7: small central protrusion without cord contact."
+    conclusion: Moderate right C5-C6 foraminal stenosis, likely explaining the right arm symptoms.
+  - patient: Marty McFly
+    sex: M
+    ageYears: 34
+    weightKg: 70
+    region: cervical
+    history: Neck pain after a fall from a skateboard.
+    studyDate: 2026-12-08
+    priorDates: []
+    findings:
+      - No fracture or ligamentous injury. Alignment is normal.
+      - Discs are preserved at every level. The cord is normal in caliber and signal.
+    conclusion: No acute injury of the cervical spine.
+  - patient: Sarah Connor
+    sex: F
+    ageYears: 39
+    weightKg: 61
+    region: lumbar
+    history: Follow-up of a known L5-S1 herniation, right sciatica.
+    studyDate: 2026-12-10
+    priorDates: [2026-06-02, 2025-12-20]
+    findings:
+      - "L5-S1: right paracentral extrusion compressing the right S1 nerve root, slightly smaller
+        than before."
+      - "L4-L5: normal disc height and signal."
+    conclusion: Right L5-S1 extrusion compressing the right S1 nerve root, mildly decreased in size.
+  - patient: Atticus Finch
+    sex: M
+    ageYears: 72
+    weightKg: 80
+    region: cervical
+    history: Gait imbalance and hand clumsiness.
+    studyDate: 2026-12-12
+    priorDates: [2024-09-09]
+    findings:
+      - Multilevel spondylosis from C3 to C7.
+      - "C4-C5: disc osteophyte complex with severe central canal stenosis and cord flattening.
+        Faint T2 hyperintensity in the cord."
+      - "C5-C6: moderate central canal stenosis."
+    conclusion:
+      Severe C4-C5 central canal stenosis with cord flattening and T2 signal change,
+      compatible with myelopathy.

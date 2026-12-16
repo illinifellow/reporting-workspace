@@ -14,7 +14,7 @@ import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import styles from "@/modules/settings/index.module.scss";
 
 /** Voice modes, in the order the chips show them. */
-const VOICE_MODES = ["command", "dictation"] as const;
+const VOICE_MODES = SETTINGS_CONFIG.voiceModes;
 
 /**
  * @param props - The row's label and the section's reason.

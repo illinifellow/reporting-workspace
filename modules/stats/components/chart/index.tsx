@@ -13,6 +13,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
+import { usePresence } from "@/components/presence";
 import styles from "@/modules/stats/components/chart/index.module.scss";
 import { STATS_CONFIG } from "@/modules/stats/config";
 import { tickLabel } from "@/modules/stats/transforms";
@@ -71,15 +72,23 @@ export const useTooltip = () => {
     });
   }, []);
   const hide = useCallback(() => setTip(null), []);
-  const element = tip ? (
-    <div
-      className={styles.tooltip}
-      style={{ left: tip.x, top: tip.y }}
-      role={"status"}
-    >
-      {tip.text}
-    </div>
-  ) : null;
+  // The last tip stays drawn while it fades out.
+  const lastTip = useRef<TipState | null>(null);
+  if (tip) lastTip.current = tip;
+  const presence = usePresence<HTMLDivElement>(tip !== null);
+  const drawn = tip ?? lastTip.current;
+  const element =
+    presence.mounted && drawn ? (
+      <div
+        ref={presence.ref}
+        {...presence.exitProps}
+        className={styles.tooltip}
+        style={{ left: drawn.x, top: drawn.y }}
+        role={"status"}
+      >
+        {drawn.text}
+      </div>
+    ) : null;
   return { show, hide, element };
 };
 

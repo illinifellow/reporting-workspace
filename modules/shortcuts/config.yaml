@@ -19,7 +19,6 @@ areas:
   - { letter: P, area: profile }
   - { letter: S, area: settings }
 
-
 # Pointer gestures: hold the modifier and drag in the command's pane. Shown in the command's hint
 # and in Settings → Shortcuts → List; the viewer reads the modifier from here.
 gestures:
@@ -94,3 +93,79 @@ bindings:
   - { command: settings.voice, leader: O }
   - { command: settings.data, leader: A }
   - { command: settings.close, chord: Escape }
+
+# The keyboard drawn in Settings → Shortcuts → Keyboard: rows of `KeyboardEvent.code`, top to
+# bottom. `caps` labels the keys whose cap is not their letter or digit (a letter shows `K` for
+# `KeyK`, a digit `1` for `Digit1`); a code with neither shows its own name.
+keyboard:
+  rows:
+    - [
+        Backquote,
+        Digit1,
+        Digit2,
+        Digit3,
+        Digit4,
+        Digit5,
+        Digit6,
+        Digit7,
+        Digit8,
+        Digit9,
+        Digit0,
+        Minus,
+        Equal,
+        Backspace,
+      ]
+    - [
+        Tab,
+        KeyQ,
+        KeyW,
+        KeyE,
+        KeyR,
+        KeyT,
+        KeyY,
+        KeyU,
+        KeyI,
+        KeyO,
+        KeyP,
+        BracketLeft,
+        BracketRight,
+        Backslash,
+      ]
+    - [
+        Escape,
+        KeyA,
+        KeyS,
+        KeyD,
+        KeyF,
+        KeyG,
+        KeyH,
+        KeyJ,
+        KeyK,
+        KeyL,
+        Semicolon,
+        Quote,
+        Enter,
+      ]
+    - [KeyZ, KeyX, KeyC, KeyV, KeyB, KeyN, KeyM, Comma, Period, Slash, ArrowUp]
+    - [Space, ArrowLeft, ArrowDown, ArrowRight]
+  caps:
+    ArrowDown: "↓"
+    ArrowUp: "↑"
+    ArrowLeft: "←"
+    ArrowRight: "→"
+    Enter: "↵"
+    Escape: "Esc"
+    Space: "Space"
+    Backspace: "⌫"
+    Tab: "Tab"
+    Comma: ","
+    Period: "."
+    Slash: "/"
+    Backslash: '\'
+    BracketLeft: "["
+    BracketRight: "]"
+    Minus: "-"
+    Equal: "="
+    Semicolon: ";"
+    Quote: "'"
+    Backquote: "`"

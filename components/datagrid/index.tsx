@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import { useDwellHint } from "@/components/dwellhint";
+import { Skeleton } from "@/components/skeleton";
 import styles from "@/components/datagrid/index.module.scss";
 
 /** Horizontal placement of a column's content. */
@@ -44,6 +45,12 @@ export interface DataGridColumn<Row, Id extends string = string> {
   align?: CellAlign;
   /** Leaves the column out entirely. */
   hidden?: boolean;
+  /**
+   * The column's mark in a placeholder row: a text bar (`bar`, the default) or a chip (`chip`),
+   * at `placeholderWidth` (a CSS length; default the shape's own).
+   */
+  placeholder?: "bar" | "chip";
+  placeholderWidth?: string;
 }
 
 /** Props of {@link DataGrid}. */
@@ -79,6 +86,11 @@ export interface DataGridProps<Row, Id extends string = string> {
   onRowEnter?: (row: Row) => void;
   /** Pointer left a row's slot. */
   onRowLeave?: (row: Row) => void;
+  /**
+   * Rows still to come: drawn after the rows as placeholders of the real row's height, one mark
+   * per column at its width and alignment; 0 or absent: none.
+   */
+  placeholders?: number;
 }
 
 /** Computed track sizes. */
@@ -93,6 +105,27 @@ interface GridSizing {
 
 /** Least width of a flexible column without its own, px. */
 const DEFAULT_MIN_WIDTH = 64;
+
+/**
+ * The least width a set of columns takes: each fixed column at its width, each flexible one at
+ * its least width. A host shows the grid only while its room holds this (plus the rows' insets).
+ *
+ * @param columns - The columns' widths (`width` fixed, else `minWidth`, else the default least).
+ * @returns The sum, px.
+ */
+export const gridMinWidth = (
+  columns: readonly Pick<
+    DataGridColumn<unknown>,
+    "width" | "minWidth" | "hidden"
+  >[],
+) =>
+  columns
+    .filter(({ hidden }) => !hidden)
+    .reduce(
+      (sum, { width, minWidth }) =>
+        sum + Math.max(width ?? minWidth ?? DEFAULT_MIN_WIDTH, 0),
+      0,
+    );
 
 /** Below this many px a leftover is treated as none. */
 const EPSILON = 0.5;
@@ -240,6 +273,7 @@ export const DataGrid = <Row, Id extends string = string>({
   lead,
   onRowEnter,
   onRowLeave,
+  placeholders = 0,
 }: DataGridProps<Row, Id>) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
@@ -323,11 +357,35 @@ export const DataGrid = <Row, Id extends string = string>({
           )}
           {rows.length ? (
             rows.map((row) => rowOf(row))
-          ) : empty ? (
+          ) : empty && !placeholders ? (
             <div className={classnames(styles.empty, emptyClassName)}>
               {empty}
             </div>
           ) : null}
+          {Array.from({ length: placeholders }, (_unused, index) => (
+            <div
+              key={`placeholder${index}`}
+              className={classnames(styles.row, styles._placeholder)}
+              style={{ gridTemplateColumns: sizing.tracks }}
+              data-placeholder
+            >
+              {shown.map((column) => (
+                <div
+                  key={column.id}
+                  className={classnames(
+                    styles.cell,
+                    alignClasses(column.align),
+                  )}
+                  data-column-key={column.id}
+                >
+                  <Skeleton
+                    shape={column.placeholder ?? "bar"}
+                    width={column.placeholderWidth}
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
     </div>

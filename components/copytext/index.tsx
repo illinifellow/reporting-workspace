@@ -4,7 +4,7 @@
  */
 import classnames from "classnames";
 import { useEffect, useRef, useState } from "react";
-import styles from "@/modules/patient/components/copytext/index.module.scss";
+import styles from "@/components/copytext/index.module.scss";
 
 /** Props of {@link CopyText}. */
 export interface CopyTextProps {

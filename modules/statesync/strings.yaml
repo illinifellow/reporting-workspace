@@ -1,0 +1,9 @@
+# Strings of state sync: what a conflict between two computers tells the reader.
+en:
+  keys:
+    settings.preferences: Settings
+    workstation.shell: Layout
+    shortcuts.overrides: Shortcuts
+    worklist.view: Worklist view
+  serverWon: "{what} changed on another computer more recently, so that version is in use now. Your earlier change is kept in its history."
+  localWon: "{what} changed here more recently than on another computer, so your version is kept and sent."

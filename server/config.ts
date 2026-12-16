@@ -32,6 +32,9 @@ const RATE_LIMIT_SCHEMA = z
   })
   .strict();
 
+/** A `#rrggbb` colour. */
+const HEX_COLOUR = z.string().regex(/^#[0-9a-f]{6}$/);
+
 /** Route classes with their own rate limit. */
 export const RATE_LIMIT_CLASSES = [
   "signIn",
@@ -75,6 +78,19 @@ const SERVER_CONFIG_SCHEMA = z
     report: z
       .object({
         holdSeconds: z.number().int().positive(),
+        pdfPalette: z
+          .object({
+            ink: HEX_COLOUR,
+            muted: HEX_COLOUR,
+            panel: HEX_COLOUR,
+            draft: HEX_COLOUR,
+            logoFrame: HEX_COLOUR,
+            kicker: HEX_COLOUR,
+            heading: HEX_COLOUR,
+            rule: HEX_COLOUR,
+            signed: HEX_COLOUR,
+          })
+          .strict(),
       })
       .strict(),
     keyImages: z
@@ -88,6 +104,7 @@ const SERVER_CONFIG_SCHEMA = z
     http: z
       .object({
         bodyLimitBytes: z.number().int().positive(),
+        bodyLimits: z.record(z.string(), z.number().int().positive()),
         maxJsonDepth: z.number().int().positive(),
         maxJsonNodes: z.number().int().positive(),
         idempotencyTtlSeconds: z.number().int().positive(),
@@ -146,6 +163,7 @@ const SERVER_CONFIG_SCHEMA = z
       .strict(),
     stats: z
       .object({
+        insertChunk: z.number().int().positive(),
         historyDays: z.number().int().positive(),
         historySeed: z.string().min(1),
         defaultTimezone: z.string().min(1),
@@ -164,8 +182,22 @@ const SERVER_CONFIG_SCHEMA = z
           .strict(),
       })
       .strict(),
-    demo: z.object({ resetEnabled: z.boolean() }).strict(),
+    demo: z
+      .object({
+        resetEnabled: z.boolean(),
+        arrivalSpreadMinutes: z.number().int().positive(),
+      })
+      .strict(),
     voice: z.object({ pageSize: z.number().int().positive() }).strict(),
+    reportVersions: z
+      .object({
+        pageSize: z.number().int().positive(),
+        maxPageSize: z.number().int().positive(),
+      })
+      .strict(),
+    dicomweb: z
+      .object({ studySearchMaxUids: z.number().int().positive() })
+      .strict(),
     worklist: z
       .object({
         pageSize: z.number().int().positive(),

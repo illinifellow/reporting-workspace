@@ -1,11 +1,14 @@
 /**
  * List view: every command with its chord and leader keys, a search over titles and keys, and
  * the filters "Modified" and "Conflicts". A row records a new chord in place (the next keys
- * pressed; Escape cancels), clears it, or resets the command to its default.
+ * pressed; Escape cancels) or clears it with the icons before its keys, and resets the command to
+ * its default from the actions column. Rows sit on the settings grid: the keys end where every
+ * section's values end, the reset sits in the same fixed actions column.
  */
 import classnames from "classnames";
 import { useState, type KeyboardEvent } from "react";
-import Button from "@/components/button";
+import { LuCircleDot, LuRotateCcw, LuX } from "react-icons/lu";
+import Button, { COMPACT } from "@/components/button";
 import { KeyCaps } from "@/components/keycaps";
 import { COMMANDS } from "@/modules/command/catalog";
 import { leaderKeysOf } from "@/modules/command/useCommand";
@@ -130,36 +133,22 @@ export const ListView = () => {
                   : ""}
               </span>
             </span>
-            {recording === binding.command ? (
-              <span
-                className={`${styles.recorder} mono`}
-                tabIndex={0}
-                data-shortcut-recorder
-                ref={(element) => element?.focus()}
-                onKeyDown={record(binding.command)}
-                onBlur={() => setRecording(null)}
-                title={strings.list.recordHint}
-              >
-                {strings.list.recording}
-              </span>
-            ) : (
-              <KeyCaps keys={binding.chord ? chordKeys(binding.chord) : []} />
-            )}
-            <KeyCaps
-              keys={leaderKeysOf(binding.command, binding.leader) ?? []}
-            />
-            <span className={styles.rowActions}>
+            <span className={styles.rowEdit}>
               <Button
-                variant={"ghost"}
-                size={"small"}
+                variant={"icon"}
+                size={COMPACT}
+                Icon={LuCircleDot}
+                title={strings.list.record}
+                aria-label={strings.list.record}
                 onClick={() => setRecording(binding.command)}
-              >
-                {strings.list.record}
-              </Button>
+              />
               <Button
-                variant={"ghost"}
-                size={"small"}
+                variant={"icon"}
+                size={COMPACT}
+                Icon={LuX}
                 disabled={!binding.chord}
+                title={strings.list.clear}
+                aria-label={strings.list.clear}
                 onClick={() =>
                   dispatch(
                     shortcutsActions.SET_BINDING({
@@ -168,19 +157,42 @@ export const ListView = () => {
                     }),
                   )
                 }
-              >
-                {strings.list.clear}
-              </Button>
+              />
+            </span>
+            <span className={styles.keysCell}>
+              {recording === binding.command ? (
+                <span
+                  className={`${styles.recorder} mono`}
+                  tabIndex={0}
+                  data-shortcut-recorder
+                  ref={(element) => element?.focus()}
+                  onKeyDown={record(binding.command)}
+                  onBlur={() => setRecording(null)}
+                  title={strings.list.recordHint}
+                >
+                  {strings.list.recording}
+                </span>
+              ) : (
+                <KeyCaps keys={binding.chord ? chordKeys(binding.chord) : []} />
+              )}
+            </span>
+            <span className={styles.keysCell}>
+              <KeyCaps
+                keys={leaderKeysOf(binding.command, binding.leader) ?? []}
+              />
+            </span>
+            <span className={styles.rowActions}>
               <Button
-                variant={"ghost"}
-                size={"small"}
+                variant={"icon"}
+                size={COMPACT}
+                Icon={LuRotateCcw}
                 disabled={!binding.modified}
+                title={strings.list.reset}
+                aria-label={strings.list.reset}
                 onClick={() =>
                   dispatch(shortcutsActions.RESET_BINDINGS([binding.command]))
                 }
-              >
-                {strings.list.reset}
-              </Button>
+              />
             </span>
           </li>
         ))}

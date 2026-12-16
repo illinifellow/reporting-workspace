@@ -4,10 +4,11 @@
  * palette and voice; a press anywhere in the pane makes this pane's viewer that viewer first. `useViewerPanes` gives the page every viewer pane of
  * the open case with its body and its title fact.
  */
-import { useMemo, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { LuImage, LuTriangleAlert } from "react-icons/lu";
 import { EmptyState } from "@/components/emptyState";
 import { selectOpenCaseId } from "@/modules/case/selectors";
+import { useDockResizing } from "@/modules/dock/resizing";
 import { ViewerSketch } from "@/modules/ohifext/components/sketch";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import {
@@ -28,14 +29,11 @@ import { selectCases } from "@/modules/worklist/selectors";
 import { priorPositionOf, type PaneId } from "@/modules/workstation/panes";
 import styles from "@/modules/ohifext/viewerPane/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { formatDateTime } from "@/modules/datetime";
 
 /** The study date as a title shows it: `12 Mar 2024`. */
 const formatStudyDate = (isoDate: string) =>
-  new Date(`${isoDate}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  formatDateTime(isoDate, "studyDate");
 
 /**
  * One viewer pane.
@@ -66,6 +64,18 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
     [pane, studies, multiviewer],
   );
   const grid = gridOfPane(pane, viewerPreferences);
+  // THE VIEWER HOLDS ITS SIZE WHILE A SEAM IS DRAGGED. Laying OHIF out again (its panels and
+  // every viewport's canvas) on each frame of the drag cost most of the drag's time; it keeps the
+  // size it had when the gesture began, clipped by the stage, and takes the new one on release.
+  const resizing = useDockResizing();
+  const stageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !resizing) return;
+    const { width, height } = stage.getBoundingClientRect();
+    stage.style.setProperty("--viewerHeldWidth", `${width}px`);
+    stage.style.setProperty("--viewerHeldHeight", `${height}px`);
+  }, [resizing]);
   const sketch = (revealed: boolean) => (
     <ViewerSketch
       studies={studyUids.length || (multiviewer ? 1 : priorsCount + 1)}
@@ -111,7 +121,13 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
         dispatch(viewerActions.INSTANCE_FOCUSED({ instanceId: pane }))
       }
     >
-      <div className={styles.stage}>{body}</div>
+      <div
+        ref={stageRef}
+        className={styles.stage}
+        data-held={resizing || undefined}
+      >
+        {body}
+      </div>
     </div>
   );
 };

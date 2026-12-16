@@ -17,13 +17,11 @@ import { selectProfile } from "@/modules/user/selectors";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 import styles from "@/modules/workstation/components/welcome/index.module.scss";
 import { useAppSelector } from "@/store/hooks";
+import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
 
 /** Commands listed on the welcome screen, in order. */
-export const WELCOME_COMMANDS: readonly string[] = [
-  "commands.palette",
-  "worklist.openFirstUnread",
-  "dock.resetLayout",
-];
+export const WELCOME_COMMANDS: readonly string[] =
+  WORKSTATION_CONFIG.welcomeCommands;
 
 /**
  * The part of the day of a time.

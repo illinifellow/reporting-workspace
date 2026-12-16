@@ -16,6 +16,21 @@ en:
     dock.toggleRail: Expand or collapse the side bar
     voice.panel.toggle: Show or hide the voice pane
     voice.listen: Listen for a command (hold Space)
+    viewer.tool.stackScroll: Scroll through slices with the mouse
+    viewer.tool.windowLevel: Adjust the window with the mouse
+    viewer.tool.zoom: Zoom with the mouse
+    viewer.tool.pan: Move the image with the mouse
+    viewer.tool.length: Measure a length
+    viewer.tool.angle: Measure an angle
+    viewer.reset: Reset the view
+    viewer.nextSlice: Next slice
+    viewer.previousSlice: Previous slice
+    viewer.nextSeries: Next series
+    viewer.previousSeries: Previous series
+    viewer.layout: Change the viewport layout
+    viewer.viewport.maximize: Fill the viewer with the active viewport, or bring the layout back
+    viewer.keyImage: Add the current slice to the report as a key image
+    viewer.levels: Show or hide the level labels
     report.undo: Undo
     report.redo: Redo
     report.clear: Clear the report
@@ -37,21 +52,6 @@ en:
     report.conclusion: Generate conclusion
     report.review: Review with AI
     report.pdf: Download PDF
-    viewer.tool.stackScroll: Scroll through slices with the mouse
-    viewer.tool.windowLevel: Adjust the window with the mouse
-    viewer.tool.zoom: Zoom with the mouse
-    viewer.tool.pan: Move the image with the mouse
-    viewer.tool.length: Measure a length
-    viewer.tool.angle: Measure an angle
-    viewer.reset: Reset the view
-    viewer.nextSlice: Next slice
-    viewer.previousSlice: Previous slice
-    viewer.nextSeries: Next series
-    viewer.previousSeries: Previous series
-    viewer.layout: Change the viewport layout
-    viewer.viewport.maximize: Fill the viewer with the active viewport, or bring the layout back
-    viewer.keyImage: Add the current slice to the report as a key image
-    viewer.levels: Show or hide the level labels
     worklist.next: Next case in the list
     worklist.previous: Previous case in the list
     worklist.open: Open the selected case
@@ -63,7 +63,7 @@ en:
     worklist.tab.signed: Show signed cases
     worklist.sort: Sort by the next column
     case.info: Show or hide the patient details of the open case
-    settings.open: Open settings
+    settings.open: Show or hide settings
     settings.profile: Open Profile settings
     settings.display: Open Display settings
     settings.workflow: Open Workflow settings
@@ -74,8 +74,8 @@ en:
     settings.close: Back to the workspace
     profile.toggleTheme: Switch between Graphite and Milk
     profile.signOut: Sign out
-    stats.open: Open your stats
-    sync.open: Open the sync centre
+    stats.open: Show or hide your stats
+    sync.open: Show or hide the sync centre
   short:
     commands.palette: Commands
     dock.focus.worklist: Worklist
@@ -91,6 +91,21 @@ en:
     dock.toggleRail: Side bar
     voice.panel.toggle: Voice pane
     voice.listen: Listen
+    viewer.tool.stackScroll: Scroll
+    viewer.tool.windowLevel: Window
+    viewer.tool.zoom: Zoom
+    viewer.tool.pan: Pan
+    viewer.tool.length: Length
+    viewer.tool.angle: Angle
+    viewer.reset: Reset
+    viewer.nextSlice: Next slice
+    viewer.previousSlice: Prev slice
+    viewer.nextSeries: Next series
+    viewer.previousSeries: Prev series
+    viewer.layout: Layout
+    viewer.viewport.maximize: One-up
+    viewer.keyImage: Add key image
+    viewer.levels: Levels
     report.undo: Undo
     report.redo: Redo
     report.clear: Clear
@@ -112,21 +127,6 @@ en:
     report.conclusion: Conclusion
     report.review: Review
     report.pdf: PDF
-    viewer.tool.stackScroll: Scroll
-    viewer.tool.windowLevel: Window
-    viewer.tool.zoom: Zoom
-    viewer.tool.pan: Pan
-    viewer.tool.length: Length
-    viewer.tool.angle: Angle
-    viewer.reset: Reset
-    viewer.nextSlice: Next slice
-    viewer.previousSlice: Prev slice
-    viewer.nextSeries: Next series
-    viewer.previousSeries: Prev series
-    viewer.layout: Layout
-    viewer.viewport.maximize: One-up
-    viewer.keyImage: Add key image
-    viewer.levels: Levels
     worklist.next: Next
     worklist.previous: Previous
     worklist.open: Open case

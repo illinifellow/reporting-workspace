@@ -108,7 +108,6 @@ export const patchMeRoute = defineRoute({
   access: { kind: "session", capability: "settings.own" },
   rateLimit: { routeClass: "write", by: "user" },
   idempotent: true,
-  bodyLimitBytes: 2048,
   body: z
     .object({
       displayName: z.string().trim().min(1).max(80).optional(),

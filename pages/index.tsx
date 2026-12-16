@@ -5,20 +5,17 @@
  */
 import { useCaseRoute } from "@/modules/case/useCaseRoute";
 import { PaneBoundary } from "@/modules/error/screen";
-import { ReportPane } from "@/modules/report";
 import { useViewerPanes } from "@/modules/ohifext/viewerPane";
 import { Workstation } from "@/modules/workstation";
-import { PanePlaceholder } from "@/modules/workstation/components/paneSlot";
-import { Worklist } from "@/modules/worklist";
+import { paneBody } from "@/modules/workstation/bodies";
+import { PANE_IDS } from "@/modules/workstation/panes";
 import { WorklistCounts } from "@/modules/worklist/components/counts";
 import { useUnreadFact } from "@/modules/worklist/useUnreadFact";
 
-/** Pane bodies: modules that are not connected yet show a calm placeholder. */
-const CONTENTS = {
-  worklist: <Worklist />,
-  report: <ReportPane />,
-  voice: <PanePlaceholder pane={"voice"} />,
-};
+/** Docked bodies of the configured panes, from the pane registry. */
+const CONTENTS = Object.fromEntries(
+  PANE_IDS.map((pane) => [pane, paneBody(pane, "dock")]),
+);
 
 const Home = () => {
   useCaseRoute();

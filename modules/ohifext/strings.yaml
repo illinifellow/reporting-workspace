@@ -1,6 +1,6 @@
 # Copy of the viewer panes: the fact after a viewer pane's name, the states a pane shows before its
-# viewer starts, and the study rows of the viewer's series panel (role chips; dates are written in
-# `dateLocale`), and the hints of the toolbar's compare and link toggles.
+# viewer starts, and the study rows of the viewer's series panel (role chips),
+# and the hints of the toolbar's compare and link toggles.
 en:
   current: Current
   prior: "Prior {date}"
@@ -14,9 +14,11 @@ en:
   studyHeader:
     target: Target
     prior: Prior
-    dateLocale: en-US
   viewTools:
     compare: Show the prior beside the study
     linked: Scrolling is linked. Click to unlink
     unlinked: Scroll both series together
     linkUnavailable: Two image series must be on screen
+  toolbarFold:
+    label: More tools
+    hint: Tools the toolbar has no room for

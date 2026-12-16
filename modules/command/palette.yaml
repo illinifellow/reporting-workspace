@@ -1,0 +1,4 @@
+# The palette's order: each module's commands as one family, families in the order shown here
+# (within a family, the order its `commands.ts` declares). Read through modules/command/catalog.ts;
+# every family appears once, and a family the catalogue does not know throws on import.
+families: [workstation, worklist, patient, report, viewer, settings]

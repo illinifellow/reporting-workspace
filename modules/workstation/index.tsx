@@ -9,7 +9,9 @@
  */
 import { useEffect, useRef, type ReactNode } from "react";
 import { DwellHintProvider } from "@/components/dwellhint";
-import { CommandPalette } from "@/modules/command/palette";
+import { usePresence } from "@/components/presence";
+// By its index: `modules/command/palette.yaml` shares the folder's name and would resolve first.
+import { CommandPalette } from "@/modules/command/palette/index";
 import { Notices } from "@/modules/notices";
 import { SettingsScreen } from "@/modules/settings";
 import { useKeyboardLayer } from "@/modules/shortcuts/useKeyboardLayer";
@@ -39,6 +41,29 @@ export interface WorkstationProps {
  * @param props - {@link WorkstationProps}.
  * @returns The shell.
  */
+/**
+ * A full screen over the dock: fades in as it opens and out as it closes, so switching from one
+ * screen to another, or back to the workspace, cross-fades.
+ *
+ * @param props.open - Whether the screen shows.
+ * @param props.children - The screen.
+ * @returns The screen while open or leaving, otherwise nothing.
+ */
+const FullScreen = ({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) => {
+  const presence = usePresence<HTMLDivElement>(open);
+  return presence.mounted ? (
+    <div ref={presence.ref} {...presence.exitProps} className={styles.screen}>
+      {children}
+    </div>
+  ) : null;
+};
+
 const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   const dispatch = useAppDispatch();
   const screen = useAppSelector(selectScreen);
@@ -64,16 +89,12 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
         >
           <WorkspaceDock contents={contents} titleFacts={titleFacts} />
         </div>
-        {screen === "settings" ? (
-          <div className={styles.screen}>
-            <SettingsScreen />
-          </div>
-        ) : null}
-        {screen === "stats" ? (
-          <div className={styles.screen}>
-            <StatsScreen />
-          </div>
-        ) : null}
+        <FullScreen open={screen === "settings"}>
+          <SettingsScreen />
+        </FullScreen>
+        <FullScreen open={screen === "stats"}>
+          <StatsScreen />
+        </FullScreen>
       </main>
       <StatusBar trailing={statusSegments} />
       <CommandPalette />

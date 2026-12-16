@@ -26,6 +26,12 @@ export const PATIENT_CONFIG = parseConfig(
       shown: z.boolean(),
       settingKey: z.string().min(1),
       copiedMs: z.number().int().positive(),
+      sketch: z
+        .object({
+          facts: z.number().int().positive(),
+          studies: z.number().int().positive(),
+        })
+        .strict(),
     })
     .strict(),
   rawPatientConfig,

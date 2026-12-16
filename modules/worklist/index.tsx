@@ -1,36 +1,51 @@
 /**
  * The worklist pane: the reader's cases, as cards in a narrow pane and as a full table in a wide
- * one (switching at `tableMinWidth` of the pane's own width).
+ * one (the table while the pane holds every column at its least width, `config.yaml` `columns`).
  *
  * The toolbar (its own row under the pane header) holds the search and the status tabs with
  * their counts (Today, Drafts, On hold, Signed). A case opens with a press, or with ↑ ↓ and
  * Enter while the pane has the focus; the row under the keyboard cursor is outlined only while the
- * reader moves it with the keyboard (pointer use anywhere hides the outline), the open case lit. Table headers sort (a second press flips the direction). Cases arrive in batches:
+ * reader moves it with the keyboard (pointer use anywhere hides the outline), the open case lit.
+ * The table shows the columns the reader chose in Settings → Workflow (`selectShownColumns`), each
+ * header sorting the list (a second press flips the direction). Cases arrive in batches:
  * the next batch is asked for as the end of the list comes within `preloadPx` of view (or the
  * keyboard cursor moves past the last loaded row), and while a batch loads, skeletons stand in
  * for exactly the rows it will bring. A failed first load says so and offers to try again.
  */
 import classnames from "classnames";
 import { SexMark } from "@/components/sexmark";
+import { CopyText } from "@/components/copytext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
+import { valueRuns } from "@/components/paneSegments";
 import Scroller from "@/components/scroller";
 import SearchBox from "@/components/searchbox";
 import FilterChips from "@/components/filterchips";
-import { Skeleton, SkeletonGrid } from "@/components/skeleton";
-import { DataGrid, type DataGridColumn } from "@/components/datagrid";
+import {
+  DataGrid,
+  gridMinWidth,
+  type DataGridColumn,
+} from "@/components/datagrid";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { PatientSheet } from "@/modules/patient";
-import { CaseCard } from "@/modules/worklist/components/card";
+import { logger } from "@/modules/logger";
+import { noticesActions } from "@/modules/notices/reducer";
+import { CaseCard, CaseCardSketch } from "@/modules/worklist/components/card";
 import { StatusChip } from "@/modules/worklist/components/statusChip";
-import { WORKLIST_CONFIG, type SortKey } from "@/modules/worklist/config";
 import {
-  formatPriors,
+  WORKLIST_COLUMNS,
+  WORKLIST_CONFIG,
+  type SortKey,
+} from "@/modules/worklist/config";
+import {
+  formatPriorsSummary,
   formatStudyDate,
   formatEdited,
   formatExactTime,
+  formatWaiting,
+  readableDescription,
 } from "@/modules/worklist/format";
 import { worklistActions } from "@/modules/worklist/reducer";
 import {
@@ -40,6 +55,7 @@ import {
   selectGetMoreCasesRequest,
   selectHasMoreCases,
   selectPlaceholderCount,
+  selectShownColumns,
   selectTabCounts,
   selectVisibleCases,
   selectWorklistCursorId,
@@ -56,36 +72,30 @@ import { useNow } from "@/modules/worklist/useNow";
 import styles from "@/modules/worklist/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
-/** Accent of each tab's dot. */
-const TAB_ACCENTS = {
-  today: "neutral",
-  drafts: "progress",
-  hold: "info",
-  signed: "success",
-} as const;
-
-/** Height of a placeholder: the case card's own height token (`--caseCardHeight`). */
-const PLACEHOLDER_HEIGHT = "var(--caseCardHeight)";
-
 /**
- * Follows an element's width.
+ * Follows an element's width, once per resize.
  *
- * @returns A ref for the element and its width in px (0 before the first measurement).
+ * @returns A ref for the element, its content width in px (0 before the first measurement) and
+ *   the table rows' side inset there (`--datagridRowInset`, resolved), px.
  */
 const useWidth = () => {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, inset: 0 });
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    setWidth(element.clientWidth);
+    const inset = () =>
+      parseFloat(
+        getComputedStyle(element).getPropertyValue("--datagridRowInset"),
+      ) || 0;
+    setSize({ width: element.clientWidth, inset: inset() });
     const observer = new ResizeObserver(([entry]) =>
-      setWidth(entry.contentRect.width),
+      setSize({ width: entry.contentRect.width, inset: inset() }),
     );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return [ref, width] as const;
+  return [ref, size] as const;
 };
 
 /** @returns The worklist pane. */
@@ -112,9 +122,16 @@ export const Worklist = () => {
     () => dispatch(worklistActions.GET_MORE_CASES()),
     [dispatch],
   );
-  const now = useNow(cases.some((item) => item.status === "on_hold"));
-  const [bodyRef, width] = useWidth();
-  const wide = width >= WORKLIST_CONFIG.tableMinWidth;
+  const shown = useAppSelector(selectShownColumns);
+  const now = useNow(
+    cases.some((item) => item.status === "on_hold"),
+    WORKLIST_CONFIG.waitingTickMs,
+  );
+  const [bodyRef, { width, inset }] = useWidth();
+  // The table while the pane holds every shown column at its least width, else the cards.
+  const wide =
+    width >=
+    gridMinWidth(shown.map((column) => WORKLIST_COLUMNS[column])) + inset * 2;
   useEffect(() => {
     if (!cursorId) return;
     bodyRef.current
@@ -128,7 +145,14 @@ export const Worklist = () => {
     document.addEventListener("pointerdown", hide, { once: true });
     return () => document.removeEventListener("pointerdown", hide);
   }, [cursorShown, dispatch]);
-  const open = (id: string) => dispatch(worklistActions.OPEN_CASE(id));
+  // A press opens the case, or closes it when it is the open one.
+  const open = (id: string) => dispatch(worklistActions.TOGGLE_CASE(id));
+  const copyFailed = (error: unknown) => {
+    logger.error("accession copy failed", {}, error);
+    dispatch(
+      noticesActions.SHOW({ kind: "error", message: strings.copyFailed }),
+    );
+  };
   const sortHeader = (key: SortKey) => () => (
     <button
       type={"button"}
@@ -151,11 +175,11 @@ export const Worklist = () => {
       ) : null}
     </button>
   );
-  const columns: DataGridColumn<WorklistCase, SortKey>[] = [
-    {
-      id: "patientName",
+  const columnsById: Record<SortKey, DataGridColumn<WorklistCase, SortKey>> = {
+    patientName: {
+      ...WORKLIST_COLUMNS.patientName,
+      placeholderWidth: "60%",
       heading: sortHeader("patientName"),
-      minWidth: 160,
       cell: (item) => (
         <button
           type={"button"}
@@ -168,10 +192,10 @@ export const Worklist = () => {
         </button>
       ),
     },
-    {
-      id: "ageYears",
+    ageYears: {
+      placeholderWidth: "70%",
       heading: sortHeader("ageYears"),
-      width: 72,
+      ...WORKLIST_COLUMNS.ageYears,
       cell: (item) => (
         <span className={"mono"}>
           {formatAge(item.ageYears, patientStrings)} ·{" "}
@@ -179,58 +203,140 @@ export const Worklist = () => {
         </span>
       ),
     },
-    {
-      id: "region",
+    region: {
+      placeholderWidth: "80%",
       heading: sortHeader("region"),
-      width: 88,
+      ...WORKLIST_COLUMNS.region,
       cell: (item) => (
         <span className={"truncate"}>{strings.regions[item.region]}</span>
       ),
     },
-    {
-      id: "studyDate",
+    description: {
+      placeholderWidth: "80%",
+      heading: sortHeader("description"),
+      ...WORKLIST_COLUMNS.description,
+      cell: (item) => (
+        <span className={"truncate"} title={item.description}>
+          {readableDescription(item.description)}
+        </span>
+      ),
+    },
+    accession: {
+      placeholderWidth: "80%",
+      heading: sortHeader("accession"),
+      ...WORKLIST_COLUMNS.accession,
+      cell: (item) => (
+        <span className={`${styles.copyCell} mono`}>
+          <CopyText
+            text={item.accession}
+            label={formatUiString(strings.copyAccession, {
+              accession: item.accession,
+            })}
+            copiedLabel={strings.copied}
+            copiedMs={WORKLIST_CONFIG.copiedMs}
+            onFailed={copyFailed}
+          />
+        </span>
+      ),
+    },
+    studyDate: {
+      placeholderWidth: "80%",
       heading: sortHeader("studyDate"),
-      width: 104,
+      ...WORKLIST_COLUMNS.studyDate,
       cell: (item) => (
         <span className={"mono"} title={formatStudyDate(item.studyDate, true)}>
           {formatStudyDate(item.studyDate)}
         </span>
       ),
     },
-    {
-      id: "priorsCount",
-      heading: sortHeader("priorsCount"),
-      width: 72,
+    receivedAt: {
+      placeholderWidth: "70%",
+      heading: sortHeader("receivedAt"),
+      ...WORKLIST_COLUMNS.receivedAt,
       cell: (item) => (
         <span
-          className={"mono"}
-          title={formatPriors(item.priorsCount, strings)}
+          className={styles.muted}
+          title={formatUiString(strings.receivedAt, {
+            time: formatExactTime(item.receivedAt),
+          })}
         >
-          {item.priorsCount || "–"}
+          {valueRuns(formatEdited(item.receivedAt, now, strings))}
         </span>
       ),
     },
-    {
-      id: "status",
-      heading: sortHeader("status"),
-      width: 124,
+    waiting: {
+      placeholderWidth: "60%",
+      heading: sortHeader("waiting"),
+      ...WORKLIST_COLUMNS.waiting,
       cell: (item) => (
-        <StatusChip status={item.status} holdUntil={item.holdUntil} now={now} />
-      ),
-    },
-    {
-      id: "updatedAt",
-      heading: sortHeader("updatedAt"),
-      width: 88,
-      cell: (item) => (
-        <span className={styles.muted} title={formatExactTime(item.updatedAt)}>
-          {WORKLIST_CONFIG.editedShownFor.includes(item.status)
-            ? formatEdited(item.updatedAt, now, strings)
+        <span
+          className={styles.muted}
+          title={formatUiString(strings.receivedAt, {
+            time: formatExactTime(item.receivedAt),
+          })}
+        >
+          {WORKLIST_CONFIG.waitingShownFor.includes(item.status)
+            ? valueRuns(formatWaiting(item.receivedAt, now, strings))
             : "–"}
         </span>
       ),
     },
-  ];
+    priorsCount: {
+      placeholderWidth: "60%",
+      heading: sortHeader("priorsCount"),
+      ...WORKLIST_COLUMNS.priorsCount,
+      cell: (item) => (
+        <span
+          className={"truncate"}
+          title={formatPriorsSummary(
+            item.priorsCount,
+            item.lastPriorDate,
+            strings,
+          )}
+        >
+          {item.priorsCount && item.lastPriorDate ? (
+            <>
+              <span className={"mono"}>{item.priorsCount}</span>
+              <span className={styles.muted}>
+                {` · ${formatStudyDate(item.lastPriorDate)}`}
+              </span>
+            </>
+          ) : (
+            "–"
+          )}
+        </span>
+      ),
+    },
+    keyImagesCount: {
+      placeholderWidth: "40%",
+      heading: sortHeader("keyImagesCount"),
+      ...WORKLIST_COLUMNS.keyImagesCount,
+      cell: (item) => (
+        <span className={"mono"}>{item.keyImagesCount || "–"}</span>
+      ),
+    },
+    status: {
+      placeholder: "chip",
+      heading: sortHeader("status"),
+      ...WORKLIST_COLUMNS.status,
+      cell: (item) => (
+        <StatusChip status={item.status} holdUntil={item.holdUntil} now={now} />
+      ),
+    },
+    updatedAt: {
+      placeholderWidth: "70%",
+      heading: sortHeader("updatedAt"),
+      ...WORKLIST_COLUMNS.updatedAt,
+      cell: (item) => (
+        <span className={styles.muted} title={formatExactTime(item.updatedAt)}>
+          {WORKLIST_CONFIG.editedShownFor.includes(item.status)
+            ? valueRuns(formatEdited(item.updatedAt, now, strings))
+            : "–"}
+        </span>
+      ),
+    },
+  };
+  const columns = shown.map((column) => columnsById[column]);
   const failed = !list && request === "failure";
   const empty = !failed && !placeholders && cases.length === 0;
   const mayLoadMore =
@@ -248,16 +354,20 @@ export const Worklist = () => {
           clearLabel={strings.searchClear}
           onChange={(text) => dispatch(worklistActions.SET_QUERY(text))}
         />
-        <FilterChips
-          chips={WORKLIST_CONFIG.tabs.map((entry) => ({
-            key: entry.id,
-            text: strings.tabs[entry.id],
-            tone: TAB_ACCENTS[entry.id],
-            count: fetchedAt === null ? null : counts[entry.id],
-          }))}
-          selectedKeys={[tab]}
-          onPick={(key) => dispatch(worklistActions.SET_TAB(key as typeof tab))}
-        />
+        <div className={styles.tabs}>
+          <FilterChips
+            chips={WORKLIST_CONFIG.tabs.map((entry) => ({
+              key: entry.id,
+              text: strings.tabs[entry.id],
+              tone: entry.accent,
+              count: fetchedAt === null ? null : counts[entry.id],
+            }))}
+            selectedKeys={[tab]}
+            onPick={(key) =>
+              dispatch(worklistActions.SET_TAB(key as typeof tab))
+            }
+          />
+        </div>
       </div>
       <Scroller
         boxRef={bodyRef}
@@ -283,28 +393,25 @@ export const Worklist = () => {
           />
         ) : wide ? (
           <DataGrid<WorklistCase, SortKey>
+            className={styles.table}
             rows={cases}
             columns={columns}
             rowId={(item) => item.id}
             isCurrent={(item) => item.id === openId}
-            drawer={(item) =>
-              item.id === openId ? (
-                <PatientSheet caseId={item.id} className={styles.rowSheet} />
-              ) : null
-            }
+            drawer={(item) => (
+              <PatientSheet
+                caseId={item.id}
+                open={item.id === openId}
+                className={styles.rowSheet}
+              />
+            )}
             rowClassName={(item) =>
               classnames(styles.row, {
                 [styles._cursor]: item.id === outlinedId,
               })
             }
             empty={null}
-          />
-        ) : null}
-        {wide && !failed && placeholders ? (
-          <SkeletonGrid
-            count={placeholders}
-            shape={"row"}
-            height={PLACEHOLDER_HEIGHT}
+            placeholders={placeholders}
           />
         ) : null}
         {!wide && !failed && !empty ? (
@@ -317,15 +424,18 @@ export const Worklist = () => {
                   open={item.id === openId}
                   now={now}
                   onOpen={open}
+                  onCopyFailed={copyFailed}
                 />
-                {item.id === openId && (
-                  <PatientSheet caseId={item.id} className={styles.cardSheet} />
-                )}
+                <PatientSheet
+                  caseId={item.id}
+                  open={item.id === openId}
+                  className={styles.cardSheet}
+                />
               </li>
             ))}
             {Array.from({ length: placeholders }, (_unused, index) => (
               <li key={`placeholder${index}`} data-placeholder>
-                <Skeleton shape={"plate"} height={PLACEHOLDER_HEIGHT} />
+                <CaseCardSketch />
               </li>
             ))}
           </ul>

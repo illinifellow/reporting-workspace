@@ -8,6 +8,7 @@
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
 import Button from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
+import { REPORT_CONFIG } from "@/modules/report/config";
 import { historyActions } from "@/modules/history/reducer";
 import type { HistorySession } from "@/modules/history/group";
 import {
@@ -25,9 +26,10 @@ import {
   type ReportStrings,
 } from "@/modules/report/strings";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { formatDateTime } from "@/modules/datetime";
 
 /** Session rows the panel sketches while the first page of versions loads. */
-const HISTORY_SKETCH_ROWS = 3;
+const HISTORY_SKETCH_ROWS = REPORT_CONFIG.historySketchRows;
 /**
  * Formats a version time: the clock time, the day before it when not today.
  *
@@ -37,17 +39,13 @@ const HISTORY_SKETCH_ROWS = 3;
  */
 const timeLabel = (iso: string, strings: ReportStrings): string => {
   const date = new Date(iso);
-  const clock = date.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  const clock = formatDateTime(date, "clock");
   const today = new Date();
   const yesterday = new Date(today.getTime() - 86_400_000);
   if (date.toDateString() === today.toDateString()) return clock;
   if (date.toDateString() === yesterday.toDateString())
     return `${strings.history.yesterday} ${clock}`;
-  return `${date.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}, ${clock}`;
+  return `${formatDateTime(date, "day")}, ${clock}`;
 };
 
 /**
@@ -104,7 +102,7 @@ export const HistoryPanel = () => {
       type={"button"}
       className={styles.row}
       data-selected={selected === version.seq || undefined}
-      title={new Date(version.createdAt).toLocaleString()}
+      title={formatDateTime(version.createdAt, "exact")}
       onClick={() =>
         dispatch(
           historyActions.SELECT({

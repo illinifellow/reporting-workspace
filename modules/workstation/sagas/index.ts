@@ -26,11 +26,7 @@ import { logger } from "@/modules/logger";
 import { settingsActions } from "@/modules/settings/reducer";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import { statusActions } from "@/modules/status/reducer";
-import {
-  isIndexedDbAvailable,
-  readSetting,
-  writeSetting,
-} from "@/modules/storage";
+import { isIndexedDbAvailable, readSetting } from "@/modules/storage";
 import { userActions } from "@/modules/user/reducer";
 import { winsyncActions } from "@/modules/winsync/reducer";
 import { worklistActions } from "@/modules/worklist/reducer";
@@ -42,6 +38,8 @@ import {
 } from "@/modules/workstation/reducer";
 import type { DockState } from "@/modules/dock/types";
 import type { RootState } from "@/store/state";
+import { writeSyncedSaga } from "@/modules/statesync";
+import { hydrateSaga } from "@/modules/statesync/sagas";
 
 /** IndexedDB key of the saved shell. */
 export const SHELL_SETTING_KEY = "workstation.shell";
@@ -82,6 +80,9 @@ export function* startSaga() {
     );
   });
   yield put(userActions.GET_ME());
+  // The synced keys are brought in line with the server before any of them is read; the dock
+  // keeps its loading sketch until the shell is read.
+  yield call(hydrateSaga);
   yield put(settingsActions.READ_PREFERENCES());
   yield put(shortcutsActions.READ_OVERRIDES());
   yield put(winsyncActions.START({ kind: "main" }));
@@ -111,7 +112,7 @@ export function* writeShellSaga() {
   );
   if (!hydrated || !isIndexedDbAvailable()) return;
   try {
-    yield call(writeSetting, SHELL_SETTING_KEY, { layout, closed, popped });
+    yield call(writeSyncedSaga, SHELL_SETTING_KEY, { layout, closed, popped });
     yield put(workstationActions.WRITE_SHELL_SUCCESS());
   } catch (error) {
     logger.error("workstation shell write failed", {}, error);

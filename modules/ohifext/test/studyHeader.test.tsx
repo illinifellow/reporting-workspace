@@ -64,7 +64,7 @@ describe("study header", () => {
   });
 
   it("writes dates as month, day and year and passes non-dates through", () => {
-    expect(formatStudyDate("2026-07-31", "en-US")).toBe("07/31/2026");
-    expect(formatStudyDate("unknown", "en-US")).toBe("unknown");
+    expect(formatStudyDate("2026-07-31")).toBe("07/31/2026");
+    expect(formatStudyDate("unknown")).toBe("unknown");
   });
 });

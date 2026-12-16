@@ -9,7 +9,7 @@
  * - Offline: one line saying the changes are kept on this computer, and the list.
  * Escape or a press outside closes it.
  */
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import {
   LuCircleCheck,
   LuCloudOff,
@@ -17,6 +17,7 @@ import {
   LuX,
 } from "react-icons/lu";
 import Button from "@/components/button";
+import { usePresence } from "@/components/presence";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import {
   outboxActions,
@@ -33,14 +34,10 @@ import {
 import styles from "@/modules/workstation/components/syncCentre/index.module.scss";
 import { selectReportSavedAt } from "@/modules/report/selectors";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { formatDateTime } from "@/modules/datetime";
 
 /** @param at - Epoch ms. @returns The time as `HH:MM`. */
-const clock = (at: number) =>
-  new Date(at).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+const clock = (at: number) => formatDateTime(at, "clock");
 
 /**
  * Why the server did not take a change, in the reader's words.
@@ -62,12 +59,17 @@ const reasonOf = (
     : reasons.status4xx;
 };
 
-/** @returns The popover. */
-export const SyncCentre = () => {
+/**
+ * @param props.open - Whether the popover shows; once false it fades out before unmounting.
+ * @returns The popover while open or leaving, otherwise nothing.
+ */
+export const SyncCentre = ({ open }: { open: boolean }) => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveWorkstationStrings);
-  const ref = useRef<HTMLDivElement>(null);
+  const presence = usePresence<HTMLDivElement>(open);
+  const ref = presence.ref;
   useEffect(() => {
+    if (!open) return;
     const close = () => dispatch(workstationActions.SET_SYNC_OPEN(false));
     const onPointer = (event: PointerEvent) => {
       const item = ref.current?.parentElement;
@@ -82,16 +84,18 @@ export const SyncCentre = () => {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
-  }, [dispatch]);
+  }, [dispatch, open, ref]);
   const online = useAppSelector(selectOutboxConnection) === "online";
   const items = useAppSelector(selectOutboxItems);
   const lastSentAt = useAppSelector(selectOutboxLastSentAt);
   const reportSavedAt = useAppSelector(selectReportSavedAt);
   const savedAt = lastSentAt ?? reportSavedAt;
   const failed = items.filter((item) => item.state === "failed");
+  if (!presence.mounted) return null;
   return (
     <div
       ref={ref}
+      {...presence.exitProps}
       className={styles.syncCentre}
       role={"dialog"}
       aria-label={strings.sync.title}

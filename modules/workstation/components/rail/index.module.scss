@@ -14,7 +14,9 @@
   position: relative;
   width: var(--railWidth);
   height: 100%;
-  padding: var(--bezel) calc((var(--railWidth) - var(--railTile)) / 2);
+  // The bottom inset equals the side inset now that the status bar runs under the side bar.
+  --railSideInset: calc((var(--railWidth) - var(--railTile)) / 2);
+  padding: var(--bezel) var(--railSideInset) var(--railSideInset);
   overflow: visible;
   /* No width tween: the side bar opens in one step, so the dock beside it relayouts once instead
      of chasing a width that changes every frame. */
@@ -36,7 +38,8 @@
     --railHandleHeight: calc(var(--u) * 16); /* 32 */
     position: absolute;
     top: 50%;
-    right: 0;
+    // Inside the side bar, a little left of its edge, never on the boundary itself.
+    right: var(--s1);
     z-index: var(--layerPopover);
     width: var(--railHandleWidth);
     height: var(--railHandleHeight);
@@ -47,7 +50,7 @@
     opacity: 0;
     cursor: col-resize;
     touch-action: none;
-    transform: translate(50%, -50%);
+    transform: translateY(-50%);
     transition: opacity var(--durationFast) var(--easeStandard);
 
     &::before {
@@ -99,19 +102,28 @@
     border: none;
     border-radius: var(--radiusControl);
     background: transparent;
-    color: var(--secondaryTextColor);
+    color: var(--textColor);
     font: inherit;
     text-align: left;
     cursor: pointer;
+
+    // At rest the glyph is at the icon buttons' one idle ink; hover, the current place and an
+    // active toggle take it to full.
+    .icon {
+      opacity: var(--iconIdleOpacity);
+    }
+
+    &:hover:not(:disabled) .icon,
+    &._active .icon,
+    &._on .icon {
+      opacity: 1;
+    }
     /* One property in motion: the plate; the glyph's colour changes with it at once. */
     transition: background var(--durationFast) var(--easeStandard);
 
+    // Hover brightens the glyph only: no plate under any side bar icon.
     &:hover:not(:disabled) {
       color: var(--textColor);
-
-      .tile {
-        background: var(--hoverColor);
-      }
     }
 
     &:disabled {
@@ -133,17 +145,23 @@
     /* A pane item: no plate in any state. Its glyph is bright while the pane shows and greyed
        like a disabled one while it is hidden (still pressable); hover brightens it. */
     &._bare {
-      color: var(--textColor);
-
       &:hover:not(:disabled) .tile,
       .tile {
         background: transparent;
       }
     }
 
-    /* A toggle that is on (the microphone listening): its glyph in the accent, no plate. */
+    /* A toggle that is on (the microphone listening): a filled accent disc behind the glyph in
+       the on-accent ink, with a soft ring breathing around it while it stays on. */
     &._on {
-      color: var(--accentSoftColor);
+      color: var(--accentTextColor);
+
+      .tile {
+        border-radius: var(--radiusRound);
+        background: var(--accentColor);
+        animation: railListening var(--durationBreath) var(--easeStandard)
+          infinite;
+      }
     }
 
     &._dim .icon {
@@ -152,14 +170,6 @@
 
     &._dim:hover:not(:disabled) .icon {
       opacity: 1;
-    }
-  }
-
-  &._expanded .item:not(._bare):hover:not(:disabled) {
-    background: var(--hoverColor);
-
-    .tile {
-      background: transparent;
     }
   }
 
@@ -196,6 +206,49 @@
     }
   }
 
+  /* A status mark on the glyph's top-right (the Sync item): a small ring turning while work is in
+     flight, else a dot in the state's colour (green when all is saved). It fades between states. */
+  .mark {
+    --railMarkSize: 7px;
+    position: absolute;
+    top: calc(50% - var(--railGlyph) / 2 - var(--railMarkSize) / 3);
+    left: calc(50% + var(--railGlyph) / 2 - var(--railMarkSize) * 2 / 3);
+    width: var(--railMarkSize);
+    height: var(--railMarkSize);
+    border-radius: var(--radiusRound);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--durationFast) var(--easeStandard),
+      background-color var(--durationFast) var(--easeStandard);
+
+    &[data-mark] {
+      opacity: 1;
+    }
+
+    &[data-mark="positive"] {
+      background: var(--infoColor);
+    }
+
+    &[data-mark="accent"] {
+      background: var(--accentColor);
+    }
+
+    &[data-mark="danger"] {
+      background: var(--errorColor);
+    }
+
+    &[data-mark="muted"] {
+      background: var(--warnColor);
+    }
+
+    &[data-mark="spin"] {
+      border: 1.5px solid var(--accentSoftColor);
+      border-top-color: transparent;
+      animation: railMarkSpin var(--durationSpin) linear infinite;
+    }
+  }
+
   .badge {
     position: absolute;
     top: 2px;
@@ -206,7 +259,7 @@
     border-radius: var(--radiusRound);
     background: var(--warnColor);
     color: var(--groundColor);
-    font-size: 9px;
+    font-size: var(--textCaption);
     line-height: 14px;
     text-align: center;
   }
@@ -229,7 +282,7 @@
 
   .meta {
     color: var(--mutedTextColor);
-    font-size: 11px;
+    font-size: var(--textCaption);
   }
 
   .paneMenu {
@@ -243,8 +296,27 @@
       padding: var(--s1);
       border-radius: var(--radiusControl);
       background: var(--floatingColor);
-      backdrop-filter: var(--surfaceBlur);
+      backdrop-filter: var(--floatingBlur);
       box-shadow: var(--elevationMd);
+      transition:
+        opacity var(--motionEnter) var(--easeStandard),
+        translate var(--motionEnter) var(--easeStandard),
+        scale var(--motionEnter) var(--easeStandard);
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 var(--motionRise);
+        scale: var(--motionScale);
+      }
+
+      /* Leaves the way it came, faster, taking no presses on the way out. */
+      &[data-exiting] {
+        opacity: 0;
+        translate: 0 var(--motionRise);
+        scale: var(--motionScale);
+        transition-duration: var(--motionExit);
+        pointer-events: none;
+      }
     }
   }
 
@@ -284,5 +356,23 @@
   .avatar {
     --userpicSize: var(--railTile);
     flex: none;
+  }
+}
+
+// Top level: `@keyframes` cannot sit inside a selector.
+@keyframes railMarkSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+// Top level: `@keyframes` cannot sit inside a selector. The listening disc's ring breathes out.
+@keyframes railListening {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accentColor) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accentColor) 0%, transparent);
   }
 }

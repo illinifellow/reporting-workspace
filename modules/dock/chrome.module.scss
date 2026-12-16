@@ -16,6 +16,7 @@
        header and body paint nothing, so the plate is never stacked twice. */
     background: var(--plateColor);
     backdrop-filter: var(--surfaceBlur);
+    box-shadow: var(--paneShadow);
     border-radius: var(--radiusTile);
     transition:
       box-shadow var(--durationFast) var(--easeStandard),
@@ -30,6 +31,7 @@
        takes its place. */
     outline: 1px solid var(--lineColor);
     outline-offset: -1px;
+    box-shadow: none;
 
     &,
     .paneHeader,
@@ -449,7 +451,7 @@
 }
 
 :global([data-dock-animated]) .railBox {
-  animation: railIn var(--durationBase) var(--easeStandard);
+  animation: railIn var(--motionEnter) var(--easeStandard);
 }
 
 // THE PANE'S OWN TWO EDGES, drawn only where the pane's content does not draw its own.

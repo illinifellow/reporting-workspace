@@ -98,7 +98,7 @@ import type {
 import type { RootState } from "@/store/state";
 
 /** A capture request the viewer has not answered within this long fails. */
-export const CAPTURE_TIMEOUT_MS = 15_000;
+export const CAPTURE_TIMEOUT_MS = REPORT_CONFIG.timings.captureTimeoutMs;
 
 /**
  * Compares two documents by content.

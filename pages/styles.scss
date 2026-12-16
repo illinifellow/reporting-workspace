@@ -23,21 +23,33 @@
   // The ground stays black: one diagonal from the top-right corner, where a cool tint of the
   // brand blue-violet is barely there, to pure black a third of the way to the bottom-left, so
   // the whole left edge, where the rail sits, is black.
-  --groundWash: linear-gradient(to bottom left, #08090f 0%, #000000 35%);
+  --groundWash: linear-gradient(
+    to bottom left,
+    #121319 0%,
+    #08080b 30%,
+    #000000 55%
+  );
+  /* The grain's fade, the same diagonal as the wash: opaque top right, clear by the middle. */
+  --groundGrainFade: linear-gradient(
+    to bottom left,
+    #000 0%,
+    #0008 30%,
+    transparent 55%
+  );
   /* How strongly the ground's grain shows: a soft film texture, never a grey lift. */
   --groundGrainStrength: 0.05;
-  /* Surfaces are cool ink, tinted toward the ground's hue, never neutral grey on it. */
-  --shellColor: #161a21;
-  --panelColor: #101318;
-  /* A card on a plate: a faint light layer, so the plate's tint shows through it. */
-  --cardColor: rgb(255 255 255 / 3%);
+  /* Surfaces keep the graphite steps; the plates are slightly translucent (`--plateColor`), so
+     the ground's faint colour mixes into them. Inner blocks are opaque steps on their plate. */
+  --shellColor: #191919;
+  --panelColor: #141414;
+  --cardColor: #191919;
   /* Floating surfaces: popovers, menus, the palette, dialogs. */
-  --popoverColor: #161a21;
-  --sunkenCardColor: #0b0d11;
-  --hoverColor: #1d222b;
+  --popoverColor: #212121;
+  --sunkenCardColor: #0b0b0b;
+  --hoverColor: #2b2b2b;
   /* The plate of a pressed or chosen control: the active segment tab, a secondary button. */
-  --pressedColor: #1d222b;
-  --fieldColor: var(--cardColor);
+  --pressedColor: #2b2b2b;
+  --fieldColor: #191919;
   /* Text. */
   --textColor: #f5f6f8;
   --secondaryTextColor: #c3c7cf;
@@ -82,14 +94,14 @@
     var(--panelColor)
   );
   /* Hairline where a line cannot be avoided, and the warm wash behind a warning. */
-  --lineColor: #2a303b;
+  --lineColor: color-mix(in srgb, var(--textColor) 10%, transparent);
   --warnSurfaceColor: color-mix(
     in srgb,
     var(--warnColor) 14%,
     var(--panelColor)
   );
   /* Toggle switch. */
-  --switchTrackBgColor: #2a303b;
+  --switchTrackBgColor: #3a3a3a;
   --switchKnobBgColor: #f4f4f4;
   --switchTrackShadow: none;
   /* Share of a plate's own colour over the ground; the rest shows the ground, blurred. */
@@ -98,6 +110,20 @@
   --elevationSm: 0 1px 2px rgb(0 0 0 / 40%);
   --elevationMd: 0 6px 18px rgb(0 0 0 / 45%);
   --elevationLg: 0 18px 48px rgb(0 0 0 / 55%);
+  /* A pane plate's own shadow on the ground: soft, low, a little below it. */
+  /* Barely past the plate's edges: a tight blur pulled in by a negative spread. */
+  --paneShadow: 0 1px 4px -1px rgb(0 0 0 / 45%);
+  /* Charts: the data grey, the line, five sequential steps and three series. */
+  --chartDataColor: #555555;
+  --chartLineColor: #c4c4c4;
+  --chartStep0: #1a1d26;
+  --chartStep1: #2e3466;
+  --chartStep2: #46509a;
+  --chartStep3: #6b79d0;
+  --chartStep4: #a7b0ee;
+  --chartSeries1: #cf8f2a;
+  --chartSeries2: #a8581a;
+  --chartSeries3: #e8706a;
 }
 
 :root[data-theme="milk"] {
@@ -108,7 +134,7 @@
   --surfaceAlpha: 78%;
   --shellColor: #ecebe6;
   --panelColor: #f4f2ec;
-  --cardColor: rgb(255 255 255 / 45%);
+  --cardColor: #fbf9f3;
   --popoverColor: #ffffff;
   --sunkenCardColor: #ebe9e3;
   --hoverColor: #e6e3dc;
@@ -160,9 +186,29 @@
   --elevationSm: 0 1px 2px rgb(0 0 0 / 10%);
   --elevationMd: 0 6px 18px rgb(0 0 0 / 12%);
   --elevationLg: 0 18px 48px rgb(0 0 0 / 16%);
+  --paneShadow: 0 1px 4px -1px rgb(0 0 0 / 12%);
+  /* Charts: the data grey, the line, five sequential steps and three series. */
+  --chartDataColor: #c2beb6;
+  --chartLineColor: #5e5a54;
+  --chartStep0: #e6e3dc;
+  --chartStep1: #d6daf3;
+  --chartStep2: #aab3e6;
+  --chartStep3: #7f8ad6;
+  --chartStep4: #4b58ac;
+  --chartSeries1: #d08a20;
+  --chartSeries2: #8a4a12;
+  --chartSeries3: #e0546a;
 }
 
 :root {
+  /* Avatar hues of a portrait-less userpic: the same in both themes, since its letters are always
+     white and the dark theme's paler hues would not carry them; each tint blends two neighbours. */
+  --userpicHueA: #1365fc;
+  --userpicHueB: #7a5af8;
+  --userpicHueC: #2f9e6f;
+  --userpicHueD: #d8973c;
+  --userpicHueE: #c2553f;
+  --userpicHueF: #3aa5c4;
   /* One spacing scale. */
   --u: 2px;
   --s1: calc(var(--u) * 2); /* 4 */
@@ -225,6 +271,12 @@
   --durationFast: 120ms;
   --durationBase: 200ms;
   --durationSlow: 360ms;
+  /* Appearing and disappearing: every overlay, drawer and view switch enters and leaves on these,
+     fast and only while it changes. An overlay fades in rising a few pixels from a hair smaller. */
+  --motionEnter: 160ms;
+  --motionExit: 120ms;
+  --motionRise: var(--s1);
+  --motionScale: 0.98;
   --durationBreath: 1600ms;
   --durationSpin: 800ms;
   --easeStandard: cubic-bezier(0.2, 0, 0, 1);
@@ -251,19 +303,31 @@
   --iconButtonGap: var(--s1); /* 4 */
   /* The empty ring between an icon button's box and its glyph: a plate-less glyph in a corner
      sits this much further in than its box, so the box is placed this much closer. */
-  --glyphAllowance: calc((var(--iconButtonBox) - var(--iconButtonGlyph)) / 2); /* 6 */
+  --glyphAllowance: calc(
+    (var(--iconButtonBox) - var(--iconButtonGlyph)) / 2
+  ); /* 6 */
+  /* Every bare icon button's glyph at rest (toolbars, pane headers, footers, the viewer's own):
+     dim enough that the hover to full ink reads clearly. */
+  --iconIdleOpacity: 0.58;
   /* The visible inset of a tile's content (settings, stats, dialogs) from its top, left and
      right edge alike: the first text line, the corner glyph and the content all stand this far
      in. A corner icon button's box stands `--glyphAllowance` closer. */
   --plateInset: calc(var(--panePadding) + var(--glyphAllowance)); /* 18 */
+  /* The side inset of a pane row that starts or ends with a bare icon button (toolbars, footers):
+     the box stands `--glyphAllowance` outside the pane's padding, so its glyph stands on the pane
+     title's line. */
+  --iconRowInset: calc(var(--panePadding) - var(--glyphAllowance)); /* 6 */
   --plateInsetBox: calc(var(--plateInset) - var(--glyphAllowance)); /* 12 */
   --focusRingOffsetOutside: 2px;
-  /* Type roles. */
-  --textMeta: 12px;
-  /* A pane header's line (its name and facts) and a compact text button's label. */
-  --textPaneTitle: 13px;
-  --textControl: 12px;
+  /* Type roles. ONE body size everywhere (the reader's text size), the viewer included; one step
+     down for captions, counts and keycaps; larger only for report headings,
+     patient names, screen titles and the welcome line. */
   --textBody: var(--textSize);
+  --textCaption: calc(var(--textBody) - 1px);
+  --textMeta: var(--textBody);
+  /* A pane header's line (its name and facts) and a compact text button's label. */
+  --textPaneTitle: var(--textBody);
+  --textControl: var(--textBody);
   --textLead: 15px;
   --textTitle: 18px;
   /* The one large line of a screen: the welcome greeting. */
@@ -282,17 +346,31 @@
   --paneSegmentTextColor: var(--secondaryTextColor);
   /* Veil a pane draws over a body that is out of reach. */
   --blurScrim: blur(6px);
-  /* Plates over the ground (panes, tiles, popovers, dialogs): their colour at `--surfaceAlpha`
-     and the ground behind them blurred. Only plates carry the blur, never content inside them. */
-  --surfaceBlur: blur(20px) saturate(1.2);
+  /* Plates over the ground (panes, tiles): their colour at `--surfaceAlpha`, the ground's tint and
+     grain showing through as they are. No blur: a blur smears the grain into blotches the 8-bit
+     output bands; only the small floating surfaces blur (`--floatingBlur`). */
+  --surfaceBlur: none;
   /* The ground's film grain: one tile of noise the browser draws once from an SVG turbulence
      filter and repeats, still (no animation). It lies on the ground under the rail, the panes
      and every word, at `--groundGrainStrength`; the translucent plates show it softened. */
   --groundGrain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   /* The drawn size of one grain tile: twice the tile, so the grain is coarser than the tile's own. */
   --groundGrainSize: 320px;
-  --plateColor: color-mix(in srgb, var(--panelColor) var(--surfaceAlpha), transparent);
-  --floatingColor: color-mix(in srgb, var(--popoverColor) var(--surfaceAlpha), transparent);
+  --plateColor: color-mix(
+    in srgb,
+    var(--panelColor) var(--surfaceAlpha),
+    transparent
+  );
+  /* Floating surfaces (palette, menus, popovers, dialogs, notices) stay nearly opaque under a
+     light blur: what lies under them (an image, a report) never shows through in bands. Only the
+     large pane plates let the ground through. */
+  --floatingAlpha: 95%;
+  --floatingBlur: blur(10px);
+  --floatingColor: color-mix(
+    in srgb,
+    var(--popoverColor) var(--floatingAlpha),
+    transparent
+  );
   --paneVeilSaturate: 0.6;
   --paneVeilShadeCentre: color-mix(in srgb, var(--panelColor) 70%, transparent);
   --paneVeilShadeEdge: color-mix(in srgb, var(--panelColor) 90%, transparent);
@@ -311,7 +389,17 @@
   /* An open case's patient sheet slides out from under its card: it starts this far up, behind
      the card, and the card casts this shadow over it. */
   --sheetTuck: var(--radiusControl);
-  --sheetCast: 0 3px 8px rgb(0 0 0 / 35%);
+  --sheetCast: 0 1px 3px rgb(0 0 0 / 12%);
+  /* The open case's plate (its card or table row), and the patient sheet tucked under it: the same
+     tone a touch darker, so the two read as one plate with a gentle step. Both are opaque: the
+     sheet's tucked top lies behind the card, and a translucent card would let it show through
+     its rounded corners as lighter notches. */
+  --openCaseColor: color-mix(
+    in srgb,
+    var(--accentSoftColor) 7%,
+    var(--cardColor)
+  );
+  --openCaseSheetColor: color-mix(in srgb, var(--openCaseColor) 94%, #000000);
   /* One ladder of stacking layers, every surface ordered by what it is. */
   --layerContent: 1;
   --layerDockPane: 1;
@@ -321,6 +409,8 @@
   --layerDragShield: 5;
   --layerCarriedPane: 6;
   --layerPaneLock: 7;
+  /* Full screens (Settings, Stats) cover the dock but stay under every popover, palette and dialog. */
+  --layerScreen: 10;
   --layerPopover: 20;
   --layerPalette: 30;
   /* A dialog and its scrim: above the palette, below toasts. */

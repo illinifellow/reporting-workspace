@@ -21,12 +21,14 @@ import {
   type PointerEvent,
 } from "react";
 import { useDwellHint } from "@/components/dwellhint";
+import { usePresence } from "@/components/presence";
 import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
 import { useCommand } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { UserAvatar } from "@/modules/user/avatar";
 import { selectProfile, selectRole } from "@/modules/user/selectors";
+import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
 import { SyncCentre } from "@/modules/workstation/components/syncCentre";
 import type { PaneId } from "@/modules/workstation/panes";
 import {
@@ -34,6 +36,7 @@ import {
   selectPaneStatuses,
   selectRailExpanded,
   selectScreen,
+  selectSyncMark,
   selectSyncOpen,
   type PaneStatus,
 } from "@/modules/workstation/selectors";
@@ -62,8 +65,17 @@ export const paneStateWord = (
           ? "collapsed"
           : "open";
 
+/** How the Sync item draws each state of the journal. */
+const SYNC_MARK_KINDS = {
+  saved: "positive",
+  sending: "spin",
+  waiting: "accent",
+  failed: "danger",
+  offline: "muted",
+} as const;
+
 /** Pointer travel (px) after which a press on the handle is a drag rather than a click. */
-const DRAG_SLOP_PX = 3;
+const DRAG_SLOP_PX = WORKSTATION_CONFIG.railDragSlop;
 
 /**
  * One rail item: an icon tile (and a label when the bar is expanded) running a command.
@@ -81,6 +93,8 @@ const DRAG_SLOP_PX = 3;
  * @param props.meta - Muted second line (expanded only).
  * @param props.onContextMenu - Context menu handler.
  * @param props.badge - Short badge text, shown only when something waits.
+ * @param props.mark - A status mark on the glyph's top-right (`spin`, or a dot `positive`,
+ *   `accent`, `danger`, `muted`) and its words, which replace the hint; absent: none.
  * @returns The item.
  */
 const RailItem = ({
@@ -96,7 +110,7 @@ const RailItem = ({
   meta,
   onContextMenu,
   badge,
-  tooltip = true,
+  mark,
 }: {
   id: string;
   args?: unknown;
@@ -114,11 +128,14 @@ const RailItem = ({
   meta?: string;
   onContextMenu?: (event: MouseEvent) => void;
   badge?: string;
-  /** Show the browser tooltip; off where the label is on screen and the tip would cover the row. */
-  tooltip?: boolean;
+  mark?: {
+    kind: "spin" | "positive" | "accent" | "danger" | "muted";
+    hint: string;
+  };
 }) => {
   const view = useCommand(id, args);
-  const hintHandlers = useDwellHint(view.hint);
+  // The hint shows in the status bar (no browser tooltip); a mark's words replace it.
+  const hintHandlers = useDwellHint(mark?.hint ?? view.hint);
   const Icon = view.icon;
   const point = (on: boolean, handler?: () => void) => () => {
     handler?.();
@@ -141,7 +158,6 @@ const RailItem = ({
       aria-current={active || undefined}
       aria-pressed={pressed}
       aria-label={label}
-      title={tooltip ? view.hint : undefined}
       disabled={view.blocked !== null}
       onClick={onPress ? undefined : () => view.invoke("pointer")}
       {...onPress}
@@ -151,6 +167,11 @@ const RailItem = ({
       <span className={styles.tile}>
         {Icon ? <Icon className={styles.icon} aria-hidden={"true"} /> : null}
         {badge ? <span className={`${styles.badge} mono`}>{badge}</span> : null}
+        <span
+          className={styles.mark}
+          data-mark={mark?.kind}
+          aria-hidden={"true"}
+        />
       </span>
       <span className={styles.text}>
         <span className={`${styles.label} truncate`}>{label}</span>
@@ -187,6 +208,42 @@ const PaneActions = ({ status }: { status: PaneStatus }) => {
   );
 };
 
+/**
+ * A pane's actions floating beside its rail item while the rail is narrow; fades out on the shared
+ * exit motion when it closes.
+ *
+ * @param props.open - Whether the menu shows.
+ * @param props.label - Its accessible name.
+ * @param props.onClose - Closes it once an action ran.
+ * @param props.status - The pane's status.
+ * @returns The floating menu while open or leaving, otherwise nothing.
+ */
+const FloatingPaneMenu = ({
+  open,
+  label,
+  onClose,
+  status,
+}: {
+  open: boolean;
+  label: string;
+  onClose: () => void;
+  status: PaneStatus;
+}) => {
+  const presence = usePresence<HTMLSpanElement>(open);
+  if (!presence.mounted) return null;
+  return (
+    <span
+      ref={presence.ref}
+      {...presence.exitProps}
+      className={classnames(styles.paneMenu, styles._floating)}
+      aria-label={label}
+      onClick={onClose}
+    >
+      <PaneActions status={status} />
+    </span>
+  );
+};
+
 /** @returns The side bar. */
 export const Rail = () => {
   const dispatch = useAppDispatch();
@@ -195,6 +252,7 @@ export const Rail = () => {
   const screen = useAppSelector(selectScreen);
   const statuses = useAppSelector(selectPaneStatuses);
   const syncOpen = useAppSelector(selectSyncOpen);
+  const syncMark = useAppSelector(selectSyncMark);
   const profile = useAppSelector(selectProfile);
   const role = useAppSelector(selectRole);
   const [menuPane, setMenuPane] = useState<PaneId | null>(null);
@@ -276,7 +334,6 @@ export const Rail = () => {
         className={styles.handle}
         aria-label={expanded ? strings.rail.collapse : strings.rail.expand}
         aria-expanded={expanded}
-        title={toggleHint}
         onPointerDown={onHandleDown}
         onPointerMove={onHandleMove}
         onPointerUp={onHandleUp}
@@ -305,7 +362,6 @@ export const Rail = () => {
                   workstationActions.PREVIEW_PANE(on ? status.pane : null),
                 )
               }
-              tooltip={!expanded}
               meta={
                 paneStateWord(status) === "open"
                   ? undefined
@@ -316,11 +372,9 @@ export const Rail = () => {
                 setMenuPane(menuPane === status.pane ? null : status.pane);
               }}
             />
-            {status.available && (expanded || menuPane === status.pane) ? (
+            {status.available && expanded ? (
               <span
-                className={classnames(styles.paneMenu, {
-                  [styles._floating]: !expanded,
-                })}
+                className={styles.paneMenu}
                 aria-label={formatUiString(strings.rail.menu, {
                   pane: strings.panes[status.pane],
                 })}
@@ -328,7 +382,16 @@ export const Rail = () => {
               >
                 <PaneActions status={status} />
               </span>
-            ) : null}
+            ) : (
+              <FloatingPaneMenu
+                open={status.available && menuPane === status.pane}
+                label={formatUiString(strings.rail.menu, {
+                  pane: strings.panes[status.pane],
+                })}
+                onClose={() => setMenuPane(null)}
+                status={status}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -356,8 +419,12 @@ export const Rail = () => {
             id={"sync.open"}
             label={strings.rail.sync}
             active={syncOpen}
+            mark={{
+              kind: SYNC_MARK_KINDS[syncMark],
+              hint: strings.rail.syncStates[syncMark],
+            }}
           />
-          {syncOpen ? <SyncCentre /> : null}
+          <SyncCentre open={syncOpen} />
         </li>
         <li>
           <RailItem
@@ -372,7 +439,6 @@ export const Rail = () => {
         type={"button"}
         className={styles.avatarButton}
         aria-label={avatarHint}
-        title={avatarHint}
         onClick={() =>
           dispatch(
             commandActions.INVOKE({

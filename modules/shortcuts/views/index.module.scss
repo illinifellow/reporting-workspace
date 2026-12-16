@@ -103,7 +103,7 @@
   }
 
   .keyCap {
-    font-size: 10px;
+    font-size: var(--textCaption);
     color: var(--secondaryTextColor);
   }
 
@@ -114,12 +114,12 @@
     padding: 0 3px;
     border-radius: var(--radiusSmall);
     background: var(--hoverColor);
-    font-size: 9px;
+    font-size: var(--textCaption);
   }
 
   .keyName {
     margin-top: auto;
-    font-size: 10.5px;
+    font-size: var(--textCaption);
     line-height: var(--leadTight);
   }
 
@@ -198,7 +198,7 @@
 
   .columnLetter {
     color: var(--mutedTextColor);
-    font-size: 10px;
+    font-size: var(--textCaption);
     text-align: center;
   }
 
@@ -234,7 +234,7 @@
 
   .cellName {
     padding: var(--s1) 0;
-    font-size: 10px;
+    font-size: var(--textCaption);
     line-height: var(--leadTight);
     writing-mode: vertical-rl;
     transform: rotate(180deg);
@@ -303,7 +303,7 @@
   height: 18px;
   border-radius: var(--radiusSmall);
   background: var(--hoverColor);
-  font-size: 10px;
+  font-size: var(--textCaption);
 }
 
 .listView {
@@ -330,18 +330,30 @@
     list-style: none;
   }
 
+  // One settings grid: no inline padding, so the title starts and the keys end on the lines of
+  // every section's rows (FieldLine); the reset sits in the same fixed actions column, `--s2` after
+  // the values, faint at rest and raised on hover or focus.
   .listRow {
     display: grid;
     grid-template-columns:
-      minmax(0, 1fr) calc(var(--u) * 50) calc(var(--u) * 50)
-      auto;
+      minmax(0, 1fr) auto calc(var(--u) * 50) calc(var(--u) * 50)
+      calc(var(--iconButtonBox) + var(--s2) - var(--s3));
     align-items: center;
     gap: var(--s3);
-    padding: var(--s1) var(--s2);
-    border-radius: var(--radiusControl);
+    padding: var(--s1) 0;
 
-    &:hover {
-      background: var(--hoverColor);
+    // The column is the button's width less the gap difference; the box reaches back into the
+    // gap by that difference, so the button sits `--s2` after the keys and ends on the row's edge.
+    .rowActions {
+      width: var(--iconButtonBox);
+      margin-inline-start: calc(var(--s2) - var(--s3));
+      opacity: 0.45;
+      transition: opacity var(--durationFast) ease;
+    }
+
+    &:hover .rowActions,
+    &:focus-within .rowActions {
+      opacity: 1;
     }
 
     &._conflict .listTitle .caption {
@@ -364,8 +376,11 @@
     outline: none;
   }
 
+  // A key cell holds its caps (or nothing) so every row keeps all its grid cells.
+  .keysCell,
+  .rowEdit,
   .rowActions {
     display: flex;
-    gap: var(--s2);
+    justify-content: flex-end;
   }
 }

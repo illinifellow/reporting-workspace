@@ -271,6 +271,7 @@ describe("user state", () => {
           status: "stale",
           revision: 2,
           value: { invert: true },
+          updatedAt: expect.any(String),
         },
       ],
     });

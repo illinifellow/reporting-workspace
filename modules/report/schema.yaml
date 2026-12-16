@@ -18,3 +18,16 @@ headingLevels: [1, 2, 3]
 
 # Latin-only text: printable ASCII, tab and newline, plus these characters.
 extraCharacters: "°±×µ–—’“”…≤≥"
+
+# Typographic look-alikes kept as their Latin meaning instead of being dropped: the editor's typing
+# and paste filter and the server's cleanup of assistant text both read this one list (character →
+# replacement; an empty replacement removes the character).
+substitutes:
+  "\u00A0": " "
+  "\u2009": " "
+  "\u202F": " "
+  "‘": "'"
+  "‚": ","
+  "‑": "-"
+  "•": "-"
+  "\r": ""

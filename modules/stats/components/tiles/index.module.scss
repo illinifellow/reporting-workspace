@@ -26,9 +26,15 @@
     font-family: var(--monoFont);
     letter-spacing: var(--monoTracking);
     word-spacing: var(--monoWordSpacing);
-    font-size: 26px;
+    font-size: var(--textDisplay);
     font-weight: 600;
     line-height: var(--leadTight);
+
+    &[data-words] {
+      font-family: inherit;
+      letter-spacing: normal;
+      word-spacing: normal;
+    }
   }
 
   /* The track, the fill (::before) and the reference mark (::after). */

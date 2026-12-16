@@ -8,16 +8,11 @@ import {
   selectScreen,
 } from "@/modules/workstation/selectors";
 import type { RootState } from "@/store/state";
+import { STATUS_CONFIG } from "@/modules/status/config";
 
 /** Sources each focus context listens to. */
-const CONTEXT_SOURCES: Readonly<Record<string, readonly string[]>> = {
-  settings: ["settings", "shortcuts"],
-  stats: ["stats"],
-  worklist: ["worklist"],
-  viewer: ["viewer"],
-  report: ["report"],
-  voice: ["voice"],
-};
+const CONTEXT_SOURCES: Readonly<Record<string, readonly string[]>> =
+  STATUS_CONFIG.contextSources;
 
 /**
  * @param state - Root state.

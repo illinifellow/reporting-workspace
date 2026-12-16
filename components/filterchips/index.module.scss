@@ -70,7 +70,7 @@
       font-family: var(--monoFont);
       letter-spacing: var(--monoTracking);
       word-spacing: var(--monoWordSpacing);
-      font-size: 11px;
+      font-size: var(--textCaption);
     }
 
     &._disabled {

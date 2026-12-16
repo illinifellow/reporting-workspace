@@ -22,7 +22,6 @@ export const postIntervalsRoute = defineRoute({
   access: { kind: "session", capability: "stats.own" },
   rateLimit: { routeClass: "write", by: "user" },
   idempotent: true,
-  bodyLimitBytes: 131_072,
   body: z
     .object({
       intervals: z

@@ -1,0 +1,19 @@
+/* The column switches under the chooser's line: two to a row where they fit, each a switch and its
+   column's name. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 80), 1fr));
+  gap: var(--s2) var(--s4);
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.column {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  color: var(--secondaryTextColor);
+  font-size: var(--textMeta);
+}

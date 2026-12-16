@@ -31,6 +31,18 @@ report:
   # How long a signed report stays on hold and can be reopened.
   holdSeconds: 600
   # The document schema and its limits live in modules/report/schema.yaml (shared with the editor).
+  # Colours of the report PDF: body ink, muted labels, the patient panel, the draft mark, the logo
+  # frame, the kicker, section headings, the signature rule and the signed line.
+  pdfPalette:
+    ink: "#1d1f23"
+    muted: "#6b6f76"
+    panel: "#f2f3f5"
+    draft: "#a3261f"
+    logoFrame: "#b9bcc2"
+    kicker: "#3d4046"
+    heading: "#2c2f34"
+    rule: "#cfd2d7"
+    signed: "#4a4d53"
 
 keyImages:
   # Largest upload accepted, in bytes (before re-encoding).
@@ -42,8 +54,23 @@ keyImages:
   webpQuality: 85
 
 http:
-  # Default byte cap of a request body; a route may set its own.
+  # Default byte cap of a request body.
   bodyLimitBytes: 65536
+  # Byte caps of the routes that take more, or much less, than the default, by route id.
+  bodyLimits:
+    report.conclusion: 1024
+    report.review: 1024
+    session.create: 1024
+    reportVersions.create: 1048576
+    report.sign: 1024
+    report.reopen: 1024
+    demo.reset: 1024
+    readingIntervals.create: 131072
+    keyImages.put: 3000000
+    me.patch: 2048
+    state.batch: 1048576
+    voice.utterances.create: 65536
+    voice.steps.update: 1024
   # Guards applied to JSON before the schema sees it.
   maxJsonDepth: 64
   maxJsonNodes: 50000
@@ -114,6 +141,8 @@ llm:
     maxTextChars: 40000
 
 stats:
+  # Rows inserted per statement when the demo history is generated.
+  insertChunk: 500
   # Length of the generated demo history, ending yesterday, and the seed that makes it repeatable.
   historyDays: 183
   historySeed: reporting-workspace-demo-history
@@ -140,10 +169,22 @@ stats:
 demo:
   # Allows POST /api/demo/reset.
   resetEnabled: true
+  # A restored case arrived this many minutes before the restore at most; each case's arrival is
+  # fixed by its id, so the queue keeps one order after every reset.
+  arrivalSpreadMinutes: 720
 
 voice:
   # Utterances per page of a voice session log.
   pageSize: 50
+
+reportVersions:
+  # Versions per page of a report's history when the client names no limit, and the most it may ask.
+  pageSize: 50
+  maxPageSize: 200
+
+dicomweb:
+  # Most StudyInstanceUIDs one study search may name.
+  studySearchMaxUids: 32
 
 worklist:
   # Cases per page of GET /api/cases when the client names no limit.

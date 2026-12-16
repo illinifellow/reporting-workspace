@@ -1,17 +1,17 @@
-/* A case card: a raised card in the pane, one radius family, the open case lit. */
+/* A case card: a raised card in the pane, one radius family, the open case lit. One line per fact;
+   the name's button stretches over the card (its `::after`), the accession stands above it. */
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
+  gap: var(--s1);
   width: 100%;
   min-width: 0;
   min-height: var(--caseCardHeight);
   padding: var(--s4);
-  border: none;
   border-radius: var(--radiusControl);
   background: var(--cardColor);
   color: var(--textColor);
-  font: inherit;
   text-align: left;
   cursor: pointer;
   transition:
@@ -22,10 +22,13 @@
     background: var(--hoverColor);
   }
 
+  &:has(.name:focus-visible) {
+    box-shadow: var(--focusRingInset);
+  }
+
   &._open {
-    position: relative;
     z-index: 1;
-    background: color-mix(in srgb, var(--accentTintColor), var(--cardColor));
+    background: var(--openCaseColor);
     box-shadow: var(--sheetCast);
   }
 
@@ -37,8 +40,23 @@
     box-shadow: var(--focusRingInset);
   }
 
-  .top,
-  .bottom {
+  &._sketch {
+    cursor: default;
+
+    &:hover {
+      background: var(--cardColor);
+    }
+  }
+
+  /* Every text line one height (mixed sans and mono runs would set their own), so the card's height
+     is its token's and its skeleton's. */
+  .line,
+  .meta {
+    height: var(--caseCardLine);
+    line-height: var(--caseCardLine);
+  }
+
+  .line {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -47,14 +65,32 @@
   }
 
   .name {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
     font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
   }
 
-  .time,
-  .date {
+  .aside {
     flex: none;
     color: var(--mutedTextColor);
-    font-size: 11px;
+    font-size: var(--textMeta);
   }
 
   .meta {
@@ -62,7 +98,18 @@
     font-size: var(--textMeta);
   }
 
-  .bottom {
+  /* The accession copies itself: above the stretched open button, its own monospace size. */
+  .accession {
+    position: relative;
+    z-index: 1;
+    display: block;
+    min-width: 0;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .foot {
+    height: var(--chipHeight);
     margin-top: var(--s1);
   }
 }

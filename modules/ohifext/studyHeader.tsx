@@ -10,6 +10,7 @@ import { StudyHeader } from "@/modules/ohifext/components/studyheader";
 import { useCaseStudies } from "@/modules/ohifext/caseStudies";
 import { resolveViewerPaneStrings } from "@/modules/ohifext/strings";
 import { DEFAULT_LOCALE } from "@/modules/i18n";
+import { formatDateTime } from "@/modules/datetime";
 
 /** What OHIF's study item hands the header. */
 export interface OhifStudyHeaderProps {
@@ -23,19 +24,11 @@ export interface OhifStudyHeaderProps {
  * Writes an ISO date as the panel shows it.
  *
  * @param isoDate - `YYYY-MM-DD`.
- * @param locale - BCP 47 locale of the date.
- * @returns E.g. `07/31/2026` for `en-US`; the input when it is not a date.
+ * @returns E.g. `07/31/2026` (`studyHeaderDate` of `modules/datetime/config.yaml`); the input when
+ *   it is not a date.
  */
-export const formatStudyDate = (isoDate: string, locale: string) => {
-  const date = new Date(`${isoDate}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? isoDate
-    : date.toLocaleDateString(locale, {
-        month: "2-digit",
-        day: "2-digit",
-        year: "numeric",
-      });
-};
+export const formatStudyDate = (isoDate: string) =>
+  formatDateTime(isoDate, "studyHeaderDate") || isoDate;
 
 /**
  * @param props - See {@link OhifStudyHeaderProps}.
@@ -69,7 +62,7 @@ export const CaseStudyHeader = ({
           : undefined
       }
       identifier={study.accession}
-      date={formatStudyDate(study.studyDate, copy.dateLocale)}
+      date={formatStudyDate(study.studyDate)}
       description={description}
     />
   );

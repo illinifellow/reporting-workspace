@@ -35,7 +35,7 @@ import { useAppDispatch } from "@/store/hooks";
 const HEIGHTS = STATS_CONFIG.chart.heights;
 
 /** Most labelled ticks on a date axis. */
-const MOST_TICKS = 8;
+const MOST_TICKS = STATS_CONFIG.chart.mostDateTicks;
 
 /** @returns The Reporting sub-screen. */
 export const Reporting = () => {

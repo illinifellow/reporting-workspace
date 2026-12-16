@@ -169,6 +169,10 @@ export const workstationSlice = createSlice({
     SET_SYNC_OPEN: (state, action: PayloadAction<boolean>) => {
       state.ui.syncOpen = action.payload;
     },
+    /** Opens the sync centre, or closes it when it is open. */
+    TOGGLE_SYNC: (state) => {
+      state.ui.syncOpen = !state.ui.syncOpen;
+    },
     /** Outlines a pane while the reader points at it in the side bar; `null` ends the preview. */
     PREVIEW_PANE: (state, action: PayloadAction<PaneId | null>) => {
       state.ui.previewPane = action.payload;

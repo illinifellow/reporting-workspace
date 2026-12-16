@@ -1,7 +1,10 @@
 /* The status bar: one line on the base layer, quiet technical type (the mono face with its tightened
    spacing, every slot), dots on the text's optical centre. */
 .statusBar {
+  /* The slots run from the right edge leftwards in the config's order of importance, so the free
+     space is on the left; the least important slot shrinks first, cut with an ellipsis. */
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: var(--s4);
   min-width: 0;
@@ -13,8 +16,13 @@
   letter-spacing: var(--monoTracking);
   word-spacing: var(--monoWordSpacing);
 
-  /* Three slots that never overlap: the latest status on the left, the hover hint in the
-     middle, the segments on the right; each clips with an ellipsis when the bar is narrow. */
+  .slot {
+    display: flex;
+    flex: 0 calc(1 + var(--statusSlotRank) * 100) auto;
+    align-items: center;
+    min-width: 0;
+  }
+
   .context,
   .hint {
     display: flex;
@@ -24,13 +32,7 @@
     margin: 0;
   }
 
-  .context {
-    flex: 0 1 auto;
-    max-width: 40%;
-  }
-
   .hint {
-    flex: 1 1 0;
     gap: var(--s1);
     color: var(--hintColor);
   }

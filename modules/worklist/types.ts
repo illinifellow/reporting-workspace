@@ -22,8 +22,15 @@ export interface WorklistCase {
   /** ISO date. */
   studyDate: string;
   region: "cervical" | "lumbar";
+  /** The target study's description. */
   description: string;
+  /** When the case arrived in the reader's list (ISO time). */
+  receivedAt: string;
   priorsCount: number;
+  /** ISO date of the latest prior study; `null` without priors. */
+  lastPriorDate: string | null;
+  /** Key images in the report's latest version. */
+  keyImagesCount: number;
 }
 
 /** Case count per status. */

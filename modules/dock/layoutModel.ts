@@ -250,11 +250,6 @@ const readChildSize = (node: DockNode, siblingCount: number): number =>
   node.size ?? 1 / siblingCount;
 
 /**
- * Fraction given to a pane docked onto an OUTER edge of the whole tree.
- */
-const OUTER_EDGE_DOCK_FRACTION = 0.25;
-
-/**
  * Builds a neutral fallback arrangement: one leaf per panel in a single row, equal
  * shares. The dock's last resort when it is handed nothing better — which
  * arrangement an untouched surface opens with is the host's business, supplied as
@@ -478,6 +473,8 @@ const splitLeaf = (
  * @param root - Current tree root.
  * @param panelId - New panel to dock at the edge.
  * @param edge - Outer edge to dock on.
+ * @param floor - Smallest share a pane may hold.
+ * @param outerEdgeShare - Share the docked pane takes.
  * @returns A new, normalized tree with the panel docked at the edge.
  */
 const splitRootEdge = (
@@ -485,6 +482,7 @@ const splitRootEdge = (
   panelId: PanelId,
   edge: DropEdge,
   floor: DockFloor,
+  outerEdgeShare: number,
 ): DockNode => {
   if (isEmptyRoot(root)) return createLeaf([panelId]);
   const direction: SplitDirection =
@@ -493,8 +491,8 @@ const splitRootEdge = (
   const placeFirst = edge === "left" || edge === "top";
   const children = placeFirst ? [newLeaf, root] : [root, newLeaf];
   const sizes = placeFirst
-    ? [OUTER_EDGE_DOCK_FRACTION, 1 - OUTER_EDGE_DOCK_FRACTION]
-    : [1 - OUTER_EDGE_DOCK_FRACTION, OUTER_EDGE_DOCK_FRACTION];
+    ? [outerEdgeShare, 1 - outerEdgeShare]
+    : [1 - outerEdgeShare, outerEdgeShare];
   return normalize(createSplit(direction, children, sizes), floor);
 };
 
@@ -853,6 +851,8 @@ export const expandPanel = (root: DockNode, panelId: PanelId): DockNode => {
  * @param target - Resolved drop target.
  * @param floor - Smallest share a pane may hold: one floor for every child, or a rule asked per
  *   split; default `DOCK_TUNING.floor`.
+ * @param outerEdgeShare - Share a pane dropped on an outer edge takes; default
+ *   `DOCK_TUNING.outerEdgeShare`.
  * @returns A new, normalized tree reflecting the drop.
  */
 export const applyDrop = (
@@ -860,11 +860,12 @@ export const applyDrop = (
   panelId: PanelId,
   target: DockDropTarget,
   floor: DockFloor = DOCK_TUNING.floor,
+  outerEdgeShare: number = DOCK_TUNING.outerEdgeShare,
 ): DockNode => {
   const stripped = removePanel(root, panelId, floor);
   if (isEmptyRoot(stripped)) return createLeaf([panelId]);
   if (target.kind === "edge")
-    return splitRootEdge(stripped, panelId, target.edge, floor);
+    return splitRootEdge(stripped, panelId, target.edge, floor, outerEdgeShare);
   // Expand the target leaf first when it is a rail, so the drop never lands against a
   // collapsed strip — a drop must never leave the dropped pane, or the pane it landed
   // against, hidden behind one.

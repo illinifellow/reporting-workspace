@@ -61,7 +61,7 @@
     U+2215, U+FEFF, U+FFFD;
 }
 :root {
-  --viewerInkOnImage: #ffffff;
+  --viewerInkOnImage: var(--accentTextColor);
   --viewerHighlight: #66a3ff;
   --viewerHighlightLight: #8ebaff;
   --viewerHighlightRgb: 102 163 255;
@@ -90,15 +90,15 @@
   --viewerDepthXl:
     0 4.06px 7.98px rgb(from var(--viewerCast) r g b / 0.5),
     0 15.96px 32.06px rgb(from var(--viewerCast) r g b / 0.46);
-  --viewerFillStrong: #191919;
+  --viewerFillStrong: var(--shellColor);
   --viewerFillApp: #0b0b0b;
   --viewerHeadHeight: 38.5px;
   --viewerFillMain: #0b0b0b;
-  --viewerFillSheetAlt: #191919;
-  --viewerFillHead: #191919;
-  --viewerToolbarSheet: #191919;
+  --viewerFillSheetAlt: var(--shellColor);
+  --viewerFillHead: var(--shellColor);
+  --viewerToolbarSheet: var(--shellColor);
   --viewerFillPane: #212121;
-  --viewerSidePaneFill: #191919;
+  --viewerSidePaneFill: var(--shellColor);
   --viewerFillSheet: #2a2a2a;
   --viewerFillSheetDim: #2f2f2f;
   --viewerEdgeNeutral: #363636;
@@ -135,13 +135,16 @@
   --viewerFixedFont: "Martian Mono", ui-monospace, "Courier New", monospace;
   --viewerOverlayTypeColor: #b7b7b7;
   --viewerViewportStageFill: #000000;
-  --viewerTypeBody: 12.04px;
-  --viewerTypeSmall: 10.08px;
-  --viewerTypeTiny: 8.4px;
-  --viewerExamTargetTag: #6fbf8a;
+  /* The viewer speaks at the workstation's sizes: its body is the app's body, its small and tiny
+     lines the app's one caption step. */
+  --viewerTypeBody: var(--textBody);
+  --viewerTypeSmall: var(--textCaption);
+  --viewerTypeTiny: var(--textCaption);
+  --viewerExamTargetTag: var(--infoColor);
   --viewerExamPriorTag: #7fc0d8;
   --viewerExamTagPlatePart: 28%;
-  --viewerSidePaneInset: 11px;
+  /* The viewer's side panels start on the pane title's line. */
+  --viewerSidePaneInset: var(--panePadding);
   --viewerExamThreadCenter: calc(
     var(--viewerSidePaneInset) + var(--viewerExamDotSize) / 2
   );
@@ -220,9 +223,9 @@
   --viewerButtonDisabledType: #838383;
   --viewerButtonDisabledEdge: #515151;
   --viewerControlDimFillHover: #2b2b2b;
-  --viewerError: #ef7d75;
-  --viewerLevelLow: #6fbf8a;
-  --viewerLevelHigh: #ef7d75;
+  --viewerError: var(--errorColor);
+  --viewerLevelLow: var(--infoColor);
+  --viewerLevelHigh: var(--errorColor);
   --viewerModalSheet: #2a2a2a;
   --viewerModalEdge: #363636;
   --viewerModalVeil: rgba(0, 0, 0, 0.4);
@@ -235,10 +238,10 @@
   --viewerToastSuccess: #15803d;
   --viewerToastWarning: #b45309;
   --viewerToastError: #cc2f2f;
-  --viewerToastType: #ffffff;
+  --viewerToastType: var(--accentTextColor);
   --viewerToastEdge: rgba(255, 255, 255, 0.09);
-  --viewerSuccess: #6fbf8a;
-  --viewerWarning: #e0a45c;
+  --viewerSuccess: var(--infoColor);
+  --viewerWarning: var(--warnColor);
   --viewerOpacityDimmed: 0.25;
   --viewerOpacityDim: 0.5;
   --viewerOpacityNotice: 0.85;
@@ -757,7 +760,7 @@
 :where(.ohifViewer)
   .bg-popover.z-20
   button:not(:disabled):not([aria-disabled="true"]) {
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   transition:
     opacity var(--viewerTransitionTime) ease,
     color var(--viewerTransitionTime) ease !important;
@@ -1163,7 +1166,7 @@
   > svg.text-primary {
   width: 10.5px !important;
   height: 10.5px !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   transition: opacity var(--viewerTransitionTime) ease !important;
 }
 :where(.ohifViewer)
@@ -1186,7 +1189,7 @@
   > svg.text-primary {
   width: 10.5px !important;
   height: 10.5px !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   transition: opacity var(--viewerTransitionTime) ease !important;
 }
 :where(.ohifViewer)
@@ -1255,7 +1258,7 @@
 :where(.ohifViewer) svg[viewBox="0 0 15.7826087 15.7826087"],
 :where(.ohifViewer) [data-cy="panelMeasurement-btn"] svg {
   color: hsl(var(--foreground)) !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   transition:
     opacity var(--viewerTransitionTime) ease,
     color var(--viewerTransitionTime) ease !important;
@@ -2113,7 +2116,7 @@
 :where(.ohifViewer)
   .pointer-events-auto.absolute.bottom-\[3px\].left-\[0px\]
   button {
-  opacity: 0.75;
+  opacity: var(--iconIdleOpacity);
 }
 :where(.ohifViewer)
   .pointer-events-auto.absolute.top-\[4px\].left-\[0px\]
@@ -2828,7 +2831,7 @@
 }
 :where(.ohifViewer) [role="dialog"] h2 {
   font-family: var(--viewerTitleFont) !important;
-  font-size: 17.5px !important;
+  font-size: var(--textTitle) !important;
   font-weight: 700 !important;
   text-transform: none !important;
   letter-spacing: normal !important;
@@ -2900,7 +2903,7 @@
   border-radius: 0 !important;
   box-shadow: none !important;
   outline: none !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   transition:
     opacity var(--viewerTransitionTime) ease,
     color var(--viewerTransitionTime) ease !important;
@@ -3071,7 +3074,7 @@
   border: 0 !important;
   box-shadow: none !important;
   color: var(--viewerToastType) !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   transition: opacity var(--viewerTransitionTime) ease !important;
 }
 :where(.ohifViewer) [data-sonner-toast] [data-close-button]:hover {
@@ -3096,7 +3099,7 @@
   border-radius: 0 !important;
   font-size: var(--viewerTypeSmall) !important;
   font-weight: 400 !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   transition:
     opacity var(--viewerTransitionTime) ease,
     color var(--viewerTransitionTime) ease !important;
@@ -3221,7 +3224,7 @@
   background: none !important;
   background-color: transparent !important;
   border-radius: 0 !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   transition:
     opacity var(--viewerTransitionTime) ease,
     color var(--viewerTransitionTime) ease !important;
@@ -3294,7 +3297,7 @@
   [data-panel-id="viewerLayoutResizableLeftPanel"]
   [id^="thumbnail-"]
   > .bg-popover {
-  background-color: var(--viewerMenuSheet) !important;
+  background-color: var(--viewerThumbnailFill) !important;
 }
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableLeftPanel"]
@@ -3527,7 +3530,7 @@
   [data-panel-id="viewerLayoutResizableLeftPanel"]
   button:has(#icon-more) {
   display: inline-flex !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
   background: none !important;
   background-color: transparent !important;
   border: 0 !important;
@@ -4418,7 +4421,7 @@
   border-radius: var(--viewerRoundSm) !important;
   background: none !important;
   color: var(--viewerTypePrimary) !important;
-  opacity: 0.75 !important;
+  opacity: var(--iconIdleOpacity) !important;
 }
 :where(.ohifViewer) [data-cy="cine-player-play-pause"]:hover,
 :where(.ohifViewer) [data-cy="cine-player-close"]:hover,
@@ -4489,18 +4492,12 @@
   --viewerHighlightRgb: 19 101 252;
   --viewerHighlightLight: #1395fc;
   --viewerPurple: #9544a9;
-  --viewerExamTargetTag: #2f7a4d;
   --viewerExamPriorTag: #3d7f97;
   --viewerExamTagPlatePart: 14%;
   --viewerHaze: rgb(64 50 24);
-  --viewerFillStrong: #ecebe6;
   --viewerFillApp: #dad7d0;
   --viewerFillMain: #dad7d0;
-  --viewerFillSheetAlt: #ecebe6;
-  --viewerFillHead: #ecebe6;
-  --viewerToolbarSheet: #ecebe6;
   --viewerFillPane: #f4f2ec;
-  --viewerSidePaneFill: #ecebe6;
   --viewerFillSheet: #fbf9f3;
   --viewerFillSheetDim: #e3e1db;
   --viewerEdgeNeutral: #d5d2ca;
@@ -4542,8 +4539,6 @@
   --viewerControlActiveFill: #2b2620;
   --viewerControlActiveType: #faf7f0;
   --viewerSwitchTrack: #dcd8ce;
-  --viewerLevelLow: #2f7a4d;
-  --viewerLevelHigh: #c14840;
   --viewerFillCard: #fbf9f3;
   --viewerSwitchHandle: var(--viewerFillCard);
   --viewerSwitchShadow: inset 0 0.88px 1.82px rgba(0, 0, 0, 0.16);
@@ -4556,14 +4551,11 @@
   --viewerButtonDisabledType: #9a9284;
   --viewerButtonDisabledEdge: #d2cabb;
   --viewerControlDimFillHover: #ecebe6;
-  --viewerError: #c14840;
   --viewerModalSheet: #fbf9f3;
   --viewerModalEdge: #d5d2ca;
   --viewerButtonPrimaryFill: #1365fc;
   --viewerButtonPrimaryType: #ffffff;
   --viewerButtonNeutralType: #55524d;
-  --viewerSuccess: #2f7a4d;
-  --viewerWarning: #b1651a;
   --viewerScrollbarGrip: rgb(from var(--viewerHaze) r g b / 0.32);
   --viewerScrollbarGripHover: rgb(from var(--viewerHaze) r g b / 0.45);
   --viewerScrollbarGripActive: rgb(from var(--viewerHaze) r g b / 0.55);
@@ -4701,32 +4693,6 @@
   --viewerHighlightLight: #f4f4f4;
   --viewerHighlightRgb: 230 230 230;
   --viewerHighlightSoft: rgba(230, 230, 230, 0.12);
-  /* The viewer's surfaces are the workstation's: the toolbar row, the side panels and the head
-     lie on the pane's own translucent plate (no fill of their own), and the fills inside them
-     (study header, series cards, controls) are the same tinted steps a card and a hover take in
-     every other pane, so the viewer reads as one with them. Menus and dialogs take the popover
-     surface; the image stage stays black. The light theme keeps its own values (below). */
-  --viewerToolbarSheet: transparent;
-  --viewerFillApp: transparent;
-  --viewerFillMain: transparent;
-  --viewerFillHead: transparent;
-  --viewerSidePaneFill: transparent;
-  --viewerFillStrong: var(--cardColor);
-  --viewerFillSheetAlt: var(--cardColor);
-  --viewerFillPane: var(--cardColor);
-  --viewerFillCard: var(--cardColor);
-  --viewerFillSheet: var(--hoverColor);
-  --viewerFillSheetDim: var(--pressedColor);
-  --viewerSubtleFill: var(--cardColor);
-  --viewerMenuSheet: var(--popoverColor);
-  --viewerModalSheet: var(--popoverColor);
-  --viewerEdgeNeutral: var(--lineColor);
-  --viewerMenuEdge: var(--lineColor);
-  --viewerModalEdge: var(--lineColor);
-  --viewerFieldFill: var(--fieldColor);
-  --viewerControlFill: var(--hoverColor);
-  --viewerControlDimFill: var(--pressedColor);
-  --viewerControlDimFillHover: var(--hoverColor);
   /* Its buttons take the workstation's one icon-button set: box, glyph and gap. */
   --viewerControlHeight: var(--iconButtonBox, var(--controlHeightCompact));
   --viewerToolbarInk: var(--iconButtonGlyph, var(--iconSize));
@@ -4747,6 +4713,35 @@
     transparent
   );
   --viewerToolbarSheet: var(--panelColor);
+}
+:root,
+:root[data-theme="milk"] {
+  /* The viewer's surfaces are the workstation's: the toolbar row, the side panels and the head
+     lie on the pane's own translucent plate (no fill of their own), and the fills inside them
+     (study header, series cards, controls) are the same tinted steps a card and a hover take in
+     every other pane, so the viewer reads as one with them. Menus and dialogs take the popover
+     surface; the image stage stays black. In both themes, after their own values. */
+  --viewerToolbarSheet: transparent;
+  --viewerFillApp: transparent;
+  --viewerFillMain: transparent;
+  --viewerFillHead: transparent;
+  --viewerSidePaneFill: transparent;
+  --viewerFillStrong: var(--cardColor);
+  --viewerFillSheetAlt: var(--cardColor);
+  --viewerFillPane: var(--cardColor);
+  --viewerFillCard: var(--cardColor);
+  --viewerFillSheet: var(--hoverColor);
+  --viewerFillSheetDim: var(--pressedColor);
+  --viewerMenuSheet: var(--popoverColor);
+  --viewerModalSheet: var(--popoverColor);
+  --viewerEdgeNeutral: var(--lineColor);
+  --viewerMenuEdge: var(--lineColor);
+  --viewerModalEdge: var(--lineColor);
+  --viewerFieldFill: var(--fieldColor);
+  --viewerControlFill: var(--hoverColor);
+  --viewerControlDimFill: var(--pressedColor);
+  --viewerControlDimFillHover: var(--hoverColor);
+  --viewerThumbnailFill: var(--cardColor);
 }
 :where(.ohifViewer) .bg-popover.z-20 button svg {
   width: var(--viewerToolbarInk) !important;
@@ -4831,16 +4826,17 @@
   border-color: var(--viewerHighlight) !important;
 }
 /* The toolbar's one text button ("Add key image", `components/labelbutton`): the workstation's soft
-   violet, a faint violet wash on hover, the only colour of the toolbar. */
+   violet, the only colour of the toolbar. Bare like every toolbar button: no plate on hover, only
+   its glyph and words brighten; its glyph keeps the icon buttons' inset in its box. */
 :where(.ohifViewer) .bg-popover.z-20 button[data-label-button] {
-  padding: 0 var(--s2) !important;
+  padding: 0 var(--s2) 0 var(--glyphAllowance) !important;
   color: var(--accentSoftColor) !important;
   background: transparent !important;
 }
 :where(.ohifViewer)
   .bg-popover.z-20
   button[data-label-button]:hover:not(:disabled) {
-  background: var(--accentTintColor) !important;
+  background: transparent !important;
 }
 /* OHIF 3.13's measurements panel has one tab, so its header would name it in text. The header
    reads as the series panel's does: the tab's name is kept for assistive technology only, the
@@ -4878,4 +4874,52 @@
 }
 :root[data-theme="milk"] {
   --viewerExamPriorTag: #5c5a56;
+}
+/* The measurement panel's header mirrors the series panel's: the collapse button at the panel's
+   inner (left) edge on the same inset and row height, the title after it, both on the left; the
+   collapse glyph sits on the row, not floating in its middle. */
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .bg-muted.flex-shrink-0.h-\[40px\] {
+  position: relative !important;
+  box-sizing: border-box !important;
+  padding: 0 var(--viewerSidePaneInset) 0
+    calc(
+      var(--viewerSidePaneInset) + var(--viewerSidePaneCollapseInk) +
+        var(--viewerMarkGap)
+    ) !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .bg-muted.flex-shrink-0.h-\[40px\]
+  > [data-cy="panelMeasurement-btn"] {
+  flex: 1 1 auto !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .bg-muted.flex-shrink-0.h-\[40px\]
+  [data-cy="side-panel-header-right"] {
+  position: absolute !important;
+  top: 50% !important;
+  left: var(--viewerSidePaneInset) !important;
+  width: var(--viewerSidePaneCollapseInk) !important;
+  height: var(--viewerControlHeight) !important;
+  transform: translateY(-50%) !important;
+}
+/* An empty measurement list says so the way the workstation's empty states do: muted words on
+   the panel's inset, in the app's face and size. */
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  > div
+  > span.text-foreground {
+  align-self: stretch !important;
+  padding: var(--s5) var(--viewerSidePaneInset) !important;
+  color: var(--secondaryTextColor) !important;
+  font-family: var(--textFont) !important;
+  font-size: var(--textMeta) !important;
+  text-align: center !important;
 }

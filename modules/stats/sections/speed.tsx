@@ -32,7 +32,7 @@ import {
 const HEIGHTS = STATS_CONFIG.chart.heights;
 
 /** Most labelled ticks on a date axis. */
-const MOST_TICKS = 8;
+const MOST_TICKS = STATS_CONFIG.chart.mostDateTicks;
 
 /** @returns The Speed sub-screen. */
 export const Speed = () => {

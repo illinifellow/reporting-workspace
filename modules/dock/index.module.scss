@@ -15,7 +15,10 @@
   height: 100%;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  // Clips what leaves the dock, but a pane's own shadow paints past the edge by the clip margin,
+  // so it fades softly on every side, the side bar's too (the dock has no inset there).
+  overflow: clip;
+  overflow-clip-margin: var(--s4);
   isolation: isolate;
   // A pane gliding in from beside the dock (the side bar opening under it) is shown whole.
   &._gliding {
@@ -289,12 +292,31 @@
   // settles without motion and a window resize still tracks the drag 1:1.
   &._animated .panelBox._hidden._folded {
     transition:
-      top var(--durationBase) var(--easeStandard),
-      left var(--durationBase) var(--easeStandard),
-      width var(--durationBase) var(--easeStandard),
-      height var(--durationBase) var(--easeStandard),
-      opacity var(--durationBase) var(--easeStandard),
-      visibility 0s linear var(--durationBase);
+      top var(--motionEnter) var(--easeStandard),
+      left var(--motionEnter) var(--easeStandard),
+      width var(--motionEnter) var(--easeStandard),
+      height var(--motionEnter) var(--easeStandard),
+      opacity var(--motionEnter) var(--easeStandard),
+      visibility 0s linear var(--motionEnter);
+  }
+
+  // A PANE THAT CLOSES FADES OUT WHERE IT STOOD (the dock keeps its last rect) on the exit
+  // motion, under its neighbours as they take its room; `visibility` flips once the fade is
+  // over. Not scoped to `._animated`: the close is measured in the same commit, before the move
+  // window opens, and the fade must start from that very frame.
+  // A FOLDING PANE FADES on the same clock, from the very frame it folds, for the same reason;
+  // its rect is glided onto the rail with its neighbours.
+  .panelBox._hidden._folded {
+    transition:
+      opacity var(--motionEnter) var(--easeStandard),
+      visibility 0s linear var(--motionEnter);
+  }
+
+  .panelBox._hidden._closing {
+    z-index: 0;
+    transition:
+      opacity var(--motionExit) var(--easeStandard),
+      visibility 0s linear var(--motionExit);
   }
 
   // The invisible first frame of a box's life. Declared as a standalone block because the
@@ -369,16 +391,16 @@
   // excluded so it keeps the instant hide its own rule declares.
   &._animated .panelBox:not(._hidden) {
     transition:
-      top var(--durationBase) var(--easeStandard),
-      left var(--durationBase) var(--easeStandard),
-      width var(--durationBase) var(--easeStandard),
-      height var(--durationBase) var(--easeStandard),
+      top var(--motionEnter) var(--easeStandard),
+      left var(--motionEnter) var(--easeStandard),
+      width var(--motionEnter) var(--easeStandard),
+      height var(--motionEnter) var(--easeStandard),
       // THE LANDING. While a pane is carried its `transform` is written every frame and
       // must not ease, or the box would swim behind the cursor — the rule below leaves it
       // out for exactly that reason. On release the class goes and this one applies, so
       // clearing the offset travels the box out of the reader's hand and into the hole the
       // layout has been holding open for it.
-      transform var(--durationBase) var(--easeStandard),
+      transform var(--motionEnter) var(--easeStandard),
       opacity var(--durationFast) var(--easeStandard);
   }
 

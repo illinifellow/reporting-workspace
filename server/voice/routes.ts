@@ -171,7 +171,6 @@ export const postUtteranceRoute = defineRoute({
   access: { kind: "session", capability: "cases.write" },
   rateLimit: { routeClass: "write", by: "user" },
   idempotent: true,
-  bodyLimitBytes: 65_536,
   body: z
     .object({
       session: z
@@ -236,7 +235,6 @@ export const patchStepRoute = defineRoute({
   access: { kind: "session", capability: "cases.write" },
   rateLimit: { routeClass: "write", by: "user" },
   idempotent: true,
-  bodyLimitBytes: 1024,
   params: z.object({ id: UUID_SCHEMA }).strict(),
   body: z
     .object({

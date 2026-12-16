@@ -2,19 +2,16 @@
  * The report-save segment of the status bar: present while a case is open, whatever pane has the
  * focus — "Prefilled draft", "Report saved at 14:32", "Saving report…", "Offline — 3 changes
  * waiting" (the outbound journal's count), "Report not saved", "Report changed in another window",
- * "Signed — waiting for connection" (a sign in the journal), "On hold · 9:41" (ticking from the
- * server's `holdUntil`), "Signed".
+ * "Signed — waiting for connection" (a sign in the journal), "On hold" (the countdown is the
+ * footer's Reopen button's alone), "Signed".
  */
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { selectOutboxCounts } from "@/modules/outbox";
-import {
-  formatHoldLeft,
-  holdStateOf,
-  selectReport,
-} from "@/modules/report/selectors";
+import { holdStateOf, selectReport } from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { useNow } from "@/modules/worklist/useNow";
 import { useAppSelector } from "@/store/hooks";
+import { formatDateTime } from "@/modules/datetime";
 
 /**
  * Formats a clock time.
@@ -22,12 +19,7 @@ import { useAppSelector } from "@/store/hooks";
  * @param at - Milliseconds since the epoch.
  * @returns "14:32" in the reader's time zone.
  */
-const clock = (at: number): string =>
-  new Date(at).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+const clock = (at: number): string => formatDateTime(at, "clock");
 
 /** @returns The segment's text and tone. */
 export const useReportSaveSegment = (): {
@@ -44,12 +36,7 @@ export const useReportSaveSegment = (): {
     return { text: strings.segment.loading, tone: "busy" };
   const hold = holdStateOf(caseStatus, report.data.holdUntil, now);
   if (hold.kind === "hold")
-    return {
-      text: formatUiString(strings.segment.onHold, {
-        left: formatHoldLeft(hold.leftMs),
-      }),
-      tone: "default",
-    };
+    return { text: strings.segment.onHold, tone: "default" };
   if (hold.kind === "signed")
     return { text: strings.segment.signed, tone: "ok" };
   if (report.data.signQueued)

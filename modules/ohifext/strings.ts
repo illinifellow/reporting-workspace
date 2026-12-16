@@ -15,7 +15,7 @@ export interface ViewerPaneStrings {
   failed: { title: string; body: string };
   noStudy: { title: string; body: string };
   /** Study rows of the series panel: role chip words and the locale dates are written in. */
-  studyHeader: { target: string; prior: string; dateLocale: string };
+  studyHeader: { target: string; prior: string };
   /** Hints of the toolbar's compare and slice link toggles, per state. */
   viewTools: {
     compare: string;
@@ -23,6 +23,8 @@ export interface ViewerPaneStrings {
     unlinked: string;
     linkUnavailable: string;
   };
+  /** Name and hint of the toolbar's three-dot menu of folded tools. */
+  toolbarFold: { label: string; hint: string };
 }
 
 /** Resolver of the viewer pane copy. */

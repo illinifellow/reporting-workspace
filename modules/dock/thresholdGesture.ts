@@ -20,9 +20,10 @@
  * framework).
  */
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { DOCK_TUNING } from "@/modules/dock/types";
 
-/** Pointer travel (px) before a press turns from a click into a drag/resize. */
-export const DRAG_THRESHOLD_PX = 4;
+/** Pointer travel (px) before a press turns from a click into a drag/resize, when unset. */
+export const DRAG_THRESHOLD_PX = DOCK_TUNING.dragThreshold;
 
 /**
  * Handlers driving an armed threshold gesture.
