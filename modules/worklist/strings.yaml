@@ -40,5 +40,4 @@ en:
     title: The worklist could not be loaded
     body: We'll try again. You can also try now.
     retry: Try again
-  workload: Workload
   unreadFact: "{count} unread"

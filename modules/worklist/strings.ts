@@ -22,7 +22,6 @@ export interface WorklistStrings {
   empty: { title: string; body: string };
   noMatches: { title: string; body: string };
   failed: { title: string; body: string; retry: string };
-  workload: string;
   unreadFact: string;
 }
 

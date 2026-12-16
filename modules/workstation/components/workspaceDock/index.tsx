@@ -45,8 +45,6 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 export interface WorkspaceDockProps {
   /** The body of each pane, from the page. */
   contents: Readonly<Record<PaneId, ReactNode>>;
-  /** Workload summary shown on the welcome screen, if the worklist has one. */
-  workload?: ReactNode;
   /** A short fact after a pane's name (header and strip), e.g. "6 unread". */
   titleFacts?: Readonly<Partial<Record<PaneId, string>>>;
 }
@@ -58,11 +56,7 @@ const STORAGE_KEY = "workstation";
  * @param props - {@link WorkspaceDockProps}.
  * @returns The dock.
  */
-export const WorkspaceDock = ({
-  contents,
-  workload,
-  titleFacts,
-}: WorkspaceDockProps) => {
+export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveWorkstationStrings);
   const closed = useAppSelector(selectClosedPanes);
@@ -175,7 +169,7 @@ export const WorkspaceDock = ({
       onFold={onFold}
       onPanePress={onPanePress}
       target={"worklist"}
-      idleHint={(target) => <Welcome target={target} workload={workload} />}
+      idleHint={(target) => <Welcome target={target} />}
     />
   );
 };

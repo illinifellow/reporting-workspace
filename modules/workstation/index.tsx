@@ -5,7 +5,7 @@
  * Mounting it starts the shell (`workstation/START`: profile, saved arrangement, preferences,
  * shortcuts, window family) and the keyboard layer. The dock stays mounted under a full screen,
  * so every pane keeps its state while Settings is open. What each pane holds is the page's
- * business (`contents`); so are extra status-bar segments and the welcome screen's workload.
+ * business (`contents`); so are extra status-bar segments.
  */
 import { useEffect, useRef, type ReactNode } from "react";
 import { HoverHintProvider } from "@/components/hoverHint";
@@ -28,8 +28,6 @@ export interface WorkstationProps {
   contents: Readonly<Record<PaneId, ReactNode>>;
   /** Extra segments at the right of the status bar. */
   statusSegments?: ReactNode;
-  /** Workload chips for the welcome screen. */
-  workload?: ReactNode;
   /** Short facts after pane names, e.g. the worklist's "6 unread". */
   titleFacts?: Readonly<Partial<Record<PaneId, string>>>;
 }
@@ -40,12 +38,7 @@ export interface WorkstationProps {
  * @param props - {@link WorkstationProps}.
  * @returns The shell.
  */
-const Shell = ({
-  contents,
-  statusSegments,
-  workload,
-  titleFacts,
-}: WorkstationProps) => {
+const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   const dispatch = useAppDispatch();
   const screen = useAppSelector(selectScreen);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -68,11 +61,7 @@ const Shell = ({
           className={styles.dock}
           aria-hidden={screen === "workspace" ? undefined : true}
         >
-          <WorkspaceDock
-            contents={contents}
-            workload={workload}
-            titleFacts={titleFacts}
-          />
+          <WorkspaceDock contents={contents} titleFacts={titleFacts} />
         </div>
         {screen === "settings" ? (
           <div className={styles.screen}>

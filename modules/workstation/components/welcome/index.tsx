@@ -4,11 +4,10 @@
  *
  * A faint wordmark, a greeting by the time of day with the reader's first name, a prompt with
  * an arrow towards the worklist (drawn only while the worklist pane is on screen, on the side it
- * is on), the workload chips the host supplies, and live shortcut rows: each row is the command
+ * is on), and live shortcut rows: each row is the command
  * itself, so pressing it runs the command and its key caps are the reader's current binding.
  */
 import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
-import type { ReactNode } from "react";
 import { KeyBadge } from "@/components/keyBadge";
 import { findCommand } from "@/modules/command/catalog";
 import { useCommand } from "@/modules/command/useCommand";
@@ -62,15 +61,13 @@ const ShortcutRow = ({ id }: { id: string }) => {
 export interface WelcomeProps {
   /** Rect of the worklist pane's header, or `null` while it is not on screen. */
   target: Rect | null;
-  /** Workload chips, when the worklist has them. */
-  workload?: ReactNode;
 }
 
 /**
  * @param props - {@link WelcomeProps}.
  * @returns The welcome screen.
  */
-export const Welcome = ({ target, workload }: WelcomeProps) => {
+export const Welcome = ({ target }: WelcomeProps) => {
   const strings = useStrings(resolveWorkstationStrings);
   const profile = useAppSelector(selectProfile);
   const firstName = profile?.displayName.split(" ")[0] ?? null;
@@ -98,7 +95,6 @@ export const Welcome = ({ target, workload }: WelcomeProps) => {
         ) : null}
         <span>{strings.welcome.prompt}</span>
       </p>
-      {workload ? <div className={styles.workload}>{workload}</div> : null}
       <div className={styles.rows} aria-label={strings.welcome.shortcutsTitle}>
         {WELCOME_COMMANDS.map((id) => (
           <ShortcutRow key={id} id={id} />
