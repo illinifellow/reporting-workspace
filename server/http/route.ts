@@ -10,7 +10,8 @@
  * 1. request id, security headers, `Cache-Control: no-store`;
  * 2. method dispatch (405 with `Allow`);
  * 3. session from the cookie (401) and the route's capability (403 FORBIDDEN_ROLE);
- * 4. `Origin` check on every mutation (403 ORIGIN_MISMATCH);
+ * 4. `Origin` check on every mutation (403 ORIGIN_MISMATCH); `X-Dataset-Epoch` of a session mutation,
+ *    when sent, must name the current dataset (409 DATASET_EPOCH_STALE) unless the route is exempt;
  * 5. rate limit (429 with `Retry-After`);
  * 6. params and query through their schemas (422);
  * 7. body: `Content-Type` (415), byte cap (413), JSON depth/value guard (422), JSON parse (400),
@@ -54,6 +55,7 @@ import {
 } from "@/server/http/idempotency";
 import { consumeRateLimit, hashKey } from "@/server/http/rateLimit";
 import { buildSecurityHeaders } from "@/server/http/securityHeaders";
+import { assertEpoch, EPOCH_HEADER, readEpochHeader } from "@/server/epoch";
 
 /** HTTP methods the API uses. */
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -142,6 +144,8 @@ export interface RouteDefinition<
   bodyLimitBytes?: number;
   /** Accepts `Idempotency-Key` (mutations replayed from the offline journal). */
   idempotent?: boolean;
+  /** Skips the `X-Dataset-Epoch` check (the demo reset itself, which moves the epoch). */
+  epochExempt?: boolean;
   params?: TParams;
   query?: TQuery;
   body?: TBody;
@@ -426,7 +430,12 @@ const runRoute = async (
         `Role ${session.role} lacks ${capability}`,
       );
   }
-  if (MUTATING_METHODS.has(route.method)) assertSameOrigin(request);
+  if (MUTATING_METHODS.has(route.method)) {
+    assertSameOrigin(request);
+    const epoch = readEpochHeader(request.headers[EPOCH_HEADER]);
+    if (session && epoch !== null && !route.epochExempt)
+      await assertEpoch(database, epoch);
+  }
   const { params: rawParams, query: rawQuery } = splitQuery(
     route,
     request.query,

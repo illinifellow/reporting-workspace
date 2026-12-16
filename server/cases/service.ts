@@ -21,17 +21,25 @@ import {
   casePriors,
   cases,
   keyImages,
-  meta,
   patients,
   reportVersions,
   studies,
 } from "@/server/db/schema";
+import { assertEpoch, readDatasetEpoch } from "@/server/epoch";
 import { ApiError } from "@/server/http/errors";
 import {
   checkDocument,
   collectKeyImageIds,
   versionStats,
+  type VersionStats,
 } from "@/server/report/document";
+import {
+  countRefusedSign,
+  forgetCaseRead,
+  recordCaseRead,
+  type ReadSignals,
+} from "@/server/stats/facts";
+import { runSignChecks, type SignCheckNode } from "@/modules/signcheck";
 
 /** Case status. */
 export type CaseStatus = (typeof cases.$inferSelect)["status"];
@@ -65,43 +73,6 @@ export const finalizeExpiredHolds = async (
     .update(cases)
     .set({ status: "signed", updatedAt: now })
     .where(caseId ? and(expired, eq(cases.id, caseId)) : expired);
-};
-
-/**
- * Reads the current dataset epoch.
- *
- * @param database - Database or transaction.
- * @returns The epoch.
- */
-export const readDatasetEpoch = async (database: Database): Promise<number> => {
-  const [row] = await database
-    .select({ epoch: meta.datasetEpoch })
-    .from(meta)
-    .where(eq(meta.id, 1));
-  return row?.epoch ?? 1;
-};
-
-/**
- * Refuses a write made against an older dataset.
- *
- * @param database - Database or transaction.
- * @param epoch - Epoch the client loaded.
- * @throws ApiError 409 DATASET_EPOCH_STALE with the current epoch.
- */
-const assertEpoch = async (
-  database: Database,
-  epoch: number,
-): Promise<void> => {
-  const current = await readDatasetEpoch(database);
-  if (epoch !== current)
-    throw new ApiError(
-      409,
-      ERROR_CODES.DATASET_EPOCH_STALE,
-      "Dataset was reset since it was loaded",
-      {
-        extra: { datasetEpoch: current },
-      },
-    );
 };
 
 /**
@@ -287,7 +258,7 @@ export const getCaseDetail = async (
  * @param caseId - Case.
  * @param userId - Session user.
  * @param page - `before` (exclusive seq cursor) and `limit`.
- * @returns Versions and the next cursor (`null` at the end).
+ * @returns Versions and `nextCursor`, the `before` of the next page (`null` at the end).
  */
 export const listVersions = async (
   database: Database,
@@ -312,7 +283,7 @@ export const listVersions = async (
   const versions = rows.slice(0, page.limit);
   return {
     versions,
-    nextBefore:
+    nextCursor:
       rows.length > page.limit ? versions[versions.length - 1].seq : null,
   };
 };
@@ -324,7 +295,7 @@ export const listVersions = async (
  * @param caseId - Case.
  * @param userId - Session user.
  * @param seq - Version number.
- * @returns The version.
+ * @returns The version with `keyImageUrls`, the URL of every key image its document references.
  * @throws ApiError 404 NOT_FOUND for an unknown seq.
  */
 export const getVersion = async (
@@ -337,7 +308,15 @@ export const getVersion = async (
   const version = await readVersion(database, caseId, seq);
   if (!version)
     throw new ApiError(404, ERROR_CODES.NOT_FOUND, "Unknown report version");
-  return version;
+  return {
+    ...version,
+    keyImageUrls: Object.fromEntries(
+      collectKeyImageIds(version.document).map((id) => [
+        id,
+        `/api/key-images/${id}`,
+      ]),
+    ),
+  };
 };
 
 /**
@@ -472,81 +451,140 @@ export const appendVersion = async (
 };
 
 /**
- * Signs the latest version: appends a `signed` version and starts the hold.
+ * Signs the latest version: checks it, appends a `signed` version, starts the hold and writes the
+ * read fact with the day's statistics roll-up, all in one transaction.
  *
  * @param database - Database.
- * @param input - Case, user, the seq being signed and the dataset epoch.
+ * @param input - Case, user, the seq being signed, the dataset epoch, optionally the SHA-256 of the
+ *   document the radiologist saw (an offline sign carries it) and the client's read signals.
  * @param now - Current time.
  * @returns The case status, `signedAt`, `holdUntil` and the signed version's seq.
- * @throws ApiError 409 REPORT_VERSION_CONFLICT when `seq` is not the latest, 423 when already locked.
+ * @throws ApiError 409 REPORT_VERSION_CONFLICT when `seq` is not the latest, 409 SIGN_HASH_MISMATCH
+ *   when the hash differs from the latest version's, 422 REPORT_VALIDATION_FAILED when a sign check
+ *   fails (the refusal is counted for the statistics), 423 when already locked.
  */
 export const signReport = async (
   database: Database,
-  input: { caseId: string; userId: string; seq: number; epoch: number },
+  input: {
+    caseId: string;
+    userId: string;
+    seq: number;
+    epoch: number;
+    documentHash?: string;
+    signals?: ReadSignals;
+  },
   now: Date,
 ) => {
   await finalizeExpiredHolds(database, now, input.caseId);
-  return database.transaction(async (transaction) => {
-    await assertEpoch(transaction, input.epoch);
-    const row = await loadOwnedCase(
-      transaction,
-      input.caseId,
-      input.userId,
-      true,
-    );
-    await assertWritable(transaction, row, input.seq);
-    const latest = await transaction
-      .select()
-      .from(reportVersions)
-      .where(
-        and(
-          eq(reportVersions.caseId, row.id),
-          eq(reportVersions.seq, row.latestSeq),
-        ),
+  try {
+    return await database.transaction(async (transaction) => {
+      await assertEpoch(transaction, input.epoch);
+      const row = await loadOwnedCase(
+        transaction,
+        input.caseId,
+        input.userId,
+        true,
       );
-    const source = latest[0];
-    if (!source)
-      throw new ApiError(
-        409,
-        ERROR_CODES.INVALID_CASE_STATUS,
-        "Case has no report to sign",
+      await assertWritable(transaction, row, input.seq);
+      const [source] = await transaction
+        .select()
+        .from(reportVersions)
+        .where(
+          and(
+            eq(reportVersions.caseId, row.id),
+            eq(reportVersions.seq, row.latestSeq),
+          ),
+        );
+      if (!source)
+        throw new ApiError(
+          409,
+          ERROR_CODES.INVALID_CASE_STATUS,
+          "Case has no report to sign",
+        );
+      if (input.documentHash && input.documentHash !== source.documentHash)
+        throw new ApiError(
+          409,
+          ERROR_CODES.SIGN_HASH_MISMATCH,
+          "The signed document differs from the latest version",
+          {
+            extra: {
+              latest: await readVersion(transaction, row.id, row.latestSeq),
+            },
+          },
+        );
+      const issues = runSignChecks(source.document as SignCheckNode);
+      if (issues.length)
+        throw new ApiError(
+          422,
+          ERROR_CODES.REPORT_VALIDATION_FAILED,
+          "The report breaks a sign check",
+          {
+            issues: issues.map((issue) => ({
+              path:
+                issue.blockIndex === null
+                  ? "report.document"
+                  : `report.document.content.${issue.blockIndex}`,
+              code: issue.code,
+            })),
+          },
+        );
+      const seq = row.latestSeq + 1;
+      const holdUntil = new Date(
+        now.getTime() + SERVER_CONFIG.report.holdSeconds * 1000,
       );
-    const seq = row.latestSeq + 1;
-    const holdUntil = new Date(
-      now.getTime() + SERVER_CONFIG.report.holdSeconds * 1000,
-    );
-    await transaction.insert(reportVersions).values({
-      caseId: row.id,
-      seq,
-      kind: "signed",
-      stats: {
-        ...(source.stats as object),
-        charsDelta: 0,
-        keyImagesAdded: 0,
-        keyImagesRemoved: 0,
-      },
-      document: source.document,
-      plainText: source.plainText,
-      documentHash: source.documentHash,
-      authorId: input.userId,
-      createdAt: now,
-    });
-    await transaction
-      .update(cases)
-      .set({
-        latestSeq: seq,
-        status: "on_hold",
+      const stats = source.stats as VersionStats;
+      await recordCaseRead(transaction, {
+        caseId: row.id,
+        userId: input.userId,
         signedAt: now,
-        holdUntil,
-        updatedAt: now,
-      })
-      .where(eq(cases.id, row.id));
-    return { status: "on_hold" as CaseStatus, signedAt: now, holdUntil, seq };
-  });
+        words: stats.words,
+        document: source.document,
+        signals: input.signals ?? {
+          lateralityFlags: 0,
+          aiSuggestionsAccepted: 0,
+        },
+      });
+      await transaction.insert(reportVersions).values({
+        caseId: row.id,
+        seq,
+        kind: "signed",
+        stats: {
+          ...stats,
+          charsDelta: 0,
+          keyImagesAdded: 0,
+          keyImagesRemoved: 0,
+        },
+        document: source.document,
+        plainText: source.plainText,
+        documentHash: source.documentHash,
+        authorId: input.userId,
+        createdAt: now,
+      });
+      await transaction
+        .update(cases)
+        .set({
+          latestSeq: seq,
+          status: "on_hold",
+          signedAt: now,
+          holdUntil,
+          updatedAt: now,
+        })
+        .where(eq(cases.id, row.id));
+      return { status: "on_hold" as CaseStatus, signedAt: now, holdUntil, seq };
+    });
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.code === ERROR_CODES.REPORT_VALIDATION_FAILED
+    )
+      await countRefusedSign(database, input.userId, input.caseId, now);
+    throw error;
+  }
 };
 
 /**
- * Reopens a report on hold: back to draft before `hold_until`.
+ * Reopens a report on hold: back to draft before `hold_until`. The read fact of the reopened sign is
+ * removed (the next sign writes a new one, marked as reopened during hold).
  *
  * @param database - Database.
  * @param input - Case, user and the dataset epoch.
@@ -584,6 +622,8 @@ export const reopenReport = async (
       .update(cases)
       .set({ status: "draft", signedAt: null, holdUntil: null, updatedAt: now })
       .where(eq(cases.id, row.id));
+    if (row.signedAt)
+      await forgetCaseRead(transaction, row.id, input.userId, row.signedAt);
     return { status: "draft" as CaseStatus };
   });
 };

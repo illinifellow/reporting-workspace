@@ -29,6 +29,14 @@ export const selectLevelsVisible = (state: RootState) =>
 export const selectViewerInstances = (state: RootState) =>
   state.viewer.data.instances;
 
+/**
+ * @param state - Root state.
+ * @param instanceId - Viewer instance id.
+ * @returns Whether that viewer runs and has drawn its hanging or failed; `false` while it starts.
+ */
+export const selectViewerSettled = (state: RootState, instanceId: string) =>
+  state.viewer.data.instances[instanceId]?.settled ?? false;
+
 /** @returns The viewer of the last focus, or `null` when none runs. */
 export const selectActiveInstanceId = (state: RootState) =>
   state.viewer.data.activeInstanceId;

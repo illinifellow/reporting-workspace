@@ -95,3 +95,29 @@ signInBackoff:
   maxSeconds: 900
   # Failures are forgotten after this long without one.
   windowSeconds: 3600
+
+readingIntervals:
+  # A gap without reading of at least this long ends a continuous work stretch (a bout).
+  breakMinutes: 15
+  # Intervals accepted in one batch, and the longest one interval may be.
+  maxBatch: 200
+  maxIntervalMinutes: 240
+
+userState:
+  # Changes accepted in one batch, and the largest value of one key (serialized JSON bytes).
+  maxBatch: 100
+  maxValueBytes: 65536
+
+stats:
+  # Length of the generated demo history, ending yesterday, and the seed that makes it repeatable.
+  historyDays: 183
+  historySeed: reporting-workspace-demo-history
+  # Time zone of local hours and dates when the browser has not reported one.
+  defaultTimezone: UTC
+  # Width of one bucket of minutes into a work stretch on the fatigue chart.
+  fatigueBucketMinutes: 30
+
+demo:
+  # Allows POST /api/demo/reset.
+  resetEnabled: true
+

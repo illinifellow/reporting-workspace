@@ -242,14 +242,14 @@ export const listVersionsRoute = defineRoute({
   method: "GET",
   path: "/api/cases/{id}/report/versions",
   summary:
-    "Report version metadata, newest first; page with `before` (exclusive seq).",
+    "Report version metadata, newest first; the next page starts at `cursor` (the previous page's `nextCursor`, an exclusive seq).",
   tags: ["report"],
   access: { kind: "session", capability: "cases.read" },
   rateLimit: { routeClass: "read", by: "user" },
   params: CASE_PARAMS_SCHEMA,
   query: z
     .object({
-      before: z.coerce.number().int().min(1).max(2_147_483_647).optional(),
+      cursor: z.coerce.number().int().min(1).max(2_147_483_647).optional(),
       limit: z.coerce.number().int().min(1).max(200).default(50),
     })
     .strict(),
@@ -259,7 +259,7 @@ export const listVersionsRoute = defineRoute({
       schema: z
         .object({
           versions: z.array(VERSION_META_SCHEMA),
-          nextBefore: SEQ_SCHEMA.nullable(),
+          nextCursor: SEQ_SCHEMA.nullable(),
         })
         .strict(),
     },
@@ -267,7 +267,10 @@ export const listVersionsRoute = defineRoute({
   },
   handler: async ({ params, query, session, database }) => ({
     status: 200,
-    body: await listVersions(database, params.id, session.userId, query),
+    body: await listVersions(database, params.id, session.userId, {
+      before: query.cursor,
+      limit: query.limit,
+    }),
   }),
 });
 
@@ -327,7 +330,13 @@ export const getVersionRoute = defineRoute({
     })
     .strict(),
   responses: {
-    200: { description: "The version.", schema: VERSION_SCHEMA },
+    200: {
+      description:
+        "The version, with `keyImageUrls` for every key image its document references.",
+      schema: VERSION_SCHEMA.extend({
+        keyImageUrls: z.record(UUID_SCHEMA, z.string()),
+      }).strict(),
+    },
     ...CASE_READ_ERRORS,
   },
   handler: async ({ params, session, database }) => ({
@@ -349,10 +358,34 @@ export const signRoute = defineRoute({
   idempotent: true,
   bodyLimitBytes: 1024,
   params: CASE_PARAMS_SCHEMA,
-  body: z.object({ seq: SEQ_SCHEMA, epoch: EPOCH_SCHEMA }).strict(),
+  body: z
+    .object({
+      seq: SEQ_SCHEMA,
+      epoch: EPOCH_SCHEMA,
+      /** SHA-256 (hex) of the document the radiologist signed; a mismatch answers 409. */
+      documentHash: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .optional(),
+      /** What the client knows about the read: open laterality remarks, applied AI suggestions. */
+      signals: z
+        .object({
+          lateralityFlags: z.number().int().min(0).max(1000),
+          aiSuggestionsAccepted: z.number().int().min(0).max(1000),
+        })
+        .strict()
+        .optional(),
+    })
+    .strict(),
   responses: {
     200: { description: "Signed and on hold.", schema: CASE_STATE_SCHEMA },
     ...REPORT_WRITE_ERRORS,
+    409: errorResponse(
+      "seq behind the latest (REPORT_VERSION_CONFLICT), documentHash differs from the latest version (SIGN_HASH_MISMATCH, with `latest`), stale dataset (DATASET_EPOCH_STALE) or a reused Idempotency-Key.",
+    ),
+    422: errorResponse(
+      "Schema (VALIDATION_FAILED) or a failed sign check (REPORT_VALIDATION_FAILED; each issue's code names the rule, its path the section heading).",
+    ),
   },
   handler: async ({ params, body, session, database, now }) => ({
     status: 200,

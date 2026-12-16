@@ -1,0 +1,23 @@
+# Rules a report must pass before it can be signed: the report text rules of the clinical reporting
+# backend this product follows, ported to a report made of heading sections. The server refuses a
+# sign that breaks one (422 REPORT_VALIDATION_FAILED); the editor runs the same rules to show them
+# before the radiologist presses Sign.
+
+# A section starts at a heading of one of these levels and runs to the next one.
+sectionLevels: [1, 2]
+
+rules:
+  # The indication (clinical history) section must exist and hold text.
+  - code: INDICATION_MISSING
+    description: The report has no History section.
+  - code: INDICATION_EMPTY
+    description: The History section is empty.
+  # The impression (conclusion) section must exist and hold text; the last one counts.
+  - code: IMPRESSION_MISSING
+    description: The report has no Conclusion section.
+  - code: IMPRESSION_EMPTY
+    description: The Conclusion section is empty.
+
+# Section titles, matched case-insensitively without a trailing colon.
+indicationTitles: [History, Clinical history, Indication]
+impressionTitles: [Conclusion, Impression]

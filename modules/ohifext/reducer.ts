@@ -40,6 +40,11 @@ export interface ViewerInstanceState {
   activeViewportId: string | null;
   /** The image of the active viewport. */
   image: ViewerImage | null;
+  /**
+   * Whether the viewer has something to show the reader: the first image of its hanging is drawn,
+   * or it reported a failure. Until then its pane draws the viewer's sketch over it.
+   */
+  settled: boolean;
 }
 
 /** State of the `viewer` slice. */
@@ -80,6 +85,7 @@ const EMPTY_INSTANCE: ViewerInstanceState = {
   series: [],
   activeViewportId: null,
   image: null,
+  settled: false,
 };
 
 /** The slice. */
@@ -190,7 +196,19 @@ export const viewerSlice = createSlice({
       if (instance.activeViewportId === image.viewportId)
         instance.image = image;
     },
-    /** OHIF reported a failure; the saga posts it to the status bar and the log. */
+    /** The first image of an instance's hanging is drawn. */
+    INSTANCE_PAINTED: (
+      state,
+      action: PayloadAction<{ instanceId: string }>,
+    ) => {
+      const instance = state.data.instances[action.payload.instanceId];
+      if (instance) instance.settled = true;
+    },
+    /**
+     * OHIF reported a failure; the saga posts it to the status bar and the log. A failure (not a
+     * warning) settles the instance, so the reader sees the viewer rather than a sketch that never
+     * lifts.
+     */
     ERROR: (
       state,
       action: PayloadAction<{
@@ -200,6 +218,9 @@ export const viewerSlice = createSlice({
       }>,
     ) => {
       state.errors.viewer = action.payload.code;
+      const instance = state.data.instances[action.payload.instanceId];
+      if (instance && action.payload.code !== "OHIF_WARNING")
+        instance.settled = true;
     },
     /** Runs an action on a viewer (the active one when no instance is named). */
     RUN: (

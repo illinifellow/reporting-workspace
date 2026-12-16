@@ -24,9 +24,14 @@ export function getInstancePrefix(servicesManager: ScopedServicesManager): strin
 }
 
 /** The registry id of `id` for the instance; an id that already carries the prefix is kept. */
-export function scopeId(servicesManager: ScopedServicesManager, id: string): string {
+export function scopeId(
+  servicesManager: ScopedServicesManager,
+  id: string | { id?: string }
+): string {
+  // EMBEDDING: OHIF's viewport cleanup passes whole sync-group configs here; read their id.
+  const plain = typeof id === 'string' ? id : id?.id;
   const prefix = getInstancePrefix(servicesManager);
-  return !id || id.startsWith(prefix) ? id : `${prefix}${id}`;
+  return !plain || plain.startsWith(prefix) ? (plain ?? '') : `${prefix}${plain}`;
 }
 
 /** The plain id OHIF configs use, with the instance prefix removed. */

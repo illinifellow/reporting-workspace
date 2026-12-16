@@ -8,16 +8,18 @@
  * versions and level maps come back from `seed_*`, cases assigned to the single user. Users,
  * sessions, user state and statistics are left alone (the demo reset handles those it needs).
  */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { ensureDefaultUser } from "@/server/auth/session";
 import type { Database } from "@/server/db";
 import {
+  caseReads,
   casePriors,
   cases,
   idempotencyKeys,
   keyImages,
   meta,
   patients,
+  rateLimits,
   readingIntervals,
   reportVersions,
   seedCasePriors,
@@ -28,9 +30,12 @@ import {
   seedStudies,
   seriesLevelMaps,
   studies,
+  userDailyStats,
   voiceSessions,
 } from "@/server/db/schema";
 import type { SeedSnapshot } from "@/server/demo/phantom";
+import { SIGN_REFUSED_CLASS, userTimezone } from "@/server/stats/facts";
+import { writeDemoHistory } from "@/server/stats/history";
 
 /**
  * Replaces the `seed_*` tables with a snapshot.
@@ -75,16 +80,26 @@ export const writeSeedSnapshot = async (
 };
 
 /**
- * Puts the working clinical and report tables back to the `seed_*` state.
+ * Puts the working clinical and report tables back to the `seed_*` state and regenerates the
+ * statistics: work data (versions beyond the seed, key image rows, voice log, reading intervals,
+ * read facts, roll-ups, idempotency keys, refused-sign counters) is deleted, the clinical and report
+ * rows are copied from `seed_*`, and the demo history is written again ending yesterday.
  *
- * @param database - Database.
+ * @param database - Database or an enclosing transaction.
+ * @param now - Moment the history is anchored to (default: the current time).
  */
 export const restoreWorkingFromSeed = async (
   database: Database,
+  now: Date = new Date(),
 ): Promise<void> => {
   const userId = await ensureDefaultUser(database);
   await database.transaction(async (transaction) => {
+    await transaction
+      .delete(rateLimits)
+      .where(eq(rateLimits.routeClass, SIGN_REFUSED_CLASS));
     for (const table of [
+      caseReads,
+      userDailyStats,
       idempotencyKeys,
       voiceSessions,
       readingIntervals,
@@ -118,6 +133,12 @@ export const restoreWorkingFromSeed = async (
     await transaction.execute(
       sql`INSERT INTO ${seriesLevelMaps} (id, study_instance_uid, series_instance_uid, labels)
           SELECT id, study_instance_uid, series_instance_uid, labels FROM ${seedSeriesLevelMaps}`,
+    );
+    await writeDemoHistory(
+      transaction,
+      userId,
+      now,
+      await userTimezone(transaction, userId),
     );
   });
 };

@@ -104,6 +104,28 @@ const SERVER_CONFIG_SCHEMA = z
         windowSeconds: z.number().int().positive(),
       })
       .strict(),
+    readingIntervals: z
+      .object({
+        breakMinutes: z.number().positive(),
+        maxBatch: z.number().int().positive(),
+        maxIntervalMinutes: z.number().int().positive(),
+      })
+      .strict(),
+    userState: z
+      .object({
+        maxBatch: z.number().int().positive(),
+        maxValueBytes: z.number().int().positive(),
+      })
+      .strict(),
+    stats: z
+      .object({
+        historyDays: z.number().int().positive(),
+        historySeed: z.string().min(1),
+        defaultTimezone: z.string().min(1),
+        fatigueBucketMinutes: z.number().int().positive(),
+      })
+      .strict(),
+    demo: z.object({ resetEnabled: z.boolean() }).strict(),
   })
   .strict();
 

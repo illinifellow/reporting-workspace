@@ -9,6 +9,10 @@
 import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawViewerConfig from "@/modules/viewer/config.yaml";
+import { createLogger, serializeError } from "@/modules/logger";
+
+/** Logs image loads the viewer could not complete; OHIF calls it for every failed frame request. */
+const viewerLog = createLogger({ module: "viewer" });
 
 /** Validated viewer config (`modules/viewer/config.yaml`). */
 export const VIEWER_CONFIG = parseConfig(
@@ -105,7 +109,13 @@ export const buildAppConfig = ({
   return {
     routerBasename: "/",
     showStudyList: false,
-    showLoadingIndicator: true,
+    // The host pane draws the viewer's sketch while it loads.
+    showLoadingIndicator: false,
+    // OHIF calls this for every failed image request; without it the failure throws.
+    httpErrorHandler: (error: unknown) =>
+      viewerLog.warn("image request failed", {
+        error: serializeError(error).message,
+      }),
     showWarningMessageForCrossOrigin: false,
     showCPUFallbackMessage: false,
     investigationalUseDialog: { option: "never" },

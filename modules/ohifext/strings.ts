@@ -14,7 +14,6 @@ export interface ViewerPaneStrings {
   image: string;
   /** Accessible name of the toolbar. */
   toolbar: string;
-  loading: string;
   failed: { title: string; body: string };
   noStudy: { title: string; body: string };
 }

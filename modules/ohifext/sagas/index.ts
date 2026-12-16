@@ -134,6 +134,8 @@ export const actionOfEvent = (
         imageIndex: event.imageIndex,
         imageCount: event.imageCount,
       });
+    case "painted":
+      return viewerActions.INSTANCE_PAINTED({ instanceId });
     case "error":
       return viewerActions.ERROR({
         instanceId,

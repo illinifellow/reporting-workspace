@@ -1,0 +1,334 @@
+/**
+ * Statistics, user state and the demo reset on phantom data. Breaks if the generated history is not
+ * repeatable or loses its built-in patterns (weekly rhythm, morning peak, fatigue), a statistics
+ * route answers outside its schema, a stale settings change overwrites a newer one or a replayed
+ * queue doubles a revision, or the reset leaves work data behind, empties the statistics, keeps the
+ * old epoch or clears settings unasked.
+ */
+import { hash } from "@node-rs/argon2";
+import { count, eq } from "drizzle-orm";
+import { sessionEndpoint } from "@/server/auth/routes";
+import { casesEndpoint, versionsEndpoint } from "@/server/cases/routes";
+import type { Database } from "@/server/db";
+import {
+  caseReads,
+  cases,
+  meta,
+  reportVersions,
+  userDailyStats,
+  userState,
+} from "@/server/db/schema";
+import { seedPhantomIfEmpty } from "@/server/demo/bootstrap";
+import { resetEndpoint } from "@/server/demo/routes";
+import { stateBatchEndpoint, stateEndpoint } from "@/server/state/routes";
+import { buildDemoHistory } from "@/server/stats/history";
+import { statsEndpoints } from "@/server/stats/routes";
+import {
+  callEndpoint,
+  sessionCookieFrom,
+  useMemoryStorage,
+  useTestDatabase,
+} from "@/server/test/harness";
+
+let database: Database;
+let cookie = "";
+let testerCookie = "";
+let userId = "";
+
+const median = (values: number[]) => {
+  const sorted = [...values].sort((first, second) => first - second);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+
+const signIn = async (variable: string, password: string) => {
+  process.env[variable] = await hash(password, {
+    memoryCost: 1024,
+    timeCost: 1,
+  });
+  const answer = await callEndpoint(sessionEndpoint, {
+    method: "POST",
+    url: "/api/session",
+    body: { password },
+  });
+  return sessionCookieFrom(answer);
+};
+
+const batch = (changes: unknown[]) =>
+  callEndpoint(stateBatchEndpoint, {
+    method: "POST",
+    url: "/api/state/batch",
+    body: { changes },
+    cookie,
+  });
+
+beforeAll(async () => {
+  useMemoryStorage();
+  database = await useTestDatabase();
+  await seedPhantomIfEmpty(database);
+  cookie = await signIn("AUTH_PASSWORD_HASH_RADIOLOGIST", "stats-fixture-pass");
+  testerCookie = await signIn("AUTH_PASSWORD_HASH_TESTER", "stats-tester-pass");
+  const [row] = await database
+    .select({ assigneeId: cases.assigneeId })
+    .from(cases)
+    .limit(1);
+  userId = row.assigneeId;
+});
+
+afterAll(() => {
+  delete process.env.AUTH_PASSWORD_HASH_RADIOLOGIST;
+  delete process.env.AUTH_PASSWORD_HASH_TESTER;
+});
+
+describe("generated history", () => {
+  const now = new Date("2026-12-16T10:00:00Z");
+  const history = buildDemoHistory(
+    "0193b8f0-0000-7000-8000-000000000001",
+    now,
+    "Europe/Berlin",
+  );
+
+  it("is repeatable and ends yesterday", () => {
+    const again = buildDemoHistory(
+      "0193b8f0-0000-7000-8000-000000000001",
+      now,
+      "Europe/Berlin",
+    );
+    expect(again.reads.length).toBe(history.reads.length);
+    expect(again.reads[100]).toEqual(history.reads[100]);
+    const dates = history.days.map((day) => day.date).sort();
+    expect(dates[dates.length - 1] <= "2026-12-15").toBe(true);
+    expect(dates[0] >= "2026-06-16").toBe(true);
+    expect(history.reads.length).toBeGreaterThan(1500);
+  });
+
+  it("works weekdays far more than weekends", () => {
+    const byWeekday = (weekday: number) =>
+      history.reads.filter((read) => read.localWeekday === weekday).length;
+    expect(byWeekday(3)).toBeGreaterThan(5 * byWeekday(6));
+    expect(byWeekday(7)).toBeLessThan(byWeekday(3) / 10);
+  });
+
+  it("reads fastest in the morning peak and slows with minutes into a stretch", () => {
+    const active = (
+      filter: (read: (typeof history.reads)[number]) => boolean,
+    ) => median(history.reads.filter(filter).map((read) => read.activeMs));
+    expect(active((read) => read.localHour === 10)).toBeLessThan(
+      active((read) => read.localHour === 14),
+    );
+    expect(active((read) => (read.minutesIntoBout ?? 0) < 20)).toBeLessThan(
+      active((read) => (read.minutesIntoBout ?? 0) >= 90),
+    );
+    expect(active((read) => read.priorsCount === 0)).toBeLessThan(
+      active((read) => (read.priorsCount ?? 0) >= 3),
+    );
+  });
+
+  it("keeps historical reads out of the worklist: no case rows", () => {
+    expect(history.reads.every((read) => read.caseId === null)).toBe(true);
+  });
+});
+
+describe("statistics routes", () => {
+  it.each([
+    "summary",
+    "daily",
+    "heatmap",
+    "speed",
+    "fatigue",
+    "factors",
+  ] as const)("answers %s for six months", async (name) => {
+    const answer = await callEndpoint(statsEndpoints[name], {
+      method: "GET",
+      url: `/api/stats/${name}?range=6months`,
+      query: { range: "6months" },
+      cookie,
+    });
+    expect(answer.status).toBe(200);
+  });
+
+  it("summarises the generated history", async () => {
+    const answer = await callEndpoint(statsEndpoints.summary, {
+      method: "GET",
+      url: "/api/stats/summary",
+      query: { range: "6months" },
+      cookie,
+    });
+    const body = answer.json as {
+      totals: { reads: number };
+      baseline: { casesSigned: number };
+    };
+    expect(body.totals.reads).toBeGreaterThan(1500);
+    expect(body.baseline.casesSigned).toBeGreaterThan(5);
+  });
+
+  it("returns the stretches of a historical day from the read facts", async () => {
+    const [day] = await database
+      .select({ date: userDailyStats.date })
+      .from(userDailyStats)
+      .where(eq(userDailyStats.userId, userId))
+      .limit(1);
+    const answer = await callEndpoint(statsEndpoints.bouts, {
+      method: "GET",
+      url: `/api/stats/bouts?date=${day.date}`,
+      query: { date: day.date },
+      cookie,
+    });
+    const body = answer.json as {
+      bouts: { reads: number }[];
+      breaks: unknown[];
+    };
+    expect(body.bouts.length).toBeGreaterThan(0);
+    expect(body.breaks.length).toBe(body.bouts.length - 1);
+  });
+
+  it("refuses an unknown range", async () => {
+    const answer = await callEndpoint(statsEndpoints.daily, {
+      method: "GET",
+      url: "/api/stats/daily?range=year",
+      query: { range: "year" },
+      cookie,
+    });
+    expect(answer.status).toBe(422);
+  });
+});
+
+describe("user state", () => {
+  it("applies new keys, refuses a stale revision with the stored value, and replays safely", async () => {
+    const first = await batch([
+      {
+        id: "c1",
+        key: "settings.viewer",
+        value: { invert: false },
+        baseRevision: 0,
+      },
+      {
+        id: "c2",
+        key: "settings.viewer",
+        value: { invert: true },
+        baseRevision: 1,
+      },
+    ]);
+    expect(first.json).toEqual({
+      results: [
+        { id: "c1", key: "settings.viewer", status: "applied", revision: 1 },
+        { id: "c2", key: "settings.viewer", status: "applied", revision: 2 },
+      ],
+    });
+    const stale = await batch([
+      {
+        id: "c3",
+        key: "settings.viewer",
+        value: { invert: false },
+        baseRevision: 1,
+      },
+    ]);
+    expect(stale.json).toEqual({
+      results: [
+        {
+          id: "c3",
+          key: "settings.viewer",
+          status: "stale",
+          revision: 2,
+          value: { invert: true },
+        },
+      ],
+    });
+    const replay = await batch([
+      {
+        id: "c2",
+        key: "settings.viewer",
+        value: { invert: true },
+        baseRevision: 1,
+      },
+    ]);
+    expect(replay.json).toEqual({
+      results: [
+        { id: "c2", key: "settings.viewer", status: "applied", revision: 2 },
+      ],
+    });
+    const all = await callEndpoint(stateEndpoint, {
+      method: "GET",
+      url: "/api/state",
+      cookie,
+    });
+    expect(all.json).toMatchObject({
+      entries: [
+        { key: "settings.viewer", value: { invert: true }, revision: 2 },
+      ],
+    });
+  });
+
+  it("refuses a malformed key", async () => {
+    expect(
+      (await batch([{ id: "c4", key: "../etc", value: 1, baseRevision: 0 }]))
+        .status,
+    ).toBe(422);
+  });
+});
+
+describe("demo reset", () => {
+  it("is refused to a role without demo.reset", async () => {
+    const answer = await callEndpoint(resetEndpoint, {
+      method: "POST",
+      url: "/api/demo/reset",
+      body: {},
+      cookie,
+    });
+    expect(answer.status).toBe(403);
+  });
+
+  it("restores reports, regenerates statistics, raises the epoch and keeps settings by default", async () => {
+    const list = await callEndpoint(casesEndpoint, {
+      method: "GET",
+      url: "/api/cases",
+      cookie,
+    });
+    const caseId = (list.json as { cases: { id: string }[] }).cases[0].id;
+    const [prefill] = await database
+      .select({ document: reportVersions.document })
+      .from(reportVersions)
+      .where(eq(reportVersions.caseId, caseId));
+    await callEndpoint(versionsEndpoint, {
+      method: "POST",
+      url: `/api/cases/${caseId}/report/versions`,
+      query: { id: caseId },
+      body: { baseSeq: 1, epoch: 1, document: prefill.document },
+      cookie,
+    });
+    await database.delete(caseReads);
+    const answer = await callEndpoint(resetEndpoint, {
+      method: "POST",
+      url: "/api/demo/reset",
+      body: {},
+      cookie: testerCookie,
+      headers: { "X-Dataset-Epoch": "1" },
+    });
+    expect(answer.status).toBe(200);
+    expect(answer.json).toEqual({ datasetEpoch: 2 });
+    const [{ versions }] = await database
+      .select({ versions: count() })
+      .from(reportVersions);
+    const [{ seeded }] = await database.select({ seeded: count() }).from(cases);
+    expect(versions).toBe(seeded);
+    const [{ reads }] = await database
+      .select({ reads: count() })
+      .from(caseReads);
+    expect(reads).toBeGreaterThan(1500);
+    const [{ epoch }] = await database
+      .select({ epoch: meta.datasetEpoch })
+      .from(meta);
+    expect(epoch).toBe(2);
+    expect(await database.select().from(userState)).toHaveLength(1);
+  });
+
+  it("clears settings when asked", async () => {
+    const answer = await callEndpoint(resetEndpoint, {
+      method: "POST",
+      url: "/api/demo/reset",
+      body: { resetSettings: true },
+      cookie: testerCookie,
+    });
+    expect(answer.json).toEqual({ datasetEpoch: 3 });
+    expect(await database.select().from(userState)).toHaveLength(0);
+  });
+});

@@ -77,6 +77,20 @@ export const buildOpenApiDocument = (routes: readonly AnyRouteDefinition[]) => {
               },
             ]
           : []),
+        ...(route.access.kind === "session" &&
+        route.method !== "GET" &&
+        !route.epochExempt
+          ? [
+              {
+                name: "X-Dataset-Epoch",
+                in: "header",
+                required: false,
+                description:
+                  "Dataset epoch the client loaded; a stale one answers 409 DATASET_EPOCH_STALE.",
+                schema: { type: "integer", minimum: 1 },
+              },
+            ]
+          : []),
       ],
       ...(route.body
         ? {

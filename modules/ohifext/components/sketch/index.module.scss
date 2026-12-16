@@ -1,0 +1,148 @@
+/*
+ * The viewer's loading sketch: the series panel, the viewport grid and the tool rail, laid out like
+ * the OHIF viewer it stands in for, over the pane's stage. It lifts by fading once the viewer has
+ * drawn its hanging; coming back (a new case) is instant, so old images never show through.
+ * Shapes nest two levels deep so their sizes outrank the skeleton primitive's own.
+ */
+.sketch {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--s1);
+  background: var(--panelColor);
+
+  &[data-revealed] {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--durationSlow) var(--easeStandard),
+      visibility 0s linear var(--durationSlow);
+
+    // Skeleton shapes catch presses on their own; while fading they must reach the viewer.
+    &,
+    * {
+      pointer-events: none;
+    }
+  }
+
+  // OHIF's study browser: a fixed-width column of its tab row, filter row and study list.
+  .panel {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--s1);
+    width: 17.63rem;
+    min-height: 0;
+    overflow: hidden;
+
+    .tabs,
+    .filters {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s2);
+      height: 2.5rem;
+      padding: 0 var(--s2);
+
+      .glyph {
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: var(--radiusControl);
+      }
+    }
+
+    .filters {
+      justify-content: flex-end;
+      height: 2.38rem;
+
+      > :first-child {
+        margin-right: auto;
+      }
+    }
+
+    .studies {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s3);
+
+      .study {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+      }
+
+      .studyHead {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        height: 3.25rem;
+        padding: 0 var(--s2);
+
+        .studyLines {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          gap: var(--s2);
+        }
+
+        .modality {
+          width: 1.75rem;
+        }
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--s1);
+        padding: 0 var(--s1);
+
+        .card {
+          display: flex;
+          flex-direction: column;
+          gap: var(--s2);
+          padding-bottom: var(--s2);
+
+          .preview {
+            height: auto;
+            aspect-ratio: 1;
+            border-radius: var(--radiusControl);
+          }
+        }
+      }
+    }
+  }
+
+  // The image area, in the remembered layout.
+  .grid {
+    display: grid;
+    flex: 1;
+    grid-template-rows: repeat(var(--sketchRows), minmax(0, 1fr));
+    grid-template-columns: repeat(var(--sketchColumns), minmax(0, 1fr));
+    gap: 0.0625rem;
+    min-width: 0;
+
+    .viewport {
+      height: auto;
+      border-radius: 0;
+    }
+  }
+
+  // The collapsed right panel's icon rail.
+  .rail {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s3);
+    width: 2.06rem;
+    padding-top: var(--s2);
+
+    .glyph {
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: var(--radiusControl);
+    }
+  }
+}

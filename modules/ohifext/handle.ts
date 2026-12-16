@@ -38,7 +38,9 @@ export type ViewerEvent =
       imageIndex: number;
       imageCount: number;
     }
-  | { kind: "error"; code: string; debug: string };
+  | { kind: "error"; code: string; debug: string }
+  /** The first image of the reader's hanging is on screen (once per hanging). */
+  | { kind: "painted" };
 
 /** Discrete viewer actions the platform's `viewer.*` commands run. */
 export type ViewerAction =

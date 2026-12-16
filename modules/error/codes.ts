@@ -61,6 +61,12 @@ export const ERROR_CODES = {
   DATABASE_UNAVAILABLE: "DATABASE_UNAVAILABLE",
   /** 503: no password hash is configured on this deployment. */
   AUTH_NOT_CONFIGURED: "AUTH_NOT_CONFIGURED",
+  /** 422: the report breaks a sign check (`issues` name each rule, e.g. IMPRESSION_EMPTY). */
+  REPORT_VALIDATION_FAILED: "REPORT_VALIDATION_FAILED",
+  /** 409: the document hash sent with a sign differs from the latest version's. */
+  SIGN_HASH_MISMATCH: "SIGN_HASH_MISMATCH",
+  /** 403: the demo reset is switched off on this deployment. */
+  DEMO_RESET_DISABLED: "DEMO_RESET_DISABLED",
 } as const;
 
 /** One error code. */

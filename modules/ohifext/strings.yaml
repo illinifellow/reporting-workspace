@@ -5,7 +5,6 @@ en:
   prior: "Prior {date}"
   image: "{series} · image {index}/{count}"
   toolbar: Viewer tools
-  loading: Loading the case's studies…
   failed:
     title: We could not load this case's studies
     body: Open the case again from the worklist to retry.

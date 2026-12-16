@@ -11,27 +11,33 @@
 import { useMemo, type ReactNode } from "react";
 import { LuImage, LuTriangleAlert } from "react-icons/lu";
 import { EmptyState } from "@/components/emptyState";
-import { Spinner } from "@/components/spinner";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { CommandButton } from "@/modules/command/commandButton";
 import { resolveCommandStrings } from "@/modules/command/strings";
+import { ViewerSketch } from "@/modules/ohifext/components/sketch";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import {
   KEY_IMAGE_COMMAND_ID,
   LEVELS_COMMAND_ID,
   VIEWER_TOOLS,
 } from "@/modules/ohifext/commands";
-import { studiesOfPane, viewerPanesOf } from "@/modules/ohifext/panes";
+import {
+  gridOfPane,
+  studiesOfPane,
+  viewerPanesOf,
+} from "@/modules/ohifext/panes";
 import { viewerActions } from "@/modules/ohifext/reducer";
 import {
   selectActiveImage,
   selectLevelsVisible,
+  selectViewerSettled,
   selectViewerStudies,
   selectViewerTool,
 } from "@/modules/ohifext/selectors";
 import { resolveViewerPaneStrings } from "@/modules/ohifext/strings";
 import { selectPreferences } from "@/modules/settings/selectors";
 import { Viewer } from "@/modules/viewer";
+import { selectCases } from "@/modules/worklist/selectors";
 import { priorPositionOf, type PaneId } from "@/modules/workstation/panes";
 import styles from "@/modules/ohifext/viewerPane/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -100,6 +106,10 @@ const Toolbar = ({ pane }: { pane: PaneId }) => {
 /**
  * One viewer pane.
  *
+ * While the case's studies are read and until the viewer has drawn its hanging, the viewer's
+ * sketch covers the stage, shaped by the studies the pane will list (from the worklist's prior
+ * count until the studies arrive) and the reader's layout for this pane.
+ *
  * @param props.pane - The pane: `viewer` or a prior viewer pane.
  * @returns The toolbar and the viewer, or the state the pane waits in.
  */
@@ -108,20 +118,40 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
   const strings = useStrings(resolveViewerPaneStrings);
   const studies = useAppSelector(selectViewerStudies);
   const request = useAppSelector((state) => state.viewer.requests.case);
-  const multiviewer = useAppSelector(selectPreferences).viewer.multiviewer;
+  const viewerPreferences = useAppSelector(selectPreferences).viewer;
+  const multiviewer = viewerPreferences.multiviewer;
+  const settled = useAppSelector((state) => selectViewerSettled(state, pane));
+  const openCaseId = useAppSelector(selectOpenCaseId);
+  const priorsCount = useAppSelector(
+    (state) =>
+      selectCases(state).find((item) => item.id === openCaseId)?.priorsCount ??
+      0,
+  );
   const studyUids = useMemo(
     () => studiesOfPane(pane, studies, multiviewer),
     [pane, studies, multiviewer],
   );
+  const grid = gridOfPane(pane, viewerPreferences);
+  const sketch = (revealed: boolean) => (
+    <ViewerSketch
+      studies={studyUids.length || (multiviewer ? 1 : priorsCount + 1)}
+      rows={grid.rows}
+      columns={grid.columns}
+      revealed={revealed}
+    />
+  );
   let body: ReactNode;
   if (studyUids.length)
     body = (
-      <Viewer
-        key={studyUids.join(",")}
-        studyUids={studyUids}
-        instanceId={pane}
-        className={styles.viewer}
-      />
+      <>
+        <Viewer
+          key={studyUids.join(",")}
+          studyUids={studyUids}
+          instanceId={pane}
+          className={styles.viewer}
+        />
+        {sketch(settled)}
+      </>
     );
   else if (request === "failure")
     body = (
@@ -139,7 +169,7 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
         body={strings.noStudy.body}
       />
     );
-  else body = <Spinner label={strings.loading} className={styles.waiting} />;
+  else body = sketch(false);
   return (
     <div
       className={styles.pane}

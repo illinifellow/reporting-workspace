@@ -79,9 +79,7 @@ export interface OhifServices {
     ) => StackViewportLike | undefined;
   };
   toolGroupService: {
-    getToolGroupForViewport: (
-      viewportId: string,
-    ) =>
+    getToolGroupForViewport: (viewportId: string) =>
       | {
           addViewport: (id: string, engineId?: string) => void;
           removeViewports: (engineId: string, id?: string) => void;
@@ -122,6 +120,7 @@ const CS_EVENTS = {
   elementDisabled: "CORNERSTONE_ELEMENT_DISABLED",
   stackNewImage: "CORNERSTONE_STACK_NEW_IMAGE",
   imageLoadFailed: "CORNERSTONE_IMAGE_LOAD_FAILED",
+  imageRendered: "CORNERSTONE_IMAGE_RENDERED",
 };
 
 /** Keys OHIF must leave to the platform (the leader and push-to-talk). */
@@ -178,6 +177,9 @@ export const createInstanceHandle = (
   let levelMaps: Readonly<Record<string, LevelMap>> = {};
   let levelsVisible = true;
   let emit: ((event: ViewerEvent) => void) | null = null;
+  // Set once a hanging's layout is in place, cleared by the first image drawn after it: renders of
+  // OHIF's own default hanging, which ours replaces, do not count.
+  let awaitingPaint = false;
   const bindings = services.customizationService.getCustomization(
     "ohif.hotkeyBindings",
   );
@@ -227,11 +229,24 @@ export const createInstanceHandle = (
       imageCount: viewport?.getImageIds?.().length ?? 0,
     });
   };
+  const onPainted = () => {
+    awaitingPaint = false;
+    emit?.({ kind: "painted" });
+  };
+  const onRendered = (event: Event) => {
+    if (!awaitingPaint) return;
+    const { viewportId } = (event as CustomEvent).detail as {
+      viewportId: string;
+    };
+    // A viewport renders while it is still empty (enable, resize); only a drawn image counts.
+    if (viewportOf(viewportId)?.getImageData?.()) onPainted();
+  };
   const attach = (viewportId: string, element: HTMLDivElement) => {
     if (viewportId === CAPTURE_VIEWPORT_ID || overlays.has(viewportId)) return;
     const viewport = viewportOf(viewportId);
     if (!viewport) return;
     element.addEventListener(CS_EVENTS.stackNewImage, onNewImage);
+    element.addEventListener(CS_EVENTS.imageRendered, onRendered);
     const overlay = attachLevelOverlay(viewport, {
       instanceId,
       handleTitle,
@@ -242,6 +257,7 @@ export const createInstanceHandle = (
       redraw: overlay.redraw,
       detach: () => {
         element.removeEventListener(CS_EVENTS.stackNewImage, onNewImage);
+        element.removeEventListener(CS_EVENTS.imageRendered, onRendered);
         overlay.detach();
       },
     });
@@ -355,22 +371,32 @@ export const createInstanceHandle = (
     },
     run: runAction,
     hang: (plan) => {
-      void services.viewportGridService.setLayout({
-        numRows: plan.rows,
-        numCols: plan.columns,
-        isHangingProtocolLayout: true,
-        findOrCreateViewport: (position: number) => ({
-          displaySetInstanceUIDs: plan.displaySetInstanceUids[position]
-            ? [plan.displaySetInstanceUids[position]]
-            : [],
-          displaySetOptions: [{}],
-          viewportOptions: {
-            viewportType: "stack",
-            toolGroupId: "default",
-            allowUnmatchedView: true,
-          },
-        }),
-      });
+      awaitingPaint = false;
+      void services.viewportGridService
+        .setLayout({
+          numRows: plan.rows,
+          numCols: plan.columns,
+          isHangingProtocolLayout: true,
+          findOrCreateViewport: (position: number) => ({
+            displaySetInstanceUIDs: plan.displaySetInstanceUids[position]
+              ? [plan.displaySetInstanceUids[position]]
+              : [],
+            displaySetOptions: [{}],
+            viewportOptions: {
+              viewportType: "stack",
+              toolGroupId: "default",
+              allowUnmatchedView: true,
+            },
+          }),
+        })
+        .finally(() => {
+          awaitingPaint = true;
+          // A warm cache can draw the hanging before its layout promise settles.
+          if (
+            [...overlays.keys()].some((id) => viewportOf(id)?.getImageData?.())
+          )
+            onPainted();
+        });
     },
     setLevels: (maps, visible) => {
       levelMaps = maps;

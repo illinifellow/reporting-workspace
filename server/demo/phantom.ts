@@ -519,7 +519,8 @@ export const generatePhantomDataset = (
 };
 
 /**
- * Builds the prefilled report of a case: Findings, then Conclusion.
+ * Builds the prefilled report of a case: History, Findings, then Conclusion (the sections a report
+ * needs to pass the sign checks).
  *
  * @param plan - The case.
  * @returns A ProseMirror document.
@@ -537,6 +538,8 @@ const buildReportDocument = (plan: CasePlan): DocumentNode => {
   return {
     type: "doc",
     content: [
+      heading("History"),
+      paragraph(plan.history),
       heading("Findings"),
       ...plan.findings.map(paragraph),
       heading("Conclusion"),

@@ -30,15 +30,22 @@ let database: Database;
 let cookie = "";
 let userId = "";
 
+const section = (title: string, text: string) => [
+  {
+    type: "heading",
+    attrs: { level: 2 },
+    content: [{ type: "text", text: title }],
+  },
+  { type: "paragraph", content: [{ type: "text", text }] },
+];
+
+/** A report that passes the sign checks, with `text` as its findings. */
 const doc = (text: string) => ({
   type: "doc",
   content: [
-    {
-      type: "heading",
-      attrs: { level: 2 },
-      content: [{ type: "text", text: "Findings" }],
-    },
-    { type: "paragraph", content: [{ type: "text", text }] },
+    ...section("History", "Back pain."),
+    ...section("Findings", text),
+    ...section("Conclusion", "No acute finding."),
   ],
 });
 
