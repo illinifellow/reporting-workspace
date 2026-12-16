@@ -1,0 +1,83 @@
+// The switch: a transparent native input stretched over a drawn track; the knob is the track's
+// `::after`. Track height is the component token `--switchHeight`; width and knob travel follow it.
+.switch {
+  --switchHeight: var(--iconSize);
+  --switchKnobGap: 0.13rem;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+
+  .input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: var(--opacityHidden);
+    cursor: inherit;
+  }
+
+  .track {
+    position: relative;
+    display: inline-block;
+    width: calc(var(--switchHeight) * 1.71);
+    height: var(--switchHeight);
+    border-radius: var(--radiusRound);
+    background-color: var(--switchTrackBgColor);
+    box-shadow: var(--switchTrackShadow);
+    transition:
+      background-color var(--durationFast) var(--easeStandard),
+      box-shadow var(--durationFast) var(--easeStandard);
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: var(--switchKnobGap);
+      left: var(--switchKnobGap);
+      width: calc(var(--switchHeight) - var(--switchKnobGap) * 2);
+      height: calc(var(--switchHeight) - var(--switchKnobGap) * 2);
+      border-radius: 50%;
+      background-color: var(--switchKnobBgColor);
+      box-shadow: var(--elevationSm);
+      transition: transform var(--durationFast) var(--easeStandard);
+    }
+  }
+
+  &:hover .track {
+    background-color: color-mix(
+      in srgb,
+      var(--switchTrackBgColor) 82%,
+      var(--textColor)
+    );
+  }
+
+  .input:checked ~ .track {
+    background-color: var(--accentColor);
+    box-shadow: none;
+
+    &::after {
+      transform: translateX(calc(var(--switchHeight) * 0.71));
+    }
+  }
+
+  &:hover .input:checked ~ .track {
+    background-color: var(--accentSurfaceColor);
+  }
+
+  .input:focus-visible ~ .track {
+    outline: 1px solid var(--lineColor);
+    outline-offset: var(--focusRingOffsetOutside);
+  }
+
+  &._compact {
+    --switchHeight: 0.93rem;
+    --switchKnobGap: 0.11rem;
+  }
+
+  &._disabled {
+    cursor: default;
+    opacity: var(--opacityDimmed);
+  }
+}

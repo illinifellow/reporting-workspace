@@ -4,15 +4,18 @@
  * Runs first in the CSS chain of every global `.css` file under `modules/viewer/ohif`. `@import`s are
  * inlined first (as OHIF's PostCSS setup does, so `url()`s resolve against the importing file). A file with
  * Tailwind directives (`@tailwind`, `@apply`, `theme()`) is compiled by Tailwind with the viewer's
- * Tailwind config (`tailwind.config.js` here: OHIF's presets, preflight off); then every file is
- * scoped to the viewer root by `scopeCss.js`. The output is plain CSS for Next's loaders.
+ * Tailwind config (`tailwind.config.js` here: OHIF's presets and reset); then every file has its
+ * `rem` lengths drawn at OHIF's own root size (`remToPx.js`) and is scoped to the viewer root by
+ * `scopeCss.js`. The output is plain CSS for Next's loaders.
  *
- * Options: `scopeClass` - viewer root class without the dot (required).
+ * Options: `scopeClass` - viewer root class without the dot (required); `rootFontSize` - OHIF's root
+ * font size in px (required).
  */
 const path = require("path");
 const postcss = require("postcss");
 const postcssImport = require("postcss-import");
 const tailwindcss = require("tailwindcss");
+const { createRemToPxPlugin } = require("./remToPx");
 const { createScopePlugin } = require("./scopeCss");
 
 const TAILWIND_CONFIG = path.join(__dirname, "tailwind.config.js");
@@ -26,10 +29,11 @@ const TAILWIND_DIRECTIVE = /@tailwind|@apply|theme\(/;
  */
 module.exports = function ohifCssLoader(source) {
   const callback = this.async();
-  const { scopeClass } = this.getOptions();
+  const { scopeClass, rootFontSize } = this.getOptions();
   const plugins = [
     postcssImport(),
     ...(TAILWIND_DIRECTIVE.test(source) ? [tailwindcss(TAILWIND_CONFIG)] : []),
+    createRemToPxPlugin({ rootPx: rootFontSize }),
     createScopePlugin({ scopeClass }),
   ];
   postcss(plugins)

@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawSettingsConfig from "@/modules/settings/config.yaml";
+import { hasDistinctPairs } from "@/modules/settings/seriesOrder";
 
 /** Sections of the settings screen. */
 export const SECTION_IDS = [
@@ -50,7 +51,9 @@ export const PREFERENCES_SCHEMA = z
         targetLayout: z.string(),
         useLayoutEverywhere: z.boolean(),
         priorLayout: z.string(),
-        seriesOrder: z.array(SERIES_ENTRY_SCHEMA),
+        seriesOrder: z
+          .array(SERIES_ENTRY_SCHEMA)
+          .refine(hasDistinctPairs, "A plane and weighting pair repeats"),
         useOrderEverywhere: z.boolean(),
       })
       .strict(),

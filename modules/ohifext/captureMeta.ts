@@ -1,17 +1,17 @@
 /**
  * What a captured key image shows (`keyImage/CAPTURED` meta), from the image's DICOM facts, the
- * viewport state and the series level map. Pure: the adapter gathers the inputs.
+ * viewport state and the series' level map (for the disc level of an axial frame). Pure: the adapter
+ * gathers the inputs.
  */
 import type { KeyImageMeta } from "@/modules/keyimage/types";
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
+import { nearestDiscLevel, type LevelLabel } from "@/modules/ohifext/levelmap";
 import {
-  nearestLevel,
   planeNormal,
   planeOf,
   sideOf,
-  type LevelLabel,
   type Vec3,
-} from "@/modules/ohifext/levels";
+} from "@/modules/ohifext/plane";
 
 /** Inputs of {@link buildCaptureMeta}. */
 export interface CaptureMetaInput {
@@ -34,7 +34,7 @@ export interface CaptureMetaInput {
   voiRange: { lower: number; upper: number } | undefined;
   zoom: number;
   priorStudyUids: readonly string[];
-  /** Labels the image is read against (`labelsForImage`); empty without a map. */
+  /** Labels the image is read against (`labelsOfImage`); empty without a map. */
   levelLabels: readonly LevelLabel[];
 }
 
@@ -43,21 +43,20 @@ export interface CaptureMetaInput {
  *
  * @param input - See {@link CaptureMetaInput}.
  * @returns The meta: 1-based `imageIndex`; window centre and width from the VOI range (0 when
- *   unknown); `level` only for an axial image with a disc level near it among its labels; `side`
- *   only for a sagittal image whose stack ends are known.
+ *   unknown); `level` only for an axial image with a disc near it among its labels; `side` only
+ *   for a sagittal image whose stack ends are known.
  */
 export const buildCaptureMeta = (input: CaptureMetaInput): KeyImageMeta => {
   const plane = planeOf(input.orientation);
+  const { midlineToleranceMm, levelMaxDistanceMm } = OHIFEXT_CONFIG.capture;
   const normal = input.orientation ? planeNormal(input.orientation) : null;
-  const { captureLevelMaxDistanceMm, midlineToleranceMm } =
-    OHIFEXT_CONFIG.levels;
   const level =
     plane === "axial" && input.position && normal
-      ? nearestLevel(
+      ? nearestDiscLevel(
           input.levelLabels,
           input.position,
           normal,
-          captureLevelMaxDistanceMm,
+          levelMaxDistanceMm,
         )
       : undefined;
   const [first, last] = input.stackEnds;

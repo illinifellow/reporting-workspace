@@ -13,6 +13,7 @@
  */
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import { getPortalContainer } from '../../lib/portalContainer';
 
 import { cn } from '../../lib/utils';
 import { Command as CommandPrimitive } from 'cmdk';
@@ -318,7 +319,8 @@ function Content({ children, fitToContent = false, maxWidth }: ContentProps) {
         </CommandList>
       </ScrollArea>
     </div>,
-    document.body
+    // EMBEDDING: portals into the host's viewer box (lib/portalContainer).
+    getPortalContainer() ?? document.body
   );
 }
 Content.displayName = 'InputMultiSelect.Content';

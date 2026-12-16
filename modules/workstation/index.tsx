@@ -10,6 +10,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { HoverHintProvider } from "@/components/hoverHint";
 import { CommandPalette } from "@/modules/command/palette";
+import { Notices } from "@/modules/notices";
 import { SettingsScreen } from "@/modules/settings";
 import { useKeyboardLayer } from "@/modules/shortcuts/useKeyboardLayer";
 import { StatsScreen } from "@/modules/stats";
@@ -76,6 +77,7 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
       </main>
       <StatusBar trailing={statusSegments} />
       <CommandPalette />
+      <Notices />
     </div>
   );
 };

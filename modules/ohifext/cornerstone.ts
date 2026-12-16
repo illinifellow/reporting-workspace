@@ -2,10 +2,10 @@
  * The parts of Cornerstone viewports the extension reads, typed as the extension uses them, and
  * the metadata lookups of one image.
  *
- * OHIF side only: imported by the adapter, the overlay and the capture, never by the platform.
+ * OHIF side only: imported by the adapter and the capture, never by the platform.
  */
 import { metaData } from "@cornerstonejs/core";
-import type { Vec3 } from "@/modules/ohifext/levels";
+import type { Vec3 } from "@/modules/ohifext/plane";
 
 /** Cornerstone's camera. */
 export interface CameraLike {

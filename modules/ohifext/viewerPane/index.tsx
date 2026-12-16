@@ -1,26 +1,15 @@
 /**
- * The body of a viewer pane: the viewer's toolbar on its own row (every mouse tool on the left,
- * the one labelled "Add key image" on the right) and below it the embedded OHIF viewer on the
- * studies the pane shows (`panes.ts`), its instance id being the pane id.
- *
- * Every toolbar button is a `CommandButton` of a `viewer.*` command, so buttons, chords, the
- * palette and voice act the same way, on the viewer of the last focus; a press anywhere in the pane
- * makes this pane's viewer that viewer first. `useViewerPanes` gives the page every viewer pane of
+ * The body of a viewer pane: the embedded OHIF viewer on the studies the pane shows (`panes.ts`),
+ * its instance id being the pane id, with OHIF's own toolbar ("Add key image" among its buttons). The `viewer.*` commands reach the viewer of the last focus through chords, the
+ * palette and voice; a press anywhere in the pane makes this pane's viewer that viewer first. `useViewerPanes` gives the page every viewer pane of
  * the open case with its body and its title fact.
  */
 import { useMemo, type ReactNode } from "react";
 import { LuImage, LuTriangleAlert } from "react-icons/lu";
 import { EmptyState } from "@/components/emptyState";
 import { selectOpenCaseId } from "@/modules/case/selectors";
-import { CommandButton } from "@/modules/command/commandButton";
-import { resolveCommandStrings } from "@/modules/command/strings";
 import { ViewerSketch } from "@/modules/ohifext/components/sketch";
 import { formatUiString, useStrings } from "@/modules/i18n";
-import {
-  KEY_IMAGE_COMMAND_ID,
-  LEVELS_COMMAND_ID,
-  VIEWER_TOOLS,
-} from "@/modules/ohifext/commands";
 import {
   gridOfPane,
   studiesOfPane,
@@ -29,10 +18,8 @@ import {
 import { viewerActions } from "@/modules/ohifext/reducer";
 import {
   selectActiveImage,
-  selectLevelsVisible,
   selectViewerSettled,
   selectViewerStudies,
-  selectViewerTool,
 } from "@/modules/ohifext/selectors";
 import { resolveViewerPaneStrings } from "@/modules/ohifext/strings";
 import { selectPreferences } from "@/modules/settings/selectors";
@@ -49,59 +36,6 @@ const formatStudyDate = (isoDate: string) =>
     month: "short",
     year: "numeric",
   });
-
-/** Commands after the mouse tools, in toolbar order. */
-const VIEW_COMMANDS = [
-  "viewer.reset",
-  "viewer.layout",
-  "viewer.viewport.maximize",
-];
-
-/**
- * The toolbar of one viewer pane.
- *
- * @param props.pane - The pane (its viewer instance id).
- * @returns The toolbar row.
- */
-const Toolbar = ({ pane }: { pane: PaneId }) => {
-  const strings = useStrings(resolveViewerPaneStrings);
-  const commandStrings = useStrings(resolveCommandStrings);
-  const tool = useAppSelector((state) => selectViewerTool(state, pane));
-  const levelsVisible = useAppSelector(selectLevelsVisible);
-  return (
-    <div
-      className={styles.toolbar}
-      role={"toolbar"}
-      aria-label={strings.toolbar}
-    >
-      <div className={styles.tools}>
-        {VIEWER_TOOLS.map((entry) => (
-          <CommandButton
-            key={entry.id}
-            id={entry.id}
-            size={"small"}
-            active={tool === entry.tool}
-          />
-        ))}
-        <span className={styles.separator} aria-hidden={"true"} />
-        {VIEW_COMMANDS.map((id) => (
-          <CommandButton key={id} id={id} size={"small"} />
-        ))}
-        <CommandButton
-          id={LEVELS_COMMAND_ID}
-          size={"small"}
-          active={levelsVisible}
-        />
-      </div>
-      <CommandButton
-        id={KEY_IMAGE_COMMAND_ID}
-        variant={"primary"}
-        size={"small"}
-        label={commandStrings.short[KEY_IMAGE_COMMAND_ID]}
-      />
-    </div>
-  );
-};
 
 /**
  * One viewer pane.
@@ -177,7 +111,6 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
         dispatch(viewerActions.INSTANCE_FOCUSED({ instanceId: pane }))
       }
     >
-      <Toolbar pane={pane} />
       <div className={styles.stage}>{body}</div>
     </div>
   );

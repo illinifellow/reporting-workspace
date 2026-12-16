@@ -1,0 +1,42 @@
+// The confirm question inside the shared dialog: title, lead, facts, warning, then the actions at
+// the trailing end of the footer.
+.confirm {
+  --dialogWidth: calc(var(--u) * 200);
+
+  .title {
+    margin: 0 0 var(--s2);
+    font-size: var(--textTitle);
+    font-weight: 700;
+    line-height: var(--leadTight);
+  }
+
+  .lead {
+    margin: 0 0 var(--s3);
+    color: var(--mutedTextColor);
+    font-size: var(--textLead);
+    line-height: var(--leadSnug);
+  }
+
+  .warning {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s1);
+    margin: 0;
+    color: var(--errorColor);
+    font-weight: 600;
+    line-height: var(--leadSnug);
+
+    // The glyph sits on the first line's optical centre.
+    svg {
+      flex: none;
+      width: var(--iconSize);
+      height: calc(var(--textBody) * var(--leadSnug));
+    }
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--s2);
+  }
+}

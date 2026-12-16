@@ -3,6 +3,7 @@ import { CaretSortIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon } from '@radix
 import * as SelectPrimitive from '@radix-ui/react-select';
 
 import { cn } from '../../lib/utils';
+import { getPortalContainer } from '../../lib/portalContainer';
 
 const Select = SelectPrimitive.Root;
 
@@ -62,7 +63,8 @@ const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
 >(({ className, children, position = 'popper', ...props }, ref) => (
-  <SelectPrimitive.Portal>
+  // EMBEDDING: portals into the host's viewer box (lib/portalContainer).
+  <SelectPrimitive.Portal container={getPortalContainer()}>
     <SelectPrimitive.Content
       ref={ref}
       className={cn(

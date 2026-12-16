@@ -35,16 +35,28 @@ export type LocalReset = "worklistView" | "layout" | "popped" | "shortcuts";
 export interface SettingsState {
   data: { preferences: Preferences };
   ui: { section: SettingsSection };
-  requests: { readPreferences: RequestState; writePreferences: RequestState };
-  errors: { readPreferences: RequestError; writePreferences: RequestError };
+  requests: {
+    readPreferences: RequestState;
+    writePreferences: RequestState;
+    resetDemo: RequestState;
+  };
+  errors: {
+    readPreferences: RequestError;
+    writePreferences: RequestError;
+    resetDemo: RequestError;
+  };
 }
 
 /** Initial state. */
 export const SETTINGS_INITIAL_STATE: SettingsState = {
   data: { preferences: SETTINGS_CONFIG.defaults },
   ui: { section: SETTINGS_CONFIG.sections[0] },
-  requests: { readPreferences: "idle", writePreferences: "idle" },
-  errors: { readPreferences: null, writePreferences: null },
+  requests: {
+    readPreferences: "idle",
+    writePreferences: "idle",
+    resetDemo: "idle",
+  },
+  errors: { readPreferences: null, writePreferences: null, resetDemo: null },
 };
 
 /** The slice. */
@@ -96,6 +108,18 @@ export const settingsSlice = createSlice({
     },
     /** Resets one kind of state kept on this computer (the saga carries it out). */
     RESET_LOCAL: (_state, _action: PayloadAction<LocalReset>) => undefined,
+    /** Resets the demo dataset on the server (admin only); the page reloads on success. */
+    RESET_DEMO: (state) => {
+      state.requests.resetDemo = "pending";
+      state.errors.resetDemo = null;
+    },
+    RESET_DEMO_SUCCESS: (state) => {
+      state.requests.resetDemo = "success";
+    },
+    RESET_DEMO_FAILURE: (state, action: PayloadAction<RequestError>) => {
+      state.requests.resetDemo = "failure";
+      state.errors.resetDemo = action.payload;
+    },
     /** Switches between the two themes (the theme module applies it). */
     TOGGLE_THEME: () => undefined,
   },

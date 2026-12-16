@@ -1,0 +1,7 @@
+# Toast notices: how long one stays, how long it fades, how many stand at once.
+# A notice without a key leaves after `shownMs`; one with a key stays until that key is settled.
+shownMs: 5000
+# Must match the stack's fade-out (`--durationFast`), so the entry leaves the store once it is gone.
+fadeMs: 120
+# The oldest non-sticky notices go first when more arrive.
+maxShown: 5

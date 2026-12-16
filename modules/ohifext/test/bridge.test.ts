@@ -28,18 +28,21 @@ import { SETTINGS_CONFIG } from "@/modules/settings/config";
 const STUDIES: ViewerStudy[] = [
   {
     studyInstanceUid: "1.1",
+    accession: "ACC1",
     studyDate: "2026-12-16",
     description: "MR L-spine",
     role: "target",
   },
   {
     studyInstanceUid: "1.2",
+    accession: "ACC2",
     studyDate: "2024-03-12",
     description: "MR L-spine",
     role: "prior",
   },
   {
     studyInstanceUid: "1.3",
+    accession: "ACC3",
     studyDate: "2022-01-05",
     description: "MR L-spine",
     role: "prior",
@@ -139,6 +142,7 @@ describe("studiesOfCase", () => {
   it("lists the target first, then the priors in the case's order", () => {
     const study = {
       studyInstanceUid: "1.1",
+      accession: "A1",
       studyDate: "2026-12-16",
       description: "d",
     };

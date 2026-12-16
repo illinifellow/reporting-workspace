@@ -2,13 +2,14 @@
  * The OHIF bridge: the only path between the viewers and the rest of the workspace.
  *
  * - Case: `case/OPENED` reads the case's studies (`GET /api/cases/{id}`) and level maps
- *   (`GET /api/cases/{id}/level-maps`) into the `viewer` slice; `case/CLOSED` clears them.
+ *   (`GET /api/cases/{id}/level-maps`, caption data of key images) into the `viewer` slice;
+ *   `case/CLOSED` clears them.
  * - OHIF → Redux: every viewer instance listed in the registry (`instances.ts`) has its events
  *   turned into `viewer/*` actions (series loaded, viewport activated, image changed, errors); an
  *   error also reaches the status bar and the log.
- * - Redux → OHIF: `viewer/RUN` runs on the named or the active viewer; the level maps and the
- *   overlay switch are pushed to every viewer; a viewer's own study is hung by the reader's layout
- *   and series order once its series have settled; focusing a viewer pane makes its viewer the
+ * - Redux → OHIF: `viewer/RUN` runs on the named or the active viewer; a viewer's own study is hung
+ *   by the reader's layout and series order once its series have settled; the case's studies are
+ *   published to the viewers' series panels (`caseStudies.ts`); focusing a viewer pane makes its viewer the
  *   active one; `keyImage/CAPTURE_REQUESTED` captures the active (or the dragged) viewport and
  *   answers `keyImage/CAPTURED` or `keyImage/CAPTURE_FAILED`.
  */
@@ -32,9 +33,11 @@ import {
   takeLatest,
 } from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
+import { commandActions } from "@/modules/command/reducer";
 import { apiRequest } from "@/modules/http";
 import { keyImageActions } from "@/modules/keyimage/reducer";
 import { logger } from "@/modules/logger";
+import { publishCaseStudies } from "@/modules/ohifext/caseStudies";
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import {
   CaptureError,
@@ -42,13 +45,14 @@ import {
   type ViewerEvent,
   type ViewerInstanceHandle,
 } from "@/modules/ohifext/handle";
-import { planHanging } from "@/modules/ohifext/hanging";
+import { comparisonPriorOf } from "@/modules/ohifext/comparison";
+import { planComparison, planHanging } from "@/modules/ohifext/hanging";
 import {
   findInstance,
   watchInstances,
   type InstanceChange,
 } from "@/modules/ohifext/instances";
-import type { LevelMap } from "@/modules/ohifext/levels";
+import type { LevelMap } from "@/modules/ohifext/levelmap";
 import { gridOfPane, studiesOfPane } from "@/modules/ohifext/panes";
 import {
   viewerActions,
@@ -57,8 +61,8 @@ import {
 } from "@/modules/ohifext/reducer";
 import {
   selectActiveInstanceId,
+  selectComparing,
   selectLevelMaps,
-  selectLevelsVisible,
   selectPriorStudyUids,
   selectViewerInstances,
   selectViewerStudies,
@@ -73,6 +77,7 @@ import { workstationActions } from "@/modules/workstation/reducer";
 /** A study as `GET /api/cases/{id}` returns it (the fields the viewer reads). */
 interface CaseStudyResponse {
   studyInstanceUid: string;
+  accession: string;
   studyDate: string;
   description: string;
 }
@@ -99,10 +104,12 @@ export const studiesOfCase = (detail: CaseDetailResponse): ViewerStudy[] => [
 
 const pickStudy = ({
   studyInstanceUid,
+  accession,
   studyDate,
   description,
 }: CaseStudyResponse) => ({
   studyInstanceUid,
+  accession,
   studyDate,
   description,
 });
@@ -136,6 +143,10 @@ export const actionOfEvent = (
       });
     case "painted":
       return viewerActions.INSTANCE_PAINTED({ instanceId });
+    case "commandRequested":
+      return commandActions.INVOKE({ id: event.commandId, source: "pointer" });
+    case "compareRequested":
+      return viewerActions.COMPARE_TOGGLED({ instanceId });
     case "error":
       return viewerActions.ERROR({
         instanceId,
@@ -195,57 +206,70 @@ const eventsOf = (handle: ViewerInstanceHandle): EventChannel<ViewerEvent> =>
 const hung = new Set<string>();
 
 /**
- * Hangs an instance's own study by the reader's layout and series order, once its series settled.
+ * Hangs an instance's own study by the reader's layout and series order, once its series settled;
+ * while the reader compares, the comparison prior hangs beside it instead (`comparison.ts`). Tells
+ * the instance whether it can compare.
  *
  * @param instanceId - The instance (its pane id).
+ * @param again - Hang a study already hung (the compare toggle changed), at once.
  */
-function* hangSaga(instanceId: string) {
-  yield delay(OHIFEXT_CONFIG.hangingSettleMs);
+function* hangSaga(instanceId: string, again = false) {
+  if (!again) yield delay(OHIFEXT_CONFIG.hangingSettleMs);
   const handle = findInstance(instanceId);
   const studies: ViewerStudy[] = yield select(selectViewerStudies);
   const preferences: Preferences = yield select(selectPreferences);
   const instances: Record<string, ViewerInstanceState> = yield select(
     selectViewerInstances,
   );
+  const comparing: boolean = yield select(selectComparing, instanceId);
   if (!handle || !isPaneId(instanceId) || !instances[instanceId]) return;
-  const [ownStudy] = studiesOfPane(
+  const paneStudies = studiesOfPane(
     instanceId,
     studies,
     preferences.viewer.multiviewer,
   );
-  const key = `${instanceId}|${ownStudy}`;
-  const series = instances[instanceId].series.filter(
-    (entry) => entry.studyInstanceUid === ownStudy,
+  const [ownStudy] = paneStudies;
+  const prior = comparisonPriorOf(
+    studies.filter((study) => paneStudies.includes(study.studyInstanceUid)),
   );
-  if (!ownStudy || hung.has(key) || !series.length) return;
+  handle.showComparison({
+    available: prior !== null,
+    active: prior !== null && comparing,
+  });
+  const seriesOf = (studyUid: string) =>
+    instances[instanceId].series.filter(
+      (entry) => entry.studyInstanceUid === studyUid,
+    );
+  const series = seriesOf(ownStudy);
+  const key = `${instanceId}|${ownStudy}`;
+  if (!ownStudy || (!again && hung.has(key)) || !series.length) return;
   hung.add(key);
+  const { seriesOrder } = preferences.viewer;
+  const comparison =
+    comparing && prior
+      ? planComparison(series, seriesOf(prior.studyInstanceUid), seriesOrder)
+      : null;
   handle.hang(
-    planHanging(
-      series,
-      gridOfPane(instanceId as PaneId, preferences.viewer),
-      preferences.viewer.seriesOrder,
-    ),
+    comparison ??
+      planHanging(
+        series,
+        gridOfPane(instanceId as PaneId, preferences.viewer),
+        seriesOrder,
+      ),
   );
 }
 
-/** Pushes the level maps and the overlay switch to one instance, or all. */
-function* pushLevelsSaga(handle?: ViewerInstanceHandle) {
-  const maps: Record<string, LevelMap> = yield select(selectLevelMaps);
-  const visible: boolean = yield select(selectLevelsVisible);
-  const instances: Record<string, ViewerInstanceState> = yield select(
-    selectViewerInstances,
-  );
-  const targets = handle
-    ? [handle]
-    : Object.keys(instances).flatMap((id) => findInstance(id) ?? []);
-  targets.forEach((target) => target.setLevels(maps, visible));
+/** Hangs an instance again after its compare toggle changed. */
+function* compareSaga(
+  action: ReturnType<typeof viewerActions.COMPARE_TOGGLED>,
+) {
+  yield call(hangSaga, action.payload.instanceId, true);
 }
 
 /** Follows one instance until it stops. */
 function* instanceSaga(handle: ViewerInstanceHandle) {
   const { instanceId } = handle;
   yield put(viewerActions.INSTANCE_STARTED({ instanceId }));
-  yield call(pushLevelsSaga, handle);
   const events: EventChannel<ViewerEvent> = yield call(eventsOf, handle);
   let hanging: Task | null = null;
   try {
@@ -376,10 +400,7 @@ function* captureSaga(
     const frame: CapturedFrame = yield call(
       handle.capture,
       viewport?.viewportId,
-      {
-        priorStudyUids,
-        levelMaps,
-      },
+      { priorStudyUids, levelMaps },
     );
     yield put(
       keyImageActions.CAPTURED({
@@ -406,6 +427,12 @@ function* captureSaga(
   }
 }
 
+/** Publishes the case's studies to the viewers' series panels whenever they change. */
+function* publishStudiesSaga() {
+  const studies: ViewerStudy[] = yield select(selectViewerStudies);
+  yield call(publishCaseStudies, studies);
+}
+
 /** Effects of the bridge. */
 export const viewerEffects = (): ForkEffect[] => [
   fork(registrySaga),
@@ -413,17 +440,17 @@ export const viewerEffects = (): ForkEffect[] => [
   takeEvery(caseActions.CLOSED.type, function* () {
     yield put(viewerActions.CLEARED());
   }),
-  takeEvery(viewerActions.GET_CASE_SUCCESS.type, function* () {
-    yield call(pushLevelsSaga);
-    yield call(hangAllSaga);
-  }),
+  takeEvery(viewerActions.GET_CASE_SUCCESS.type, hangAllSaga),
   takeEvery(
-    [viewerActions.SET_LEVELS_VISIBLE.type, viewerActions.TOGGLE_LEVELS.type],
-    function* () {
-      yield call(pushLevelsSaga);
-    },
+    [
+      viewerActions.GET_CASE.type,
+      viewerActions.GET_CASE_SUCCESS.type,
+      viewerActions.CLEARED.type,
+    ],
+    publishStudiesSaga,
   ),
   takeEvery(viewerActions.RUN.type, runSaga),
+  takeEvery(viewerActions.COMPARE_TOGGLED.type, compareSaga),
   takeEvery(viewerActions.ERROR.type, errorSaga),
   takeEvery(workstationActions.FOCUS_PANE.type, focusSaga),
   takeEvery(keyImageActions.CAPTURE_REQUESTED.type, captureSaga),

@@ -1,20 +1,5 @@
 # The workspace's OHIF extension (modules/ohifext). Read through modules/ohifext/config.ts.
 
-# Level labels drawn over each slice and used to name the level of a key image.
-levels:
-  # A label shows on a slice when its position lies within this distance of the slice plane, mm.
-  maxPlaneDistanceMm: 40
-  # Labels that land closer than this on screen keep only the one nearest the plane, px.
-  mergeDistancePx: 14
-  # A key image on an axial slice is named after the disc level within this distance, mm.
-  captureLevelMaxDistanceMm: 12
-  # A sagittal slice within this distance of the stack's middle is "midline", mm.
-  midlineToleranceMm: 4
-  # Label text: size in CSS px, and the inset of the text from its marker, px.
-  fontSizePx: 11
-  markerRadiusPx: 2.5
-  labelOffsetPx: 6
-
 # Key image capture.
 capture:
   # WebP quality, 0..1.
@@ -23,7 +8,69 @@ capture:
   renderTimeoutMs: 4000
   # Longest wait for the reader's measurements after the image is drawn, ms.
   annotationTimeoutMs: 800
+  # A sagittal key image within this distance of the stack's middle is "midline", mm.
+  midlineToleranceMm: 4
+  # An axial key image is named after the disc within this distance of its slice, mm.
+  levelMaxDistanceMm: 12
+  # Longest side of the image that follows the pointer while a frame is dragged into the report, px.
+  dragPreviewPx: 160
 
 # How long the display sets of a newly loaded study may keep arriving before the viewer hangs
 # them, ms.
 hangingSettleMs: 250
+
+# The viewport's top-left corner text, line by line: each line
+# shows one DICOM attribute of the image on screen, after its label. `patient` is the patient line.
+cornerText:
+  lines:
+    - { id: StudyDate, attribute: StudyDate, label: "", title: Study date }
+    - {
+        id: SeriesDescription,
+        attribute: SeriesDescription,
+        label: "",
+        title: Series description,
+      }
+    - {
+        id: AccessionNumberOverlay,
+        attribute: AccessionNumber,
+        label: "Acc:",
+        title: Accession Number,
+      }
+    - {
+        id: StudyUIDOverlay,
+        attribute: StudyInstanceUID,
+        label: "Study UID:",
+        title: Study Instance UID,
+      }
+  patient: { id: PatientOverlay, title: Patient }
+  # Words of the patient line; ages are templates with {value}.
+  words:
+    sexMale: Male
+    sexFemale: Female
+    sexOther: Other
+    ageYears: "{value}Y"
+    ageMonths: "{value}MO"
+    ageWeeks: "{value}WK"
+    ageDays: "{value}D"
+
+# The toolbar's view toggles, after "Add key image": compare (the prior beside the study), slice link
+# (both series scroll together, offered while comparing) and cine (the active viewport steps through its
+# series every `cineStepMs`). Ids are OHIF button ids, icons the names they are registered under.
+viewTools:
+  compare: { id: ViewCompare, icon: viewer-compare }
+  link: { id: ViewSliceLink, icon: viewer-link, iconLinked: viewer-linked }
+  cine: { id: ViewCine, icon: viewer-play, iconPlaying: viewer-pause }
+  cineStepMs: 600
+
+# "Add key image" in OHIF's toolbar: button id, OHIF icon name and the toolbar section it opens.
+keyImageButton: { id: AddKeyImage, icon: clipboard, section: primary }
+
+# OHIF's viewport furniture: the slice scrollbar variant (`legacy` is the thin range rail the look
+# styles), the buttons of the viewport's top-left action menu and
+# whether the bottom-left corner prints the window width and level (it does not).
+viewport:
+  sliceScrollbar: legacy
+  topLeftActions: [dataOverlayMenu]
+  windowLevelText: false
+  # The layout menu's advanced presets (MPR, 3D); spine MR stacks are read in 2D.
+  advancedLayouts: false

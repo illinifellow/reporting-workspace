@@ -10,10 +10,11 @@
  * there), why "Set as caption" is unavailable for the current selection, and when a key image left
  * the document (a toast offers Undo).
  */
-import { useEditor, EditorContent, type Editor } from "@tiptap/react";
+import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef, type MouseEvent } from "react";
-import { toast } from "sonner";
+import Scroller from "@/components/scroller";
+import { commandActions } from "@/modules/command/reducer";
 import { useStrings } from "@/modules/i18n";
 import { keyImageActions } from "@/modules/keyimage/reducer";
 import { uuidv7 } from "@/modules/keyimage/uuid";
@@ -32,12 +33,12 @@ import {
   keyImageIdsOf,
 } from "@/modules/report/editor/keyImageRules";
 import { LatinFilter } from "@/modules/report/editor/latinFilter";
+import { noticesActions } from "@/modules/notices/reducer";
 import { reportActions } from "@/modules/report/reducer";
 import type { DocumentNode } from "@/modules/report/schema";
 import { selectReportEditable } from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
-import Scroller from "@/components/scroller";
 
 /** Props of {@link ReportEditor}. */
 export interface ReportEditorProps {
@@ -142,7 +143,7 @@ export const ReportEditor = ({
         const after = new Set(keyImageIdsOf(updated.state.doc));
         const removed = [...before].filter((id) => !after.has(id));
         // A move deletes and reinserts in one transaction: the id is still there.
-        if (removed.length) announceRemoval(updated, stringsRef.current);
+        if (removed.length) announceRemoval(dispatch, stringsRef.current);
       },
     },
     [caseId],
@@ -171,24 +172,25 @@ export const ReportEditor = ({
 };
 
 /**
- * Shows the "Key image removed" toast with Undo.
+ * Posts the "Key image removed" notice with Undo, which runs the report's undo command.
  *
- * @param editor - The editor the image left.
+ * @param dispatch - Store dispatch.
  * @param strings - Report copy.
  */
 const announceRemoval = (
-  editor: Editor,
+  dispatch: ReturnType<typeof useAppDispatch>,
   strings: ReturnType<typeof resolveReportStrings>,
 ): void => {
-  toast(strings.toasts.keyImageRemoved, {
-    id: "report-key-image-removed",
-    action: {
-      label: strings.toasts.undo,
-      onClick: () => {
-        if (!editor.isDestroyed) editor.chain().focus().undo().run();
+  dispatch(
+    noticesActions.SHOW({
+      kind: "neutral",
+      message: strings.toasts.keyImageRemoved,
+      button: {
+        label: strings.toasts.undo,
+        action: commandActions.INVOKE({ id: "report.undo", source: "pointer" }),
       },
-    },
-  });
+    }),
+  );
 };
 
 export default ReportEditor;

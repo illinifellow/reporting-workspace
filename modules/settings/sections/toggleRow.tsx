@@ -2,7 +2,7 @@
  * A setting row whose control is an on/off switch bound to one boolean preference.
  */
 import { SettingRow } from "@/components/settingRow";
-import { Toggle } from "@/components/toggle";
+import { Switch } from "@/components/switch";
 import type { Preferences } from "@/modules/settings/config";
 import { usePreference } from "@/modules/settings/usePreference";
 
@@ -35,7 +35,7 @@ export const ToggleRow = <Section extends keyof Preferences>({
   return (
     <SettingRow label={label} description={description}>
       {(describedById) => (
-        <Toggle
+        <Switch
           checked={value as boolean}
           onChange={(next) => set(next as Preferences[Section][typeof field])}
           label={label}

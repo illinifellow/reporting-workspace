@@ -4,8 +4,9 @@
  * The reader's Settings → Viewer decide it: the grid (target layout, and the prior layout unless one
  * layout is used everywhere) and the series order (plane and weighting, e.g. sagittal T2 first).
  * Each order entry takes the first unused series of its plane whose description names its
- * weighting; viewports left over take the remaining series by series number. Pure: the bridge
- * feeds it the series a viewer loaded and hands the plan to the viewer.
+ * weighting; viewports left over take the remaining series by series number. A comparison sets the
+ * prior's series beside the target's, as OHIF's two-study protocol does. Pure: the bridge feeds it the
+ * series a viewer loaded and hands the plan to the viewer.
  */
 import type { HangingPlan, ViewerSeries } from "@/modules/ohifext/handle";
 import type { SeriesOrderEntry } from "@/modules/settings/config";
@@ -68,5 +69,34 @@ export const planHanging = (
     rows: Math.max(1, grid.rows),
     columns: Math.max(1, grid.columns),
     displaySetInstanceUids: chosen.map((entry) => entry.displaySetInstanceUid),
+  };
+};
+
+/**
+ * Plans a comparison: the target's series in the left column, the prior's in the right, row by
+ * row, two rows when each study has two series to show (the first two of the reader's order),
+ * otherwise one.
+ *
+ * @param target - The target's series.
+ * @param prior - The prior's series.
+ * @param order - The reader's series order.
+ * @returns The plan; `null` when either study has no series with images.
+ */
+export const planComparison = (
+  target: readonly ViewerSeries[],
+  prior: readonly ViewerSeries[],
+  order: readonly SeriesOrderEntry[],
+): HangingPlan | null => {
+  const column = { rows: 2, columns: 1 };
+  const left = planHanging(target, column, order).displaySetInstanceUids;
+  const right = planHanging(prior, column, order).displaySetInstanceUids;
+  const rows = Math.min(left.length, right.length);
+  if (!rows) return null;
+  return {
+    rows,
+    columns: 2,
+    displaySetInstanceUids: left
+      .slice(0, rows)
+      .flatMap((uid, row) => [uid, right[row]]),
   };
 };

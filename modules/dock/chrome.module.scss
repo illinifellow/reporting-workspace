@@ -19,8 +19,16 @@
       var(--themeTransition);
   }
 
+  /* A flush pane has no plate at all: box, header, body and the header's scroll cast lie on
+     the base layer, in every state (focused, scrolled, folded to a strip). */
   &[data-chrome="pane"][data-variant="flush"] {
-    background: transparent;
+    --scrollCastColor: transparent;
+
+    &,
+    .paneHeader,
+    .panelBody {
+      background: transparent;
+    }
   }
 
   &[data-focused] {
@@ -551,6 +559,12 @@
 
   &._pinned {
     cursor: default;
+  }
+
+  /* A flush pane's strip has no plate at rest either; hover still lifts it as a target. */
+  &[data-variant="flush"]:not(:hover) {
+    background-color: transparent;
+    box-shadow: none;
   }
 
   // THE PANE CHANGED WHILE IT WAS MINIFIED. A fill under the rail's own content breathes

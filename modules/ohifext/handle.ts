@@ -6,8 +6,8 @@
  * instance registry (`instances.ts`). The `viewer` sagas see OHIF only through these plain types,
  * so the store, the sagas and every other module stay free of OHIF imports.
  */
+import type { LevelMap } from "@/modules/ohifext/levelmap";
 import type { KeyImageMeta } from "@/modules/keyimage/types";
-import type { LevelMap } from "@/modules/ohifext/levels";
 
 /** A series a viewer loaded, as the platform needs it. */
 export interface ViewerSeries {
@@ -40,7 +40,11 @@ export type ViewerEvent =
     }
   | { kind: "error"; code: string; debug: string }
   /** The first image of the reader's hanging is on screen (once per hanging). */
-  | { kind: "painted" };
+  | { kind: "painted" }
+  /** A button in OHIF's toolbar asks for a platform command. */
+  | { kind: "commandRequested"; commandId: string }
+  /** The reader pressed the compare toggle of OHIF's toolbar. */
+  | { kind: "compareRequested" };
 
 /** Discrete viewer actions the platform's `viewer.*` commands run. */
 export type ViewerAction =
@@ -98,21 +102,18 @@ export interface ViewerInstanceHandle {
    */
   hang: (plan: HangingPlan) => void;
   /**
-   * Gives the instance the level maps of its studies and whether the overlay shows.
+   * Shows the compare toggle as the platform decides: absent without a prior to compare with, lit
+   * while the prior hangs beside the target.
    *
-   * @param maps - Level maps by SeriesInstanceUID.
-   * @param visible - Whether the level labels are drawn.
+   * @param state - Whether the toggle is offered and whether it is on.
    */
-  setLevels: (
-    maps: Readonly<Record<string, LevelMap>>,
-    visible: boolean,
-  ) => void;
+  showComparison: (state: { available: boolean; active: boolean }) => void;
   /**
    * Renders a viewport's current image at its natural size, with the window and the reader's
-   * measurements, without the level overlay, corner text or cursor.
+   * measurements, without the corner text or cursor.
    *
    * @param viewportId - The viewport; absent means the active one.
-   * @param context - Which studies are priors, and the level maps for the level and side.
+   * @param context - Which studies are priors, and the level maps that name a frame's disc.
    * @returns The frame.
    * @throws {CaptureError} With a machine code when nothing can be captured.
    */
@@ -126,7 +127,7 @@ export interface ViewerInstanceHandle {
 export interface CaptureContext {
   /** StudyInstanceUIDs of the case's priors. */
   priorStudyUids: readonly string[];
-  /** Level maps by SeriesInstanceUID. */
+  /** Level maps by SeriesInstanceUID (caption data only). */
   levelMaps: Readonly<Record<string, LevelMap>>;
 }
 

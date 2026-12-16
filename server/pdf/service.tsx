@@ -161,10 +161,10 @@ export const renderReportPdf = async (
         ? `Signed, may be reopened until ${formatTime(detail.case.holdUntil, timeZone)}`
         : null;
   // Loaded on use: the avatar library is ES-module only and the PDF is the one server user of it.
-  const { buildPortrait } = await import("@/components/avatar/portrait");
+  const { createLikeness } = await import("@/components/userpic/likeness");
   const portrait =
     variant !== "draft" && author
-      ? await sharp(Buffer.from(buildPortrait(author.avatarSeed).toString()))
+      ? await sharp(Buffer.from(createLikeness(author.avatarSeed).toString()))
           .resize(144, 144)
           .png()
           .toBuffer()

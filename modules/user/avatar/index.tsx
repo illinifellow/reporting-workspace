@@ -2,8 +2,8 @@
  * The signed-in reader's avatar: the DiceBear portrait drawn from the profile's seed (or the
  * seed the reader drew anew in Profile settings), initials while the profile loads.
  */
-import { Avatar } from "@/components/avatar";
-import { Portrait } from "@/components/avatar/portrait";
+import { Userpic } from "@/components/userpic";
+import { Likeness } from "@/components/userpic/likeness";
 import { selectAvatarSeed } from "@/modules/settings/selectors";
 import { selectProfile } from "@/modules/user/selectors";
 import { useAppSelector } from "@/store/hooks";
@@ -30,11 +30,11 @@ export const UserAvatar = ({ className }: { className?: string }) => {
   const profile = useAppSelector(selectProfile);
   const seed = useAppSelector(selectAvatarSeed) ?? profile?.avatarSeed ?? "";
   return (
-    <Avatar
-      initials={profile ? initialsOf(profile.displayName) : ""}
+    <Userpic
+      letters={profile ? initialsOf(profile.displayName) : ""}
       seed={seed}
-      drawn={Boolean(profile)}
-      portrait={Portrait}
+      showLikeness={Boolean(profile)}
+      likeness={Likeness}
       className={className}
     />
   );

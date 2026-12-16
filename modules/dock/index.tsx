@@ -2083,6 +2083,7 @@ export const DockRoot = ({
               railHint={copy.railHint}
               onRestore={() => handleExpand(panelId)}
               pin={panel.pin}
+              variant={panel.variant}
               attention={attentionPanelIds.has(panelId)}
               onDragStart={
                 panel.movable === false || panel.pinned

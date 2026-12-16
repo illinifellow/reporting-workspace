@@ -6,18 +6,27 @@
 import classnames from "classnames";
 import { useState, type KeyboardEvent } from "react";
 import Button from "@/components/button";
-import { KeyBadge } from "@/components/keyBadge";
+import { KeyCaps } from "@/components/keycaps";
 import { COMMANDS } from "@/modules/command/catalog";
 import { leaderKeysOf } from "@/modules/command/useCommand";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import { useStrings } from "@/modules/i18n";
 import { chordFromEvent, chordKeys } from "@/modules/shortcuts/chord";
+import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import { selectConflicts, selectKeymap } from "@/modules/shortcuts/selectors";
 import { resolveShortcutViewStrings } from "@/modules/shortcuts/views/strings";
 import styles from "@/modules/shortcuts/views/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
+/**
+ * The pointer gesture of a command (`config.yaml` `gestures`).
+ *
+ * @param command - Command id.
+ * @returns The gesture, or `undefined` when the command has none.
+ */
+const gestureOf = (command: string) =>
+  SHORTCUTS_CONFIG.gestures.find((entry) => entry.command === command);
 /** @returns The list view. */
 export const ListView = () => {
   const dispatch = useAppDispatch();
@@ -110,6 +119,9 @@ export const ListView = () => {
                       ?.area ?? "general"
                   ]
                 }
+                {gestureOf(binding.command)
+                  ? ` · ${commandStrings.gesture.replace("{modifier}", gestureOf(binding.command)!.modifier)}`
+                  : ""}
                 {conflicts.has(binding.command)
                   ? ` · ${conflicts
                       .get(binding.command)
@@ -131,9 +143,9 @@ export const ListView = () => {
                 {strings.list.recording}
               </span>
             ) : (
-              <KeyBadge keys={binding.chord ? chordKeys(binding.chord) : []} />
+              <KeyCaps keys={binding.chord ? chordKeys(binding.chord) : []} />
             )}
-            <KeyBadge
+            <KeyCaps
               keys={leaderKeysOf(binding.command, binding.leader) ?? []}
             />
             <span className={styles.rowActions}>

@@ -397,6 +397,12 @@ function PanelStudyBrowser({
   }, [expandedStudyInstanceUIDs, jumpToDisplaySet, tabs]);
 
   const activeDisplaySetInstanceUIDs = viewports.get(activeViewportId)?.displaySetInstanceUIDs;
+  // EMBEDDING: every viewport's display sets, and the embedding's study header
+  // (`studyBrowser.studyHeader`, a component; OHIF's own header without it).
+  const layoutDisplaySetInstanceUIDs = [...viewports.values()].flatMap(
+    viewport => viewport.displaySetInstanceUIDs ?? []
+  );
+  const StudyHeader = customizationService.getCustomization('studyBrowser.studyHeader');
 
   return (
     <>
@@ -427,6 +433,8 @@ function PanelStudyBrowser({
         onClickThumbnail={() => {}}
         onDoubleClickThumbnail={onDoubleClickThumbnailHandler}
         activeDisplaySetInstanceUIDs={activeDisplaySetInstanceUIDs}
+        layoutDisplaySetInstanceUIDs={layoutDisplaySetInstanceUIDs}
+        StudyHeader={StudyHeader}
         showSettings={actionIcons.find(icon => icon.id === 'settings')?.value}
         viewPresets={viewPresets}
         ThumbnailMenuItems={MoreDropdownMenu({

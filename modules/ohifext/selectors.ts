@@ -9,6 +9,10 @@ import type { RootState } from "@/store/state";
 /** Mouse tool of a viewer with no choice yet (OHIF's default primary tool). */
 export const DEFAULT_VIEWER_TOOL: ViewerTool = "windowLevel";
 
+/** @returns Level maps by SeriesInstanceUID (caption data of key images). */
+export const selectLevelMaps = (state: RootState) =>
+  state.viewer.data.levelMaps;
+
 /** @returns The open case's studies, target first. */
 export const selectViewerStudies = (state: RootState) =>
   state.viewer.data.studies;
@@ -16,14 +20,6 @@ export const selectViewerStudies = (state: RootState) =>
 /** @returns The case the studies belong to, or `null`. */
 export const selectViewerCaseId = (state: RootState) =>
   state.viewer.data.caseId;
-
-/** @returns Level maps by SeriesInstanceUID. */
-export const selectLevelMaps = (state: RootState) =>
-  state.viewer.data.levelMaps;
-
-/** @returns Whether the level labels are drawn. */
-export const selectLevelsVisible = (state: RootState) =>
-  state.viewer.ui.levelsVisible;
 
 /** @returns Running viewer instances by id. */
 export const selectViewerInstances = (state: RootState) =>
@@ -94,3 +90,11 @@ export const selectActiveImage = createSelector(
     };
   },
 );
+
+/**
+ * @param state - Root state.
+ * @param instanceId - Viewer instance id.
+ * @returns Whether the instance shows its prior beside the target.
+ */
+export const selectComparing = (state: RootState, instanceId: string) =>
+  state.viewer.ui.comparing[instanceId] ?? false;

@@ -1,0 +1,12 @@
+// The search box grows with its row up to a reading measure; the native search decorations are
+// replaced by the field's own clear button.
+.searchbox {
+  width: 100%;
+  min-width: 0;
+  max-width: calc(var(--u) * 160);
+
+  input::-webkit-search-cancel-button,
+  input::-webkit-search-decoration {
+    appearance: none;
+  }
+}

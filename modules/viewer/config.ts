@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { parseConfig } from "@/config";
+import { buildViewerCustomizations } from "@/modules/ohifext/customizations";
 import rawViewerConfig from "@/modules/viewer/config.yaml";
 import { createLogger, serializeError } from "@/modules/logger";
 
@@ -19,6 +20,7 @@ export const VIEWER_CONFIG = parseConfig(
   z
     .object({
       scopeClass: z.string().regex(/^[A-Za-z][\w-]*$/),
+      ohifRootFontSize: z.number().positive(),
       dicomwebPath: z.string().startsWith("/"),
       dataSourceName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       modeRoute: z.string().regex(/^[a-z][a-z0-9-]*$/),
@@ -91,7 +93,8 @@ export interface AppConfigInput {
 
 /**
  * Builds the OHIF app config of one viewer: the same-origin static DICOMweb data source, no study
- * list, no sign-in routes, no investigational-use dialog, and the decode worker count.
+ * list, no sign-in routes, no investigational-use dialog, the decode worker count and the viewer's
+ * customizations (`modules/ohifext/customizations.ts`).
  *
  * @param input - See `AppConfigInput`.
  * @returns The plain config object OHIF's `App` takes as `config`.
@@ -125,6 +128,7 @@ export const buildAppConfig = ({
     ),
     extensions: [],
     modes: [],
+    customizationService: buildViewerCustomizations(),
     defaultDataSourceName: VIEWER_CONFIG.dataSourceName,
     dataSources: [
       {

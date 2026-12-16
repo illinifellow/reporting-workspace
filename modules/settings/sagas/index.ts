@@ -1,6 +1,7 @@
 /**
  * Sagas of the `settings` slice: read and write the preferences, apply the ones the page itself
- * shows (text size), switch the theme, and carry out the resets of the Data section.
+ * shows (text size), switch the theme, and carry out the resets of the Data section, the demo
+ * reset on the server included.
  *
  * Writes are debounced (`saveDelayMs`), so a run of changes costs one IndexedDB write, after
  * which the status bar says "Setting saved".
@@ -13,7 +14,10 @@ import {
   takeEvery,
   takeLatest,
 } from "redux-saga/effects";
+import { ApiRequestError, apiRequest } from "@/modules/http";
+import { DEFAULT_LOCALE } from "@/modules/i18n";
 import { logger } from "@/modules/logger";
+import { noticesActions } from "@/modules/notices/reducer";
 import {
   PREFERENCES_SCHEMA,
   SETTINGS_CONFIG,
@@ -21,6 +25,7 @@ import {
 } from "@/modules/settings/config";
 import { settingsActions } from "@/modules/settings/reducer";
 import { selectPreferences } from "@/modules/settings/selectors";
+import { resolveSettingsStrings } from "@/modules/settings/strings";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import { statusActions } from "@/modules/status/reducer";
 import {
@@ -160,6 +165,35 @@ export function* resetLocalSaga(
 }
 
 /**
+ * Resets the demo dataset on the server, then reloads the page so every pane reads the new data
+ * and drops writes queued against the old one. A failure says so in a notice.
+ */
+export function* resetDemoSaga() {
+  try {
+    yield call(apiRequest, "/api/demo/reset", {
+      method: "POST",
+      body: { resetSettings: false },
+      idempotencyKey: crypto.randomUUID(),
+    });
+    yield put(settingsActions.RESET_DEMO_SUCCESS());
+    yield call([window.location, window.location.reload]);
+  } catch (error) {
+    logger.error("demo reset failed", {}, error);
+    yield put(
+      settingsActions.RESET_DEMO_FAILURE(
+        error instanceof ApiRequestError ? (error.code ?? "NETWORK") : null,
+      ),
+    );
+    yield put(
+      noticesActions.SHOW({
+        kind: "error",
+        message: resolveSettingsStrings(DEFAULT_LOCALE).data.demoFailed,
+      }),
+    );
+  }
+}
+
+/**
  * Effects the module starts.
  *
  * @returns The watchers.
@@ -175,6 +209,7 @@ export const settingsEffects = () => [
     writePreferencesSaga,
   ),
   takeEvery(settingsActions.RESET_LOCAL.type, resetLocalSaga),
+  takeLatest(settingsActions.RESET_DEMO.type, resetDemoSaga),
   takeEvery(settingsActions.TOGGLE_THEME.type, function* () {
     yield call(toggleTheme);
   }),

@@ -19,6 +19,12 @@ areas:
   - { letter: P, area: profile }
   - { letter: S, area: settings }
 
+
+# Pointer gestures: hold the modifier and drag in the command's pane. Shown in the command's hint
+# and in Settings → Shortcuts → List; the viewer reads the modifier from here.
+gestures:
+  - { command: viewer.keyImage, modifier: Alt }
+
 # Chords the workstation never takes: the browser's own (close tab, reload, new window, private
 # window, paste without formatting) and, outside macOS, Ctrl+Alt (AltGr on many layouts).
 reserved:
@@ -63,7 +69,6 @@ bindings:
   - { command: viewer.previousSeries, chord: Shift+KeyB, leader: B }
   - { command: viewer.layout, chord: Shift+KeyG, leader: G }
   - { command: viewer.viewport.maximize, chord: Shift+KeyM, leader: M }
-  - { command: viewer.levels, chord: Shift+KeyO, leader: O }
   - { command: viewer.keyImage, chord: Shift+KeyK, leader: K }
   - { command: dock.focus.worklist, chord: Mod+Digit1, leader: W }
   - { command: dock.focus.viewer, chord: Mod+Digit2, leader: V }

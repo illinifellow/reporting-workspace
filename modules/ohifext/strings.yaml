@@ -1,13 +1,24 @@
-# Copy of the viewer panes: the fact after a viewer pane's name, the toolbar's label and the states
-# a pane shows before its viewer starts.
+# Copy of the viewer panes: the fact after a viewer pane's name, the states a pane shows before its
+# viewer starts, and the study rows of the viewer's series panel (role chips; dates are written in
+# `dateLocale`), and the hints of the toolbar's compare, link and cine toggles.
 en:
   current: Current
   prior: "Prior {date}"
   image: "{series} · image {index}/{count}"
-  toolbar: Viewer tools
   failed:
     title: We could not load this case's studies
     body: Open the case again from the worklist to retry.
   noStudy:
     title: This study is not in the case
     body: Return this pane to the workspace or open another case.
+  studyHeader:
+    target: Target
+    prior: Prior
+    dateLocale: en-US
+  viewTools:
+    compare: Show the prior beside the study
+    linked: Scrolling is linked. Click to unlink
+    unlinked: Scroll both series together
+    linkUnavailable: Two image series must be on screen
+    cinePlay: Play the series
+    cinePause: Pause the series

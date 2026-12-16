@@ -10,6 +10,8 @@ const ThumbnailList = ({
   onThumbnailDoubleClick,
   onClickUntrack,
   activeDisplaySetInstanceUIDs = [],
+  // EMBEDDING: display sets shown in any viewport, marked on their thumbnails.
+  layoutDisplaySetInstanceUIDs = [],
   viewPreset,
   ThumbnailMenuItems,
 }) => {
@@ -47,6 +49,7 @@ const ThumbnailList = ({
                   displaySetInstanceUID={displaySetInstanceUID}
                   numInstances={numInstances || 1}
                   isActive={isActive}
+                  isInLayout={layoutDisplaySetInstanceUIDs.includes(displaySetInstanceUID)}
                   thumbnailType={componentType}
                   viewPreset="thumbnails"
                   onClick={onThumbnailClick.bind(null, displaySetInstanceUID)}
@@ -74,6 +77,7 @@ const ThumbnailList = ({
                   displaySetInstanceUID={displaySetInstanceUID}
                   numInstances={numInstances || 1}
                   isActive={isActive}
+                  isInLayout={layoutDisplaySetInstanceUIDs.includes(displaySetInstanceUID)}
                   thumbnailType={componentType}
                   viewPreset="list"
                   onClick={onThumbnailClick.bind(null, displaySetInstanceUID)}

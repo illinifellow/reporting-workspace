@@ -1,5 +1,5 @@
 /**
- * Sign, hold and reopen (as the design's hold: sign puts the report on hold for a while, Reopen brings
+ * Sign, hold and reopen (sign puts the report on hold for a while, Reopen brings
  * it back to draft until the hold ends, then it is signed for good).
  *
  * - sign: waits for the pending save to land (a failed or conflicting save stops the sign and says

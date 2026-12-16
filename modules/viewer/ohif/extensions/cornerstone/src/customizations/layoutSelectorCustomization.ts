@@ -40,14 +40,18 @@ export default {
         return [];
       }
 
-      const displaySets = displaySetInstanceUIDs.map(uid => {
-        const displaySet = displaySetService.getDisplaySetByUID(uid);
-        const referencedDisplaySetUID = displaySet?.measurements?.[0]?.displaySetInstanceUID;
-        if (displaySet.Modality === 'SR' && referencedDisplaySetUID) {
-          return displaySetService.getDisplaySetByUID(referencedDisplaySetUID);
-        }
-        return displaySet;
-      });
+      // EMBEDDING: while an embedded viewer switches studies, the grid can still name display sets
+      // the service no longer holds; those are skipped rather than read.
+      const displaySets = displaySetInstanceUIDs
+        .map(uid => {
+          const displaySet = displaySetService.getDisplaySetByUID(uid);
+          const referencedDisplaySetUID = displaySet?.measurements?.[0]?.displaySetInstanceUID;
+          if (displaySet?.Modality === 'SR' && referencedDisplaySetUID) {
+            return displaySetService.getDisplaySetByUID(referencedDisplaySetUID);
+          }
+          return displaySet;
+        })
+        .filter(Boolean);
 
       return hangingProtocols
         .map(hp => {

@@ -1,10 +1,11 @@
 /**
  * The `viewer` slice: what the rest of the workspace needs to know about the viewers.
  *
- * `data` holds the open case's studies and level maps, and per running viewer instance its studies,
+ * `data` holds the open case's studies and level maps (caption data of key images), and per
+ * running viewer instance its studies,
  * loaded series, active viewport and the image it shows; `activeInstanceId` is the viewer that had
- * the last focus (the one "Add key image", the toolbar and the viewer chords act on). `ui` holds the
- * level overlay switch and each viewer's mouse tool. Actions in `viewer/*` come from the OHIF bridge
+ * the last focus (the one "Add key image", the toolbar and the viewer chords act on). `ui` holds
+ * each viewer's mouse tool. Actions in `viewer/*` come from the OHIF bridge
  * (`sagas/`) and from the `viewer.*` commands (`RUN`).
  */
 import { createSlice, type Draft, type PayloadAction } from "@reduxjs/toolkit";
@@ -13,12 +14,14 @@ import type {
   ViewerSeries,
   ViewerTool,
 } from "@/modules/ohifext/handle";
-import type { LevelMap } from "@/modules/ohifext/levels";
+import type { LevelMap } from "@/modules/ohifext/levelmap";
 import type { RequestError, RequestState } from "@/store/types";
 
 /** A study of the open case. */
 export interface ViewerStudy {
   studyInstanceUid: string;
+  /** The study's accession number. */
+  accession: string;
   /** ISO date. */
   studyDate: string;
   description: string;
@@ -53,15 +56,16 @@ export interface ViewerState {
     /** The case the studies and maps belong to. */
     caseId: string | null;
     studies: ViewerStudy[];
-    /** Level maps by SeriesInstanceUID. */
+    /** Level maps by SeriesInstanceUID; they name the disc of an axial key image. */
     levelMaps: Record<string, LevelMap>;
     instances: Record<string, ViewerInstanceState>;
     activeInstanceId: string | null;
   };
   ui: {
-    levelsVisible: boolean;
     /** Mouse tool by instance id; an instance without an entry uses window/level. */
     tools: Record<string, ViewerTool>;
+    /** Instances showing their prior beside the target (the toolbar's compare toggle). */
+    comparing: Record<string, boolean>;
   };
   requests: { case: RequestState };
   errors: { case: RequestError; viewer: string | null };
@@ -76,7 +80,7 @@ export const VIEWER_INITIAL_STATE: ViewerState = {
     instances: {},
     activeInstanceId: null,
   },
-  ui: { levelsVisible: true, tools: {} },
+  ui: { tools: {}, comparing: {} },
   requests: { case: "idle" },
   errors: { case: null, viewer: null },
 };
@@ -141,6 +145,11 @@ export const viewerSlice = createSlice({
       state.data.instances[action.payload.instanceId] = { ...EMPTY_INSTANCE };
       state.data.activeInstanceId ??= action.payload.instanceId;
     },
+    /** The reader pressed an instance's compare toggle. */
+    COMPARE_TOGGLED: (state, action: PayloadAction<{ instanceId: string }>) => {
+      const { instanceId } = action.payload;
+      state.ui.comparing[instanceId] = !state.ui.comparing[instanceId];
+    },
     INSTANCE_STOPPED: (
       state,
       action: PayloadAction<{ instanceId: string }>,
@@ -148,6 +157,7 @@ export const viewerSlice = createSlice({
       const { instanceId } = action.payload;
       delete state.data.instances[instanceId];
       delete state.ui.tools[instanceId];
+      delete state.ui.comparing[instanceId];
       if (state.data.activeInstanceId === instanceId)
         state.data.activeInstanceId =
           Object.keys(state.data.instances)[0] ?? null;
@@ -231,12 +241,6 @@ export const viewerSlice = createSlice({
         action.payload.instanceId ?? state.data.activeInstanceId;
       if (instanceId && action.payload.action.kind === "tool")
         state.ui.tools[instanceId] = action.payload.action.tool;
-    },
-    SET_LEVELS_VISIBLE: (state, action: PayloadAction<boolean>) => {
-      state.ui.levelsVisible = action.payload;
-    },
-    TOGGLE_LEVELS: (state) => {
-      state.ui.levelsVisible = !state.ui.levelsVisible;
     },
   },
 });

@@ -1,10 +1,15 @@
 /**
  * The hanging plan: the reader's series order fills the grid first, the rest by series number.
  * Breaks if a sagittal T2 is not the first viewport by default, a T2* series passes for T2, an
- * empty series is hung, or a grid gets more display sets than it has viewports.
+ * empty series is hung, or a grid gets more display sets than it has viewports; a comparison breaks
+ * if the prior's series leave the right column or rows pair series of different kinds.
  */
 import type { ViewerSeries } from "@/modules/ohifext/handle";
-import { namesWeighting, planHanging } from "@/modules/ohifext/hanging";
+import {
+  namesWeighting,
+  planComparison,
+  planHanging,
+} from "@/modules/ohifext/hanging";
 
 const series = (
   description: string,
@@ -69,5 +74,30 @@ describe("planHanging", () => {
         ...ORDER,
       ]),
     ).toEqual({ rows: 1, columns: 3, displaySetInstanceUids: ["ds-1"] });
+  });
+});
+
+describe("planComparison", () => {
+  const prior = STUDY.map((entry) => ({
+    ...entry,
+    studyInstanceUid: "1.2",
+    displaySetInstanceUid: `prior-${entry.seriesNumber}`,
+  }));
+
+  it("pairs the first two series of the reader's order row by row, target left", () => {
+    expect(planComparison(STUDY, prior, ORDER)).toEqual({
+      rows: 2,
+      columns: 2,
+      displaySetInstanceUids: ["ds-3", "prior-3", "ds-2", "prior-2"],
+    });
+  });
+
+  it("drops to one row when a study has one series, and to nothing without series", () => {
+    expect(planComparison(STUDY, prior.slice(0, 1), ORDER)).toEqual({
+      rows: 1,
+      columns: 2,
+      displaySetInstanceUids: ["ds-3", "prior-5"],
+    });
+    expect(planComparison(STUDY, [], ORDER)).toBeNull();
   });
 });

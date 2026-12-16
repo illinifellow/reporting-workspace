@@ -8,7 +8,7 @@
  * itself, so pressing it runs the command and its key caps are the reader's current binding.
  */
 import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
-import { KeyBadge } from "@/components/keyBadge";
+import { KeyCaps } from "@/components/keycaps";
 import { findCommand } from "@/modules/command/catalog";
 import { useCommand } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -52,7 +52,7 @@ const ShortcutRow = ({ id }: { id: string }) => {
       onClick={() => view.invoke("pointer")}
     >
       <span className={"truncate"}>{view.title}</span>
-      <KeyBadge keys={view.chordKeys ?? view.leaderKeys ?? []} />
+      <KeyCaps keys={view.chordKeys ?? view.leaderKeys ?? []} />
     </button>
   );
 };

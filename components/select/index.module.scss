@@ -1,34 +1,127 @@
-/* The platform select in the control look: field fill, one radius, a caret glyph. */
+// The select: a closed control in the field look and, when open, the action menu's sheet of option
+// rows. Only what a listbox needs beyond a menu is styled for the sheet: its width bounds, height
+// cap, the keyboard highlight and the per-option colour hook. Every colour is a role token.
 .select {
-  position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-width: calc(var(--u) * 50);
+  justify-content: space-between;
+  gap: var(--s2);
+  min-width: var(--selectWidth, calc(var(--u) * 50));
+  flex-shrink: 0;
+  height: var(--controlHeightCompact);
+  margin: 0;
+  padding: 0 var(--s2);
+  border: 1px solid transparent;
+  border-radius: var(--radiusControl);
+  background-color: var(--fieldColor);
+  color: var(--textColor);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--durationFast) var(--easeStandard),
+    var(--themeTransition);
 
-  .native {
-    width: 100%;
-    height: var(--controlHeightCompact);
-    padding: 0 calc(var(--s2) + var(--iconSize)) 0 var(--s2);
-    border: none;
-    border-radius: var(--radiusControl);
-    background: var(--fieldColor);
-    color: var(--textColor);
-    font: inherit;
-    appearance: none;
-    cursor: pointer;
+  &:hover:not(:disabled),
+  &._open {
+    border-color: var(--lineColor);
+  }
 
-    &:disabled {
-      opacity: var(--opacityDimmed);
-      cursor: default;
+  &:disabled {
+    opacity: var(--opacityDimmed);
+    cursor: default;
+  }
+
+  // Narrows inside a folding bar down to glyph, caret and padding, before the bar folds it.
+  &._shrinkable {
+    flex: 0 1 auto;
+    min-width: calc(var(--iconSize) * 2 + var(--s2) * 3 + 2px);
+  }
+
+  &:not(._chosen) .shown {
+    color: var(--mutedTextColor);
+  }
+
+  // The visible value and the unseen stack of every label share one grid cell, so the control is
+  // as wide as its longest option.
+  .face {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+
+    .shown {
+      min-width: 0;
+      container-type: inline-size;
+
+      .shownText {
+        display: block;
+        overflow: hidden;
+        color: var(--selectOptionColor, inherit);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    .measure {
+      display: grid;
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+      white-space: nowrap;
+
+      > * {
+        grid-area: 1 / 1;
+      }
     }
   }
 
-  .caret {
-    position: absolute;
-    right: var(--s2);
+  .glyph {
+    flex: none;
     width: var(--iconSize);
     height: var(--iconSize);
     color: var(--mutedTextColor);
-    pointer-events: none;
+  }
+
+  .caret {
+    flex: none;
+    width: var(--iconSize);
+    height: var(--iconSize);
+    color: var(--mutedTextColor);
+    transition: transform var(--durationFast) var(--easeStandard);
+  }
+
+  &._open .caret {
+    transform: rotate(180deg);
+  }
+}
+
+// A value narrower than two characters is hidden rather than shown as a lone ellipsis.
+@container (max-width: 2ch) {
+  .shownText {
+    visibility: hidden;
+  }
+}
+
+// The sheet is portalled to the body, so it is a root of its own.
+.sheet {
+  min-width: calc(var(--u) * 80);
+  max-width: calc(var(--u) * 190);
+  max-height: calc(var(--u) * 128);
+
+  .option {
+    padding-block: var(--s1);
+    line-height: var(--leadSnug);
+
+    &._highlighted {
+      background-color: var(--hoverColor);
+    }
+
+    &._coloured:not([aria-selected="true"]) {
+      color: var(--selectOptionColor);
+    }
   }
 }

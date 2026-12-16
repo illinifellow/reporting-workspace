@@ -10,10 +10,10 @@
  */
 import classnames from "classnames";
 import { useEffect, useRef, useState } from "react";
-import { LuSearch } from "react-icons/lu";
 import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
 import FloatingScrollbar from "@/components/scrollbar";
+import SearchBox from "@/components/searchbox";
 import SegmentTabs from "@/components/segmentTabs";
 import { SkeletonGrid } from "@/components/skeleton";
 import Table, { type TableColumnDefinition } from "@/components/table";
@@ -197,18 +197,13 @@ export const Worklist = () => {
   return (
     <div className={styles.worklist} data-surface={"worklist"}>
       <div className={styles.toolbar} data-pane-toolbar>
-        <label className={styles.search}>
-          <LuSearch className={styles.searchIcon} aria-hidden={"true"} />
-          <input
-            className={styles.searchInput}
-            value={query}
-            placeholder={strings.search}
-            aria-label={strings.search}
-            onChange={(event) =>
-              dispatch(worklistActions.SET_QUERY(event.target.value))
-            }
-          />
-        </label>
+        <SearchBox
+          className={styles.search}
+          value={query}
+          placeholder={strings.search}
+          clearLabel={strings.searchClear}
+          onChange={(text) => dispatch(worklistActions.SET_QUERY(text))}
+        />
         <SegmentTabs
           segments={WORKLIST_CONFIG.tabs.map((entry) => ({
             key: entry.id,

@@ -65,6 +65,7 @@ en:
     seriesOrderDescription: The order series open in, for the target viewer.
     plane: Plane
     weighting: Weighting
+    pairTaken: This plane and weighting are already in the order.
     resetOrder: Reset the series order to the default
     useOrderEverywhere: Use this order in every viewer
     useOrderEverywhereDescription: Turn this off to give the viewers of prior studies an order of their own.
@@ -120,4 +121,10 @@ en:
     demoHeading: Demo
     demo: Reset demo data
     demoDescription: Puts every case, report and statistic back to where the demo started.
-    demoLater: This comes in a later step of the workspace.
+    demoNotAllowed: Only an admin session can reset the demo data. Sign in with the admin password to do it.
+    demoConfirmTitle: Reset the demo data?
+    demoConfirmLead: Every case, report and statistic goes back to where the demo started. Your settings on this computer stay as they are.
+    demoConfirmWarning: Reports written since the start of the demo, their versions and key images are deleted for good.
+    demoConfirm: Reset demo data
+    demoCancel: Keep my data
+    demoFailed: We couldn't reset the demo data. Please try again in a moment.

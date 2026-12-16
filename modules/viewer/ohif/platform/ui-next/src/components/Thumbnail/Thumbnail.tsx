@@ -45,6 +45,8 @@ const Thumbnail = ({
   countIcon,
   messages,
   isActive,
+  // EMBEDDING: shown in a viewport of the grid (not necessarily the active one).
+  isInLayout = false,
   onClick,
   onDoubleClick,
   thumbnailType,
@@ -308,6 +310,7 @@ const Thumbnail = ({
           : 'study-browser-thumbnail'
       }
       data-series={seriesNumber}
+      data-in-grid={isInLayout || undefined}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onTouchEnd={handleTouchEnd}

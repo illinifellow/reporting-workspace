@@ -17,38 +17,12 @@
     padding: 0 var(--panePadding) var(--s2);
   }
 
+  /* The shared search box, at the toolbar's dense text size, across the row. */
   .search {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
     flex: 1 1 calc(var(--u) * 80);
-    min-width: 0;
-    height: var(--controlHeightCompact);
-    padding: 0 var(--s2);
-    border-radius: var(--radiusControl);
-    background: var(--fieldColor);
-  }
-
-  .searchIcon {
-    width: 14px;
-    height: 14px;
-    flex: none;
-    color: var(--mutedTextColor);
-  }
-
-  .searchInput {
-    flex: 1;
-    min-width: 0;
-    border: none;
-    background: transparent;
-    color: var(--textColor);
-    font: inherit;
-    font-size: var(--textMeta);
-    outline: none;
-
-    &:focus-visible {
-      box-shadow: none;
-    }
+    max-width: none;
+    --textFieldFontSize: var(--textMeta);
+    --textFieldGlyphSize: calc(var(--u) * 7);
   }
 
   .body {

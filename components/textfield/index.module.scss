@@ -1,0 +1,180 @@
+// The text field: label, box, error line. Inside the box the input fills the width and every other
+// part is placed over it, the input's padding keeping text clear of them: the glyph on the left,
+// the clear and action buttons on the right, the unit right after the typed text.
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+
+  .label {
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .box {
+    // The lanes the input's padding keeps free.
+    --textFieldInset: var(--s2);
+    --textFieldButton: var(--controlHeightCompact);
+    --textFieldStart: var(--textFieldInset);
+    --textFieldEnd: var(--textFieldInset);
+    position: relative;
+    display: flex;
+    transition: opacity var(--durationFast) var(--easeStandard);
+
+    &:has(> .input:read-only) {
+      opacity: var(--opacityFaint);
+    }
+
+    &._withIcon {
+      --textFieldStart: calc(
+        var(--textFieldInset) * 2 + var(--textFieldGlyphSize, var(--iconSize))
+      );
+    }
+
+    &._clearable,
+    &._withAction {
+      --textFieldEnd: var(--textFieldButton);
+    }
+
+    &._clearable._withAction {
+      --textFieldEnd: calc(var(--textFieldButton) * 2);
+    }
+
+    &._withUnit {
+      --textFieldUnitGap: 0.5ch;
+    }
+
+    .input {
+      flex: 1;
+      min-width: 0;
+      height: var(--controlHeightCompact);
+      margin: 0;
+      padding: 0 var(--textFieldEnd) 0 var(--textFieldStart);
+      border: 1px solid transparent;
+      border-radius: var(--radiusControl);
+      background-color: var(--fieldColor);
+      color: var(--textColor);
+      font: inherit;
+      // A caller may set a smaller text size for a dense toolbar.
+      font-size: var(--textFieldFontSize, inherit);
+      appearance: none;
+      transition:
+        border-color var(--durationFast) var(--easeStandard),
+        var(--themeTransition);
+
+      &::placeholder {
+        color: var(--mutedTextColor);
+        opacity: 1;
+      }
+
+      &:not(:disabled):not(:read-only):hover {
+        border-color: var(--lineColor);
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--focusRing);
+      }
+
+      &:disabled {
+        opacity: var(--opacityDimmed);
+      }
+    }
+
+    .glyph {
+      position: absolute;
+      top: 50%;
+      left: var(--textFieldInset);
+      width: var(--textFieldGlyphSize, var(--iconSize));
+      height: var(--textFieldGlyphSize, var(--iconSize));
+      color: var(--mutedTextColor);
+      transform: translateY(-50%);
+      pointer-events: none;
+      transition: color var(--durationFast) var(--easeStandard);
+    }
+
+    .input:focus ~ .glyph {
+      color: var(--accentSoftColor);
+    }
+
+    // The unit follows the text: an invisible copy of the value pushes it to where the text ends.
+    .unit {
+      position: absolute;
+      inset: 0 auto 0 0;
+      display: flex;
+      align-items: center;
+      max-width: 100%;
+      padding-left: calc(var(--textFieldStart) + 1px);
+      overflow: hidden;
+      color: var(--mutedTextColor);
+      white-space: pre;
+      pointer-events: none;
+      user-select: none;
+
+      .unitSpacer {
+        visibility: hidden;
+        margin-inline-end: var(--textFieldUnitGap);
+      }
+    }
+
+    .clear,
+    .action {
+      position: absolute;
+      top: 50%;
+      right: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--textFieldButton);
+      height: var(--textFieldButton);
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--secondaryTextColor);
+      opacity: var(--opacityQuiet);
+      transform: translateY(-50%);
+      cursor: pointer;
+      transition:
+        opacity var(--durationFast) var(--easeStandard),
+        color var(--durationFast) var(--easeStandard);
+
+      svg {
+        width: var(--iconSize);
+        height: var(--iconSize);
+      }
+
+      &:hover {
+        opacity: 1;
+      }
+    }
+
+    .action {
+      &._active,
+      &:focus-visible {
+        opacity: 1;
+        color: var(--accentSoftColor);
+      }
+
+      &:disabled {
+        opacity: var(--opacityDimmed);
+        cursor: default;
+      }
+    }
+
+    // With both, the clear button stands just before the action.
+    &._withAction .clear {
+      right: var(--textFieldButton);
+    }
+  }
+
+  &._error .box .input {
+    border-color: var(--errorColor);
+  }
+
+  .error {
+    color: var(--errorColor);
+    font-size: var(--textMeta);
+    line-height: var(--leadSnug);
+  }
+}

@@ -1,9 +1,9 @@
 /**
  * @file Tailwind configuration of the embedded OHIF viewer.
  *
- * OHIF's app configuration (its `@ohif/ui` and `@ohif/ui-next` presets and theme), as OHIF builds it, with two embedding
- * differences: the content globs cover only the vendored sources, and preflight is off so Tailwind's
- * reset never reaches the host page (the scoping of the remaining base rules is `scopeCss.js`).
+ * OHIF's app configuration (its `@ohif/ui` and `@ohif/ui-next` presets and theme, Tailwind's reset
+ * included), as OHIF builds it; the content globs cover only the vendored sources and the extension.
+ * Every rule, the reset too, reaches the viewer root only (`scopeCss.js`), never the host page.
  */
 const path = require("path");
 
@@ -18,5 +18,4 @@ module.exports = {
     path.join(OHIF_DIR, "modes/*/src/**/*.{js,jsx,ts,tsx,css}"),
     path.join(__dirname, "..", "..", "ohifext", "**/*.{ts,tsx}"),
   ],
-  corePlugins: { preflight: false },
 };

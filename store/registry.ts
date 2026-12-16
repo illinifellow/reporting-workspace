@@ -14,6 +14,7 @@ import { viewerStore } from "@/modules/ohifext/registry";
 import { historyStore } from "@/modules/history/registry";
 import { keyImageStore } from "@/modules/keyimage/registry";
 import { lateralityStore } from "@/modules/laterality/registry";
+import { noticesStore } from "@/modules/notices/registry";
 import { reportStore } from "@/modules/report/registry";
 import { settingsStore } from "@/modules/settings/registry";
 import { shortcutsStore } from "@/modules/shortcuts/registry";
@@ -43,6 +44,7 @@ export const STORE_MODULES: readonly StoreModule[] = [
   viewerStore,
   commandStore,
   statusStore,
+  noticesStore,
   settingsStore,
   shortcutsStore,
   winsyncStore,
@@ -64,6 +66,7 @@ export const ROOT_REDUCERS = {
   ...viewerStore.reducers,
   ...commandStore.reducers,
   ...statusStore.reducers,
+  ...noticesStore.reducers,
   ...settingsStore.reducers,
   ...shortcutsStore.reducers,
   ...winsyncStore.reducers,

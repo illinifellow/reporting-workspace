@@ -41,8 +41,8 @@ import {
 
 // The avatar library ships ES modules the server test project cannot load; the PDF gets a plain
 // SVG portrait instead (the real one is drawn by the running app).
-jest.mock("@/components/avatar/portrait", () => ({
-  buildPortrait: () => ({
+jest.mock("@/components/userpic/likeness", () => ({
+  createLikeness: () => ({
     toString: () =>
       '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="32" fill="#7a5af8"/></svg>',
   }),

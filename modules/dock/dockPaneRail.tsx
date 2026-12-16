@@ -65,6 +65,8 @@ export interface DockPaneRailProps {
   railHint?: string;
   /** Pulses the rail's background: the pane changed since the reader last had it open. */
   attention?: boolean;
+  /** The pane's look variant (`flush`: no plate), as on its box. */
+  variant?: string;
 }
 
 /**
@@ -90,6 +92,7 @@ export const DockPaneRail = forwardRef(function DockPaneRail(
     pin,
     railHint,
     attention = false,
+    variant,
   }: DockPaneRailProps,
   // The rail's element, for the dock to move it by hand with the pane boxes while a seam is
   // dragged, when no render runs (React 18 passes a ref through `forwardRef`).
@@ -105,6 +108,7 @@ export const DockPaneRail = forwardRef(function DockPaneRail(
     <div
       ref={ref}
       data-pane-rail={true}
+      data-variant={variant}
       className={classnames(styles.railBox, {
         [styles._pinned]: !onDragStart,
         [styles._attention]: attention,

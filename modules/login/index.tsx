@@ -7,8 +7,8 @@
  * sentence under the field; on success the browser opens the workspace.
  */
 import { useEffect, useState, type FormEvent } from "react";
-import { Avatar } from "@/components/avatar";
-import { Portrait } from "@/components/avatar/portrait";
+import { Userpic } from "@/components/userpic";
+import { Likeness } from "@/components/userpic/likeness";
 import { Spinner } from "@/components/spinner";
 import {
   describeErrorCode,
@@ -109,12 +109,12 @@ export const Login = ({
         <h1 className={styles.title}>{strings.title}</h1>
         {user ? (
           <div className={styles.person}>
-            <Avatar
+            <Userpic
               className={styles.avatar}
-              initials={initialsOf(user.displayName)}
+              letters={initialsOf(user.displayName)}
               seed={user.avatarSeed}
-              portrait={Portrait}
-              drawn
+              likeness={Likeness}
+              showLikeness
             />
             <span className={styles.name}>{user.displayName}</span>
           </div>

@@ -7,6 +7,8 @@ import rawStrings from "@/modules/worklist/strings.yaml";
 /** Worklist copy of one locale. */
 export interface WorklistStrings {
   search: string;
+  /** Name of the search box's clear button. */
+  searchClear: string;
   tabs: Record<string, string>;
   statuses: Record<string, string>;
   regions: Record<string, string>;

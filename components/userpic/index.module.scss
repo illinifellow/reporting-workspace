@@ -1,0 +1,57 @@
+/**
+ * Userpic: one circle for both forms, sized by `--userpicSize` from the place it stands in
+ * (default: the chrome size). Letters scale with the circle; the likeness fills it.
+ */
+.userpic {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: var(--userpicSize, 1.57rem);
+  height: var(--userpicSize, 1.57rem);
+  border-radius: 50%;
+  background: var(--accentColor);
+  color: var(--accentTextColor);
+  font-family: var(--textFont);
+  font-weight: 700;
+  font-size: calc(var(--userpicSize, 1.57rem) * 0.46);
+  line-height: var(--leadFlat);
+
+  // Six hues; each tint blends two neighbours. They stay the same in both themes, since the
+  // letters are always white and the dark theme's paler hues would not carry them.
+  --userpicHueA: #1365fc;
+  --userpicHueB: #7a5af8;
+  --userpicHueC: #2f9e6f;
+  --userpicHueD: #d8973c;
+  --userpicHueE: #c2553f;
+  --userpicHueF: #3aa5c4;
+
+  &._tint1 {
+    background: linear-gradient(135deg, var(--userpicHueA), var(--userpicHueB));
+  }
+
+  &._tint2 {
+    background: linear-gradient(135deg, var(--userpicHueB), var(--userpicHueC));
+  }
+
+  &._tint3 {
+    background: linear-gradient(135deg, var(--userpicHueC), var(--userpicHueD));
+  }
+
+  &._tint4 {
+    background: linear-gradient(135deg, var(--userpicHueD), var(--userpicHueE));
+  }
+
+  &._tint5 {
+    background: linear-gradient(135deg, var(--userpicHueE), var(--userpicHueF));
+  }
+
+  &._tint6 {
+    background: linear-gradient(135deg, var(--userpicHueF), var(--userpicHueA));
+  }
+
+  .likeness {
+    width: 100%;
+    height: 100%;
+  }
+}

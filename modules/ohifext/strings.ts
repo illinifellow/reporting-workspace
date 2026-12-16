@@ -12,10 +12,19 @@ export interface ViewerPaneStrings {
   prior: string;
   /** Title fact of the image on screen: `{series}`, `{index}`, `{count}`. */
   image: string;
-  /** Accessible name of the toolbar. */
-  toolbar: string;
   failed: { title: string; body: string };
   noStudy: { title: string; body: string };
+  /** Study rows of the series panel: role chip words and the locale dates are written in. */
+  studyHeader: { target: string; prior: string; dateLocale: string };
+  /** Hints of the toolbar's compare, slice link and cine toggles, per state. */
+  viewTools: {
+    compare: string;
+    linked: string;
+    unlinked: string;
+    linkUnavailable: string;
+    cinePlay: string;
+    cinePause: string;
+  };
 }
 
 /** Resolver of the viewer pane copy. */

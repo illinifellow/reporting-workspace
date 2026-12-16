@@ -38,6 +38,14 @@ export const SHORTCUTS_CONFIG = parseConfig(
         .min(1),
       reserved: z.array(z.string()),
       reservedPrefixesOutsideMac: z.array(z.string()),
+      gestures: z.array(
+        z
+          .object({
+            command: z.string().min(1),
+            modifier: z.enum(["Alt", "Shift"]),
+          })
+          .strict(),
+      ),
       bindings: z.array(
         z
           .object({

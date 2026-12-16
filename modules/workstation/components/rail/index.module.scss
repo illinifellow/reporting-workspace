@@ -239,7 +239,7 @@
 
   /* The avatar has no plate: its visible disc keeps the tiles' inset to the edges. */
   .avatar {
-    --avatarSize: var(--railTile);
+    --userpicSize: var(--railTile);
     flex: none;
   }
 }

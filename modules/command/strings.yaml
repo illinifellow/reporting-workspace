@@ -50,7 +50,6 @@ en:
     viewer.previousSeries: Previous series
     viewer.layout: Change the viewport layout
     viewer.viewport.maximize: Fill the viewer with the active viewport, or bring the layout back
-    viewer.levels: Show or hide the level labels
     viewer.keyImage: Add the current slice to the report as a key image
     worklist.next: Next case in the list
     worklist.previous: Previous case in the list
@@ -124,7 +123,6 @@ en:
     viewer.previousSeries: Prev series
     viewer.layout: Layout
     viewer.viewport.maximize: One-up
-    viewer.levels: Levels
     viewer.keyImage: Add key image
     worklist.next: Next
     worklist.previous: Previous
@@ -186,3 +184,4 @@ en:
     notAvailableYet: This is not available on this server yet.
     needsConnection: This needs a connection to the server.
   unknown: "Unknown command {id}"
+  gesture: "{modifier}+drag an image into the report"

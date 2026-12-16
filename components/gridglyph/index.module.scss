@@ -1,0 +1,30 @@
+// The grid glyph: rows and columns arrive as data attributes and are read here as numbers, so no
+// shape needs its own rule. The box is fixed and the cell size follows from the larger count, so a
+// cell is square in every shape (a 1fr grid stretched a two-area layout into a pair of bars).
+.gridglyph {
+  --gridGlyphRows: attr(data-rows type(<integer>), 1);
+  --gridGlyphColumns: attr(data-columns type(<integer>), 1);
+  --gridGlyphSize: 1.43rem;
+  --gridGlyphGap: 0.14rem;
+  --gridGlyphSpan: max(var(--gridGlyphRows), var(--gridGlyphColumns));
+  --gridGlyphCell: calc(
+    (var(--gridGlyphSize) - (var(--gridGlyphSpan) - 1) * var(--gridGlyphGap)) /
+      var(--gridGlyphSpan)
+  );
+  display: inline-grid;
+  grid-template-rows: repeat(var(--gridGlyphRows), var(--gridGlyphCell));
+  grid-template-columns: repeat(var(--gridGlyphColumns), var(--gridGlyphCell));
+  place-content: center;
+  gap: var(--gridGlyphGap);
+  width: var(--gridGlyphSize);
+  height: var(--gridGlyphSize);
+  flex: none;
+  color: var(--mutedTextColor);
+
+  i {
+    display: block;
+    border-radius: 0.14rem;
+    background-color: currentColor;
+    opacity: var(--opacityFaint);
+  }
+}

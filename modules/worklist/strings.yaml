@@ -1,6 +1,7 @@
 # Copy of the worklist pane.
 en:
   search: Search patients or accessions
+  searchClear: Clear the search
   tabs:
     today: Today
     drafts: Drafts
@@ -34,8 +35,8 @@ en:
     title: No cases here
     body: Cases assigned to you show up in this list.
   noMatches:
-    title: No case matches
-    body: Try fewer letters, or another tab.
+    title: No cases match your search
+    body: Check the spelling or search by part of a name or accession. The case may also be in another tab.
   failed:
     title: The worklist could not be loaded
     body: We'll try again. You can also try now.

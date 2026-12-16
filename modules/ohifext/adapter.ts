@@ -4,8 +4,9 @@
  * The only code of the extension that talks to OHIF's services and Cornerstone. It reports the
  * instance's events (series loaded, active viewport, the image a viewport shows, OHIF's error
  * notifications and failed image loads), runs the platform's discrete actions as OHIF commands,
- * fills the grid by a hanging plan, keeps a level overlay on every viewport of the instance and
- * captures key images. OHIF's toasts are routed to the platform (`uiNotificationService`'s
+ * fills the grid by a hanging plan, lets a viewport be dragged into the report (`frameDrag.ts`)
+ * and captures key images; it puts "Add key image" and the view toggles into OHIF's toolbar
+ * (`keyImageButton.ts`, `viewTools.ts`). OHIF's toasts are routed to the platform (`uiNotificationService`'s
  * documented service implementation), so the workspace's status bar speaks for the viewer.
  */
 import { eventTarget, getEnabledElements } from "@cornerstonejs/core";
@@ -27,15 +28,18 @@ import {
   type ViewerSeries,
   type ViewerTool,
 } from "@/modules/ohifext/handle";
+import { KEY_IMAGE_COMMAND_ID } from "@/modules/ohifext/commands";
+import { attachFrameDrag } from "@/modules/ohifext/frameDrag";
 import {
-  attachLevelOverlay,
-  type LevelOverlay,
-} from "@/modules/ohifext/levelOverlay";
+  addKeyImageButton,
+  type ToolbarServiceLike,
+} from "@/modules/ohifext/keyImageButton";
+import { labelsOfImage } from "@/modules/ohifext/levelmap";
+import { planeOf } from "@/modules/ohifext/plane";
 import {
-  labelsForImage,
-  planeOf,
-  type LevelMap,
-} from "@/modules/ohifext/levels";
+  addViewTools,
+  type ViewToolsServices,
+} from "@/modules/ohifext/viewTools";
 
 /** An OHIF service with pub/sub. */
 interface Subscribable {
@@ -86,6 +90,8 @@ export interface OhifServices {
         }
       | undefined;
   };
+  toolbarService: ToolbarServiceLike & ViewToolsServices["toolbarService"];
+  syncGroupService: ViewToolsServices["syncGroupService"];
   uiNotificationService: {
     setServiceImplementation: (implementation: unknown) => void;
   };
@@ -160,22 +166,20 @@ export const withoutPlatformKeys = <TBinding extends { keys?: string[] }>(
  * Wraps one OHIF instance.
  *
  * @param managers - The instance's services and commands managers.
- * @param handleTitle - Title of the per-viewport drag handle.
  * @returns The handle, and a release to call when the instance's mode exits.
  */
-export const createInstanceHandle = (
-  { servicesManager, commandsManager }: OhifManagers,
-  handleTitle: string,
-): { handle: ViewerInstanceHandle; release: () => void } => {
+export const createInstanceHandle = ({
+  servicesManager,
+  commandsManager,
+}: OhifManagers): { handle: ViewerInstanceHandle; release: () => void } => {
   // OHIF keys its registries by `<viewer instance id>#<mount number>`; the platform knows the viewer
   // by the id it gave (its pane id).
   const scopedId = servicesManager.instanceId ?? "ohif";
   const instanceId = scopedId.split("#")[0];
   const services = servicesManager.services;
   const enginePrefix = `${scopedId}::`;
-  const overlays = new Map<string, LevelOverlay>();
-  let levelMaps: Readonly<Record<string, LevelMap>> = {};
-  let levelsVisible = true;
+  // The viewports this instance listens on, with the release of their listeners.
+  const viewports = new Map<string, () => void>();
   let emit: ((event: ViewerEvent) => void) | null = null;
   // Set once a hanging's layout is in place, cleared by the first image drawn after it: renders of
   // OHIF's own default hanging, which ours replaces, do not count.
@@ -188,6 +192,14 @@ export const createInstanceHandle = (
       { "ohif.hotkeyBindings": { $set: withoutPlatformKeys(bindings) } },
       "global",
     );
+  addKeyImageButton(services.toolbarService, () =>
+    emit?.({ kind: "commandRequested", commandId: KEY_IMAGE_COMMAND_ID }),
+  );
+  const viewTools = addViewTools(
+    services,
+    (name, options) => commandsManager.runCommand(name, options),
+    () => emit?.({ kind: "compareRequested" }),
+  );
   services.uiNotificationService.setServiceImplementation({
     show: ({
       type,
@@ -242,29 +254,21 @@ export const createInstanceHandle = (
     if (viewportOf(viewportId)?.getImageData?.()) onPainted();
   };
   const attach = (viewportId: string, element: HTMLDivElement) => {
-    if (viewportId === CAPTURE_VIEWPORT_ID || overlays.has(viewportId)) return;
+    if (viewportId === CAPTURE_VIEWPORT_ID || viewports.has(viewportId)) return;
     const viewport = viewportOf(viewportId);
     if (!viewport) return;
     element.addEventListener(CS_EVENTS.stackNewImage, onNewImage);
     element.addEventListener(CS_EVENTS.imageRendered, onRendered);
-    const overlay = attachLevelOverlay(viewport, {
-      instanceId,
-      handleTitle,
-      levelMaps: () => levelMaps,
-      visible: () => levelsVisible,
-    });
-    overlays.set(viewportId, {
-      redraw: overlay.redraw,
-      detach: () => {
-        element.removeEventListener(CS_EVENTS.stackNewImage, onNewImage);
-        element.removeEventListener(CS_EVENTS.imageRendered, onRendered);
-        overlay.detach();
-      },
+    const releaseFrameDrag = attachFrameDrag(viewport, instanceId);
+    viewports.set(viewportId, () => {
+      element.removeEventListener(CS_EVENTS.stackNewImage, onNewImage);
+      element.removeEventListener(CS_EVENTS.imageRendered, onRendered);
+      releaseFrameDrag();
     });
   };
   const detach = (viewportId: string) => {
-    overlays.get(viewportId)?.detach();
-    overlays.delete(viewportId);
+    viewports.get(viewportId)?.();
+    viewports.delete(viewportId);
   };
   const onEnabled = (event: Event) => {
     const { viewportId, renderingEngineId, element } = (event as CustomEvent)
@@ -370,6 +374,7 @@ export const createInstanceHandle = (
       };
     },
     run: runAction,
+    showComparison: (state) => viewTools.showComparison(state),
     hang: (plan) => {
       awaitingPaint = false;
       void services.viewportGridService
@@ -393,15 +398,10 @@ export const createInstanceHandle = (
           awaitingPaint = true;
           // A warm cache can draw the hanging before its layout promise settles.
           if (
-            [...overlays.keys()].some((id) => viewportOf(id)?.getImageData?.())
+            [...viewports.keys()].some((id) => viewportOf(id)?.getImageData?.())
           )
             onPainted();
         });
-    },
-    setLevels: (maps, visible) => {
-      levelMaps = maps;
-      levelsVisible = visible;
-      overlays.forEach((overlay) => overlay.redraw());
     },
     capture: async (viewportId, context) => {
       const id =
@@ -451,7 +451,7 @@ export const createInstanceHandle = (
           voiRange: viewport.getProperties?.()?.voiRange,
           zoom: viewport.getZoom?.() ?? 1,
           priorStudyUids: context.priorStudyUids,
-          levelLabels: labelsForImage(
+          levelLabels: labelsOfImage(
             context.levelMaps,
             facts.seriesInstanceUid,
             facts.studyInstanceUid || displaySet?.StudyInstanceUID || "",
@@ -464,11 +464,12 @@ export const createInstanceHandle = (
     handle,
     release: () => {
       emit = null;
+      viewTools.release();
       eventTarget.removeEventListener(CS_EVENTS.elementEnabled, onEnabled);
       eventTarget.removeEventListener(CS_EVENTS.elementDisabled, onDisabled);
       eventTarget.removeEventListener(CS_EVENTS.imageLoadFailed, onLoadFailed);
-      overlays.forEach((overlay) => overlay.detach());
-      overlays.clear();
+      viewports.forEach((release) => release());
+      viewports.clear();
     },
   };
 };

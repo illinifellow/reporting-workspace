@@ -7,7 +7,7 @@
 import classnames from "classnames";
 import { LuMoveRight } from "react-icons/lu";
 import Button from "@/components/button";
-import { LayoutGlyph } from "@/components/layoutGlyph";
+import { GridGlyph } from "@/components/gridglyph";
 import { Orderable } from "@/components/orderable";
 import { Select } from "@/components/select";
 import { SettingRow } from "@/components/settingRow";
@@ -18,6 +18,12 @@ import {
 } from "@/modules/settings/config";
 import { settingsActions } from "@/modules/settings/reducer";
 import { ToggleRow } from "@/modules/settings/sections/toggleRow";
+import {
+  firstFreePair,
+  pairsHeldElsewhere,
+  seriesPairKey,
+  type SeriesPair,
+} from "@/modules/settings/seriesOrder";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
 import { usePreference } from "@/modules/settings/usePreference";
 import styles from "@/modules/settings/index.module.scss";
@@ -53,7 +59,7 @@ const LayoutPicker = ({
         title={labels[id]}
         onClick={() => onChange(id)}
       >
-        <LayoutGlyph
+        <GridGlyph
           rows={layout.rows}
           columns={layout.columns}
           label={labels[id]}
@@ -85,7 +91,7 @@ const Arrangement = ({
   const glyph = (id: string) => {
     const layout = SETTINGS_CONFIG.layouts[id];
     return layout ? (
-      <LayoutGlyph
+      <GridGlyph
         rows={layout.rows}
         columns={layout.columns}
         label={strings.layouts[id]}
@@ -124,14 +130,22 @@ export const ViewerSection = () => {
   const [useEverywhere] = usePreference("viewer", "useLayoutEverywhere");
   const [order, setOrder] = usePreference("viewer", "seriesOrder");
   const defaults = SETTINGS_CONFIG.defaults.viewer;
-  const planeOptions = SETTINGS_CONFIG.planes.map((plane) => ({
-    value: plane,
-    label: strings.planes[plane] ?? plane,
-  }));
-  const weightingOptions = SETTINGS_CONFIG.weightings.map((weighting) => ({
-    value: weighting,
-    label: weighting,
-  }));
+  const { planes, weightings } = SETTINGS_CONFIG;
+  const pairOptions = (
+    values: readonly string[],
+    pair: (value: string) => SeriesPair,
+    held: Set<string>,
+    label: (value: string) => string,
+  ) =>
+    values.map((value) => {
+      const taken = held.has(seriesPairKey(pair(value)));
+      return {
+        value,
+        label: label(value),
+        disabled: taken,
+        hint: taken ? strings.pairTaken : undefined,
+      };
+    });
   return (
     <>
       <ToggleRow
@@ -209,28 +223,38 @@ export const ViewerSection = () => {
             <Orderable<SeriesOrderEntry>
               items={order}
               onChange={setOrder}
-              itemKey={(entry) => `${entry.plane}:${entry.weighting}`}
+              itemKey={seriesPairKey}
               strings={strings.orderable}
-              createItem={() => ({
-                plane: SETTINGS_CONFIG.planes[0],
-                weighting: SETTINGS_CONFIG.weightings[0],
-              })}
-              renderItem={(entry, _index, update) => (
-                <span className={styles.orderEntry}>
-                  <Select
-                    value={entry.plane}
-                    options={planeOptions}
-                    label={strings.plane}
-                    onChange={(plane) => update({ ...entry, plane })}
-                  />
-                  <Select
-                    value={entry.weighting}
-                    options={weightingOptions}
-                    label={strings.weighting}
-                    onChange={(weighting) => update({ ...entry, weighting })}
-                  />
-                </span>
-              )}
+              createItem={() => firstFreePair(order, planes, weightings)}
+              renderItem={(entry, index, update) => {
+                const held = pairsHeldElsewhere(order, index);
+                return (
+                  <span className={styles.orderEntry}>
+                    <Select
+                      value={entry.plane}
+                      options={pairOptions(
+                        planes,
+                        (plane) => ({ ...entry, plane }),
+                        held,
+                        (plane) => strings.planes[plane] ?? plane,
+                      )}
+                      label={strings.plane}
+                      onChange={(plane) => update({ ...entry, plane })}
+                    />
+                    <Select
+                      value={entry.weighting}
+                      options={pairOptions(
+                        weightings,
+                        (weighting) => ({ ...entry, weighting }),
+                        held,
+                        (weighting) => weighting,
+                      )}
+                      label={strings.weighting}
+                      onChange={(weighting) => update({ ...entry, weighting })}
+                    />
+                  </span>
+                );
+              }}
             />
             <Button
               variant={"ghost"}

@@ -1,39 +1,13 @@
 /*
- * A viewer pane: the toolbar on its own row (tools left, "Add key image" right), then the viewer
- * filling the rest. The embedded OHIF is restyled here, inside its root only: its own header (the
- * pane's header carries the title) is taken out and the grid given the full height, its outlined
- * buttons lose the borders Tailwind's preflight would have reset, and its panels sit on the pane's
- * colours. Insets come from the one spacing scale.
+ * A viewer pane: the embedded OHIF filling it, OHIF's own header carrying the tools from its leading
+ * edge. Inside the viewer root only, OHIF's outlined buttons lose the borders Tailwind's preflight
+ * would have reset.
  */
 .pane {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s2);
-    padding: 0 var(--panePadding) var(--s2);
-  }
-
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s1);
-    min-width: 0;
-  }
-
-  // A thin rule between the mouse tools and the view commands.
-  .separator {
-    width: 0.0625rem;
-    height: calc(var(--controlHeightCompact) * 0.6);
-    margin: 0 var(--s1);
-    background: var(--lineColor);
-  }
 
   .stage {
     position: relative;
@@ -46,12 +20,16 @@
 .viewer {
   height: 100%;
 
-  // OHIF's header row: the pane header names the viewer, the toolbar row holds its tools.
-  :global(.h-full) > :first-child:has(+ [style*="calc(100% - 52px)"]) {
-    display: none;
-  }
-  :global(.h-full) > [style*="calc(100% - 52px)"] {
-    height: 100% !important;
+  // OHIF's tools start at the header's leading inset instead of its centre.
+  :global(.bg-popover.z-20 .absolute.left-1\/2) {
+    left: 0;
+    right: 0;
+    transform: translateY(-50%);
+    padding-inline: inherit;
+
+    :global(.justify-center) {
+      justify-content: flex-start;
+    }
   }
 }
 

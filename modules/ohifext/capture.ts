@@ -7,7 +7,7 @@
  * viewport of the image's pixel size is enabled in the same rendering engine, given the same stack,
  * slice and display properties, added to the tool group so the measurements are drawn, rendered
  * once, copied together with its SVG annotation layer into one canvas, encoded as WebP and removed.
- * The viewport on screen is never touched. Based on the capture.
+ * The viewport on screen is never touched.
  *
  * OHIF side only: imported by the adapter.
  */

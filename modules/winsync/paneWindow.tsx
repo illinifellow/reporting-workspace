@@ -12,11 +12,13 @@ import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import { userActions } from "@/modules/user/reducer";
 import { winsyncActions } from "@/modules/winsync/reducer";
 import { returnFromPaneWindow } from "@/modules/winsync/sagas";
+import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
 import { paneFamily, type PaneId } from "@/modules/workstation/panes";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 import styles from "@/modules/winsync/paneWindow.module.scss";
 import { useAppDispatch } from "@/store/hooks";
 import Scroller from "@/components/scroller";
+import { Notices } from "@/modules/notices";
 
 /**
  * @param props.pane - The pane this window shows.
@@ -44,7 +46,15 @@ export const PaneWindow = ({
   return (
     <HoverHintProvider>
       <div className={styles.window}>
-        <section className={styles.tile} data-surface={`pane.${pane}`}>
+        <section
+          className={styles.tile}
+          data-surface={`pane.${pane}`}
+          data-variant={
+            WORKSTATION_CONFIG.panes.find(
+              (entry) => entry.id === paneFamily(pane),
+            )?.variant
+          }
+        >
           <header className={styles.header}>
             <h1 className={`${styles.title} truncate`}>
               {strings.panes[paneFamily(pane)]}
@@ -63,6 +73,7 @@ export const PaneWindow = ({
           </Scroller>
         </section>
       </div>
+      <Notices />
     </HoverHintProvider>
   );
 };

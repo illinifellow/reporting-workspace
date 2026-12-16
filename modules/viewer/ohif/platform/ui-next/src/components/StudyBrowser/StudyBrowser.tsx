@@ -23,14 +23,18 @@ const StudyBrowser = ({
   viewPresets,
   ThumbnailMenuItems,
   StudyMenuItems,
+  // EMBEDDING: the embedding's study header and the display sets of the whole grid.
+  StudyHeader,
+  layoutDisplaySetInstanceUIDs,
 }: withAppTypes) => {
   const getTabContent = () => {
     const tabData = tabs.find(tab => tab.name === activeTabName);
     const viewPreset = viewPresets
       ? viewPresets.filter(preset => preset.selected)[0]?.id
       : 'thumbnails';
+    const studyCount = tabData?.studies?.length ?? 0;
     return tabData?.studies?.map(
-      ({ studyInstanceUid, date, description, numInstances, modalities, displaySets }) => {
+      ({ studyInstanceUid, date, description, numInstances, modalities, displaySets }, index) => {
         const isExpanded = expandedStudyInstanceUIDs.includes(studyInstanceUid);
         return (
           <React.Fragment key={studyInstanceUid}>
@@ -52,6 +56,17 @@ const StudyBrowser = ({
               ThumbnailMenuItems={ThumbnailMenuItems}
               StudyMenuItems={StudyMenuItems}
               StudyInstanceUID={studyInstanceUid}
+              StudyHeader={StudyHeader}
+              position={
+                studyCount === 1
+                  ? 'only'
+                  : index === 0
+                    ? 'first'
+                    : index === studyCount - 1
+                      ? 'last'
+                      : 'middle'
+              }
+              layoutDisplaySetInstanceUIDs={layoutDisplaySetInstanceUIDs}
             />
           </React.Fragment>
         );

@@ -1,12 +1,16 @@
 /**
  * Data: what this computer keeps, each with its own Reset (worklist view, layout, detached
- * panes, all shortcuts), and "Reset demo data", disabled until the demo reset arrives.
+ * panes, all shortcuts), and "Reset demo data", which asks first and is open to an admin session
+ * only (disabled, with the reason, for any other role).
  */
+import { useState } from "react";
 import Button from "@/components/button";
+import Confirm from "@/components/confirm";
 import { SettingRow } from "@/components/settingRow";
 import { useStrings } from "@/modules/i18n";
 import { settingsActions, type LocalReset } from "@/modules/settings/reducer";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
+import { selectHasCapability } from "@/modules/user/selectors";
 import { selectPoppedPanes } from "@/modules/workstation/selectors";
 import styles from "@/modules/settings/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -24,6 +28,11 @@ export const DataSection = () => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveSettingsStrings).data;
   const popped = useAppSelector(selectPoppedPanes);
+  const mayResetDemo = useAppSelector(selectHasCapability("demo.reset"));
+  const resettingDemo = useAppSelector(
+    (state) => state.settings.requests.resetDemo === "pending",
+  );
+  const [askingDemo, setAskingDemo] = useState(false);
   return (
     <>
       <h3 className={styles.subheading}>{strings.heading}</h3>
@@ -55,13 +64,25 @@ export const DataSection = () => {
           <Button
             variant={"danger"}
             size={"small"}
-            disabled
-            title={strings.demoLater}
+            disabled={!mayResetDemo}
+            title={mayResetDemo ? undefined : strings.demoNotAllowed}
+            onClick={() => setAskingDemo(true)}
           >
             {strings.demo}
           </Button>
         )}
       </SettingRow>
+      <Confirm
+        open={askingDemo}
+        onCancel={() => setAskingDemo(false)}
+        onConfirm={() => dispatch(settingsActions.RESET_DEMO())}
+        busy={resettingDemo}
+        title={strings.demoConfirmTitle}
+        lead={strings.demoConfirmLead}
+        warning={strings.demoConfirmWarning}
+        cancelLabel={strings.demoCancel}
+        confirmLabel={strings.demoConfirm}
+      />
     </>
   );
 };

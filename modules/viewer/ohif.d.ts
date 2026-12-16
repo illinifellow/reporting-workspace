@@ -8,3 +8,4 @@ declare module "@ohif/extension-default";
 declare module "@ohif/extension-cornerstone";
 declare module "@ohif/extension-cornerstone-dicom-seg";
 declare module "@ohif/mode-basic";
+declare module "@ohif/ui-next";

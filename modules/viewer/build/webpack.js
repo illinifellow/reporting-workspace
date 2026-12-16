@@ -7,7 +7,8 @@
  *   aliases (`@state`, `@routes`, `@components`, `@hooks`) to the vendored app;
  * - OHIF's global stylesheets load from OHIF's own components: Next's global-CSS rule is cloned for
  *   the vendored folder (Next allows global CSS only from `_app` or `node_modules`), with
- *   `ohifCssLoader.js` (Tailwind, scoping to the viewer root) first in its chain;
+ *   `ohifCssLoader.js` (Tailwind, `rem` at OHIF's root size, scoping to the viewer root) first in
+ *   its chain;
  * - OHIF's PNG imports are plain asset URLs, as OHIF expects, instead of Next's image objects;
  * - the Node built-ins the Emscripten codecs mention are empty in the browser bundle.
  * Workers and wasm of the DICOM image loader and the codecs use webpack's own
@@ -21,10 +22,11 @@ const VIEWER_DIR = path.join(__dirname, "..");
 const OHIF_DIR = path.join(VIEWER_DIR, "ohif");
 const APP_SRC = path.join(OHIF_DIR, "platform/app/src");
 
-/** Root class of every viewer instance, from the module config the component reads too. */
-const VIEWER_SCOPE_CLASS = YAML.parse(
-  fs.readFileSync(path.join(VIEWER_DIR, "config.yaml"), "utf8"),
-).scopeClass;
+/** The module config the component reads too: root class of every viewer, OHIF's root font size. */
+const {
+  scopeClass: VIEWER_SCOPE_CLASS,
+  ohifRootFontSize: OHIF_ROOT_FONT_SIZE,
+} = YAML.parse(fs.readFileSync(path.join(VIEWER_DIR, "config.yaml"), "utf8"));
 
 const OHIF_ALIASES = {
   "@ohif/app$": path.join(VIEWER_DIR, "ohifApp.ts"),
@@ -140,7 +142,10 @@ const applyViewerWebpack = (config, { isServer }) => {
       ...list[index].use,
       {
         loader: path.join(__dirname, "ohifCssLoader.js"),
-        options: { scopeClass: VIEWER_SCOPE_CLASS },
+        options: {
+          scopeClass: VIEWER_SCOPE_CLASS,
+          rootFontSize: OHIF_ROOT_FONT_SIZE,
+        },
       },
     ],
   });

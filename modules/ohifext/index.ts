@@ -1,6 +1,6 @@
 /**
  * The workspace's OHIF extension: everything the platform changes in OHIF goes through it (the
- * look in both themes, the toolbar's commands, the hanging plan, the level overlay, key image
+ * look in both themes, the toolbar's commands, the hanging plan, key image
  * capture, the Redux wiring). OHIF's sources stay as embedded; the viewer module
  * (`modules/viewer`) registers this object at startup and OHIF obeys it.
  *
@@ -19,9 +19,6 @@ import { registerInstance } from "@/modules/ohifext/instances";
 /** Extension id, the prefix of every module it registers (`<id>.<moduleType>.<name>`). */
 export const OHIFEXT_ID = "reporting-workspace";
 
-/** Title of the per-viewport drag handle (OHIF side; the platform's copy never reaches here). */
-const DRAG_HANDLE_TITLE = "Drag this image into the report";
-
 /** Releases of the running instances, by OHIF services manager. */
 const releases = new WeakMap<object, () => void>();
 
@@ -35,10 +32,7 @@ export const ohifExtension = {
    */
   onModeEnter: (managers: OhifManagers) => {
     releases.get(managers.servicesManager)?.();
-    const { handle, release } = createInstanceHandle(
-      managers,
-      DRAG_HANDLE_TITLE,
-    );
+    const { handle, release } = createInstanceHandle(managers);
     const unregister = registerInstance(handle);
     releases.set(managers.servicesManager, () => {
       unregister();

@@ -3,6 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Cross2Icon } from '@radix-ui/react-icons';
 
 import { cn } from '../../lib/utils';
+import { getPortalContainer } from '../../lib/portalContainer';
 import { useDraggable } from './useDraggable';
 
 interface DialogContextValue {
@@ -41,7 +42,13 @@ const Dialog = ({
 
 const DialogTrigger = DialogPrimitive.Trigger;
 
-const DialogPortal = DialogPrimitive.Portal;
+// EMBEDDING: portals into the host's viewer box (lib/portalContainer).
+const DialogPortal = (props: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>) => (
+  <DialogPrimitive.Portal
+    container={getPortalContainer()}
+    {...props}
+  />
+);
 
 const DialogClose = DialogPrimitive.Close;
 

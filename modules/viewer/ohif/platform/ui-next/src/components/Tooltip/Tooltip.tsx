@@ -2,6 +2,7 @@ import * as React from 'react';
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 
 import { cn } from '../../lib/utils';
+import { getPortalContainer } from '../../lib/portalContainer';
 
 const TooltipProvider = TooltipPrimitive.Provider;
 
@@ -9,7 +10,13 @@ const Tooltip = TooltipPrimitive.Root;
 
 const TooltipTrigger = TooltipPrimitive.Trigger;
 
-const TooltipPortal = TooltipPrimitive.Portal;
+// EMBEDDING: portals into the host's viewer box (lib/portalContainer).
+const TooltipPortal = (props: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Portal>) => (
+  <TooltipPrimitive.Portal
+    container={getPortalContainer()}
+    {...props}
+  />
+);
 
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
