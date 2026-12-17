@@ -1,0 +1,26 @@
+diff --git a/node_modules/@cornerstonejs/core/dist/esm/RenderingEngine/StackViewport.js b/node_modules/@cornerstonejs/core/dist/esm/RenderingEngine/StackViewport.js
+index 975dc74..acc3b15 100644
+--- a/node_modules/@cornerstonejs/core/dist/esm/RenderingEngine/StackViewport.js
++++ b/node_modules/@cornerstonejs/core/dist/esm/RenderingEngine/StackViewport.js
+@@ -564,10 +564,19 @@ class StackViewport extends Viewport {
+         return !this.useCPURendering;
+     }
+     initializeElementDisabledHandler() {
+-        eventTarget.addEventListener(Events.ELEMENT_DISABLED, function elementDisabledHandler() {
++        // Patched (patch-package): upstream Cornerstone (@cornerstonejs/core 5.6.8) registers this
++        // handler as a plain function, so `this` is the event target and the viewport's debounced
++        // slice step (scroll, 40 ms) is never cleared; it then fires on the destroyed viewport and
++        // throws "The stack viewport has been destroyed". Bound to the viewport, the handler clears it
++        // when this viewport (not any other) is disabled.
++        const elementDisabledHandler = (evt) => {
++            const { viewportId, renderingEngineId } = evt.detail || {};
++            if (viewportId !== this.id || renderingEngineId !== this.renderingEngineId)
++                return;
+             clearTimeout(this.debouncedTimeout);
+             eventTarget.removeEventListener(Events.ELEMENT_DISABLED, elementDisabledHandler);
+-        });
++        };
++        eventTarget.addEventListener(Events.ELEMENT_DISABLED, elementDisabledHandler);
+     }
+     getImageDataGPU() {
+         const defaultActor = this.getDefaultActor();

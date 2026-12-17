@@ -31,7 +31,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -66,6 +65,7 @@ import {
   resizeSplit,
 } from "@/modules/dock/layoutModel";
 import FloatingScrollbar from "@/components/scrollbar";
+import { useIsomorphicLayoutEffect } from "@/components/layouteffect";
 import { joinPaneSegments } from "@/components/paneSegments";
 import { PaneVeil, type PaneVeilNotice } from "@/components/paneVeil";
 import { areRectMapsEqual } from "@/modules/dock/rectGeometry";
@@ -208,14 +208,6 @@ const snapRect = (rect: Rect, origin: { left: number; top: number }): Rect => {
   const bottom = wholePixel(rect.top + rect.height + origin.top) - origin.top;
   return { left, top, width: right - left, height: bottom - top };
 };
-
-/**
- * `useLayoutEffect` on the client, `useEffect` on the server — measurement must run
- * synchronously before paint in the browser (so panel boxes are positioned without a
- * flash), but `useLayoutEffect` warns under SSR (Next Pages Router).
- */
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /**
  * A single pane's scrolling body. Owns its own scroll ref so the shared

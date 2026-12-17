@@ -9,25 +9,26 @@ tabs:
   - { id: hold, statuses: [on_hold], accent: info }
   - { id: signed, statuses: [signed], accent: success }
 
-# The table's columns, in the table's order, px: `width` holds a column at that size; `minWidth` is the least a
+# The table's columns, in the table's order, in em (units of the table's type size, so they follow
+# Settings → Display → Text size): `width` holds a column at that size; `minWidth` is the least a
 # flexible column shrinks to (its text then ends in an ellipsis). `visible` is whether a first visit
 # shows it; the reader picks the shown columns in Settings → Workflow (kept with the worklist view).
 # Every column sorts by its header. The table shows while the pane holds every shown column at its
 # least width; a narrower pane shows the cards. A `fixed` column always shows (the patient's name is
 # the row's open button).
 columns:
-  - { id: patientName, minWidth: 160, visible: true, fixed: true }
-  - { id: ageYears, width: 72, visible: true }
-  - { id: region, width: 88, visible: true }
-  - { id: accession, width: 112, visible: true }
-  - { id: description, minWidth: 160, visible: false }
-  - { id: studyDate, width: 104, visible: true }
-  - { id: receivedAt, width: 96, visible: false }
-  - { id: waiting, width: 72, visible: false }
-  - { id: priorsCount, minWidth: 72, visible: true }
-  - { id: keyImagesCount, width: 88, visible: false }
-  - { id: status, width: 124, visible: true }
-  - { id: updatedAt, width: 88, visible: true }
+  - { id: patientName, minWidth: 11.5, visible: true, fixed: true }
+  - { id: ageYears, width: 5.75, visible: true }
+  - { id: region, width: 6.25, visible: true }
+  - { id: accession, width: 8, visible: true }
+  - { id: description, minWidth: 11.5, visible: false }
+  - { id: studyDate, width: 7.5, visible: true }
+  - { id: receivedAt, width: 7, visible: false }
+  - { id: waiting, width: 5.25, visible: false }
+  - { id: priorsCount, minWidth: 7, visible: true }
+  - { id: keyImagesCount, width: 6.25, visible: false }
+  - { id: status, width: 8.75, visible: true }
+  - { id: updatedAt, width: 7, visible: true }
 
 # The case card: statuses whose card says how long the case has waited in the queue ("In queue
 # 2 h"; a case on hold shows its countdown instead, a signed one nothing).

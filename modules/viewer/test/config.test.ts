@@ -40,6 +40,21 @@ describe("buildInitialEntry", () => {
 });
 
 describe("buildAppConfig", () => {
+  /**
+   * Single-frame retrieval follows `streamingDecode`: an uncompressed frame decoded while it is
+   * still streaming in fails to load, so the viewer must not ask OHIF to stream when it is off.
+   */
+  it("decodes frames while streaming only as configured", () => {
+    const [source] = buildAppConfig({
+      origin: "https://localhost:3000",
+      hardwareConcurrency: 4,
+    }).dataSources;
+    expect(
+      source.configuration.stackRetrieveOptions.retrieveOptions.single
+        .streaming,
+    ).toBe(VIEWER_CONFIG.streamingDecode);
+  });
+
   it("points one static DICOMweb source at this origin and caps decode workers", () => {
     const config = buildAppConfig({
       origin: "https://localhost:3000",

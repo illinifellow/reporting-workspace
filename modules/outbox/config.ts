@@ -26,6 +26,7 @@ export const OUTBOX_CONFIG = parseConfig(
           scriptUrl: z.string().startsWith("/"),
           cacheName: z.string().min(1),
           bypassPrefixes: z.array(z.string().startsWith("/")).min(1),
+          keptReads: z.array(z.string().startsWith("/")),
           images: z
             .object({
               prefix: z.string().startsWith("/"),

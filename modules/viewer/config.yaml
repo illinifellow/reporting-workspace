@@ -16,3 +16,8 @@ maxWebWorkers: 4
 # keeps about 16 contexts per page (the oldest is lost beyond that, leaving its viewport blank), so
 # one context per viewer leaves room for a viewer per prior.
 webGlContextCount: 1
+# Whether a frame is decoded while its bytes still stream in. The studies are served uncompressed:
+# decoding a partly received frame reads past its end and fails ("offset is out of bounds"), which
+# happens whenever the answer arrives in pieces (as through the offline cache), so each frame is
+# decoded once it has arrived whole.
+streamingDecode: false

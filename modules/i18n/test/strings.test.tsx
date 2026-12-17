@@ -9,6 +9,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   defineStrings,
+  formatUiParts,
   formatUiString,
   LanguageSwitch,
   UI_LOCALES,
@@ -43,6 +44,41 @@ describe("i18n", () => {
     expect(formatUiString("Wait {seconds} s {unit}", { seconds: 5 })).toBe(
       "Wait 5 s {unit}",
     );
+  });
+
+  /** One and many take their own forms, and `#` is the number; a "1 changes" breaks this. */
+  it("picks the plural form for the count", () => {
+    const template =
+      "{count, plural, one {# change is} other {# changes are}} waiting";
+    expect(formatUiString(template, { count: 1 })).toBe("1 change is waiting");
+    expect(formatUiString(template, { count: 3 })).toBe(
+      "3 changes are waiting",
+    );
+    expect(formatUiString(template, { count: 0 })).toBe(
+      "0 changes are waiting",
+    );
+  });
+
+  /** The number stays a value run, so it keeps its own face beside the words. */
+  it("keeps the count a value run inside a plural form", () => {
+    expect(
+      formatUiParts("{reads, plural, one {# case} other {# cases}}", {
+        reads: 2,
+      }),
+    ).toEqual([
+      { text: "2", value: true },
+      { text: " cases", value: false },
+    ]);
+  });
+
+  /** A locale's string missing a form its rules need stops the load, naming file and key. */
+  it("refuses a plural string without the forms the locale needs", () => {
+    expect(() =>
+      defineStrings(
+        { en: { waiting: "{count, plural, other {# changes}}" } },
+        "plural.yaml",
+      ),
+    ).toThrow(/plural.yaml: en.waiting lacks the plural forms one/);
   });
 
   it("renders no language switch while a single locale ships", () => {

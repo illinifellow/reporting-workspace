@@ -74,5 +74,22 @@ export const createStore = (preloadedState?: Partial<RootState>) => {
 /** The store type. */
 export type AppStore = ReturnType<typeof createStore>;
 
+/** The browser page's store, made on first use. */
+let browserStore: AppStore | null = null;
+
+/**
+ * The store of this page. In the browser it is made once and returned again: React's development
+ * mode calls a state initializer twice, and a second store would run every saga a second time
+ * (two journal drains, one of them settling writes in a store no screen shows). On the server each
+ * render gets its own store.
+ *
+ * @returns The page's store.
+ */
+export const pageStore = (): AppStore => {
+  if (typeof window === "undefined") return createStore();
+  browserStore ??= createStore();
+  return browserStore;
+};
+
 /** The dispatch type. */
 export type AppDispatch = AppStore["dispatch"];

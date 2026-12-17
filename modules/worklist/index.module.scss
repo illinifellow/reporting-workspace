@@ -8,8 +8,9 @@
      a loaded card replaces its placeholder without a jump. */
   --caseCardLine: calc(var(--u) * 9); /* 18: one text line of a card */
   --caseCardHeight: calc(
-    var(--s4) * 2 + var(--caseCardLine) * 4 + var(--chipHeight) + var(--s1) * 5
-  ); /* 16 insets, four text lines and the chip's line, 4 apart, the chip's line 4 lower */
+    var(--s4) * 2 + var(--caseCardLine) * 4 + var(--chipHeight) + var(--s2) *
+      4 + var(--s1)
+  ); /* 16 insets, four text lines and the chip's line, 8 apart, the chip's line 4 lower */
 
   display: flex;
   flex-direction: column;

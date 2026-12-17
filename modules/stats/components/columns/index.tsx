@@ -76,7 +76,10 @@ export const Columns = ({
   const axisTicks = [
     ...ticksFor(Math.floor((right - left) / CHART.tickSpacing))
       .filter((tick) =>
-        highlighted.every((index) => Math.abs(tick.index - index) > 1),
+        highlighted.every(
+          (index) =>
+            Math.abs(centre(tick.index) - centre(index)) >= CHART.tickSpacing,
+        ),
       )
       .map((tick) => ({ x: centre(tick.index), label: tick.label })),
     ...(highlightLabel

@@ -32,6 +32,8 @@
     min-width: 0;
     width: 100%;
     overflow: hidden;
+    padding-inline: var(--s1);
+    white-space: nowrap;
     color: inherit;
     font: inherit;
     height: var(--controlHeightCompact);
@@ -66,6 +68,7 @@
     align-items: center;
     min-width: 0;
     padding: var(--s2) var(--s1);
+    white-space: nowrap;
   }
 
   .toEnd {
@@ -125,4 +128,14 @@
 // Top level, so the consumer's empty class overrides it.
 .empty {
   width: 100%;
+}
+
+// Top level, so a host outside the grid (the worklist, deciding table or cards) can place it too:
+// 1em wide and invisible, `useEmSize` watches it to follow the type size.
+.emProbe {
+  position: absolute;
+  width: 1em;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
 }

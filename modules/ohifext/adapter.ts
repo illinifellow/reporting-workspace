@@ -13,6 +13,7 @@ import {
   eventTarget,
   getEnabledElement,
   getEnabledElements,
+  StackViewport,
 } from "@cornerstonejs/core";
 import { buildCaptureMeta } from "@/modules/ohifext/captureMeta";
 import {
@@ -359,7 +360,11 @@ export const createInstanceHandle = ({
         return;
       case "slice": {
         const viewport = activeCornerstoneViewport();
-        viewport?.scroll(action.step);
+        // A stack steps at once: Cornerstone's debounced step fires on a timer that outlives the
+        // viewport when the layout changes right after (compare, one-up) and throws there.
+        if (viewport instanceof StackViewport)
+          viewport.scroll(action.step, false);
+        else viewport?.scroll(action.step);
         return;
       }
       case "series":

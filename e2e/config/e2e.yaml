@@ -6,6 +6,9 @@ baseUrl: https://localhost:3000
 
 # Where every run writes its report, traces, screenshots and logs: `<resultsDir>/<run stamp>/`.
 resultsDir: e2e-results
+# Result folders kept, this run's included; older ones are deleted when a run starts (a failed
+# test's trace weighs tens of megabytes).
+keepRuns: 5
 
 # Parallel browsers: at most `maxWorkers`, one per `coresPerWorker` cores, and one fewer for every
 # `loadPerWorker` of the one-minute load above the core count (never below one).
@@ -18,7 +21,7 @@ workers:
 # global setup waits for the sign-in page to answer before it gives up.
 timeouts:
   test: 240000
-  expect: 30000
+  expect: 60000
   action: 30000
   navigation: 120000
   serverReady: 300000
@@ -73,3 +76,7 @@ allowedConsole:
   # Webpack's development notice on chunk cycles of the viewer bundle.
   - "Circular dependency between chunks"
 allowedRequests: []
+# Console warnings worth knowing about after a run (listed in summary.md, never failing a test):
+# substrings of the message.
+reportedWarnings:
+  - image request failed

@@ -4,8 +4,8 @@
  * Drives the running workspace (`e2e.yaml` → `baseUrl`, or `E2E_BASE_URL`) in headless Chrome. The
  * global setup waits for the sign-in page, signs every role in once and resets the demo data, so
  * every run starts from the seed. Two projects: `parallel` holds the tests that own their case and
- * may run side by side; the `exclusive-*` projects hold the tests that change what every test shares (the user's
- * settings, the layout, the demo data), one spec at a time after it. Results of a run land in
+ * may run side by side; `exclusive` holds the tests that change what every test shares (the user's
+ * settings, the layout, the demo data) and runs after it, one test at a time. Results of a run land in
  * `e2e-results/<run stamp>/`: the HTML report, a trace and screenshot of every failure, and
  * `summary.md` with every test's result, steps, console errors and failed requests.
  */
@@ -20,25 +20,6 @@ import {
 } from "@/e2e/config";
 
 const { timeouts } = E2E_CONFIG;
-
-/** Specs under `specs/exclusive/`, in the order they run: each alone, after the one before. */
-const EXCLUSIVE_SPECS = ["worklist", "settings", "dock", "demo"];
-
-/**
- * One project per exclusive spec, chained by dependencies, so each runs after the parallel tests
- * and after the previous exclusive spec, with no other test beside it.
- *
- * @returns The chained projects.
- */
-const exclusiveProjects = () =>
-  EXCLUSIVE_SPECS.map((name, index) => ({
-    name: `exclusive-${name}`,
-    testMatch: new RegExp(`exclusive/${name}\\.spec\\.ts$`),
-    dependencies: [
-      index ? `exclusive-${EXCLUSIVE_SPECS[index - 1]}` : "parallel",
-    ],
-    fullyParallel: false,
-  }));
 
 export default defineConfig({
   testDir: path.join(__dirname, "..", "specs"),
@@ -72,7 +53,14 @@ export default defineConfig({
     locale: "en-US",
   },
   projects: [
-    { name: "parallel", testIgnore: /exclusive\// },
-    ...exclusiveProjects(),
+    { name: "parallel", testIgnore: /exclusive/, teardown: "exclusive" },
+    // Runs after the parallel project whatever its result (a teardown project has no
+    // dependencies to fail), alone and in file order.
+    {
+      name: "exclusive",
+      testMatch: /exclusive\.spec\.ts$/,
+      workers: 1,
+      fullyParallel: false,
+    },
   ],
 });

@@ -5,6 +5,11 @@
  * project-wide locale list comes from `config/app.yaml`; the first locale is the fallback. A key
  * missing in the active block falls back to the default block, and a key missing everywhere renders
  * as its own name, so a gap is visible on screen instead of blank.
+ *
+ * A count is said with plural forms: `{count, plural, one {# change} other {# changes}}` picks the
+ * form of the locale's plural rule for the value of `count`, and `#` stands for the value. The forms
+ * a locale must give come from `config/app.yaml` (`pluralForms`); a string of that locale missing
+ * one stops the load with the file and key.
  */
 import { APP_CONFIG } from "@/config";
 
@@ -45,13 +50,106 @@ const withFallback = (active: Dictionary, fallback: Dictionary): Dictionary =>
     },
   });
 
+/** Plural categories a form may name. */
+const PLURAL_CATEGORIES = "zero|one|two|few|many|other";
+
+/** A plural block: `{name, plural, one {...} other {...}}` (forms hold no braces). */
+const PLURAL_BLOCK = new RegExp(
+  `\\{(\\w+), plural,((?:\\s*(?:${PLURAL_CATEGORIES}) \\{[^{}]*\\})+)\\s*\\}`,
+  "g",
+);
+
+/** One form of a plural block. */
+const PLURAL_FORM = new RegExp(`(${PLURAL_CATEGORIES}) \\{([^{}]*)\\}`, "g");
+
+/** Plural rules by locale, made once each. */
+const pluralRules = new Map<UiLocale, Intl.PluralRules>();
+
+/**
+ * @param body - The forms of one plural block.
+ * @returns The forms by category.
+ */
+const pluralForms = (body: string): Record<string, string> =>
+  Object.fromEntries(
+    [...body.matchAll(PLURAL_FORM)].map(([, category, text]) => [
+      category,
+      text,
+    ]),
+  );
+
+/**
+ * Replaces each plural block by its form for the value, `#` becoming the value's placeholder.
+ *
+ * @param template - Text with plural blocks and placeholders.
+ * @param values - Values by placeholder name; a block whose value is missing stays as written.
+ * @param locale - Locale whose plural rules pick the form.
+ * @returns The text with plain placeholders only.
+ * @throws Error when a block has neither the picked form nor `other`.
+ */
+const expandPlurals = (
+  template: string,
+  values: Record<string, string | number>,
+  locale: UiLocale,
+): string =>
+  template.replace(PLURAL_BLOCK, (block, name: string, body: string) => {
+    if (!(name in values)) return block;
+    let rules = pluralRules.get(locale);
+    if (!rules) {
+      rules = new Intl.PluralRules(locale);
+      pluralRules.set(locale, rules);
+    }
+    const forms = pluralForms(body);
+    const category = rules.select(Number(values[name]));
+    const form = forms[category] ?? forms.other;
+    if (form === undefined)
+      throw new Error(
+        `Plural of {${name}} has no "${category}" or "other" form: ${template}`,
+      );
+    return form.replace(/#/g, `{${name}}`);
+  });
+
+/**
+ * Checks every plural block of a locale's block gives the forms the locale needs.
+ *
+ * @param block - The locale's block.
+ * @param locale - The locale.
+ * @param path - Key path so far, for the message.
+ * @param fileName - File name, for the message.
+ * @throws Error naming the file, the key and the missing forms.
+ */
+const checkPluralForms = (
+  block: Dictionary,
+  locale: UiLocale,
+  path: string,
+  fileName: string,
+): void => {
+  const needed = APP_CONFIG.pluralForms[locale] ?? [];
+  for (const [key, value] of Object.entries(block)) {
+    const where = path ? `${path}.${key}` : key;
+    if (isDictionary(value)) {
+      checkPluralForms(value, locale, where, fileName);
+      continue;
+    }
+    if (typeof value !== "string") continue;
+    for (const [, , body] of value.matchAll(PLURAL_BLOCK)) {
+      const forms = pluralForms(body);
+      const missing = needed.filter((category) => !(category in forms));
+      if (missing.length)
+        throw new Error(
+          `Strings file ${fileName}: ${locale}.${where} lacks the plural forms ${missing.join(", ")}`,
+        );
+    }
+  }
+};
+
 /**
  * Validates a parsed `strings.yaml` and returns a resolver per locale.
  *
  * @param source - The parsed file: `{ en: {...}, <locale>: {...} }`.
  * @param fileName - File name for the error message.
  * @returns `(locale) => strings` typed as `TStrings`; an unknown locale resolves to the default block.
- * @throws Error when the file has no default-locale block or a block is not a mapping.
+ * @throws Error when the file has no default-locale block, a block is not a mapping, or a plural
+ *   string lacks a form its locale needs.
  */
 export const defineStrings = <TStrings extends object>(
   source: unknown,
@@ -62,6 +160,9 @@ export const defineStrings = <TStrings extends object>(
       `Strings file ${fileName} has no "${DEFAULT_LOCALE}:" block`,
     );
   const defaultBlock = source[DEFAULT_LOCALE] as Dictionary;
+  for (const locale of UI_LOCALES)
+    if (isDictionary(source[locale]))
+      checkPluralForms(source[locale] as Dictionary, locale, "", fileName);
   return (locale) => {
     const block = source[locale];
     return withFallback(
@@ -72,18 +173,22 @@ export const defineStrings = <TStrings extends object>(
 };
 
 /**
- * Fills `{name}` placeholders of a string.
+ * Fills `{name}` placeholders of a string, after picking the form of each plural block.
  *
- * @param template - Text with `{placeholder}` marks.
+ * @param template - Text with `{placeholder}` marks and `{name, plural, ...}` blocks.
  * @param values - Values by placeholder name; a missing one leaves its mark in place.
+ * @param locale - Locale whose plural rules pick the forms; the default locale when omitted.
  * @returns The filled text.
+ * @throws Error when a plural block has neither the picked form nor `other`.
  */
 export const formatUiString = (
   template: string,
   values: Record<string, string | number>,
+  locale: UiLocale = DEFAULT_LOCALE,
 ): string =>
-  template.replace(/\{(\w+)\}/g, (mark, name: string) =>
-    name in values ? String(values[name]) : mark,
+  expandPlurals(template, values, locale).replace(
+    /\{(\w+)\}/g,
+    (mark, name: string) => (name in values ? String(values[name]) : mark),
   );
 
 /** One run of a filled string: template text, or a value that stood in a placeholder. */
@@ -97,15 +202,17 @@ export interface UiStringPart {
  * Fills `{name}` placeholders like {@link formatUiString}, keeping the runs apart, so a caller can
  * set the values (numbers, dates, times) in their own face beside the template's words.
  *
- * @param template - Text with `{placeholder}` marks.
+ * @param template - Text with `{placeholder}` marks and `{name, plural, ...}` blocks.
  * @param values - Values by placeholder name; a missing one leaves its mark in place as text.
+ * @param locale - Locale whose plural rules pick the forms; the default locale when omitted.
  * @returns The runs in order, empty runs left out.
  */
 export const formatUiParts = (
   template: string,
   values: Record<string, string | number>,
+  locale: UiLocale = DEFAULT_LOCALE,
 ): UiStringPart[] =>
-  template
+  expandPlurals(template, values, locale)
     .split(/(\{\w+\})/)
     .map((run) => {
       const name = /^\{(\w+)\}$/.exec(run)?.[1];

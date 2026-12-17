@@ -24,6 +24,10 @@ areas:
 gestures:
   - { command: viewer.keyImage, modifier: Alt }
 
+# Dismiss chords: when the command bound to one cannot run now (nothing to close), the key is
+# left to the page (a field, a menu, the browser) and nothing is told in the status bar.
+dismissChords: [Escape]
+
 # Chords the workstation never takes: the browser's own (close tab, reload, new window, private
 # window, paste without formatting) and, outside macOS, Ctrl+Alt (AltGr on many layouts).
 reserved:

@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { LuImage, LuTriangleAlert } from "react-icons/lu";
@@ -35,10 +36,26 @@ import { resolveViewerPaneStrings } from "@/modules/ohifext/strings";
 import { selectPreferences } from "@/modules/settings/selectors";
 import { Viewer } from "@/modules/viewer";
 import { selectCases } from "@/modules/worklist/selectors";
+import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
 import { priorPositionOf, type PaneId } from "@/modules/workstation/panes";
 import styles from "@/modules/ohifext/viewerPane/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { formatDateTime } from "@/modules/datetime";
+
+/**
+ * The narrowest the viewer is laid out at: the open viewer pane's minimum width (workstation config).
+ * Folded to a strip, the pane clips the viewer instead of squeezing it: OHIF's side panels worked
+ * their sizes out of a width narrower than their own rails and came back with the images squeezed
+ * to a sliver.
+ */
+const VIEWER_MIN_WIDTH = (() => {
+  const entry = WORKSTATION_CONFIG.panes.find(({ id }) => id === "viewer");
+  if (!entry)
+    throw new Error(
+      "modules/workstation/config.yaml has no `viewer` pane, so the viewer has no minimum width",
+    );
+  return entry.min;
+})();
 
 /** The study date as a title shows it: `12 Mar 2024`. */
 const formatStudyDate = (isoDate: string) =>
@@ -92,12 +109,14 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const observer = new ResizeObserver(([entry]) =>
+    const observer = new ResizeObserver(([entry]) => {
+      // Folded to a strip: the viewer keeps its layout under the strip.
+      if (entry.contentRect.width < VIEWER_MIN_WIDTH) return;
       setNarrow(
         entry.contentRect.width <
           OHIFEXT_CONFIG.viewport.seriesPanelClosedBelowPx,
-      ),
-    );
+      );
+    });
     observer.observe(stage);
     return () => observer.disconnect();
   }, []);
@@ -162,6 +181,7 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
         ref={stageRef}
         className={styles.stage}
         data-held={resizing || undefined}
+        style={{ "--viewerMinWidth": `${VIEWER_MIN_WIDTH}px` } as CSSProperties}
       >
         {body}
       </div>

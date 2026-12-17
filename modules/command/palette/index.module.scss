@@ -1,9 +1,11 @@
-/* The palette: a raised card over a dimmed scrim, near the top of the window. */
+/* The palette: a raised card over a dimmed scrim, near the top of the window, as tall as its
+   results (up to its cap). */
 .scrim {
   position: fixed;
   inset: 0;
   z-index: var(--layerPalette);
   display: flex;
+  align-items: flex-start;
   justify-content: center;
   padding-top: 12vh;
   background: color-mix(in srgb, var(--groundColor) 60%, transparent);

@@ -26,10 +26,14 @@ interface ExtensionManagerLike {
 
 /** The part of an OHIF DICOMweb data source the wrapper touches. */
 interface DataSourceLike {
+  /** Makes the DICOMweb clients from the configuration. */
+  initialize: (...args: unknown[]) => unknown;
   retrieve: {
     series: {
       metadata: (options: { StudyInstanceUID: string }) => Promise<unknown>;
     };
+    /** The DICOMweb client OHIF made in `initialize`. */
+    getWadoDicomWebClient: () => { setVerbose: (verbose: boolean) => void };
   };
   /** Added here: true for a study this data source loaded (see `createDataSource`). */
   ownsStudy?: (studyInstanceUid: string) => boolean;
@@ -61,6 +65,15 @@ const createDataSource = (
     servicesManager,
     extensionManager,
   );
+  // The client logs every failed request with console.error on its own (its `verbose` default),
+  // beside the app config's error handler that already reports it; a dropped network then floods
+  // the console and the development overlay. The handler stays the one place failures go.
+  const initialize = dataSource.initialize;
+  dataSource.initialize = (...args) => {
+    const result = initialize(...args);
+    dataSource.retrieve.getWadoDicomWebClient().setVerbose(false);
+    return result;
+  };
   const loadedStudies = new Set<string>();
   const retrieveSeriesMetadata = dataSource.retrieve.series.metadata;
   dataSource.retrieve.series.metadata = (options) => {

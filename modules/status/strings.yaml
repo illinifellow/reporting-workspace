@@ -49,6 +49,6 @@ en:
     viewer: Viewer
     report: Report
     voice: Voice
-  counts: "{total} cases · {unread} unread"
+  counts: "{total, plural, one {# case} other {# cases}} · {unread} unread"
   leaderPrefix: Space
   language: Language

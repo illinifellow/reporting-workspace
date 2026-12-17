@@ -36,6 +36,7 @@ export const SHORTCUTS_CONFIG = parseConfig(
             .strict(),
         )
         .min(1),
+      dismissChords: z.array(z.string().min(1)),
       reserved: z.array(z.string()),
       reservedPrefixesOutsideMac: z.array(z.string()),
       gestures: z.array(

@@ -17,6 +17,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "postinstall": "patch-package",
     "start": "next dev --webpack --experimental-https -p 3000",
     "local": "yarn install --non-interactive && yarn start",
     "build": "tsx --require ./scripts/yamlRequire.cjs scripts/migrate.ts && next build --webpack",
@@ -199,6 +200,7 @@
     "fake-indexeddb": "^6.2.9",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
+    "patch-package": "8",
     "prettier": "^3.10.3",
     "sass": "^1.109.0",
     "tsx": "^4.23.16",

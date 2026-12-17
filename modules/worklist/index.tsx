@@ -25,7 +25,9 @@ import SearchBox from "@/components/searchbox";
 import FilterChips from "@/components/filterchips";
 import {
   DataGrid,
+  EmProbe,
   gridMinWidth,
+  useEmSize,
   type DataGridColumn,
 } from "@/components/datagrid";
 import { selectOpenCaseId } from "@/modules/case/selectors";
@@ -131,10 +133,12 @@ export const Worklist = () => {
     WORKLIST_CONFIG.waitingTickMs,
   );
   const [bodyRef, { width, inset }] = useWidth();
+  const [emProbeRef, em] = useEmSize();
   // The table while the pane holds every shown column at its least width, else the cards.
   const wide =
     width >=
-    gridMinWidth(shown.map((column) => WORKLIST_COLUMNS[column])) + inset * 2;
+    gridMinWidth(shown.map((column) => WORKLIST_COLUMNS[column])) * em +
+      inset * 2;
   useEffect(() => {
     if (!cursorId) return;
     bodyRef.current
@@ -384,6 +388,7 @@ export const Worklist = () => {
         onReachEnd={mayLoadMore ? reachEnd : undefined}
         reachEndMargin={WORKLIST_CONFIG.preloadPx}
       >
+        <EmProbe probeRef={emProbeRef} />
         {failed ? (
           <EmptyState title={strings.failed.title} body={strings.failed.body}>
             <Button

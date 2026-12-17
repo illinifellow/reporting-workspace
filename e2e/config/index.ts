@@ -17,6 +17,7 @@ export type E2eRole = "radiologist" | "admin" | "tester";
 export interface E2eConfig {
   baseUrl: string;
   resultsDir: string;
+  keepRuns: number;
   workers: {
     maxWorkers: number;
     coresPerWorker: number;
@@ -39,6 +40,7 @@ export interface E2eConfig {
   cases: Record<string, string>;
   allowedConsole: string[];
   allowedRequests: string[];
+  reportedWarnings: string[];
 }
 
 /** Root of the repository (the folder holding `package.json`). */
@@ -47,6 +49,7 @@ export const REPOSITORY_ROOT = path.resolve(__dirname, "..", "..");
 const REQUIRED_KEYS: (keyof E2eConfig)[] = [
   "baseUrl",
   "resultsDir",
+  "keepRuns",
   "workers",
   "timeouts",
   "viewport",
@@ -58,6 +61,7 @@ const REQUIRED_KEYS: (keyof E2eConfig)[] = [
   "cases",
   "allowedConsole",
   "allowedRequests",
+  "reportedWarnings",
 ];
 
 /**

@@ -62,8 +62,13 @@
     }
   }
 
+  // An on switch keeps its accent under the pointer, raised toward the text colour like an off one.
   &:hover .input:checked ~ .track {
-    background-color: var(--accentSurfaceColor);
+    background-color: color-mix(
+      in srgb,
+      var(--accentColor) 82%,
+      var(--textColor)
+    );
   }
 
   .input:focus-visible ~ .track {

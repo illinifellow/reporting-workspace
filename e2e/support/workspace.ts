@@ -21,6 +21,9 @@ const PANE_TITLES: Record<PaneId, string> = {
   voice: "Voice",
 };
 
+/** Narrower than this, a pane is folded to a strip, px. */
+const MIN_PANE_WIDTH = 200;
+
 /** The workstation of one page. */
 export class Workspace {
   constructor(
@@ -103,19 +106,26 @@ export class Workspace {
   }
 
   /**
-   * Opens the workspace and waits until the worklist shows its cases.
+   * Opens the workspace and waits until the worklist shows its cases, putting the default layout
+   * back when another browser of the user has hidden or folded the worklist.
    *
    * @param path - Address to open (default: the workspace).
    */
   async open(path = "/"): Promise<void> {
     await this.page.goto(path);
+    await expect(this.page.locator("[data-panel-box]").first()).toBeVisible({
+      timeout: E2E_CONFIG.timeouts.navigation,
+    });
+    const box = await this.pane("worklist").boundingBox();
+    if (!box || box.width < MIN_PANE_WIDTH) await this.resetLayout();
     await expect(this.caseButtons.first()).toBeVisible({
       timeout: E2E_CONFIG.timeouts.navigation,
     });
   }
 
   /**
-   * Opens a case by its address and waits until its report shows.
+   * Opens a case by its address, shows the viewer and the report if the layout hides them, and
+   * waits until the report shows.
    *
    * @param patientName - Patient's display name.
    * @returns The case's row.
@@ -123,8 +133,27 @@ export class Workspace {
   async openCase(patientName: string): Promise<CaseRow> {
     const row = await this.api.caseOf(patientName);
     await this.page.goto(`/case/${row.id}`);
+    await expect(this.page.locator("[data-panel-box]").first()).toBeVisible({
+      timeout: E2E_CONFIG.timeouts.navigation,
+    });
+    await this.ensureCasePanes();
     await this.waitForReport();
     return row;
+  }
+
+  /**
+   * The layout belongs to the user and follows every browser signed in as him, so another browser
+   * may have closed or folded the case's panes: then the default layout is put back.
+   */
+  async ensureCasePanes(): Promise<void> {
+    const usable = async (pane: PaneId) => {
+      const box = await this.pane(pane).boundingBox();
+      return box !== null && box.width >= MIN_PANE_WIDTH;
+    };
+    if ((await usable("viewer")) && (await usable("report"))) return;
+    await this.resetLayout();
+    await expect(this.pane("viewer")).toBeVisible();
+    await expect(this.pane("report")).toBeVisible();
   }
 
   /** Waits until the report pane shows the open case's report (loaded, whatever its text). */
@@ -181,11 +210,11 @@ export class Workspace {
    * @param pane - The pane.
    */
   async showPane(pane: PaneId): Promise<void> {
-    if (await this.pane(pane).isVisible()) return;
+    if (await this.paneBody(pane).isVisible()) return;
     await this.rail
       .getByRole("button", { name: PANE_TITLES[pane], exact: true })
       .click();
-    await expect(this.pane(pane)).toBeVisible();
+    await expect(this.paneBody(pane)).toBeVisible();
   }
 
   /**
@@ -204,9 +233,20 @@ export class Workspace {
       .click();
   }
 
-  /** Puts the panes back to the default layout from the start screen's shortcut. */
+  /** Leaves Settings by its back button, if they are open, and waits until they are gone. */
+  async closeSettings(): Promise<void> {
+    const settings = this.page.locator('[data-surface="settings"]');
+    if (await settings.isVisible())
+      await settings
+        .getByRole("button", { name: "Back to the workspace" })
+        .click();
+    await expect(settings).toBeHidden();
+  }
+
+  /** Puts the panes back to the default layout (the palette's Reset layout). */
   async resetLayout(): Promise<void> {
-    await this.page.getByRole("button", { name: /^Reset layout/ }).click();
+    await this.runCommand("Reset layout");
+    await expect(this.page.getByRole("dialog")).toBeHidden();
   }
 
   /**
@@ -233,10 +273,12 @@ export class Workspace {
    * @param title - The command's title as the palette lists it.
    */
   async runCommand(title: string): Promise<void> {
+    const dialog = this.page.getByRole("dialog", { name: "Commands" });
+    // A palette still playing its closing motion holds the last query; the next one opens fresh.
+    await expect(dialog).toBeHidden();
     await this.page.keyboard.press("ControlOrMeta+k");
-    const dialog = this.page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await this.page.keyboard.type(title);
+    await dialog.getByRole("textbox").fill(title);
     await dialog
       .getByRole("option", { name: new RegExp(`^${escapeRegExp(title)}`) })
       .first()

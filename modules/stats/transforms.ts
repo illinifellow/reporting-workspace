@@ -614,8 +614,10 @@ export const seriesTicks = (
 };
 
 /**
- * Vertical positions of labels pushed apart so neighbours keep at least `gap` between them, keeping
- * their order and the group centred where they were.
+ * Vertical positions of labels pushed apart so neighbours keep at least `gap` between them, never
+ * onto a line. Labels whose wished y (their line's end, raised by the label offset) lie closer than
+ * `gap` form a group; the group stacks upward from its highest wished y, keeping the lines' order,
+ * so every label stands above all the group's lines. A label with no close neighbour stays.
  *
  * @param labels - Labels with their wished y.
  * @param gap - Smallest distance between two labels.
@@ -625,19 +627,19 @@ export const spreadLabels = (
   labels: { id: string; y: number }[],
   gap: number,
 ): Map<string, number> => {
-  const sorted = [...labels].sort((first, second) => first.y - second.y);
-  const placed = sorted.map((label) => label.y);
-  for (let index = 1; index < placed.length; index += 1)
-    placed[index] = Math.max(placed[index], placed[index - 1] + gap);
-  const shift =
-    (sorted.reduce((sum, label) => sum + label.y, 0) -
-      placed.reduce((sum, value) => sum + value, 0)) /
-    Math.max(1, placed.length);
-  const overlapped = placed.some((value, index) => value !== sorted[index].y);
+  const topFirst = [...labels].sort((first, second) => first.y - second.y);
+  const groups: { id: string; y: number }[][] = [];
+  topFirst.forEach((label) => {
+    const last = groups[groups.length - 1];
+    if (last && label.y - last[last.length - 1].y < gap) last.push(label);
+    else groups.push([label]);
+  });
   return new Map(
-    sorted.map((label, index) => [
-      label.id,
-      overlapped ? placed[index] + shift : label.y,
-    ]),
+    groups.flatMap((group) =>
+      group.map((label, index) => [
+        label.id,
+        group[0].y - (group.length - 1 - index) * gap,
+      ]),
+    ),
   );
 };

@@ -26,6 +26,7 @@ export const VIEWER_CONFIG = parseConfig(
       modeRoute: z.string().regex(/^[a-z][a-z0-9-]*$/),
       maxWebWorkers: z.number().int().min(1).max(16),
       webGlContextCount: z.number().int().min(1).max(8),
+      streamingDecode: z.boolean(),
     })
     .strict(),
   rawViewerConfig,
@@ -94,8 +95,9 @@ export interface AppConfigInput {
 
 /**
  * Builds the OHIF app config of one viewer: the same-origin static DICOMweb data source, no study
- * list, no sign-in routes, no investigational-use dialog, the decode worker count, the WebGL
- * contexts of its rendering engine and the viewer's customizations (`modules/ohifext/customizations.ts`).
+ * list, no sign-in routes, no investigational-use dialog, frames decoded only once whole
+ * (`streamingDecode`), the decode worker count, the WebGL contexts of its rendering engine and the
+ * viewer's customizations (`modules/ohifext/customizations.ts`).
  *
  * @param input - See `AppConfigInput`.
  * @returns The plain config object OHIF's `App` takes as `config`.
@@ -152,6 +154,11 @@ export const buildAppConfig = ({
           enableStudyLazyLoad: true,
           omitQuotationForMultipartRequest: true,
           bulkDataURI: { enabled: false },
+          stackRetrieveOptions: {
+            retrieveOptions: {
+              single: { streaming: VIEWER_CONFIG.streamingDecode },
+            },
+          },
         },
       },
     ],

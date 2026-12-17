@@ -5,7 +5,8 @@
  * redirected) is kept in the cache named by the `cache` parameter of this script's URL. Without a
  * network the kept answer is returned, and a page never kept gets the kept root page. Paths
  * starting with a `bypass` parameter (API answers, live updates) are left to the browser and never
- * kept.
+ * kept, except those starting with a `keep` parameter (the reads a reload without a network needs),
+ * which are answered like the shell: from the network first, kept, and from the kept answer offline.
  *
  * Images (paths under `imagesPrefix`: DICOMweb metadata and frames) are kept in their own cache so a
  * study once viewed reads offline: answered from the cache first (an image never changes), else
@@ -16,6 +17,7 @@
 const params = new URL(self.location.href).searchParams;
 const CACHE_NAME = params.get("cache");
 const BYPASS_PREFIXES = params.getAll("bypass");
+const KEPT_READS = params.getAll("keep");
 const IMAGES_PREFIX = params.get("imagesPrefix");
 const IMAGES_CACHE = params.get("imagesCache");
 const IMAGES_MAX_BYTES = Number(params.get("imagesMaxBytes"));
@@ -121,6 +123,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (IMAGES_PREFIX && url.pathname.startsWith(IMAGES_PREFIX)) {
     event.respondWith(answerImage(request));
+    return;
+  }
+  if (KEPT_READS.some((prefix) => url.pathname.startsWith(prefix))) {
+    event.respondWith(answer(request));
     return;
   }
   if (BYPASS_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return;

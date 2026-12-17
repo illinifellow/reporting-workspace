@@ -47,8 +47,8 @@ export const WORKLIST_CONFIG = parseConfig(
           z
             .object({
               id: z.enum(SORT_KEYS),
-              width: z.number().int().positive().optional(),
-              minWidth: z.number().int().positive().optional(),
+              width: z.number().positive().optional(),
+              minWidth: z.number().positive().optional(),
               visible: z.boolean(),
               fixed: z.boolean().optional(),
             })

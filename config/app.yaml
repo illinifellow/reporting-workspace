@@ -9,3 +9,8 @@ productName: Reporting Workspace
 # A locale listed here needs an `<locale>:` block in every strings.yaml. The language
 # switch appears only when this list holds more than one locale.
 locales: [en]
+
+# Plural forms every `{name, plural, ...}` string of a locale's block must give, by the categories
+# of the locale's plural rules (Intl.PluralRules): English needs `one` and `other`.
+pluralForms:
+  en: [one, other]

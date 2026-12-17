@@ -15,6 +15,7 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { useDwellHint } from "@/components/dwellhint";
 import { Skeleton } from "@/components/skeleton";
@@ -33,11 +34,11 @@ export interface DataGridColumn<Row, Id extends string = string> {
   headingHint?: string;
   /** Draws the cell of a row. */
   cell: (row: Row) => ReactNode;
-  /** Fixed width in px; absent: the column is flexible. */
+  /** Fixed width in em (the grid's type size); absent: the column is flexible. */
   width?: number;
-  /** Least width of a flexible column in px; default {@link DEFAULT_MIN_WIDTH}. */
+  /** Least width of a flexible column in em; default {@link DEFAULT_MIN_WIDTH}. */
   minWidth?: number;
-  /** Most a flexible column grows to in px; absent: no limit. */
+  /** Most a flexible column grows to in em; absent: no limit. */
   maxWidth?: number;
   /** Keeps a fixed column out of the final equal share of leftover width. */
   rigid?: boolean;
@@ -104,14 +105,14 @@ interface GridSizing {
 }
 
 /** Least width of a flexible column without its own, px. */
-const DEFAULT_MIN_WIDTH = 64;
+const DEFAULT_MIN_WIDTH = 4.5;
 
 /**
  * The least width a set of columns takes: each fixed column at its width, each flexible one at
  * its least width. A host shows the grid only while its room holds this (plus the rows' insets).
  *
  * @param columns - The columns' widths (`width` fixed, else `minWidth`, else the default least).
- * @returns The sum, px.
+ * @returns The sum, em (times {@link useEmSize}'s px for the room it needs).
  */
 export const gridMinWidth = (
   columns: readonly Pick<
@@ -128,6 +129,40 @@ export const gridMinWidth = (
     );
 
 /** Below this many px a leftover is treated as none. */
+/**
+ * Follows the type size of the element an {@link EmProbe} sits in: the probe is 1em wide, so its
+ * `ResizeObserver` fires whenever the text size changes (Settings → Display), not only on resize.
+ *
+ * @returns A ref for the probe and 1em in px (0 before the first measurement).
+ */
+export const useEmSize = () => {
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const [em, setEm] = useState(0);
+  useEffect(() => {
+    const probe = probeRef.current;
+    if (!probe) return;
+    const measure = () => setEm(probe.getBoundingClientRect().width);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(probe);
+    return () => observer.disconnect();
+  }, []);
+  return [probeRef, em] as const;
+};
+
+/**
+ * An invisible 1em-wide mark measured by {@link useEmSize}.
+ *
+ * @param props - `probeRef`: the ref {@link useEmSize} returned.
+ * @returns The mark.
+ */
+export const EmProbe = ({
+  probeRef,
+}: {
+  probeRef: RefObject<HTMLSpanElement>;
+}) => <span ref={probeRef} className={styles.emProbe} aria-hidden={"true"} />;
+
 const EPSILON = 0.5;
 
 /**
@@ -139,8 +174,10 @@ const EPSILON = 0.5;
  */
 const sizeColumns = <Row, Id extends string>(
   columns: DataGridColumn<Row, Id>[],
-  available: number,
+  availablePx: number,
+  em: number,
 ): GridSizing => {
+  const available = em > 0 ? availablePx / em : 0;
   const fixedOf = (column: DataGridColumn<Row, Id>) =>
     column.width == null ? null : Math.max(column.width, 0);
   const widths = columns.map(
@@ -176,7 +213,7 @@ const sizeColumns = <Row, Id extends string>(
   if (spare > EPSILON && soft.length)
     soft.forEach((index) => (widths[index] += spare / soft.length));
   return {
-    tracks: widths.map((width) => `${width}px`).join(" "),
+    tracks: widths.map((width) => `${width}em`).join(" "),
     width: Math.max(minWidth, available || minWidth),
     minWidth,
   };
@@ -277,6 +314,7 @@ export const DataGrid = <Row, Id extends string = string>({
 }: DataGridProps<Row, Id>) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
+  const [emProbeRef, em] = useEmSize();
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -292,8 +330,8 @@ export const DataGrid = <Row, Id extends string = string>({
     [columns],
   );
   const sizing = useMemo(
-    () => sizeColumns(shown, available),
-    [shown, available],
+    () => sizeColumns(shown, available, em),
+    [shown, available, em],
   );
   const cellsOf = (row: Row) => (
     <RowCells
@@ -326,12 +364,13 @@ export const DataGrid = <Row, Id extends string = string>({
   };
   return (
     <div ref={rootRef} className={classnames(styles.datagrid, className)}>
+      <EmProbe probeRef={emProbeRef} />
       <div
         className={styles.sheet}
         style={
           {
-            minWidth: `${sizing.minWidth}px`,
-            width: `${sizing.width}px`,
+            minWidth: `${sizing.minWidth}em`,
+            width: `${sizing.width}em`,
           } as CSSProperties
         }
         data-testid={testId}

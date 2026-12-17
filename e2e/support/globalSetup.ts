@@ -1,6 +1,7 @@
 /**
  * @file Global setup of the end-to-end suite: runs once before any test.
  *
+ * 0. Deletes result folders beyond the newest `keepRuns`.
  * 1. Waits until the sign-in page answers 200 (the development server may still be compiling).
  * 2. Signs each role in through `POST /api/session` and stores its cookie as a Playwright storage
  *    state, so tests start signed in without spending the server's sign-in limit.
@@ -19,6 +20,7 @@ import {
   E2E_CONFIG,
   type E2eRole,
   passwordOf,
+  REPOSITORY_ROOT,
   RUN_DIR,
   seedStatusPath,
   storageStatePath,
@@ -146,9 +148,25 @@ const recordSeed = async (): Promise<void> => {
   }
 };
 
+/** Deletes the oldest result folders beyond `keepRuns` (folder names sort by their start time). */
+const pruneResults = (): void => {
+  const resultsDir = path.join(REPOSITORY_ROOT, E2E_CONFIG.resultsDir);
+  const runs = fs
+    .readdirSync(resultsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  for (const name of runs.slice(
+    0,
+    Math.max(0, runs.length - E2E_CONFIG.keepRuns),
+  ))
+    fs.rmSync(path.join(resultsDir, name), { recursive: true, force: true });
+};
+
 /** Runs the setup steps in order. */
 const globalSetup = async (): Promise<void> => {
   fs.mkdirSync(RUN_DIR, { recursive: true });
+  pruneResults();
   await waitForServer();
   const roles = Object.keys(E2E_CONFIG.roles) as E2eRole[];
   for (const [index, role] of roles.entries()) await signIn(role, index);

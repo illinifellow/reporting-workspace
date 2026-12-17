@@ -46,7 +46,7 @@ en:
     onBreak: On a break
     noBaseline: no earlier days yet
     paceTitle: Cases signed through the day
-    paceNote: "against your last {days} working days"
+    paceNote: "against your last {days, plural, one {working day} other {# working days}}"
     paceAxis: cases
     usualLabel: Usual
     todayLabel: Today
@@ -54,7 +54,7 @@ en:
     boutsTitle: Work and breaks
     break: break
     now: Now
-    boutTooltip: "{from}–{to} · {active} active · {reads} cases"
+    boutTooltip: "{from}–{to} · {active} active · {reads, plural, one {# case} other {# cases}}"
     breakTooltip: "{from}–{to} · break of {duration}"
     noBouts: No reading yet today.
   speed:
@@ -63,13 +63,13 @@ en:
     actual: You
     expected: Expected
     axisPerCase: min per case
-    trendTooltip: "{date} · you {actual} min · expected {expected} min · {reads} cases"
+    trendTooltip: "{date} · you {actual} min · expected {expected} min · {reads, plural, one {# case} other {# cases}}"
     hourTitle: Minutes per case by hour of day
     hourNote: median line, middle half of cases shaded
-    hourTooltip: "{hour} · median {median} min · middle half {low}–{high} min · {reads} cases"
+    hourTooltip: "{hour} · median {median} min · middle half {low}–{high} min · {reads, plural, one {# case} other {# cases}}"
     stretchTitle: Minutes per case by minutes without a break
     stretchAxis: minutes of continuous work
-    stretchTooltip: "{from}–{to} min · median {minutes} min per case · {reads} cases"
+    stretchTooltip: "{from}–{to} min · median {minutes} min per case · {reads, plural, one {# case} other {# cases}}"
     sittingsTitle: Interruptions
     oneShare: Read in one sitting
     cost: Cost of an interruption
@@ -78,16 +78,16 @@ en:
     idleCaption: between opening a case and Sign, median per case
     one: One sitting
     interrupted: Interrupted
-    sittingsCaption: "{reads} cases"
-    sittingsTooltip: "{label} · median {median} min · middle half {low}–{high} min · {reads} cases"
+    sittingsCaption: "{reads, plural, one {# case} other {# cases}}"
+    sittingsTooltip: "{label} · median {median} min · middle half {low}–{high} min · {reads, plural, one {# case} other {# cases}}"
   secondlooks:
     share: Cases with a second look
     perHundred: per 100 cases
-    ofCases: "of {reads} cases"
+    ofCases: "of {reads, plural, one {# case} other {# cases}}"
     trendTitle: Second looks per 100 cases
-    trendTooltip: "{date} · {rate} per 100 · {flagged} of {reads} cases"
+    trendTooltip: "{date} · {rate} per 100 · {flagged} of {reads, plural, one {# case} other {# cases}}"
     countTitle: Cases with a second look
-    countTooltip: "{date} · {flagged} of {reads} cases"
+    countTooltip: "{date} · {flagged} of {reads, plural, one {# case} other {# cases}}"
     kindsTitle: Kind of second look
     kindsNote: a case can carry more than one
     kinds:
@@ -95,21 +95,21 @@ en:
       refused: Sign refused by a check
       laterality: Laterality remark open at Sign
       conflict: Version conflict
-    kindTooltip: "{kind} · {count} cases"
+    kindTooltip: "{kind} · {count, plural, one {# case} other {# cases}}"
     stretchTitle: Second looks by minutes without a break
     stretchAxis: minutes of continuous work
     stretchAxisValue: per 100 cases
-    stretchTooltip: "{from}–{to} min · {rate} per 100 · {reads} cases"
+    stretchTooltip: "{from}–{to} min · {rate} per 100 · {reads, plural, one {# case} other {# cases}}"
   reporting:
     draftShare: Draft kept
     draftCaption: of the prefilled words are still there at Sign
     suggestions: AI suggestions applied
     suggestionsCaption: per 100 cases
     priorsShare: Priors opened
-    priorsCount: "{opened} of {count} cases with priors"
+    priorsCount: "{opened} of {count, plural, one {# case} other {# cases}} with priors"
     draftTitle: Prefilled draft kept at Sign
     draftAxis: "% of words kept"
-    draftTooltip: "{date} · {share} % kept · {reads} cases"
+    draftTooltip: "{date} · {share} % kept · {reads, plural, one {# case} other {# cases}}"
     regionsTitle: Draft kept by region
     regionTooltip: "{region} · {share} % kept · {reads}"
     regions:
@@ -124,24 +124,24 @@ en:
       region: Cervical
       findings: "Levels with a finding: {level}"
     factorTooltip: "{label} · {delta} · {reads}"
-    casesCount: "{reads} cases"
+    casesCount: "{reads, plural, one {# case} other {# cases}}"
     slowestTitle: Slowest reads
-    slowestRow: "{date} · {region} · {priors} priors · {sittings} sittings"
+    slowestRow: "{date} · {region} · {priors, plural, one {# prior} other {# priors}} · {sittings, plural, one {# sitting} other {# sittings}}"
     slowestMinutes: "{minutes} min"
     openCase: Open the case
     priorsTitle: Priors opened per week
-    priorsTooltip: "{date} · {share} % · {opened} of {count} cases"
+    priorsTooltip: "{date} · {share} % · {opened} of {count, plural, one {# case} other {# cases}}"
   workload:
     daysTitle: Your days
     daysNote: work stretches on the clock, breaks between them
-    dayTooltip: "{date} · {from}–{to} · {reads} cases · {active} active"
+    dayTooltip: "{date} · {from}–{to} · {reads, plural, one {# case} other {# cases}} · {active} active"
     calendarTitle: Cases per day
     calendarNote: today outlined
     fewer: Fewer
     more: More cases per day
-    calendarTooltip: "{date} · {cases} cases · {active} active"
+    calendarTooltip: "{date} · {cases, plural, one {# case} other {# cases}} · {active} active"
     weeklyCasesTitle: Cases per week
-    weeklyCasesTooltip: "week of {date} · {value} cases"
+    weeklyCasesTooltip: "week of {date} · {value, plural, one {# case} other {# cases}}"
     weeklyHoursTitle: Active hours per week
     weeklyHoursTooltip: "week of {date} · {value} h active"
     thisWeek: This week

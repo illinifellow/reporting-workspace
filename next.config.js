@@ -10,6 +10,8 @@
  * - `/dicom-web/*` is served by the authenticated API route `/api/dicom-web/*` on the same origin;
  * - `/case/<id>` is the workspace page with that case open (`modules/case/useCaseRoute`);
  * - every response carries the security headers of `server/http/securityHeaders.js`;
+ * - the dev terminal carries the server's request log and browser errors only, so the dev log stays
+ *   readable;
  * - the embedded OHIF viewer builds with the app (`modules/viewer/build/webpack.js`).
  *
  * @param {string} phase - Next build phase; the development server needs `eval` for live reload.
@@ -25,6 +27,9 @@ module.exports = (phase) => ({
   experimental: { agentUpgrade: false, agentFeedback: false },
   // The dev indicator badge sat over the side bar's avatar; the workstation needs none.
   devIndicators: false,
+  // The dev terminal carries the server's own request log and real browser errors only: Next's
+  // per-request lines repeated the request log, browser warnings stay in the browser.
+  logging: { browserToTerminal: "error", incomingRequests: false },
   serverExternalPackages: ["@electric-sql/pglite", "@node-rs/argon2"],
   outputFileTracingIncludes: {
     "/api/docs/[asset]": ["./node_modules/swagger-ui-dist/**/*"],

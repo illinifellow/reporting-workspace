@@ -46,18 +46,18 @@ en:
     yes: "Yes, {action}"
     no: No, leave it
     hint: Say "yes" or "no", or click
-  summary: "{count} steps done"
+  summary: "{count, plural, one {# step} other {# steps}} done"
   summaryTime: "in {seconds} s"
   planning: Understanding…
   status:
     listening: Listening
-    steps: "Voice · {count} steps done"
+    steps: "Voice · {count, plural, one {# step} other {# steps}} done"
   # What a step does, by command id; `{title}` is the command's own title and every text or number
   # argument fills its own placeholder (`{slice}`). A command not listed reads as `default`.
   labels:
     default: "{title}"
     worklist.openCase: "Opening case {name}"
-    report.text.insert: "Writing {words} words"
+    report.text.insert: "Writing {words, plural, one {# word} other {# words}}"
     report.text.select: "Selecting “{quote}”"
     report.text.selectAndDelete: "Deleting “{quote}”"
     report.text.replace: "Replacing “{quote}” with “{with}”"

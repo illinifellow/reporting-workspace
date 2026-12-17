@@ -57,7 +57,7 @@ test("asks before signing and takes no for an answer", async ({
   await expect(voice).toContainText(/Sign the report\?/i);
   await say(page, "no");
   await expect(voice).not.toContainText("Please confirm");
-  await expect(workspace.reportButton("Sign the report")).toBeEnabled();
+  await expect(workspace.reportButton("Sign")).toBeEnabled();
 });
 
 /** "Undo that" shows the pane the last phrase closed. */
@@ -86,7 +86,10 @@ test("runs a self-corrected phrase as corrected", async ({
 test("keeps the local phrases working when the planner is unreachable", async ({
   page,
   workspace,
+  guard,
 }) => {
+  // The planner request this test cuts off fails on purpose.
+  guard.allow("/api/voice/plan");
   await startListening(page, workspace);
   await workspace.waitForImages();
   await page.route("**/api/voice/plan", (route) =>

@@ -1,7 +1,8 @@
 /**
  * The keyboard layer: the leader sequence (tap, area, action) with its status-bar hint, the hold
  * reserved for push-to-talk, and tier-1 chords. Breaks if a tap stops arming the leader, if a hold
- * arms it, if typing in a text field fires single-key commands, or if the hint stays behind.
+ * arms it, if typing in a text field fires single-key commands, if the hint stays behind, or if
+ * Escape with nothing to dismiss is swallowed and told as a refusal.
  */
 import {
   createKeyboardLayer,
@@ -69,6 +70,15 @@ describe("keyboard layer", () => {
     layer.onKeyDown(press);
     expect(press.preventDefault).toHaveBeenCalled();
     expect(store.getState().command.ui.paletteOpen).toBe(true);
+  });
+
+  it("leaves Escape to the page when there is nothing to dismiss", () => {
+    const store = createStore();
+    const layer = createKeyboardLayer(store, true);
+    const press = key("Escape", 0);
+    layer.onKeyDown(press);
+    expect(press.preventDefault).not.toHaveBeenCalled();
+    expect(store.getState().command.data.last).toBeNull();
   });
 
   it("leaves Space and plain keys to a text field", () => {

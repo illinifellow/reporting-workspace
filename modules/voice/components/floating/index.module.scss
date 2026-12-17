@@ -69,7 +69,10 @@
       border-radius: var(--radiusRound);
       background: var(--fieldColor);
       color: var(--textColor);
+      /* The button's own font gives way to the page's; the mono face stays, so the narrow
+         word spacing of `.mono` keeps its spaces. */
       font: inherit;
+      font-family: var(--monoFont);
       font-size: var(--textMeta);
       cursor: pointer;
 

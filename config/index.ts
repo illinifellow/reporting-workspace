@@ -13,8 +13,19 @@ const APP_CONFIG_SCHEMA = z
   .object({
     productName: z.string().min(1),
     locales: z.array(z.string().regex(/^[a-z]{2}$/)).min(1),
+    pluralForms: z.record(
+      z.string(),
+      z.array(z.enum(["zero", "one", "two", "few", "many", "other"])).min(1),
+    ),
   })
-  .strict();
+  .strict()
+  .refine(
+    (config) => config.locales.every((locale) => config.pluralForms[locale]),
+    {
+      message: "pluralForms needs an entry for every locale",
+      path: ["pluralForms"],
+    },
+  );
 
 /** The validated global configuration. */
 export type AppConfig = z.infer<typeof APP_CONFIG_SCHEMA>;

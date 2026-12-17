@@ -37,6 +37,8 @@ export interface GuardRecord {
   console: string[];
   pageErrors: string[];
   requests: string[];
+  /** Console warnings matching `reportedWarnings`: listed in the summary, never failing a test. */
+  warnings: string[];
 }
 
 /** The guard of one test: what it recorded, and a way to allow more. */
@@ -89,6 +91,15 @@ const matches = (text: string, patterns: AllowedPattern[]): boolean =>
 const watchContext = (context: BrowserContext, record: GuardRecord): void => {
   const watchPage = (page: Page) => {
     page.on("console", (message) => {
+      if (message.type() === "warning") {
+        if (
+          E2E_CONFIG.reportedWarnings.some((pattern) =>
+            message.text().includes(pattern),
+          )
+        )
+          record.warnings.push(message.text().slice(0, 300));
+        return;
+      }
       if (message.type() !== "error") return;
       const location = message.location().url;
       record.console.push(
@@ -99,7 +110,10 @@ const watchContext = (context: BrowserContext, record: GuardRecord): void => {
       record.pageErrors.push(
         [
           `${error.name}: ${error.message}`.slice(0, 400),
-          ...(error.stack ?? "").split("\n").slice(1, 5).map((line) => line.trim()),
+          ...(error.stack ?? "")
+            .split("\n")
+            .slice(1, 5)
+            .map((line) => line.trim()),
         ].join(" ← "),
       ),
     );
@@ -154,7 +168,12 @@ export const test = base.extend<Fixtures>({
   allowErrors: [[], { option: true }],
   guard: [
     async ({ context, allowErrors }, use, testInfo) => {
-      const record: GuardRecord = { console: [], pageErrors: [], requests: [] };
+      const record: GuardRecord = {
+        console: [],
+        pageErrors: [],
+        requests: [],
+        warnings: [],
+      };
       const extra: AllowedPattern[] = [...allowErrors];
       watchContext(context, record);
       await use({

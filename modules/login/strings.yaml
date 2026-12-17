@@ -5,5 +5,5 @@ en:
   passwordPlaceholder: Enter your password to open the workspace
   submit: Continue
   pending: Signing you in…
-  rateLimited: Too many attempts. Please wait {seconds} seconds before trying again.
+  rateLimited: "Too many attempts. Please wait {seconds, plural, one {# second} other {# seconds}} before trying again."
   languageLabel: Language

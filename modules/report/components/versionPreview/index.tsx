@@ -10,6 +10,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Button from "@/components/button";
+import Scroller from "@/components/scroller";
 import { diffDocuments } from "@/modules/history/diff";
 import { historyActions, type HistoryPreview } from "@/modules/history/reducer";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -141,8 +142,11 @@ export const VersionPreview = ({ preview }: { preview: HistoryPreview }) => {
           <del className={styles.deleted}>{strings.history.removed}</del>
         </p>
       ) : null}
-      <div className={editorStyles.scroller}>
-        <EditorContent editor={editor} className={editorStyles.column} />
+      {/* The live editor's frame: the same text insets and scroll shadows as the report itself. */}
+      <div className={editorStyles.editor}>
+        <Scroller className={editorStyles.scroller} casts>
+          <EditorContent editor={editor} />
+        </Scroller>
       </div>
     </div>
   );

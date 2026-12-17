@@ -88,6 +88,7 @@ Other commands:
 | `yarn build`         | migrations against `DATABASE_URL` (skipped without it), then `next build` |
 | `yarn start:prod`    | serves a production build                                                 |
 | `yarn test`          | the jest suites (client in jsdom, server on an in-memory PGlite)          |
+| `yarn e2e`           | the Playwright suite in headless Chrome against the running workspace     |
 | `yarn typecheck`     | `tsc --noEmit`                                                            |
 | `yarn lint`          | ESLint over the project                                                   |
 | `yarn db:generate`   | generates a SQL migration from `server/db/schema.ts` (drizzle-kit)        |
@@ -166,6 +167,8 @@ yarn test
 
 `yarn test` runs jest with `NODE_OPTIONS=--experimental-vm-modules` and two workers. The flag is needed because PGlite, `@react-pdf/renderer` and the avatar library are ES modules only; started without it, the jest config stops at once and says so. Two projects share the config: `client` (jsdom: components, modules, store) and `server` (Node: the route layer and the services on an in-memory PGlite database). The server suites call the real route handlers, so they cover the API end to end: malformed, huge and deeply nested input, extra fields, a foreign id, XSS in text, a forged image, 409, 423, 429 and the hold. See [docs/operations.md](docs/operations.md#tests).
 
+`yarn e2e` walks through the workspace the way a radiologist does, in headless Chrome against the running development server: signing in with each role, the worklist, the viewer, writing, versions and signing a report, the helpers, working offline, settings, the dock, voice and the demo reset. It needs the three passwords in `RW_PASSWORD_RADIOLOGIST`, `RW_PASSWORD_ADMIN` and `RW_PASSWORD_TESTER`, starts by resetting the demo data, and leaves its report, traces and screenshots in `e2e-results/`. How it is arranged is in [docs/operations.md](docs/operations.md#end-to-end-suite).
+
 ## Deployment
 
 The stand runs on Vercel, the database on Neon, the files in Cloudflare R2. Vercel builds `master` on every push; `yarn build` applies the database migrations to `DATABASE_URL` before `next build`. There is no other CI. Setting up a deployment from nothing is described in [docs/operations.md](docs/operations.md#deployment).
@@ -173,7 +176,6 @@ The stand runs on Vercel, the database on Neon, the files in Cloudflare R2. Verc
 ## Known gaps
 
 - **Voice** (dictation and spoken commands) lives on the `voice` branch and is not merged into `master`. On `master` the Voice pane is a placeholder, the Settings → Voice rows are inert with a reason, and the server already stores the voice log (`/api/voice/*`).
-- **No end-to-end browser suite** yet; tests are jest unit, component and API suites.
 - **No error tracking service**; errors go to the structured server log only.
 - **One user and one locale** (English). Adding a locale is a line in `config/app.yaml` and a block in each `strings.yaml`.
 - **No desktop wrapper**; the app runs in the browser, and panes pop out into browser windows.

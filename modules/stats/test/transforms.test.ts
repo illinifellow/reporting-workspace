@@ -300,18 +300,19 @@ describe("pace, rates and date series", () => {
     expect(weekStartOf("2026-12-14")).toBe("2026-12-14");
   });
 
-  it("pushes overlapping end labels apart around their centre and leaves distant ones", () => {
+  // A label between two close lines is crossed by the upper one and reads as struck through.
+  it("stacks close end labels above the highest of their lines and leaves distant ones", () => {
     const spread = spreadLabels(
       [
-        { id: "you", y: 100 },
-        { id: "expected", y: 104 },
+        { id: "you", y: 104 },
+        { id: "expected", y: 100 },
+        { id: "usual", y: 102 },
       ],
       14,
     );
-    expect((spread.get("expected") ?? 0) - (spread.get("you") ?? 0)).toBe(14);
-    expect(((spread.get("you") ?? 0) + (spread.get("expected") ?? 0)) / 2).toBe(
-      102,
-    );
+    expect(spread.get("you")).toBe(100);
+    expect(spread.get("usual")).toBe(86);
+    expect(spread.get("expected")).toBe(72);
     const apart = spreadLabels(
       [
         { id: "a", y: 10 },

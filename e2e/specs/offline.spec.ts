@@ -1,0 +1,73 @@
+/**
+ * @file Working without a network: edits and a signature made offline wait on this computer (the
+ * Sync popover lists them), survive a reload, and reach the server once the connection returns.
+ *
+ * Breaks when an offline edit or signature is lost, the Sync popover stops showing the real queue,
+ * the workspace no longer opens offline, or the queue does not drain when the network is back.
+ */
+import { caseOwnedBy } from "@/e2e/config";
+import { expect, test } from "@/e2e/support/fixtures";
+
+/** Requests and console lines an offline browser produces on purpose. */
+test.use({
+  allowErrors: [
+    "ERR_INTERNET_DISCONNECTED",
+    "Failed to fetch",
+    "ERR_NETWORK_CHANGED",
+  ],
+});
+
+/** Offline edit and Sign wait in the queue, survive a reload and drain when back online. */
+test("queues an offline edit and signature, then delivers them", async ({
+  page,
+  context,
+  workspace,
+  api,
+}) => {
+  const patient = caseOwnedBy("offline");
+  const row = await workspace.openCase(patient);
+  // A second visit once the service worker runs: it controls the page and keeps what it loads,
+  // the viewer and the first images included.
+  await expect
+    .poll(() =>
+      page.evaluate(() => navigator.serviceWorker.controller !== null),
+    )
+    .toBe(true);
+  await page.reload();
+  await workspace.waitForReport();
+  await workspace.waitForImages();
+  await workspace.typeAtEnd(" Online part.");
+  await workspace.waitForSaved();
+  const sync = workspace.rail.getByRole("button", { name: "Sync" });
+  await sync.click();
+  const popover = page.locator('[data-surface="sync"]');
+  await expect(popover).toContainText("Everything is saved");
+  await page.keyboard.press("Escape");
+  await context.setOffline(true);
+  const offlineText = `Written offline ${Date.now() % 100000}.`;
+  await workspace.typeAtEnd(` ${offlineText}`);
+  await expect(workspace.statusBar).toContainText(/offline/i);
+  await workspace.reportButton("Sign").click();
+  await expect(workspace.pane("report")).toContainText(
+    "Signed — waiting for connection",
+  );
+  await sync.click();
+  await expect(popover).toContainText("You're offline.");
+  await expect(popover).toContainText("Signature");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await workspace.waitForReport();
+  await expect(workspace.editor).toContainText(offlineText);
+  await expect(workspace.pane("report")).toContainText(
+    "Signed — waiting for connection",
+  );
+  await context.setOffline(false);
+  await expect
+    .poll(async () => (await api.caseOf(patient)).status)
+    .toBe("on_hold");
+  expect(
+    JSON.stringify((await api.caseDetail(row.id)).report.document),
+  ).toContain(offlineText);
+  await sync.click();
+  await expect(popover).toContainText("Everything is saved");
+});

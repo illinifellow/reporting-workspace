@@ -175,13 +175,13 @@ export function* loadReportSaga(
     }
     const journal: OutboxRow[] = yield call(listRows);
     const lane = journal.filter((row) => row.lane === reportLane(caseId));
+    const signQueued = lane.some(
+      (row) => row.kind === REPORT_WRITE_KINDS.sign && row.state !== "failed",
+    );
     yield put(
       reportActions.GET_REPORT_SUCCEEDED({
         caseId,
-        signQueued: lane.some(
-          (row) =>
-            row.kind === REPORT_WRITE_KINDS.sign && row.state !== "failed",
-        ),
+        signQueued,
         caseStatus: detail.case.status,
         seq,
         kind: detail.report.kind,
@@ -209,7 +209,9 @@ export function* loadReportSaga(
       if (!lane.some((write) => write.request.path === KEY_IMAGE_PATH + row.id))
         yield call(appendWrite, yield call(keyImageWrite, row, subject));
     }
-    if (unsavedDocument) yield put(reportActions.RETRY_SAVE());
+    // A queued sign names the text waiting ahead of it in the journal (edits are locked since); saving
+    // it again would put a newer version behind the sign, which the server then refuses as stale.
+    if (unsavedDocument && !signQueued) yield put(reportActions.RETRY_SAVE());
     else if (queued.length) yield put(outboxActions.KICK());
   } catch (error) {
     logger.error("report load failed", { caseId }, error);

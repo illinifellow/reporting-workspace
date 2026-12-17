@@ -45,6 +45,8 @@
 
 .viewer {
   height: 100%;
+  // Never narrower than an open viewer pane: folded to a strip, the stage clips it instead.
+  min-width: var(--viewerMinWidth);
   // The viewer's own width decides its layout: a narrow viewer gives its room to the images.
   container: viewerPane / inline-size;
   // Every layer OHIF stacks (its overlays and our level labels included) stays inside the

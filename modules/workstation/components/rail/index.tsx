@@ -16,6 +16,7 @@ import classnames from "classnames";
 import {
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -67,6 +68,21 @@ export const paneStateWord = (
           : "open";
 
 /** How the Sync item draws each state of the journal. */
+/** A store that never changes, for telling the hydrating render from the ones after it. */
+const subscribeNever = () => () => undefined;
+
+/**
+ * Whether the client has hydrated: `false` on the server and while hydrating, `true` after.
+ *
+ * @returns The flag.
+ */
+const useHydrated = (): boolean =>
+  useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+
 const SYNC_MARK_KINDS = {
   saved: "positive",
   sending: "spin",
@@ -254,7 +270,11 @@ export const Rail = () => {
   const screen = useAppSelector(selectScreen);
   const statuses = useAppSelector(selectPaneStatuses);
   const syncOpen = useAppSelector(selectSyncOpen);
-  const syncMark = useAppSelector(selectSyncMark);
+  // The server knows nothing of this computer's queue or connection: until hydration ends the
+  // rail shows the mark the server drew, so a page opened offline hydrates without a mismatch.
+  const hydrated = useHydrated();
+  const clientSyncMark = useAppSelector(selectSyncMark);
+  const syncMark = hydrated ? clientSyncMark : "saved";
   const profile = useAppSelector(selectProfile);
   const role = useAppSelector(selectRole);
   const [menuPane, setMenuPane] = useState<PaneId | null>(null);

@@ -27,6 +27,13 @@ serviceWorker:
     - /api/
     - /_next/webpack-hmr
     - /_next/static/webpack/
+  # Reads under a bypassed prefix that a reload without a network still needs (the worklist, the open
+  # case and its report, the user and the settings): answered from the network first and kept, then
+  # from the kept answer while offline.
+  keptReads:
+    - /api/cases
+    - /api/me
+    - /api/state
   images:
     prefix: /dicom-web/
     cacheName: reporting-workspace-images

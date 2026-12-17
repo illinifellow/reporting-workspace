@@ -7,7 +7,7 @@
  * with the status and body, so a test fails at the call that went wrong.
  */
 import type { APIRequestContext, APIResponse } from "@playwright/test";
-import { BASE_URL } from "@/e2e/config";
+import { BASE_URL, E2E_CONFIG } from "@/e2e/config";
 
 /** One row of `GET /api/cases`. */
 export interface CaseRow {
@@ -38,6 +38,9 @@ export interface CaseDetail {
 
 const ORIGIN_HEADERS = { origin: BASE_URL };
 
+/** How long one call may take: the development server can be busy compiling. */
+const TIMEOUT = { timeout: E2E_CONFIG.timeouts.navigation };
+
 /** The workspace API bound to one browser context's session. */
 export class WorkspaceApi {
   constructor(private readonly request: APIRequestContext) {}
@@ -61,7 +64,7 @@ export class WorkspaceApi {
   /** @returns Every case of the worklist (one page of the largest size). */
   async cases(): Promise<CaseRow[]> {
     const body = await this.json<{ cases: CaseRow[] }>(
-      await this.request.get("/api/cases?limit=50"),
+      await this.request.get("/api/cases?limit=50", TIMEOUT),
       "GET /api/cases",
     );
     return body.cases;
@@ -70,7 +73,7 @@ export class WorkspaceApi {
   /** @returns The number of cases per status. */
   async totals(): Promise<Record<CaseRow["status"], number>> {
     const body = await this.json<{ totals: Record<CaseRow["status"], number> }>(
-      await this.request.get("/api/cases?limit=1"),
+      await this.request.get("/api/cases?limit=1", TIMEOUT),
       "GET /api/cases totals",
     );
     return body.totals;
@@ -95,7 +98,7 @@ export class WorkspaceApi {
    */
   async caseDetail(id: string): Promise<CaseDetail> {
     return this.json<CaseDetail>(
-      await this.request.get(`/api/cases/${id}`),
+      await this.request.get(`/api/cases/${id}`, TIMEOUT),
       `GET /api/cases/${id}`,
     );
   }
@@ -106,7 +109,10 @@ export class WorkspaceApi {
    */
   async versions(id: string): Promise<VersionRow[]> {
     const body = await this.json<{ versions: VersionRow[] }>(
-      await this.request.get(`/api/cases/${id}/report/versions?limit=50`),
+      await this.request.get(
+        `/api/cases/${id}/report/versions?limit=50`,
+        TIMEOUT,
+      ),
       `GET versions of ${id}`,
     );
     return body.versions;
@@ -124,6 +130,7 @@ export class WorkspaceApi {
     address: string,
   ): Promise<{ status: number; retryAfter: string | null }> {
     const response = await this.request.post("/api/session", {
+      ...TIMEOUT,
       headers: { ...ORIGIN_HEADERS, "x-forwarded-for": address },
       data: { password },
     });

@@ -149,7 +149,24 @@ Two jest projects share one config (built on `next/jest`, SWC transform, `.env` 
 
 The server suites (`server/test/`) call the real route handlers through `server/test/harness.ts`, so they test the API end to end: sign-in, sessions, the route layer (405, 401, 403, origin, epoch, 429, 413, 415, 422 depth and size, malformed JSON, extra fields), case reads, versions with 409 and 423, sign and hold, key image uploads (forged files, mismatched pixels), storage, DICOMweb, snapshot conversion, the phantom generator, statistics facts and metrics, the AI helpers on the fake provider, and the endpoint registry. Client suites cover the dock layout algebra, the merge, the laterality check, the validator, the outbox drain and journal, state sync, the keymap, the command layer, the caption builder, history grouping and difference, and the components.
 
-There is no end-to-end browser suite yet.
+### End-to-end suite
+
+`yarn e2e` drives the running workspace in headless Google Chrome with Playwright. It expects the development server (`yarn start`, https://localhost:3000) to be up, and the three sign-in passwords in the shell that starts it:
+
+```bash
+export RW_PASSWORD_RADIOLOGIST=… RW_PASSWORD_ADMIN=… RW_PASSWORD_TESTER=…
+yarn e2e                                  # the whole suite
+yarn e2e e2e/specs/viewer.spec.ts --no-deps   # one spec, without the exclusive tests after it
+E2E_BASE_URL=https://r.illinifellow.com yarn e2e   # against a deployed stand
+```
+
+Before the first test the global setup waits until the sign-in page answers, signs every role in once (each from its own client address, so the server's per-address sign-in limit never slows a test), resets the demo data with settings, and writes down every case's status; `E2E_RESET=0` skips the reset for a quick rerun of tests whose cases are untouched. A reset is limited to five an hour per user on the server, so a full run spends one at the start and one in the demo-reset test.
+
+What is configurable lives in `e2e/config/e2e.yaml`: the address, timeouts, the window size, the worker count (at most two, fewer when the machine is busy; `E2E_WORKERS` fixes it), the case each test owns, the Chrome flags of the fake microphone, and the console messages a page may show. The tests run in two Playwright projects: `parallel` holds the tests that each own a case and run side by side; `exclusive` (`e2e/specs/exclusive.spec.ts`, which runs the modules under `e2e/specs/exclusive/` in order: worklist view, settings, dock, demo reset) changes what every browser of the user shares, so it runs as the parallel project's teardown, after every parallel test whatever their result, one test at a time, the demo reset last.
+
+Every test fails on an unexpected console error, page error or failed request. The routes backed by a language model (conclusion, review, the voice planner) are answered by deterministic stand-ins in the browser (`e2e/support/models.ts`), so a run neither depends on the model's wording nor spends its quota; the conclusion stand-in still saves the new version through the server. Voice runs on a scripted recogniser that stands in for the browser's speech recognition (`e2e/support/speech.ts`).
+
+Each run writes into `e2e-results/<run stamp>/` (ignored by git): `summary.md` with every test's result, steps and durations, console and page errors and failed requests; the HTML report in `report/`; and a trace and screenshot of every failure in `artifacts/` (`npx playwright show-trace <trace.zip>`).
 
 Other checks:
 

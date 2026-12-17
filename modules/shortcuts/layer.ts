@@ -3,6 +3,7 @@
  *
  * Tier 1: a chord bound to a command invokes it (a pane's command only while that pane has the
  * focus). Inside a text field only chords with a modifier count; single keys belong to the text.
+ * A dismiss chord (`dismissChords`, Escape) whose command cannot run now is left to the page untold.
  * Tier 2: a tap of the leader key (shorter than `holdMs`) arms the leader; the next letter picks
  * an area, the one after it the command. While armed, the status bar shows a short mono hint
  * ("Space · W V R D P S", then "Space W · F M C …"); Escape, an unknown letter or the
@@ -16,6 +17,7 @@ import { isMacHost } from "@/modules/platform";
 import type { UnknownAction } from "@reduxjs/toolkit";
 import { COMMANDS } from "@/modules/command/catalog";
 import { commandActions } from "@/modules/command/reducer";
+import { selectCommandBlock } from "@/modules/command/selectors";
 import { chordFromEvent, isTextTarget } from "@/modules/shortcuts/chord";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import {
@@ -171,6 +173,12 @@ export const createKeyboardLayer = (
       selectFocusedPane(state),
     );
     if (!id) return;
+    // Nothing to dismiss: the key stays the page's and no refusal is told.
+    if (
+      SHORTCUTS_CONFIG.dismissChords.includes(chord) &&
+      selectCommandBlock(state, id)
+    )
+      return;
     event.preventDefault();
     invoke(id);
   };

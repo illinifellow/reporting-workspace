@@ -1,0 +1,80 @@
+/**
+ * @file Signing: a signed report goes on hold with a countdown on Reopen, reopens into an editable
+ * draft, signs again, and the next unread case opens by itself; a report failing the sign checks
+ * cannot be signed and the reader is told why.
+ *
+ * Breaks when Sign stops putting the case on hold, the countdown or Reopen disappear, a reopened
+ * report stays locked, the next case stops opening after a signature, or a report without its
+ * required sections can be signed.
+ */
+import { caseOwnedBy } from "@/e2e/config";
+import { expect, test } from "@/e2e/support/fixtures";
+
+/**
+ * Sign → on hold with a countdown → Reopen → editable again → Sign → the next unread case opens.
+ */
+test("signs, reopens during the hold and signs again", async ({
+  page,
+  workspace,
+  api,
+}) => {
+  const patient = caseOwnedBy("sign");
+  const row = await workspace.openCase(patient);
+  await workspace.typeAtEnd(" Signed by the end-to-end check.");
+  await workspace.waitForSaved();
+  await workspace.reportButton("Sign").click();
+  await expect
+    .poll(async () => (await api.caseOf(patient)).status)
+    .toBe("on_hold");
+  await expect(page).not.toHaveURL(new RegExp(`/case/${row.id}$`));
+  await page.goto(`/case/${row.id}`);
+  await workspace.waitForReport();
+  const reopen = workspace.reportButton(/^Reopen · \d+:\d{2}$/);
+  await expect(reopen).toBeVisible();
+  const first = await reopen.innerText();
+  await expect(reopen).not.toHaveText(first);
+  await expect(workspace.editor).toHaveAttribute("contenteditable", "false");
+  await reopen.click();
+  await expect(workspace.reportButton("Sign")).toBeVisible();
+  await expect(workspace.editor).toHaveAttribute("contenteditable", "true");
+  await expect
+    .poll(async () => (await api.caseOf(patient)).status)
+    .toBe("draft");
+  const unreadBefore = (await api.cases())
+    .filter((entry) => entry.status === "unread")
+    .map((entry) => entry.id);
+  await workspace.reportButton("Sign").click();
+  await expect
+    .poll(async () => (await api.caseOf(patient)).status)
+    .toBe("on_hold");
+  await expect(page).toHaveURL(/\/case\/[0-9a-f-]{36}$/);
+  await expect(page).not.toHaveURL(new RegExp(`/case/${row.id}$`));
+  const openedId = page.url().split("/case/")[1];
+  expect(unreadBefore).toContain(openedId);
+});
+
+/**
+ * A report whose required sections are gone cannot be signed: Sign is disabled and says why, and
+ * Undo brings the text back.
+ */
+test("refuses to sign a report that fails the sign checks", async ({
+  workspace,
+  api,
+}) => {
+  const patient = caseOwnedBy("validation");
+  await workspace.openCase(patient);
+  const sign = workspace.reportButton("Sign");
+  await expect(sign).toBeEnabled();
+  await workspace.reportButton("Clear the report").click();
+  await expect(workspace.editor.getByRole("heading")).toHaveCount(0);
+  await expect(sign).toBeDisabled();
+  await expect(sign).toHaveAttribute(
+    "title",
+    /needs a fix before it can be signed/,
+  );
+  await expect(workspace.reportButton(/things to check$/)).toBeVisible();
+  expect((await api.caseOf(patient)).status).not.toBe("on_hold");
+  await workspace.reportButton("Undo").click();
+  await expect(workspace.editor.getByRole("heading").first()).toBeVisible();
+  await expect(sign).toBeEnabled();
+});

@@ -18,4 +18,19 @@ describe("service worker URL", () => {
       bypassPrefixes.some((prefix) => images.prefix.startsWith(prefix)),
     ).toBe(false);
   });
+
+  /**
+   * The reads a reload needs offline reach the worker as `keep`, and each lies under a bypassed
+   * prefix (otherwise the shell rule keeps it already and the entry means nothing).
+   */
+  it("hands the worker the reads it keeps for an offline reload", () => {
+    const { keptReads, bypassPrefixes } = OUTBOX_CONFIG.serviceWorker;
+    const params = new URL(serviceWorkerUrl(), "https://host").searchParams;
+    expect(params.getAll("keep")).toEqual(keptReads);
+    expect(keptReads.length).toBeGreaterThan(0);
+    for (const prefix of keptReads)
+      expect(bypassPrefixes.some((bypass) => prefix.startsWith(bypass))).toBe(
+        true,
+      );
+  });
 });

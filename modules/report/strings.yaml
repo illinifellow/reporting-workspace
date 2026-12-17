@@ -39,7 +39,7 @@ en:
     conclusionWritten: The conclusion was added to the report.
     conclusionFailed: "The conclusion could not be written: {reason}"
     reviewing: Reviewing the report…
-    reviewDone: "The review has {count} suggestions. They are in Checks."
+    reviewDone: "The review has {count, plural, one {# suggestion. It is} other {# suggestions. They are}} in Checks."
     reviewClean: The review found nothing to change.
     reviewFailed: "The review could not run: {reason}"
     suggestionStale: That part of the report changed since the review, so the suggestion was removed.
@@ -66,7 +66,7 @@ en:
     saving: Saving report…
     failed: The report is not saved yet
     offline: "You're offline. Changes are kept on this computer"
-    offlineWaiting: "Offline — {count} changes waiting"
+    offlineWaiting: "Offline — {count, plural, one {# change} other {# changes}} waiting"
     signQueued: Signed — waiting for connection
     conflict: The report was changed in another window
     loading: Loading report…
@@ -90,7 +90,7 @@ en:
     signed: Signed
     sentToClinic: Sent to the clinic
     readOnly: read-only
-    openChecks: "{count} things to check"
+    openChecks: "{count, plural, one {# thing} other {# things}} to check"
   panels:
     close: Close
     checks: Checks
@@ -118,7 +118,7 @@ en:
     added: Added text
     removed: Removed text
     you: you
-    session: "{count} saves"
+    session: "{count, plural, one {# save} other {# saves}}"
     kinds:
       prefill: Prefill
       edit: Saved
@@ -127,20 +127,20 @@ en:
       conclusion: Generate conclusion
       signed: Signed
     summary:
-      words: "{sign}{count} words"
+      words: "{sign}{count, plural, one {# word} other {# words}}"
       imageAdded: 1 image added
-      imagesAdded: "{count} images added"
+      imagesAdded: "{count, plural, one {# image} other {# images}} added"
       imageRemoved: 1 image removed
-      imagesRemoved: "{count} images removed"
+      imagesRemoved: "{count, plural, one {# image} other {# images}} removed"
     today: Today
     yesterday: Yesterday
   conflict:
     title: This report was edited in two places
     body: "While you were working here, the same report was changed in another window or on another computer. The two versions are different and can't be combined automatically. Choose which one to continue with — the other one stays in the report history."
     ours: Keep the text in this window
-    oursDetail: "Your latest edit at {time}, {count} changes not saved yet"
+    oursDetail: "Your latest edit at {time}, {count, plural, one {# change} other {# changes}} not saved yet"
     theirs: "Use the version saved at {time}"
-    theirsDetail: "Saved from another window, {words} words"
+    theirsDetail: "Saved from another window, {words, plural, one {# word} other {# words}}"
     compare: Compare
     hideCompare: Hide comparison
     continue: Continue

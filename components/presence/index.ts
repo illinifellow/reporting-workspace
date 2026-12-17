@@ -10,7 +10,8 @@
  * element with no exit motion unmounts at once. Reopening while it leaves keeps it and drops the
  * mark, so the stylesheet carries it back.
  */
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
+import { useIsomorphicLayoutEffect } from "@/components/layouteffect";
 
 /** What {@link usePresence} returns. */
 export interface Presence<T extends Element> {
@@ -36,10 +37,10 @@ export const usePresence = <T extends Element = HTMLElement>(
   const ref = useRef<T>(null);
   const [mounted, setMounted] = useState(open);
   const exiting = mounted && !open;
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (open) setMounted(true);
   }, [open]);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!exiting) return;
     // Reading the animations flushes styles, so the exit transition `data-exiting` starts is there.
     const animations = (ref.current?.getAnimations?.() ?? []).filter(

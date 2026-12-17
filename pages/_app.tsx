@@ -18,7 +18,7 @@ import { ensureMonoFontLoaded } from "@/modules/monoFont";
 import { registerServiceWorker } from "@/modules/outbox";
 import { ReauthCover } from "@/modules/reauth/cover";
 import { THEME_CONFIG, ThemeProvider, themeFromCookie } from "@/modules/theme";
-import { createStore } from "@/store/configureStore";
+import { pageStore } from "@/store/configureStore";
 import "@/pages/styles.scss";
 import "@/modules/ohifext/look.scss";
 
@@ -34,7 +34,7 @@ const readRenderedTheme = (): string =>
       themeFromCookie(document.cookie));
 
 const App = ({ Component, pageProps }: AppProps) => {
-  const [store] = useState(createStore);
+  const [store] = useState(pageStore);
   const [initialTheme] = useState(readRenderedTheme);
   useEffect(() => {
     ensureMonoFontLoaded();

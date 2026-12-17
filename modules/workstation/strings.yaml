@@ -85,14 +85,14 @@ en:
     title: Sync
     allSaved: Everything is saved
     savedAt: " · saved {time}"
-    waiting: "{count} changes are waiting to be sent"
-    failed: "We couldn't send {count} changes"
+    waiting: "{count, plural, one {# change is} other {# changes are}} waiting to be sent"
+    failed: "We couldn't send {count, plural, one {# change} other {# changes}}"
     offline: You're offline. Your changes are kept on this computer and sent when the connection returns.
     retryNow: Retry now
     retryHint: Send every waiting change again now
     close: Close
     entry: "{what} · {subject}"
-    entryMeta: "Made at {time} · tried {attempts} times"
+    entryMeta: "Made at {time} · tried {attempts, plural, one {# time} other {# times}}"
     discard: Discard
     discardHint: Remove this change from this computer. It will not be sent.
     kinds:

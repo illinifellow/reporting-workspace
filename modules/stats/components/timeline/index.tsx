@@ -1,7 +1,8 @@
 /**
  * Work stretches on a clock axis, one row per day: each stretch a rounded pill (grey; the stretch in
  * progress in the highlight colour), breaks as a dotted hairline between them, labelled hour ticks
- * above with faint vertical grid lines, an optional "now" marker. Rows can carry a label on the left (dates) and
+ * above with faint vertical grid lines, an optional "now" marker (its label under the rows, clear of the
+ * hour labels). Rows can carry a label on the left (dates) and
  * be drawn compact (thin pills, no labels) when there are many. Data, labels and tooltip text come
  * through props.
  */
@@ -74,7 +75,9 @@ export const Timeline = ({
   const right = width - geometry.side;
   const top = geometry.top;
   const bottom = top + rows.length * pitch - (pitch - bar);
-  const height = bottom + offset;
+  // The marker's label sits under the rows, clear of the hour labels above them.
+  const markerLabelY = bottom + 2 * offset;
+  const height = marker ? markerLabelY + offset / 2 : bottom + offset;
   const x = linear(
     [frame[0] * MINUTES_PER_HOUR, frame[1] * MINUTES_PER_HOUR],
     [left, right],
@@ -226,8 +229,9 @@ export const Timeline = ({
               />
               <text
                 className={chartStyles.labelHighlight}
-                x={x(marker.at) + offset}
-                y={top - offset}
+                x={x(marker.at)}
+                y={markerLabelY}
+                textAnchor={x(marker.at) > (left + right) / 2 ? "end" : "start"}
               >
                 {marker.label}
               </text>

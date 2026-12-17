@@ -106,7 +106,7 @@ export const VOICE_INITIAL_STATE: VoiceState = {
 /**
  * The log of a new session: its stored utterances, then the phrases still being carried out —
  * one that opened another case keeps running and is logged in that case's session, numbered after
- * its stored phrases.
+ * its stored phrases. A phrase both live and stored appears once, as its live copy.
  *
  * @param current - The log being left.
  * @param incoming - The new session's stored utterances.
@@ -117,9 +117,13 @@ const carryLive = (
   incoming: readonly VoiceUtterance[],
 ): VoiceUtterance[] => {
   const live = current.filter((utterance) => utterance.live);
-  let next = incoming.reduce((top, entry) => Math.max(top, entry.seq + 1), 0);
+  const liveIds = new Set(live.map((utterance) => utterance.id));
+  // A live phrase the server already stores comes back in `incoming`; the live copy, which still
+  // follows its running steps, is the one kept.
+  const stored = incoming.filter((utterance) => !liveIds.has(utterance.id));
+  let next = stored.reduce((top, entry) => Math.max(top, entry.seq + 1), 0);
   return [
-    ...incoming,
+    ...stored,
     ...live.map((utterance) => ({ ...utterance, seq: next++ })),
   ];
 };
