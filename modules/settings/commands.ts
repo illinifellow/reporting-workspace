@@ -353,6 +353,7 @@ export const SETTINGS_COMMANDS: readonly CommandDescriptor[] = [
     id: "profile.signOut",
     area: "profile",
     icon: LuLogOut,
+    pending: (state) => state.user.requests.deleteSession === "pending",
     run: () => userActions.DELETE_SESSION(),
   },
 ];

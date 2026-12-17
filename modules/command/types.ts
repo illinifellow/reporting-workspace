@@ -17,6 +17,7 @@ import type { ViewerFacts } from "@/modules/ohifext/selectors";
 import type { Preferences } from "@/modules/settings/config";
 import type { SortKey } from "@/modules/worklist/config";
 import type { PaneId } from "@/modules/workstation/panes";
+import type { RootState } from "@/store/state";
 
 /** Where a command lives: the leader map's rows plus the commands with no leader area. */
 export type CommandArea =
@@ -141,6 +142,11 @@ export interface CommandDescriptor {
    * `reasons` block) shown on the button's title, in the palette and in the status bar.
    */
   when?: (context: CommandContext, args: unknown) => string | null;
+  /**
+   * Whether the action the command started is still running, read from its slice's `requests`;
+   * every button and menu row of the command then shows a spinner and stays inert. Absent: never.
+   */
+  pending?: (state: RootState) => boolean;
   /**
    * The handler: the actions that carry the command out (dispatched in order), or `null` when
    * there is nothing to do.

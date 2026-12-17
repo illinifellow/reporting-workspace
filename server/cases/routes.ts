@@ -26,6 +26,7 @@ import {
   errorResponse,
   SESSION_ERRORS,
   TIMESTAMP_SCHEMA,
+  CASE_ID_SCHEMA,
   UUID_SCHEMA,
   ZONE_SCHEMA,
 } from "@/server/http/schemas";
@@ -44,7 +45,7 @@ const VERSION_KIND_SCHEMA = z.enum([
 ]);
 
 /** Path params of case routes. */
-const CASE_PARAMS_SCHEMA = z.object({ id: UUID_SCHEMA }).strict();
+const CASE_PARAMS_SCHEMA = z.object({ id: CASE_ID_SCHEMA }).strict();
 
 /** A dataset epoch carried by writes. */
 const EPOCH_SCHEMA = z.number().int().min(1).max(2_147_483_647);
@@ -184,7 +185,7 @@ export const listCasesRoute = defineRoute({
           cases: z.array(
             z
               .object({
-                id: UUID_SCHEMA,
+                id: CASE_ID_SCHEMA,
                 status: CASE_STATUS_SCHEMA,
                 holdUntil: TIMESTAMP_SCHEMA.nullable(),
                 signedAt: TIMESTAMP_SCHEMA.nullable(),
@@ -256,7 +257,7 @@ export const getCaseRoute = defineRoute({
         .object({
           case: z
             .object({
-              id: UUID_SCHEMA,
+              id: CASE_ID_SCHEMA,
               status: CASE_STATUS_SCHEMA,
               latestSeq: SEQ_SCHEMA,
               holdUntil: TIMESTAMP_SCHEMA.nullable(),
@@ -385,7 +386,7 @@ export const getVersionRoute = defineRoute({
   rateLimit: { routeClass: "read", by: "user" },
   params: z
     .object({
-      id: UUID_SCHEMA,
+      id: CASE_ID_SCHEMA,
       seq: z.coerce.number().int().min(1).max(2_147_483_647),
     })
     .strict(),

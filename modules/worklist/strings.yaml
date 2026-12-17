@@ -42,7 +42,6 @@ en:
     description: Choose the columns the worklist table shows. Every column sorts the list when you press its header.
     fixed: The patient's name opens the case, so this column always shows.
   copyAccession: "Copy the accession {accession}"
-  copied: Copied
   copyFailed: We couldn't copy the accession. Please select it and copy it by hand.
   inQueue: "In queue {duration}"
   durationMinutes: "{count} min"

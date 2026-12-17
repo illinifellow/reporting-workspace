@@ -192,7 +192,7 @@ Viewer shortcuts are in the [Viewer](#viewer) table. Every command and its keys 
 
 Settings open full screen (`Mod+,`, or the gear in the side bar). Sections:
 
-- **Profile** — your name as signed on reports, handle, role, your picture (a generated portrait or initials; click it to draw a new one), Sign out.
+- **Profile** — your name as signed on reports, handle, role, your picture (a generated portrait or initials; click it to draw a new one). Sign out is in the avatar menu.
 - **Display** — theme (Graphite, dark; Milk, light), text size (Small, Medium, Large), bionic reading (the start of each word in bold).
 - **Workflow** — pin the active case to the top of the worklist, open the next case automatically after signing, fix look-alike letters, the worklist table's columns.
 - **Viewer** — Multiviewer, the layout of the target viewer and of prior viewers, the series order (plane and weighting, for example sagittal T2 first), compare with the prior automatically, sync scrolling automatically, and resets for each.

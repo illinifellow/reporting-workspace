@@ -1,6 +1,7 @@
 # Strings of the sign-in screen.
 en:
   title: Reporting Workspace
+  signingInAs: Signing in as
   passwordLabel: Password
   passwordPlaceholder: Enter your password
   submit: Sign in

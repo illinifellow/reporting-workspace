@@ -8,6 +8,7 @@ import {
   errorResponse,
   SESSION_ERRORS,
   TIMESTAMP_SCHEMA,
+  CASE_ID_SCHEMA,
   UUID_SCHEMA,
 } from "@/server/http/schemas";
 import {
@@ -40,7 +41,7 @@ const SESSION = z
   .object({
     id: UUID_SCHEMA,
     userId: UUID_SCHEMA,
-    caseId: UUID_SCHEMA.nullable(),
+    caseId: CASE_ID_SCHEMA.nullable(),
     title: z.string(),
     startedAt: TIMESTAMP_SCHEMA,
     endedAt: TIMESTAMP_SCHEMA.nullable(),
@@ -88,7 +89,7 @@ export const listSessionsRoute = defineRoute({
   tags: ["voice"],
   access: { kind: "session", capability: "cases.read" },
   rateLimit: { routeClass: "read", by: "user" },
-  query: z.object({ caseId: UUID_SCHEMA.optional() }).strict(),
+  query: z.object({ caseId: CASE_ID_SCHEMA.optional() }).strict(),
   responses: {
     200: {
       description: "Up to 100 sessions.",
@@ -178,7 +179,7 @@ export const postUtteranceRoute = defineRoute({
       session: z
         .object({
           id: UUID_SCHEMA,
-          caseId: UUID_SCHEMA.nullable(),
+          caseId: CASE_ID_SCHEMA.nullable(),
           title: z.string().min(1).max(200),
           startedAt: MOMENT,
         })

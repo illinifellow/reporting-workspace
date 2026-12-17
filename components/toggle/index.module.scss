@@ -1,0 +1,112 @@
+/**
+ * toggle: the shared on/off switch.
+ *
+ * A switch, not a tick: the reader sees the knob resting on one side, and pressing it slides the
+ * knob and turns the track the accent. The states differ by POSITION and COLOUR, never colour alone.
+ *
+ * All CSS: the native `input` is the control (platform keys, focus order, announcement), and
+ * everything visible is drawn from its `:checked` and `:disabled` on the siblings after it.
+ *
+ * The track stands one glyph high, a little UNDER the buttons beside it, since a switch shows a
+ * state rather than an action; the knob is the track less two hairlines each side, the corner is the
+ * product's stadium. The knob is the track's `::after`, so the switch is two elements.
+ */
+.toggle {
+  // One measure drives the drawing: width, knob, insets and travel derive from the track height,
+  // so a second size is one declaration.
+  --toggleTrack: var(--iconSize);
+  // The knob's inset, two hairlines, so the groove shows around it at both ends.
+  --toggleInset: 0.13rem;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+
+  // The real control, operable but not drawn: laid exactly over the track so a press lands on the
+  // input itself; its focus ring is drawn on the track below.
+  .input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: var(--opacityHidden);
+    cursor: inherit;
+  }
+
+  .track {
+    position: relative;
+    display: inline-block;
+    // Half again as wide as tall: the knob's travel reads as a move without the switch becoming a bar.
+    width: calc(var(--toggleTrack) * 1.71);
+    height: var(--toggleTrack);
+    border-radius: var(--radiusRound);
+    // Its own colour rather than a surface rung (a surface tone vanished on the dark panel); the
+    // faint inset line says the knob sits IN a groove without drawing a border.
+    background-color: var(--switchTrackBgColor);
+    box-shadow: var(--switchTrackShadow);
+    transition:
+      background-color var(--durationFast) ease,
+      box-shadow var(--durationFast) ease;
+
+    // The knob: no content, no events, only seen, so a pseudo-element. Inset by two hairlines, so
+    // it reads as a disc travelling in a groove rather than a plug filling it.
+    &::after {
+      content: "";
+      position: absolute;
+      top: var(--toggleInset);
+      left: var(--toggleInset);
+      width: calc(var(--toggleTrack) - var(--toggleInset) * 2);
+      height: calc(var(--toggleTrack) - var(--toggleInset) * 2);
+      border-radius: 50%;
+      background-color: var(--switchKnobBgColor);
+      box-shadow: var(--elevationSm);
+      transition: transform var(--durationFast) ease;
+    }
+  }
+
+  &:hover .track {
+    background-color: color-mix(
+      in srgb,
+      var(--switchTrackBgColor) 82%,
+      var(--textColor)
+    );
+  }
+
+  // ON: the track takes the accent and drops the groove (a shadow inside a lit track reads as dirt).
+  .input:checked ~ .track {
+    background-color: var(--accentColor);
+    box-shadow: none;
+  }
+
+  // Travel = track width less the knob and its insets, so the knob ends as far from the trailing
+  // edge as it started from the leading one.
+  .input:checked ~ .track::after {
+    transform: translateX(calc(var(--toggleTrack) * 0.71));
+  }
+
+  &:hover .input:checked ~ .track {
+    background-color: var(--accentHoverColor);
+  }
+
+  // The app's focus ring, moved onto the track because the input is not drawn.
+  .input:focus-visible ~ .track {
+    outline: 0.0625rem solid var(--accentColor);
+    outline-offset: var(--focusRingOffsetOutside);
+  }
+
+  // COMPACT: the same drawing on a smaller measure for dense lists; only the track and the inset
+  // are restated, the rest follows.
+  &._compact {
+    --toggleTrack: 0.93rem;
+    --toggleInset: 0.11rem;
+  }
+
+  // Disabled stays readable, only dimmed, so an unavailable setting still states its value.
+  &._disabled {
+    cursor: default;
+    opacity: var(--opacityDimmed);
+  }
+}

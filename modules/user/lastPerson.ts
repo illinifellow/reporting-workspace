@@ -9,7 +9,7 @@ const STORAGE_KEY = "lastPerson";
 /**
  * Remembers the person for the next sign-in surface.
  *
- * @param person - The name and portrait seed of the signed-in reader.
+ * @param person - The signed-in reader as the sign-in card draws them.
  */
 export const rememberPerson = (person: LoginUser) => {
   window.localStorage.setItem(
@@ -17,6 +17,8 @@ export const rememberPerson = (person: LoginUser) => {
     JSON.stringify({
       displayName: person.displayName,
       avatarSeed: person.avatarSeed,
+      showLikeness: person.showLikeness,
+      tint: person.tint,
     }),
   );
 };
@@ -30,12 +32,21 @@ export const readRememberedPerson = (): LoginUser | undefined => {
     const stored: unknown = JSON.parse(
       window.localStorage.getItem(STORAGE_KEY) ?? "null",
     );
-    return stored &&
-      typeof stored === "object" &&
-      typeof (stored as LoginUser).displayName === "string" &&
-      typeof (stored as LoginUser).avatarSeed === "string"
-      ? (stored as LoginUser)
-      : undefined;
+    if (
+      !stored ||
+      typeof stored !== "object" ||
+      typeof (stored as LoginUser).displayName !== "string" ||
+      typeof (stored as LoginUser).avatarSeed !== "string"
+    )
+      return undefined;
+    const person = stored as Partial<LoginUser>;
+    // A record kept before the form and tint were remembered shows the likeness on the accent disc.
+    return {
+      displayName: person.displayName as string,
+      avatarSeed: person.avatarSeed as string,
+      showLikeness: person.showLikeness ?? true,
+      tint: typeof person.tint === "number" ? person.tint : 0,
+    };
   } catch {
     return undefined;
   }

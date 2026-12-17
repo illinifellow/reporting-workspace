@@ -13,7 +13,7 @@ import { LuRotateCcw } from "react-icons/lu";
 import Button, { COMPACT } from "@/components/button";
 import FilterChips from "@/components/filterchips";
 import { FieldLine } from "@/components/fieldline";
-import { Switch } from "@/components/switch";
+import { Toggle } from "@/components/toggle";
 import { useInvoke } from "@/modules/command/useCommand";
 import { useGuard } from "@/modules/guard/context";
 import { useStrings } from "@/modules/i18n";
@@ -204,7 +204,7 @@ const Row = ({
           actions={actionsOf(row.preference)}
         >
           {(describedById) => (
-            <Switch
+            <Toggle
               checked={preferenceAt(preferences, row.preference) === true}
               onChange={(next) => set(row.preference, next)}
               label={text(row.label)}

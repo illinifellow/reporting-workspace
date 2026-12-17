@@ -148,7 +148,7 @@ describe("level maps of a case", () => {
   });
 
   it("answers 404 for an unknown case", async () => {
-    const unknown = "00000000-0000-7000-8000-000000000000";
+    const unknown = "Zz00000000Z";
     const response = await callEndpoint(levelMapsEndpoint, {
       method: "GET",
       url: `/api/cases/${unknown}/level-maps`,

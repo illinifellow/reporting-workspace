@@ -7,14 +7,10 @@
   width: min(100%, calc(var(--u) * 200));
   pointer-events: auto;
 
-  /* The product's mark above its name, filled with the same gradient. */
-  .brandmark {
-    --brandmarkFill: var(--wordmarkGradient);
-  }
-
-  /* The product's name (`components/wordmark`), spaced from what follows. */
-  .wordmark {
-    margin-bottom: var(--s5);
+  /* The product's lockup (`components/brand`), with the same air under it as over the sign-in
+     card. */
+  .brand {
+    margin-bottom: var(--s6);
   }
 
   .greeting {
@@ -59,10 +55,13 @@
     border: none;
     border-radius: var(--radiusControl);
     background: transparent;
-    color: var(--textColor);
+    // Quiet at rest, full text colour under the pointer.
+    color: var(--secondaryTextColor);
     font: inherit;
     cursor: pointer;
-    transition: background var(--durationFast) var(--easeStandard);
+    transition:
+      background var(--durationFast) var(--easeStandard),
+      color var(--durationFast) var(--easeStandard);
 
     &:hover:not(:disabled) {
       background: var(--hoverColor);
@@ -80,25 +79,6 @@
    emblem in a soft ring of the brand gradient and a balanced, centred title. */
 .welcome._missing {
   text-align: center;
-
-  .wordmark {
-    margin-bottom: var(--s4);
-  }
-
-  .emblem {
-    display: grid;
-    place-items: center;
-    width: calc(var(--u) * 28);
-    height: calc(var(--u) * 28);
-    margin-bottom: var(--s2);
-    border: calc(var(--u) * 1) solid transparent;
-    border-radius: var(--radiusRound);
-    background:
-      linear-gradient(var(--groundColor), var(--groundColor)) padding-box,
-      var(--wordmarkGradient) border-box;
-    color: var(--accentSoftColor);
-    font-size: calc(var(--u) * 13);
-  }
 
   .greeting {
     max-width: calc(var(--u) * 180);

@@ -13,7 +13,11 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { parseConfig } from "@/config";
-import { phantomUuid, type SeedSnapshot } from "@/server/demo/phantom";
+import {
+  phantomCaseId,
+  phantomUuid,
+  type SeedSnapshot,
+} from "@/server/demo/phantom";
 import rawSnapshotConfig from "@/server/demo/snapshot.yaml";
 import {
   checkDocument,
@@ -520,7 +524,7 @@ export const convertSnapshot = (
       continue;
     }
     targetDates.set(inputCase.patientId, target.date);
-    const caseId = phantomUuid(`snapshot:case:${inputCase.id}`);
+    const caseId = phantomCaseId(`snapshot:case:${inputCase.id}`);
     snapshot.cases.push({
       id: caseId,
       targetStudyId: studyId(target.studyInstanceUid),

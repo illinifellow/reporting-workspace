@@ -10,7 +10,7 @@ Reporting Workspace is one Next.js 16 application (Pages Router): the pages, the
 - **`server/`** — the API: route layer, services, database, storage, auth, language model, OpenAPI
 - **`store/`** — Redux wiring only: store factory, module registry, typed hooks, shared types, the server clock
 - **`config/`** — product-wide configuration (`app.yaml`)
-- **`scripts/`** — password hashing, migrations, the demo snapshot loader
+- **`scripts/`** — password hashing, applying the database schema, the demo snapshot loader
 - **`public/`** — fonts and the service worker (`sw.js`)
 - **`test/`** — jest set-up, transforms and test helpers
 
@@ -192,7 +192,7 @@ Next's body parser is off on every API route; `server/http/body.ts` reads the ra
 
 ### Database drivers
 
-`server/db/index.ts` gives one Drizzle instance over one of two drivers: Neon Postgres (`@neondatabase/serverless` WebSocket pool, so interactive transactions work) when `DATABASE_URL` is set, otherwise an embedded PGlite in `.data/pglite` that migrates itself on first use and fills itself with phantom cases when empty. Services never know which runs. Tests swap in an in-memory PGlite. There are no database functions or triggers: every rule is server code.
+`server/db/index.ts` gives one Drizzle instance over one of two drivers: Neon Postgres (`@neondatabase/serverless` WebSocket pool, so interactive transactions work) when `DATABASE_URL` is set, otherwise an embedded PGlite in `.data/pglite` that applies the schema itself on first use and fills itself with phantom cases when empty. Services never know which runs. Tests swap in an in-memory PGlite. There are no database functions or triggers: every rule is server code.
 
 ### Storage
 

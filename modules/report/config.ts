@@ -1,6 +1,6 @@
 /**
  * The report module's config: autosave timings, toolbar layout, heading levels, highlight kinds,
- * bionic reading.
+ * bionic reading, the one-editing-tab lock.
  */
 import { z } from "zod";
 import { parseConfig } from "@/config";
@@ -57,6 +57,14 @@ export const REPORT_CONFIG = parseConfig(
         })
         .strict(),
       historySketchRows: z.number().int().positive(),
+      caseLock: z
+        .object({
+          namePrefix: z.string().min(1),
+          reclaimAfterReload: z.boolean(),
+          remountGraceMs: z.number().int().nonnegative(),
+          popOutHandoffMs: z.number().int().positive(),
+        })
+        .strict(),
       autoCheck: z
         .object({
           enabled: z.boolean(),

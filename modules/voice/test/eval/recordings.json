@@ -1,33 +1,83 @@
 {
- "04184307813756be11543ea33104d958": {
+ "001395800ce6efe2b2998989cf6782e2": {
   "steps": [
    {
-    "commandId": "worklist.openCase",
-    "args": {
-     "caseId": "39d7dbe7-d933-420c-a541-70bc414dfab1"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "04291df13ea496d0aeddcf43c0de59bc": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "stats/button/Workload"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "06a28a694a17934368066e3a71601a23": {
-  "steps": [
-   {
-    "commandId": "settings.open",
+    "commandId": "viewer.viewport.maximize",
     "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "0088024a99370f8b1311f28338fbe0b0": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Key images",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "012f792328397c9458920deb1cfbc8c9": {
+  "steps": [
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "workflow.pinActiveCase",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "014cdaa87e2c3d74a02d8d784442a0a2": {
+  "steps": [
+   {
+    "commandId": "sync.retryAll",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "01e54894348232f90f294fcf65511b00": {
+  "steps": [
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "display.bionicReading",
+     "value": true
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "01e9e5d8a0164688385a4085e4d1adbb": {
+  "steps": [
+   {
+    "commandId": "worklist.sortBy",
+    "args": {
+     "column": "ageYears"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "05edbab429fff8f59036deae5be733b1": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Accession",
+     "value": false
+    }
    }
   ],
   "rest": "",
@@ -38,6 +88,18 @@
    {
     "commandId": "voice.help",
     "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "09d3bf1beef771141b287c18a1674ac3": {
+  "steps": [
+   {
+    "commandId": "worklist.sortBy",
+    "args": {
+     "column": "patientName"
+    }
    }
   ],
   "rest": "",
@@ -55,37 +117,12 @@
   "rest": "",
   "question": null
  },
- "0a8bf8bb19443a902b2823e2aaf844e7": {
-  "steps": [
-   {
-    "commandId": "viewer.goToSlice",
-    "args": {
-     "slice": 25
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "0c2caa490a5109a23003a6d413b8db76": {
-  "steps": [
-   {
-    "commandId": "worklist.sortBy",
-    "args": {
-     "column": "patientName",
-     "order": "asc"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "0d03dc64da3b83b16977ad3c262896c4": {
   "steps": [
    {
     "commandId": "worklist.openCase",
     "args": {
-     "caseId": "9e94fd6e-a39e-4d01-aac2-d345e9dad966"
+     "caseId": "YOmdYn1g8P7"
     }
    }
   ],
@@ -102,13 +139,35 @@
   "rest": "",
   "question": null
  },
- "0e6d1fb7e5841fbde1a2d21cf6fb1dfe": {
+ "0d30b64fd3d842d18130931c1433f235": {
   "steps": [
    {
-    "commandId": "settings.set",
+    "commandId": "ui.setValue",
     "args": {
-     "preference": "workflow.autoNext",
-     "value": true
+     "id": "settings/switch/Bionic reading",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "0d8ad3eb40e18e87b4e9677e7449586a": {
+  "steps": [
+   {
+    "commandId": "report.history",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "0dd202d21cc77f1de409bc8e4f4408fd": {
+  "steps": [
+   {
+    "commandId": "stats.range",
+    "args": {
+     "range": "6months"
     }
    }
   ],
@@ -125,36 +184,25 @@
   "rest": "",
   "question": null
  },
- "0ffb71551819c7e624e6b95a929730de": {
+ "0ffee1017f857ab0a2363d1b4443551e": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "worklist/button/Show or hide Studies"
+     "id": "report/button/Close#2"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "10ad4bd9921895f3df90b1709a0ce87a": {
+ "1171a8c93628e1583b3cab90f9f5b9eb": {
   "steps": [
    {
-    "commandId": "ui.setValue",
+    "commandId": "dock.popOut",
     "args": {
-     "id": "settings/switch/Accession",
-     "value": false
+     "pane": "viewer"
     }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "10fb791eab5b6b2a7579377d394eed64": {
-  "steps": [
-   {
-    "commandId": "voice.mode.command",
-    "args": {}
    }
   ],
   "rest": "",
@@ -170,23 +218,23 @@
   "rest": "",
   "question": null
  },
- "11ecb97766846ce0f9f16fbdbea6ac6b": {
+ "11db26f7381bf940ab5a5bb149e51cb8": {
   "steps": [
    {
-    "commandId": "worklist.openCase",
-    "args": {
-     "caseId": "deae2a51-ac02-43ec-a6b4-ac18003b3028"
-    }
+    "commandId": "stats.open",
+    "args": {}
    }
   ],
   "rest": "",
   "question": null
  },
- "12c250a30664bac26c3532d7bdc6ee7e": {
+ "12347a279968f507ffec29a2ee5da04d": {
   "steps": [
    {
-    "commandId": "viewer.keyImage",
-    "args": {}
+    "commandId": "worklist.openCase",
+    "args": {
+     "caseId": "vTXjVpoCB3o"
+    }
    }
   ],
   "rest": "",
@@ -204,12 +252,13 @@
   "rest": "",
   "question": null
  },
- "134ffa8530bb9110850227c42e14c626": {
+ "131286083182770e968c37e874f1bb86": {
   "steps": [
    {
-    "commandId": "worklist.sortBy",
+    "commandId": "ui.setValue",
     "args": {
-     "column": "ageYears"
+     "id": "settings/switch/Accession",
+     "value": false
     }
    }
   ],
@@ -228,23 +277,26 @@
   "rest": "",
   "question": null
  },
- "15033759c64a59c5b7b9e9bd625e8a66": {
+ "15b08752f59aef5642d18c718c96acdb": {
   "steps": [
    {
-    "commandId": "worklist.openCase",
+    "commandId": "settings.set",
     "args": {
-     "caseId": "39d7dbe7-d933-420c-a541-70bc414dfab1"
+     "preference": "workflow.pinActiveCase",
+     "value": false
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "16473cf1bd029668edfb8c0c4e534754": {
+ "16a31f556c736042e5fe4ea0dde4d9f9": {
   "steps": [
    {
-    "commandId": "stats.open",
-    "args": {}
+    "commandId": "worklist.openCase",
+    "args": {
+     "caseId": "eyZ6MbDaZK4"
+    }
    }
   ],
   "rest": "",
@@ -263,12 +315,24 @@
   "rest": "",
   "question": null
  },
- "1b484317b0fb84a2128a19eb62587a3c": {
+ "18bf520b4a8fab611eb7765a6237abf2": {
   "steps": [
    {
-    "commandId": "stats.section",
+    "commandId": "ui.activate",
     "args": {
-     "section": "speed"
+     "id": "worklist/button/Copy 2.25.123253358087130508085596341202674672770"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "1b070d6f9d265b0798e2217c310cc112": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "worklist/button/Copy the accession RWA19310541"
     }
    }
   ],
@@ -280,30 +344,19 @@
    {
     "commandId": "worklist.openCase",
     "args": {
-     "caseId": "39d7dbe7-d933-420c-a541-70bc414dfab1"
+     "caseId": "vTXjVpoCB3o"
     }
    }
   ],
   "rest": "show on the first step",
   "question": null
  },
- "1bf0b8bfdb370624eb16fb054020606c": {
+ "1bfa8a85ea8414cb42e0b25ab8fd1047": {
   "steps": [
    {
-    "commandId": "ui.activate",
+    "commandId": "ui.key",
     "args": {
-     "id": "rail/button/Settings"
-    }
-   },
-   {
-    "commandId": "settings.workflow",
-    "args": {}
-   },
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "workflow.autoNext",
-     "value": false
+     "chord": "Escape"
     }
    }
   ],
@@ -320,24 +373,37 @@
   "rest": "",
   "question": null
  },
- "1d78524229672c24132604be6b70ade3": {
+ "1e805131c898e61aaeb5d38a1aa0542c": {
   "steps": [
    {
-    "commandId": "settings.textSize",
+    "commandId": "ui.setValue",
     "args": {
-     "size": "large"
+     "id": "settings/switch/Region",
+     "value": false
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "1f385013320db8548f1aaa6f1b8aa701": {
+ "1e879723d958f431b48c04ead50ed3b1": {
   "steps": [
    {
-    "commandId": "ui.key",
+    "commandId": "viewer.goToSlice",
     "args": {
-     "chord": "Mod+K"
+     "slice": 12
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "2021d3076d91a8f0d2777202bc6bf725": {
+  "steps": [
+   {
+    "commandId": "stats.section",
+    "args": {
+     "section": "speed"
     }
    }
   ],
@@ -354,121 +420,113 @@
   "rest": "",
   "question": null
  },
- "220182641e6f5757bbf836d9958cd243": {
+ "20784d247db1dec1a4ebc18cc7174eb3": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "settings/button/Reset Worklist view"
+     "id": "worklist/button/Copy 81 kg"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "22d4320f622f1255382193891759be2d": {
+ "21b8f3d29bff963f1d01372b199306fd": {
   "steps": [
    {
-    "commandId": "dock.return",
+    "commandId": "worklist.sortBy",
     "args": {
-     "pane": "report"
+     "column": "accession"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "23779f172c3755a0f43768ff8ac08cc4": {
-  "steps": [
-   {
-    "commandId": "dock.resize",
-    "args": {
-     "pane": "report",
-     "by": 0.15
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "2438d8eac305b65c9166b8c93c570c14": {
+ "22d5ef66363214c3325b4ab9c37a1617": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "worklist/button/Copy 2.25.123253358087130508085596341202674672770"
+     "id": "settings/button/⌥"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "245ca881640e80864c5f2a674cd1c863": {
+ "249f2fd2a4d340405eeb4dcc6df57a3a": {
   "steps": [
    {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "statusBar/button/Listening0:41"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "24b377c330c6c54a800039faf4b17038": {
-  "steps": [
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "viewer.autoSync",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "2688cf9d4e40683b2c968fdf8543015d": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/tab/List"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "28b4b22cf9b8e444f50ca3c4fe939efc": {
-  "steps": [
-   {
-    "commandId": "sync.open",
+    "commandId": "report.bulletList",
     "args": {}
    }
   ],
   "rest": "",
   "question": null
  },
- "28d969ca0d70719ccf28a84c78157d68": {
+ "24e2778fc0a21fd7939b61745a9afe0b": {
   "steps": [
    {
-    "commandId": "viewer.goToSlice",
+    "commandId": "viewer.setLayout",
     "args": {
-     "slice": 120
+     "layout": "1x1"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "29e002c79a5712b967ef37d612c72092": {
+ "26f31c7b1aef46160bec5cc1dc714f6c": {
   "steps": [
+   {
+    "commandId": "report.pdf",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "281e70e6fae665aca232d92949fac153": {
+  "steps": [
+   {
+    "commandId": "worklist.view",
+    "args": {
+     "view": "cards"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "288cb3886753bfe957b4bcf27406459d": {
+  "steps": [
+   {
+    "commandId": "settings.open",
+    "args": {}
+   },
+   {
+    "commandId": "settings.viewer",
+    "args": {}
+   },
    {
     "commandId": "settings.set",
     "args": {
-     "preference": "workflow.pinActiveCase",
-     "value": false
+     "preference": "viewer.multiviewer",
+     "value": true
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "29770f163f762165ad7dd3e10a1c718f": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/button/Test the microphone"
     }
    }
   ],
@@ -492,19 +550,6 @@
     "args": {
      "pane": "report",
      "edge": "left"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "2b264c95617769733b6eb14e51eb41bb": {
-  "steps": [
-   {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Region",
-     "value": false
     }
    }
   ],
@@ -557,38 +602,12 @@
   "rest": "",
   "question": null
  },
- "2eb848afe98055c89b23da0233a6ab92": {
+ "2d6fa28af730aa454d360c3e6e962bd6": {
   "steps": [
    {
     "commandId": "stats.section",
     "args": {
-     "section": "today"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "2ec866576fc4efb901b2c82ed4646bcf": {
-  "steps": [
-   {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Open the next case automatically",
-     "value": true
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "3097e0f3222612afab0864f8d846dfc1": {
-  "steps": [
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "viewer.useOrderEverywhere",
-     "value": false
+     "section": "speed"
     }
    }
   ],
@@ -607,12 +626,25 @@
   "rest": "",
   "question": null
  },
- "32398f45fd4e382633a27d6bb3f100a0": {
+ "3288aa25c4474b3ce1bf0d2bcd64756e": {
   "steps": [
    {
-    "commandId": "worklist.sortBy",
+    "commandId": "viewer.goToSlice",
     "args": {
-     "column": "region"
+     "slice": 25
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "3374401bbf09b3f7f90104b2209f7373": {
+  "steps": [
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "viewer.multiviewer",
+     "value": false
     }
    }
   ],
@@ -631,25 +663,36 @@
   "rest": "",
   "question": null
  },
- "34a850b1d3dc5e3ff43211e451ba7946": {
+ "34259146eec30116808bbac8287f1e66": {
   "steps": [
    {
-    "commandId": "stats.range",
+    "commandId": "worklist.refresh",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "3615647a5ce96b829d16864bd7cf4085": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
     "args": {
-     "range": "6months"
+     "id": "settings/switch/Priors",
+     "value": false
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "35e8db2ae1a5eef629e98531cdc07012": {
+ "368acc9ef0bcb2f3f86b6ef17b2f357e": {
   "steps": [
    {
-    "commandId": "settings.set",
+    "commandId": "dock.resize",
     "args": {
-     "preference": "display.bionicReading",
-     "value": true
+     "pane": "worklist",
+     "by": -0.1
     }
    }
   ],
@@ -669,13 +712,11 @@
   "rest": "",
   "question": null
  },
- "3818f7cd96ebde406cc4894af78a4554": {
+ "36f62f8d40de3fa364b1d8900ee00166": {
   "steps": [
    {
-    "commandId": "viewer.goToSlice",
-    "args": {
-     "slice": 12
-    }
+    "commandId": "report.pdf",
+    "args": {}
    }
   ],
   "rest": "",
@@ -686,28 +727,6 @@
    {
     "commandId": "worklist.tab.today",
     "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "384dca4b5ae19061975e56ed58bb3110": {
-  "steps": [
-   {
-    "commandId": "viewer.viewport.maximize",
-    "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "3960236487118985f7d138538dc53a8b": {
-  "steps": [
-   {
-    "commandId": "worklist.sortBy",
-    "args": {
-     "column": "studyDate"
-    }
    }
   ],
   "rest": "",
@@ -725,38 +744,15 @@
   "rest": "",
   "question": null
  },
- "3abb060ab60d4be3f740b490cb02ae45": {
+ "3a766f27ff69d4d8cc3400fa2e94317c": {
   "steps": [
    {
-    "commandId": "viewer.showSeries",
+    "commandId": "ui.scroll",
     "args": {
-     "plane": "sagittal",
-     "weighting": "STIR"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "3b4379215202134ae962a274b2a92cb2": {
-  "steps": [
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "display.bionicReading",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "3b4a05d477b11d047e6e21287d98a724": {
-  "steps": [
-   {
-    "commandId": "viewer.goToSlice",
-    "args": {
-     "slice": 120
+     "region": "worklist/scroll/main",
+     "area": "worklist",
+     "direction": "down",
+     "amount": "page"
     }
    }
   ],
@@ -768,24 +764,25 @@
   "rest": "",
   "question": null
  },
- "3c5ba20b1bfa411e0ccbd27fed6ac699": {
+ "3c4acef9cf771c45e21f6cb28c235692": {
   "steps": [
    {
-    "commandId": "ui.activate",
+    "commandId": "ui.setValue",
     "args": {
-     "id": "worklist/button/Copy the accession RWA19310541"
+     "id": "settings/switch/Compare with the prior automatically",
+     "value": false
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "3c94a841b0337524d62e152614ae93b9": {
+ "3d85ef99bc8272dc0c9811eb43296edb": {
   "steps": [
    {
-    "commandId": "stats.section",
+    "commandId": "ui.activate",
     "args": {
-     "section": "secondlooks"
+     "id": "voice/button/Show or hide what you can say"
     }
    }
   ],
@@ -797,18 +794,6 @@
    {
     "commandId": "sync.retryAll",
     "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "3e9df6bc61fa995b43548872d4c810dd": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "report/button/Close#2"
-    }
    }
   ],
   "rest": "",
@@ -826,97 +811,12 @@
   "rest": "",
   "question": null
  },
- "4069d4e64e02723a02bccec099b7ce02": {
-  "steps": [
-   {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Priors",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "419a886aff44f6e8489820160f084de3": {
-  "steps": [
-   {
-    "commandId": "dock.resize",
-    "args": {
-     "pane": "report",
-     "share": 0.4
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "41d0fc7c2f4e8c26ad0f7f7727fb8bef": {
+ "4081511ff6cb2fc22388f32ac227b077": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "settings/button/Reset Workflow settings"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "43279dd65471fe658fe7a8680a1b9a3d": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/button/⌘"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "43513a27f1abbed923660609c1603f42": {
-  "steps": [
-   {
-    "commandId": "worklist.sortBy",
-    "args": {
-     "column": "accession"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "436468afb3c0147e2b608ad53c0986e8": {
-  "steps": [
-   {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Key images",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "4439e44e37cf193d96e9fd22aed16996": {
-  "steps": [
-   {
-    "commandId": "report.bold",
-    "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "44ec32c474c9f1090ac7b8b74fbbcf45": {
-  "steps": [
-   {
-    "commandId": "stats.range",
-    "args": {
-     "range": "week"
+     "id": "statusBar/button/Listening0:41"
     }
    }
   ],
@@ -929,6 +829,18 @@
     "commandId": "ui.activate",
     "args": {
      "id": "sync/button/Close"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "48a094355ca3b666c651b383432b4577": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "rail/button/Report"
     }
    }
   ],
@@ -953,12 +865,62 @@
   "rest": "",
   "question": null
  },
+ "49ba5b3a22f6043899725bc15e4f8445": {
+  "steps": [
+   {
+    "commandId": "dock.resize",
+    "args": {
+     "pane": "report",
+     "by": 0.15
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "4a0648942bd837ffc120b0c992b26e98": {
+  "steps": [
+   {
+    "commandId": "viewer.goToSlice",
+    "args": {
+     "slice": 25
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
  "4b90a47225c6ddaa6adad255a7150e32": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
      "id": "worklist/button/Collapse"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "4be790a0dba2a6e45441d1c97098072c": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/combobox/Microphone"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "4bef961cfc86bfb4f9f818b7b38006ce": {
+  "steps": [
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "workflow.fixLookalikeLetters",
+     "value": false
     }
    }
   ],
@@ -990,71 +952,24 @@
   "rest": "",
   "question": null
  },
- "4c2da8482047b06d54098d4060d8f6df": {
-  "steps": [
-   {
-    "commandId": "case.info",
-    "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "4cc98c206fe4517d5845be543ba0a352": {
-  "steps": [
-   {
-    "commandId": "ui.key",
-    "args": {
-     "chord": "Escape"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "4d55260e54308bd097ea4f3411044581": {
-  "steps": [
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "viewer.useLayoutEverywhere",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "4f0ba3f7d169f34c67d3f7cfeae84920": {
-  "steps": [
-   {
-    "commandId": "worklist.sortBy",
-    "args": {
-     "column": "studyDate"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "4f3c3c193bdc9652a98698e87103f920": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "rail/button/Voice"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "50108df03c54839f213c76f9311c5e87": {
   "steps": [
    {
     "commandId": "dock.toggleCollapse",
     "args": {
      "pane": "worklist"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "5069b0a9d7764e2633134de2c488a6d0": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "report/button/Undo"
     }
    }
   ],
@@ -1073,12 +988,22 @@
   "rest": "",
   "question": null
  },
- "513d7fafcf6a0217c76008e477653975": {
+ "51781e874bb9c321865f04976f69df89": {
+  "steps": [
+   {
+    "commandId": "stats.open",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "5210e406a0b90a2b966332a3929ee396": {
   "steps": [
    {
     "commandId": "settings.set",
     "args": {
-     "preference": "viewer.autoSync",
+     "preference": "viewer.useLayoutEverywhere",
      "value": false
     }
    }
@@ -1086,26 +1011,35 @@
   "rest": "",
   "question": null
  },
- "52c8f4e390b4025b9f8514e346b3e29a": {
+ "531915b014828bcc25e65e7924497432": {
   "steps": [
    {
-    "commandId": "ui.scroll",
+    "commandId": "report.checks.toggle",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "5421fa6fe8837cfe1265d4a26ef8e78e": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
     "args": {
-     "area": "voice",
-     "direction": "up"
+     "id": "settings/button/Draw a new picture"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "53da88a4d4b9c6917d5dc0212ae01a32": {
+ "542d9fbd82ab51f9be5fb2dab1b8d243": {
   "steps": [
    {
-    "commandId": "ui.setValue",
+    "commandId": "dock.swap",
     "args": {
-     "id": "settings/switch/Pin the active case",
-     "value": false
+     "pane": "viewer",
+     "with": "report"
     }
    }
   ],
@@ -1134,12 +1068,13 @@
   "rest": "",
   "question": null
  },
- "553ff2e7dbcdb7f349e7a349346265ac": {
+ "54d95d9c6ec01705d9ca0b54e4d4081a": {
   "steps": [
    {
-    "commandId": "stats.range",
+    "commandId": "worklist.sortBy",
     "args": {
-     "range": "6months"
+     "column": "patientName",
+     "order": "asc"
     }
    }
   ],
@@ -1182,11 +1117,22 @@
   "rest": "",
   "question": null
  },
- "596d95858b0297ad6e02692f8987b43a": {
+ "58a77edcae2ca23ce5f53c7899634ed5": {
   "steps": [
    {
-    "commandId": "report.bulletList",
+    "commandId": "settings.open",
     "args": {}
+   },
+   {
+    "commandId": "settings.workflow",
+    "args": {}
+   },
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "workflow.autoNext",
+     "value": false
+    }
    }
   ],
   "rest": "",
@@ -1216,12 +1162,26 @@
   "rest": "",
   "question": null
  },
- "5b59ecf4240065df4302b4593dc48bce": {
+ "5c648a395c67aec57cc4772c3127b927": {
   "steps": [
    {
-    "commandId": "stats.range",
+    "commandId": "settings.set",
     "args": {
-     "range": "6months"
+     "preference": "viewer.useLayoutEverywhere",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "5ce6a1c7f129e44860715ef3e0c5093f": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Priors",
+     "value": false
     }
    }
   ],
@@ -1240,49 +1200,24 @@
   "rest": "",
   "question": null
  },
- "5f7ffc7143e572a0fbfd0996dfe093eb": {
+ "61e5b201980e6b44febdc0f170b97728": {
   "steps": [
    {
-    "commandId": "ui.key",
+    "commandId": "ui.activate",
     "args": {
-     "chord": "Escape"
+     "id": "stats/button/Today"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "6213a97321031ec83e81c94d2098c293": {
+ "633ca789a001f9e9bdc039297bea6a72": {
   "steps": [
    {
     "commandId": "settings.set",
     "args": {
-     "preference": "display.textSize",
-     "value": "medium"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "63de1087f4c0c01cb3e1189714fa5003": {
-  "steps": [
-   {
-    "commandId": "worklist.openCase",
-    "args": {
-     "caseId": "deae2a51-ac02-43ec-a6b4-ac18003b3028"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "65a80db0009047ffa40a7c03a44218ba": {
-  "steps": [
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "viewer.multiviewer",
+     "preference": "viewer.autoSync",
      "value": false
     }
    }
@@ -1290,37 +1225,49 @@
   "rest": "",
   "question": null
  },
- "6a6868f0d6966883caf6a1f028c361cf": {
+ "65dea25b5eb23abf76217fc1feb1450e": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "voice/combobox/Sessions of this case"
+     "id": "worklist/tab/Signed1"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "6c17cb1785c40c47e1f71f9b499c5b8c": {
+ "6651f4b0446e39ae784b09c48cc7801d": {
   "steps": [
    {
-    "commandId": "worklist.view",
+    "commandId": "ui.activate",
     "args": {
-     "view": "cards"
+     "id": "settings/button/⌥"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "6d1f25e90497a68cae3cb52217109d82": {
+ "67b531178e34b13389347277f735bcee": {
   "steps": [
    {
     "commandId": "settings.set",
     "args": {
-     "preference": "viewer.multiviewer",
-     "value": true
+     "preference": "viewer.autoSync",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "691f5351651c1a2c1d43ae0a0b80823b": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "worklist/button/Copy 3 Nov 1978"
     }
    }
   ],
@@ -1339,62 +1286,60 @@
   "rest": "",
   "question": null
  },
- "70b6911abfc79b8aeaf5c825401456aa": {
+ "6e73997fe01fde728ec38853ca6a0594": {
   "steps": [
    {
     "commandId": "worklist.openCase",
     "args": {
-     "caseId": "a4b86182-d063-4b62-ad14-be0eb54c2bdb"
+     "caseId": "aogJm2ro6um"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "714f88979393e5034d80dc28b92dbfb6": {
+ "6f446ebd6fb99478c74ffaff98a840dd": {
+  "steps": [
+   {
+    "commandId": "voice.mode.command",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "6f5f1a885d3c15f1d98d6193e6c860ff": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Key images",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "70e42eb7e6d07cbcd9d8d535ca31aaa8": {
+  "steps": [
+   {
+    "commandId": "dock.resize",
+    "args": {
+     "pane": "viewer",
+     "by": 0.15
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "70febdebaf4e7d0caae34ae6ec36a3a9": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "rail/button/Report"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "72d3450f3a08ba66cb5ae5b880a21cf5": {
-  "steps": [
-   {
-    "commandId": "worklist.openCase",
-    "args": {
-     "caseId": "b2af4065-0044-4e25-a7d3-22f654be7db6"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "733f224e6539ff40f2ab414c2e2f0610": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "voice/button/Show or hide what you can say"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "74594872ec09db364afc1e5abee612c8": {
-  "steps": [
-   {
-    "commandId": "ui.scroll",
-    "args": {
-     "area": "report",
-     "direction": "up",
-     "amount": "half"
+     "id": "settings/button/⌘"
     }
    }
   ],
@@ -1414,26 +1359,107 @@
   "rest": "",
   "question": null
  },
- "758646d8b842c0b3e6f08130f31e3bc0": {
+ "77ee38f1937ee4505ed8619a43db0596": {
   "steps": [
    {
-    "commandId": "ui.scroll",
+    "commandId": "stats.open",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "7890948afdaafcc73b996b82b4b3d5a0": {
+  "steps": [
+   {
+    "commandId": "worklist.openCase",
     "args": {
-     "region": "worklist/scroll/main",
-     "area": "worklist",
-     "direction": "down",
-     "amount": "page"
+     "caseId": "aogJm2ro6um"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "78dd1834ac1e9e35ce100b2cee202226": {
+ "78d7a2796aed393f776d8833db3f288c": {
   "steps": [
    {
-    "commandId": "stats.open",
+    "commandId": "dock.return",
+    "args": {
+     "pane": "report"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "78ddb9f067eac60f11b8c8ebca488848": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "rail/button/Settings"
+    }
+   },
+   {
+    "commandId": "settings.workflow",
     "args": {}
+   },
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "workflow.autoNext",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "7981fb440f075074de78b2baa88e3463": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/button/Reset Workflow settings"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "7a4167c95959bb45f0a74d5ed6d01e16": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/button/Draw a new picture"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "7a4c1f79c5623a94ae0151e073c0f929": {
+  "steps": [
+   {
+    "commandId": "dock.maximize",
+    "args": {
+     "pane": "viewer"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "7a71bc1f3bda49c82d6ce6c8757f4083": {
+  "steps": [
+   {
+    "commandId": "worklist.sortBy",
+    "args": {
+     "column": "region",
+     "order": "desc"
+    }
    }
   ],
   "rest": "",
@@ -1451,56 +1477,60 @@
   "rest": "",
   "question": null
  },
- "7b52728a1794bc6bd09759ad6f276008": {
-  "steps": [
-   {
-    "commandId": "report.pdf",
-    "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "7c85d80323cbb025709ba162137e212b": {
   "steps": [
    {
     "commandId": "worklist.openCase",
     "args": {
-     "caseId": "9e94fd6e-a39e-4d01-aac2-d345e9dad966"
+     "caseId": "YOmdYn1g8P7"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "7d9227ec14ab96ff0ab23cf5c88bedd9": {
+ "7df395017e46f17f0eecdf6d6da6fffa": {
   "steps": [
    {
-    "commandId": "worklist.sortBy",
+    "commandId": "viewer.setLayout",
     "args": {
-     "column": "priorsCount"
+     "layout": "2x2"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "7dd2986da3c84da3377c3e6f70aabfd8": {
+ "7e337841c9118b84f37ab5b039c9b0ad": {
   "steps": [
    {
-    "commandId": "sync.retryAll",
-    "args": {}
+    "commandId": "worklist.openCase",
+    "args": {
+     "caseId": "aogJm2ro6um"
+    }
    }
   ],
   "rest": "",
   "question": null
  },
- "7ec9803c76bf96f88982092fcebf533b": {
+ "7e7c5d4266c07a2da7ffa43cf7af60f0": {
   "steps": [
    {
-    "commandId": "ui.activate",
+    "commandId": "worklist.openCase",
     "args": {
-     "id": "worklist/tab/Signed1"
+     "caseId": "aogJm2ro6um"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "7fb24e8c98ac96aae2908ed9b3d87dc5": {
+  "steps": [
+   {
+    "commandId": "worklist.openAt",
+    "args": {
+     "position": 3
     }
    }
   ],
@@ -1512,6 +1542,31 @@
    {
     "commandId": "dock.restoreAll",
     "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "821738f89172f5d835046c131ffc2b7a": {
+  "steps": [
+   {
+    "commandId": "viewer.showSeries",
+    "args": {
+     "plane": "axial",
+     "weighting": "T2"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "8255990871c564c38ac228d880aefc79": {
+  "steps": [
+   {
+    "commandId": "viewer.goToSlice",
+    "args": {
+     "slice": 32
+    }
    }
   ],
   "rest": "",
@@ -1529,13 +1584,36 @@
   "rest": "",
   "question": null
  },
- "839dee973c4e18b3e55bc296a7bda3ee": {
+ "836b0827e1114e9acc19d0f6d7643f8e": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "voice/combobox/Sessions of this case"
+     "id": "worklist/button/Show or hide Clinical history"
     }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "83b6f48d4f6e7346ab2a6789d1aa499c": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Waiting",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "83e917f5077937a682eca7625c2313ba": {
+  "steps": [
+   {
+    "commandId": "dock.resetLayout",
+    "args": {}
    }
   ],
   "rest": "",
@@ -1547,27 +1625,6 @@
     "commandId": "worklist.sortBy",
     "args": {
      "column": "studyDate"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "86554ec82c08712747cfac780b800643": {
-  "steps": [
-   {
-    "commandId": "settings.open",
-    "args": {}
-   },
-   {
-    "commandId": "settings.viewer",
-    "args": {}
-   },
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "viewer.multiviewer",
-     "value": true
     }
    }
   ],
@@ -1586,35 +1643,37 @@
   "rest": "",
   "question": null
  },
- "887a5a517154d22087370d559375eb38": {
+ "87e073d4d95c8d5d915aa99291d771d4": {
   "steps": [
    {
-    "commandId": "report.pdf",
+    "commandId": "worklist.openCase",
+    "args": {
+     "caseId": "vTXjVpoCB3o"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "8aeb4d4be8ba9f680c9e1db546abc52f": {
+  "steps": [
+   {
+    "commandId": "ui.scroll",
+    "args": {
+     "area": "report",
+     "direction": "up",
+     "amount": "half"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "8c7b2acf2a65fa3da92b712b7112ecba": {
+  "steps": [
+   {
+    "commandId": "settings.open",
     "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "8abfadd9eaed0cc3786a2935812df4bf": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/button/Draw a new picture"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "8de2cd7674286f6c14c6a7414a133e0c": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "worklist/button/Copy 3 Nov 1978"
-    }
    }
   ],
   "rest": "",
@@ -1632,12 +1691,33 @@
   "rest": "",
   "question": null
  },
- "8f4a4773a6a57c0c99e7a5dff422a195": {
+ "8e25031cb0647a51a590908d94419b9f": {
   "steps": [
    {
-    "commandId": "worklist.openCase",
+    "commandId": "ui.activate",
     "args": {
-     "caseId": "39d7dbe7-d933-420c-a541-70bc414dfab1"
+     "id": "worklist/button/Copy the accession RWA19310541"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "8e427e86488f40e6410b6f84ace1e541": {
+  "steps": [
+   {
+    "commandId": "settings.open",
+    "args": {}
+   },
+   {
+    "commandId": "settings.display",
+    "args": {}
+   },
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "display.bionicReading",
+     "value": true
     }
    }
   ],
@@ -1656,12 +1736,12 @@
   "rest": "",
   "question": null
  },
- "91325d525ef1431aa738ff031ac64d21": {
+ "90f8efbf8b02b997b30b0dcba434006d": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "worklist/button/Copy 81 kg"
+     "id": "worklist/button/Copy 2.25.123253358087130508085596341202674672770"
     }
    }
   ],
@@ -1680,25 +1760,23 @@
   "rest": "",
   "question": null
  },
- "9368f57f13bd6b5cf61c9b076c515f99": {
+ "93cbccd791b6c5f3198a7fcce0d39df6": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "settings/button/Reset All shortcuts"
+     "id": "worklist/button/Copy Tom Cruise"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "94983844df653fae6f0d51401fca6031": {
+ "93f4be3949b55b60c432fac276f6270f": {
   "steps": [
    {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/radio/Two side by side"
-    }
+    "commandId": "settings.open",
+    "args": {}
    }
   ],
   "rest": "",
@@ -1714,6 +1792,20 @@
     "commandId": "profile.setTheme",
     "args": {
      "theme": "graphite"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "954d0f258f07d72ddbcddb1581c17f52": {
+  "steps": [
+   {
+    "commandId": "ui.scroll",
+    "args": {
+     "area": "worklist",
+     "direction": "down",
+     "amount": "page"
     }
    }
   ],
@@ -1742,31 +1834,6 @@
   "rest": "",
   "question": null
  },
- "98e3f72fd2bd523dcc62e6a83c870f0b": {
-  "steps": [
-   {
-    "commandId": "worklist.sortBy",
-    "args": {
-     "column": "region",
-     "order": "desc"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "9902b9a7fef0fcc32f7cd9a80e3550ee": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/tab/Dictation"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "99b82ee28a1ba24bcd9b71996c967fd5": {
   "steps": [],
   "rest": "",
@@ -1774,7 +1841,20 @@
    "text": "Which region header would you like to sort by?"
   }
  },
- "99ffec7d3525401e4f228ec3e94286ce": {
+ "9ad6c165a69dfa42020f852eb5efb105": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Region",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "9ccbe70a3a2fb703718620bf0829d75a": {
   "steps": [
    {
     "commandId": "ui.key",
@@ -1786,151 +1866,42 @@
   "rest": "",
   "question": null
  },
- "9a2eceddc90b01dc1c53ab0d206003d8": {
-  "steps": [
-   {
-    "commandId": "dock.resize",
-    "args": {
-     "pane": "viewer",
-     "by": 0.15
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "9a409db0c90852272bc6792693481307": {
-  "steps": [
-   {
-    "commandId": "viewer.showSeries",
-    "args": {
-     "plane": "axial",
-     "weighting": "T2"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "9bd7d323497c6fe9634f83a55e1dc767": {
-  "steps": [
-   {
-    "commandId": "stats.open",
-    "args": {}
-   },
-   {
-    "commandId": "stats.range",
-    "args": {
-     "range": "week"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "9cb1c47cc88c7f489b4616e446d5e0ba": {
-  "steps": [
-   {
-    "commandId": "settings.open",
-    "args": {}
-   },
-   {
-    "commandId": "settings.display",
-    "args": {}
-   },
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "display.bionicReading",
-     "value": true
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "9ce67b35884a2b96fbc80023ac99bce3": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/combobox/Microphone"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "9d626a0f71af305d25699aec486b0211": {
-  "steps": [
-   {
-    "commandId": "viewer.goToSlice",
-    "args": {
-     "slice": 32
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "9d7c94d02d935579a62c7f2c709e28b0": {
-  "steps": [
-   {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Waiting",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "9e4efaff7ee5c6a9c85af991f0d5aa4c": {
-  "steps": [
-   {
-    "commandId": "sync.open",
-    "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "9e83e4890c3781e41a19b531553ceda3": {
   "steps": [],
   "rest": "",
   "question": null
  },
- "9fad7385c3a1cc701e8d2fea70f6a282": {
+ "9eae332151cde0dbec151aeb6fdffe22": {
   "steps": [
    {
-    "commandId": "stats.range",
+    "commandId": "ui.scroll",
     "args": {
-     "range": "week"
+     "area": "voice",
+     "direction": "up"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "a09a1efe9b8b215de2db9c7dc5e60a4b": {
+ "a000f0be975c182c4cf9799e60829c09": {
   "steps": [
    {
-    "commandId": "dock.maximize",
+    "commandId": "ui.activate",
     "args": {
-     "pane": "viewer"
+     "id": "rail/button/Sync"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "a238f3b9ab50ebeb105e9c5eaaccec35": {
+ "a223cfc173d2675034c188bdbc698330": {
   "steps": [
    {
     "commandId": "ui.setValue",
     "args": {
-     "id": "settings/switch/Compare with the prior automatically",
+     "id": "settings/switch/Use the generated portrait",
      "value": false
     }
    }
@@ -1938,13 +1909,12 @@
   "rest": "",
   "question": null
  },
- "a29e8941b94de59d75d068dfe8c6cc94": {
+ "a2f7bcb525f420ddcf669d49118cd696": {
   "steps": [
    {
-    "commandId": "ui.setValue",
+    "commandId": "settings.textSize",
     "args": {
-     "id": "settings/switch/Accession",
-     "value": false
+     "size": "large"
     }
    }
   ],
@@ -1961,20 +1931,48 @@
   "rest": "",
   "question": null
  },
- "a3caa8cd555852d341147eb81e03d64c": {
+ "a3e1403206529086d6fb11d67da7c338": {
   "steps": [
    {
-    "commandId": "settings.open",
-    "args": {}
-   },
+    "commandId": "worklist.openCase",
+    "args": {
+     "caseId": "vTXjVpoCB3o"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "a3ed291076c23eb025b5f8b16f020821": {
+  "steps": [
    {
-    "commandId": "settings.workflow",
-    "args": {}
-   },
+    "commandId": "ui.activate",
+    "args": {
+     "id": "stats/button/Workload"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "a4b5a39b8b4852ca01d8d6892eed6061": {
+  "steps": [
+   {
+    "commandId": "stats.range",
+    "args": {
+     "range": "week"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "a5f19ad3155a3d5fb302e6a25696546a": {
+  "steps": [
    {
     "commandId": "settings.set",
     "args": {
-     "preference": "workflow.autoNext",
+     "preference": "viewer.useOrderEverywhere",
      "value": false
     }
    }
@@ -1982,10 +1980,10 @@
   "rest": "",
   "question": null
  },
- "a5a0345f2b2c2c3869e377f77af5f11e": {
+ "a61ecdd219fc2e711e685eb5524a0df9": {
   "steps": [
    {
-    "commandId": "worklist.tab.drafts",
+    "commandId": "worklist.next",
     "args": {}
    }
   ],
@@ -2016,22 +2014,49 @@
   "rest": "",
   "question": null
  },
- "a79d026b24f43debb4d358322203a406": {
+ "a78fafb7c7c264b674e02b4d5bf7c491": {
   "steps": [
    {
-    "commandId": "report.history",
-    "args": {}
+    "commandId": "viewer.showSeries",
+    "args": {
+     "plane": "axial",
+     "weighting": "T2"
+    }
    }
   ],
   "rest": "",
   "question": null
  },
- "a84a9f9687a6a1d182b012b1a727bcb9": {
+ "a94143ecf329728274a07ba101394972": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/combobox/Microphone"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "a998231dae808d0d2f646bbd806efabe": {
+  "steps": [
+   {
+    "commandId": "viewer.setLayout",
+    "args": {
+     "layout": "1x2"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "aa84488ed6cbf79eb6c9ef658f195a7f": {
   "steps": [
    {
     "commandId": "ui.setValue",
     "args": {
-     "id": "settings/switch/Region",
+     "id": "settings/switch/Pin the active case",
      "value": false
     }
    }
@@ -2039,36 +2064,24 @@
   "rest": "",
   "question": null
  },
- "aa478ef523038561162b59bcb5c18000": {
+ "ab557d38ee764ba741ae46ee34ee04fe": {
   "steps": [
    {
-    "commandId": "ui.activate",
+    "commandId": "worklist.openCase",
     "args": {
-     "id": "rail/button/Sync"
+     "caseId": "sp2d06KbNPY"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "aad26ff53339dcab4f97279c66a3fa2b": {
+ "abde825dc170681aa28bea37bdbb564c": {
   "steps": [
    {
-    "commandId": "ui.activate",
+    "commandId": "worklist.openCase",
     "args": {
-     "id": "settings/button/⇧"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "ab3ebe6014a6e20d325efc1a5c3acc8b": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "report/button/Undo"
+     "caseId": "vTXjVpoCB3o"
     }
    }
   ],
@@ -2087,12 +2100,12 @@
   "rest": "",
   "question": null
  },
- "aeb2bfda89914a84fbe08c9b1b7b3ca2": {
+ "aeaef4eac278e50e367d1cccc108795b": {
   "steps": [
    {
-    "commandId": "ui.activate",
+    "commandId": "viewer.goToSlice",
     "args": {
-     "id": "settings/combobox/Microphone"
+     "slice": 120
     }
    }
   ],
@@ -2111,60 +2124,25 @@
   "rest": "",
   "question": null
  },
- "afe59d1f5018e8f564668f5f9d4c3ed3": {
-  "steps": [
-   {
-    "commandId": "worklist.openAt",
-    "args": {
-     "position": 3
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "b068995b40a00695cff33cd0f949c5e4": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/button/Test the microphone"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "b1c060a72098275b4212ebbd995bf733": {
-  "steps": [
-   {
-    "commandId": "worklist.openCase",
-    "args": {
-     "caseId": "deae2a51-ac02-43ec-a6b4-ac18003b3028"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "b2a4cdb19c9c372a396a546ca15f364a": {
-  "steps": [
-   {
-    "commandId": "worklist.sortBy",
-    "args": {
-     "column": "updatedAt"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "b31dbd59291f3155915c8703bf4b490c": {
+ "b1f10eb8644a92a202f1d11d1c52d13d": {
   "steps": [
    {
     "commandId": "settings.set",
     "args": {
-     "preference": "viewer.useLayoutEverywhere",
+     "preference": "viewer.multiviewer",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "b2a047757ad0583c714795686c6c66df": {
+  "steps": [
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "display.bionicReading",
      "value": false
     }
    }
@@ -2184,26 +2162,24 @@
   "rest": "",
   "question": null
  },
- "b59350de4eb7d873cf9c856d7937a61c": {
+ "b62a2ad66b3e5244fbb4099a82d81f48": {
   "steps": [
    {
-    "commandId": "ui.scroll",
+    "commandId": "ui.activate",
     "args": {
-     "area": "worklist",
-     "direction": "down",
-     "amount": "page"
+     "id": "voice/combobox/Sessions of this case"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "b60c0b1bd2c300963308d25b8d3ccdd4": {
+ "b6610cb3ec2258885e867fed8b8b0094": {
   "steps": [
    {
-    "commandId": "worklist.sortBy",
+    "commandId": "ui.activate",
     "args": {
-     "column": "status"
+     "id": "settings/tab/List"
     }
    }
   ],
@@ -2232,11 +2208,34 @@
   "rest": "",
   "question": null
  },
+ "b77c6ac62c20a44aca6bb102172b829f": {
+  "steps": [
+   {
+    "commandId": "case.info",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
  "b84adc7dec090e398ee07e43a6858770": {
   "steps": [
    {
     "commandId": "report.heading.subsection",
     "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "b897e9e8b3a15cd2e63e25e178c6f433": {
+  "steps": [
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "workflow.fixLookalikeLetters",
+     "value": false
+    }
    }
   ],
   "rest": "",
@@ -2254,23 +2253,26 @@
   "rest": "",
   "question": null
  },
- "b8d8208bde17db00d9fd0554e3a5f4b6": {
+ "babf3c5cdc174d903eab1285258cc0e8": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "worklist/button/Show or hide Clinical history"
+     "id": "worklist/button/Show or hide Patient"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "bad73df6380bf7f0e1fee03c1c850539": {
+ "bac5796198d27fd1d0d6b46df7c1ec6d": {
   "steps": [
    {
-    "commandId": "worklist.refresh",
-    "args": {}
+    "commandId": "viewer.showSeries",
+    "args": {
+     "plane": "sagittal",
+     "weighting": "STIR"
+    }
    }
   ],
   "rest": "",
@@ -2288,13 +2290,40 @@
   "rest": "",
   "question": null
  },
- "be288a859fd5719fbbc2022747da6638": {
+ "bda3bf7e253add87e079cf18304f68af": {
   "steps": [
    {
-    "commandId": "settings.set",
+    "commandId": "viewer.goToSlice",
     "args": {
-     "preference": "workflow.fixLookalikeLetters",
-     "value": false
+     "slice": 120
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "bdcbc9cdc8d85f164be074bfd7e74ccb": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "worklist/button/Copy Tom Cruise"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "be99bc892145bb4ae857c02a3b2c04fa": {
+  "steps": [
+   {
+    "commandId": "stats.open",
+    "args": {}
+   },
+   {
+    "commandId": "stats.range",
+    "args": {
+     "range": "week"
     }
    }
   ],
@@ -2321,61 +2350,12 @@
   "rest": "",
   "question": null
  },
- "bfd513a89a0808cacb37c060d84a89da": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/button/⌥"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "c154082599b0643e7a596e0a77239e8a": {
-  "steps": [
-   {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Use the generated portrait",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "c167fa3e704b39e9e17369c7d4029a82": {
-  "steps": [
-   {
-    "commandId": "viewer.goToSlice",
-    "args": {
-     "slice": 25
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "c1ee50ef8cefcbe600759ed13c714332": {
   "steps": [
    {
     "commandId": "worklist.sortBy",
     "args": {
      "column": "patientName"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "c2221bac9c3256d50cfdb1f81d16d45d": {
-  "steps": [
-   {
-    "commandId": "worklist.openCase",
-    "args": {
-     "caseId": "39d7dbe7-d933-420c-a541-70bc414dfab1"
     }
    }
   ],
@@ -2398,38 +2378,25 @@
   "rest": "",
   "question": null
  },
- "c27a9c71ef31bb46cc8a9edc2f0dddf8": {
+ "c2a862dded85ea6632124a19c6ba224c": {
   "steps": [
    {
-    "commandId": "ui.setValue",
+    "commandId": "worklist.sortBy",
     "args": {
-     "id": "settings/switch/Use the generated portrait",
-     "value": false
+     "column": "region"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "c3c2920c84a27867ae931829f33b2dcc": {
+ "c42209ba71d2856f4a7a81c90198529d": {
   "steps": [
    {
-    "commandId": "settings.set",
+    "commandId": "dock.resize",
     "args": {
-     "preference": "workflow.pinActiveCase",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "c3f82bbd2ae62b8b5db5063e7182c6a5": {
-  "steps": [
-   {
-    "commandId": "worklist.openCase",
-    "args": {
-     "caseId": "a4b86182-d063-4b62-ad14-be0eb54c2bdb"
+     "pane": "report",
+     "share": 0.4
     }
    }
   ],
@@ -2448,11 +2415,27 @@
   "rest": "",
   "question": null
  },
- "c55b2adffb77b0fef93b88313a417273": {
+ "c591cce7f12591aae23d9ec69343bd41": {
   "steps": [
    {
-    "commandId": "report.checks.toggle",
-    "args": {}
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Compare with the prior automatically",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "c63453ec8dde87befe6fa4268d8d3223": {
+  "steps": [
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "display.textSize",
+     "value": "medium"
+    }
    }
   ],
   "rest": "",
@@ -2468,24 +2451,24 @@
   "rest": "",
   "question": null
  },
- "c67901adb3df39e1ea9946c6c1a3e6ba": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "settings/button/Test the microphone"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "c6d0c93caba9d148b89d03b2b7bc16a6": {
   "steps": [
    {
     "commandId": "ui.focus",
     "args": {
      "id": "report/textbox/Report text"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "c71000768e6fe0b04fdd1e3f6208b9e8": {
+  "steps": [
+   {
+    "commandId": "ui.key",
+    "args": {
+     "chord": "Escape"
     }
    }
   ],
@@ -2504,19 +2487,6 @@
   "rest": "",
   "question": null
  },
- "c93817e5cc42efa6bcceec1404fe2334": {
-  "steps": [
-   {
-    "commandId": "dock.resize",
-    "args": {
-     "pane": "worklist",
-     "by": -0.1
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "ca00eccbfc45295e9196dd77b7dfc98d": {
   "steps": [
    {
@@ -2529,47 +2499,11 @@
   "rest": "",
   "question": null
  },
- "ca7b83a21356b67ad8a2a0fc1304eda1": {
-  "steps": [
-   {
-    "commandId": "viewer.setLayout",
-    "args": {
-     "layout": "2x2"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
  "cac895dada98780be7a37f62fa5f07f8": {
   "steps": [
    {
     "commandId": "settings.close",
     "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "cae8a75d9ab9a0167cf2a8a3147b6106": {
-  "steps": [
-   {
-    "commandId": "stats.section",
-    "args": {
-     "section": "speed"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "cb159c50dbdedfc5b709536de31aa6e6": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "worklist/button/Copy the accession RWA19310541"
-    }
    }
   ],
   "rest": "",
@@ -2599,7 +2533,68 @@
   "rest": "",
   "question": null
  },
- "cb6dfb825e8a97a68b3860c48b8008d4": {
+ "cb61d7bebcb928f88c36ded6620248ff": {
+  "steps": [
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "viewer.multiviewer",
+     "value": true
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "cb72a198df00a5f3557a8807e7d695d5": {
+  "steps": [
+   {
+    "commandId": "stats.section",
+    "args": {
+     "section": "today"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "cd09b478c5c4a6a8de55e19ec8cb5ddc": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/radio/Two side by side"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "cea18b81d43443b6a3ca97f0660fec90": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/radio/One viewport"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "d1d69bd2e40ceeeaf7750e4e3edca642": {
+  "steps": [
+   {
+    "commandId": "worklist.sortBy",
+    "args": {
+     "column": "studyDate"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "d1eec048f6730f312207cf8cafdfbd40": {
   "steps": [
    {
     "commandId": "stats.open",
@@ -2609,32 +2604,24 @@
   "rest": "",
   "question": null
  },
- "cc4429485c719cc18a9c349cd82ee65f": {
+ "d20e4acd5e2b9f94d0f049d7ef155767": {
   "steps": [
    {
-    "commandId": "worklist.tab.today",
-    "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "cca2cad313e1aef26962f58ec8c36e51": {
-  "steps": [
-   {
-    "commandId": "report.bulletList",
-    "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "ce9ed5135bcfc548cccd497189c7202f": {
-  "steps": [
-   {
-    "commandId": "viewer.goToSlice",
+    "commandId": "stats.section",
     "args": {
-     "slice": 32
+     "section": "workload"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "d2fc401a39e35e62b03397ab8c841095": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "worklist/button/Show or hide Studies"
     }
    }
   ],
@@ -2653,24 +2640,49 @@
   "rest": "",
   "question": null
  },
- "d69282e3ee6221eb895b596bc79066bc": {
+ "d4e1b9d35d9c89f1b292c1dffb239b60": {
   "steps": [
    {
-    "commandId": "stats.section",
+    "commandId": "stats.range",
     "args": {
-     "section": "secondlooks"
+     "range": "6months"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "d82588a16c503301cf20958e6d8b6c1d": {
+ "d6e2aa162f89d7ff06a975258448b422": {
   "steps": [
    {
-    "commandId": "viewer.setLayout",
+    "commandId": "ui.activate",
     "args": {
-     "layout": "1x1"
+     "id": "settings/button/Reset Worklist view"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "d75c90804adea6231d41dc4ff6b9bea8": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Waiting",
+     "value": false
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "d80c8aa96728bd023fd52fc2d2b30b40": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/button/Test the microphone"
     }
    }
   ],
@@ -2689,47 +2701,78 @@
   "rest": "",
   "question": null
  },
- "db4c4944989c4634fd8f755c12c5fc51": {
+ "d8b142d8ae488f1a4a900cd9eff14fb1": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "settings/button/⌥"
+     "id": "rail/button/Voice"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "dbb7034d055c193621d85055a6df489d": {
+ "d976d83d86c6262cf820dc76cb9874b5": {
   "steps": [
    {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "worklist/button/Copy Tom Cruise"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "dceed551326786e31aa43b0eaaaef201": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "stats/button/Today"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "dd13a6f0707afd596eced29530522f5a": {
-  "steps": [
-   {
-    "commandId": "worklist.next",
+    "commandId": "report.bold",
     "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "d9c85bfc2ecc214c017f151e2ba03bc7": {
+  "steps": [
+   {
+    "commandId": "worklist.sortBy",
+    "args": {
+     "column": "status"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "dbdf069a8c5bb6f3c5e82fbb8392f4af": {
+  "steps": [
+   {
+    "commandId": "settings.open",
+    "args": {}
+   },
+   {
+    "commandId": "settings.display",
+    "args": {}
+   },
+   {
+    "commandId": "settings.set",
+    "args": {
+     "preference": "display.bionicReading",
+     "value": true
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "dc9afc0a08acf2636f816f051ae3c148": {
+  "steps": [
+   {
+    "commandId": "report.bulletList",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "dca5bf2816aec4dc09e19f9eae0d5e47": {
+  "steps": [
+   {
+    "commandId": "ui.key",
+    "args": {
+     "chord": "Mod+K"
+    }
    }
   ],
   "rest": "",
@@ -2745,99 +2788,57 @@
   "rest": "",
   "question": null
  },
- "dec2c34e3a8e7e05d9cdf4a8ee468abd": {
+ "e09707bc2561e7b435321982ed97eee7": {
   "steps": [
    {
-    "commandId": "viewer.showSeries",
+    "commandId": "stats.section",
     "args": {
-     "plane": "axial",
-     "weighting": "T2"
+     "section": "secondlooks"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "e25524b9e42d4c1cf0fedda4aa1562ff": {
+ "e27f8b0b85e3836e37120f5048722cc1": {
   "steps": [
    {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "worklist/button/Copy 3 Nov 1978"
-    }
+    "commandId": "sync.open",
+    "args": {}
    }
   ],
   "rest": "",
   "question": null
  },
- "e2abaf7ff16df7b8b543e5e74cd45619": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "worklist/button/Show or hide Patient"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "e3af6aaeecbbbbe6fbf25a251619b283": {
+ "e367a66f1c855804bd25a76730fdc5b0": {
   "steps": [
    {
     "commandId": "ui.setValue",
     "args": {
-     "id": "settings/switch/Key images",
-     "value": false
+     "id": "settings/switch/Open the next case automatically",
+     "value": true
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "e6373c4b3899a8d90cd444c89d684a19": {
+ "e551a4d568aeeb9ae3ad5637cfa67431": {
   "steps": [
    {
-    "commandId": "viewer.setLayout",
-    "args": {
-     "layout": "1x2"
-    }
+    "commandId": "worklist.tab.drafts",
+    "args": {}
    }
   ],
   "rest": "",
   "question": null
  },
- "e653b61e3c861d62b31bae68b0f2713d": {
-  "steps": [
-   {
-    "commandId": "ui.activate",
-    "args": {
-     "id": "worklist/button/Copy 2.25.123253358087130508085596341202674672770"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "e7eca5da5b329a3f2386dfa5f0d81ac1": {
-  "steps": [
-   {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Bionic reading",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "e7f1de9d8f2bbc17ed49da86863be695": {
+ "e7cbd8e704e93a00ed1dd6b93a2da16c": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "rail/button/Worklist"
+     "id": "settings/button/⇧"
     }
    }
   ],
@@ -2854,25 +2855,12 @@
   "rest": "",
   "question": null
  },
- "e8c48c8f9e529a355eb21ff919ce7e8f": {
+ "e89c310b365d2d8b10e395d90875a76a": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "settings/radio/One viewport"
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "e97dd615c0efb998c778c6da528e613f": {
-  "steps": [
-   {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Priors",
-     "value": false
+     "id": "settings/button/Reset All shortcuts"
     }
    }
   ],
@@ -2889,34 +2877,24 @@
   "rest": "",
   "question": null
  },
- "e9ad8316e2e189d255c76d4fec3ffacc": {
+ "ea2e2db42d375574be58228e4ebc73fb": {
   "steps": [
    {
-    "commandId": "stats.open",
-    "args": {}
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "eade99a7cc87bed2bdb07923ee64193a": {
-  "steps": [
-   {
-    "commandId": "worklist.openCase",
+    "commandId": "worklist.sortBy",
     "args": {
-     "caseId": "deae2a51-ac02-43ec-a6b4-ac18003b3028"
+     "column": "studyDate"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "eb303674f3ef7d0a4fd0f10617c68bd7": {
+ "ebb6b40c44e759b23f632181d1685c6e": {
   "steps": [
    {
-    "commandId": "dock.popOut",
+    "commandId": "ui.activate",
     "args": {
-     "pane": "viewer"
+     "id": "worklist/button/Copy 3 Nov 1978"
     }
    }
   ],
@@ -2947,25 +2925,59 @@
   "rest": "",
   "question": null
  },
- "ed07dcd679236419d9189cf07bd99cb8": {
+ "ecdc37d5ac130195deef166950a8d0d9": {
   "steps": [
    {
-    "commandId": "ui.setValue",
+    "commandId": "worklist.openCase",
     "args": {
-     "id": "settings/switch/Compare with the prior automatically",
-     "value": false
+     "caseId": "eyZ6MbDaZK4"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "ef0b34e1a9fe02a75af22652402dcfcc": {
+ "edb492af670fadc0ecdfc494c7b50f61": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "rail/button/Worklist"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "eed348d9e87f08defa45798bd3c38c82": {
   "steps": [
    {
     "commandId": "settings.set",
     "args": {
-     "preference": "viewer.multiviewer",
+     "preference": "workflow.autoNext",
+     "value": true
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "eee6b36ecb7c4f85d4ac4fe99ffc80ac": {
+  "steps": [
+   {
+    "commandId": "sync.open",
+    "args": {}
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "ef62389b94cd159dbe0c36e1989917f0": {
+  "steps": [
+   {
+    "commandId": "ui.setValue",
+    "args": {
+     "id": "settings/switch/Use the generated portrait",
      "value": false
     }
    }
@@ -2973,12 +2985,36 @@
   "rest": "",
   "question": null
  },
- "f1e30f16117470404e346432412648b5": {
+ "ef9faa15eff3359a56384f283561347a": {
+  "steps": [
+   {
+    "commandId": "viewer.goToSlice",
+    "args": {
+     "slice": 32
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "f16aa2c09cd2aa0e39eeef8bfa682a43": {
   "steps": [
    {
     "commandId": "worklist.sortBy",
     "args": {
-     "column": "patientName"
+     "column": "updatedAt"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "f210967408c31501bc53493630eceec4": {
+  "steps": [
+   {
+    "commandId": "ui.activate",
+    "args": {
+     "id": "settings/tab/Dictation"
     }
    }
   ],
@@ -3033,36 +3069,33 @@
   "rest": "",
   "question": null
  },
- "f5104186134d8920160c7fb72a193a5a": {
+ "f4d6b3bffc0c9eb736ca62c121a0d845": {
   "steps": [
    {
-    "commandId": "ui.setValue",
-    "args": {
-     "id": "settings/switch/Waiting",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "f58d532fb1bb789bfd770019b353aa74": {
-  "steps": [
-   {
-    "commandId": "dock.resetLayout",
+    "commandId": "worklist.tab.today",
     "args": {}
    }
   ],
   "rest": "",
   "question": null
  },
- "f5f54d8f20cc8f134be77d4e2d7ac661": {
+ "f53d8b617d8632e51224a20805d4e688": {
   "steps": [
    {
-    "commandId": "stats.section",
+    "commandId": "stats.range",
     "args": {
-     "section": "workload"
+     "range": "6months"
     }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
+ "f5b963b0ce6ec9131f31419d77111bd3": {
+  "steps": [
+   {
+    "commandId": "viewer.keyImage",
+    "args": {}
    }
   ],
   "rest": "",
@@ -3080,6 +3113,18 @@
   "rest": "",
   "question": null
  },
+ "f74f2cb445e224cd5194c9770e2170b0": {
+  "steps": [
+   {
+    "commandId": "stats.section",
+    "args": {
+     "section": "secondlooks"
+    }
+   }
+  ],
+  "rest": "",
+  "question": null
+ },
  "f7c896a8fdd0b096f0de4c44be43cde6": {
   "steps": [
    {
@@ -3090,82 +3135,37 @@
   "rest": "",
   "question": null
  },
- "f84688af2693243c8106b23dcde14edd": {
+ "f87b48bc064ee2b85f9fc2228e7173e9": {
   "steps": [
    {
-    "commandId": "dock.swap",
+    "commandId": "stats.range",
     "args": {
-     "pane": "viewer",
-     "with": "report"
+     "range": "week"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "fa8b365f564013f1429babf1485d1a53": {
-  "steps": [
-   {
-    "commandId": "settings.open",
-    "args": {}
-   },
-   {
-    "commandId": "settings.display",
-    "args": {}
-   },
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "display.bionicReading",
-     "value": true
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "faad9e2a1281fd088277c8f0c39beb80": {
-  "steps": [
-   {
-    "commandId": "settings.set",
-    "args": {
-     "preference": "workflow.fixLookalikeLetters",
-     "value": false
-    }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "fc39dbb48e99a8b3224c2939007810a4": {
+ "fb25b00eb3085c92b8e4542497f21dee": {
   "steps": [
    {
     "commandId": "ui.activate",
     "args": {
-     "id": "settings/button/Draw a new picture"
+     "id": "voice/combobox/Sessions of this case"
     }
    }
   ],
   "rest": "",
   "question": null
  },
- "fdf39bccc5052c06620502be731ab143": {
+ "ffb87b18767ced5c478d989234fcd5f0": {
   "steps": [
    {
-    "commandId": "ui.activate",
+    "commandId": "worklist.sortBy",
     "args": {
-     "id": "worklist/button/Copy Tom Cruise"
+     "column": "priorsCount"
     }
-   }
-  ],
-  "rest": "",
-  "question": null
- },
- "ff5234238a73b34d0e778f985e2aa451": {
-  "steps": [
-   {
-    "commandId": "settings.open",
-    "args": {}
    }
   ],
   "rest": "",

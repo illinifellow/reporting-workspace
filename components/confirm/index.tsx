@@ -5,12 +5,12 @@
  * Impersonal: every word comes from the caller. A title, an optional lead sentence, optional facts
  * (what exactly will change) and an optional warning in the error colour, then the actions: an
  * optional cancel, an optional second way out, and the confirming button (red by default). Drawn by
- * the shared dialog, so Escape or a press outside cancels.
+ * the shared modal, so Escape or a press outside cancels.
  */
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { LuTriangleAlert } from "react-icons/lu";
 import Button from "@/components/button";
-import Dialog from "@/components/dialog";
+import Modal from "@/components/modal";
 import styles from "@/components/confirm/index.module.scss";
 
 /** Props of {@link Confirm}. */
@@ -64,7 +64,7 @@ export const Confirm = ({
   confirmVariant = "danger",
   busy = false,
 }: ConfirmProps) => (
-  <Dialog
+  <Modal
     open={open}
     onClose={onCancel}
     className={styles.confirm}
@@ -101,7 +101,7 @@ export const Confirm = ({
         <span>{warning}</span>
       </p>
     )}
-  </Dialog>
+  </Modal>
 );
 
 export default Confirm;

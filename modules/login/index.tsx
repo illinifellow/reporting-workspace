@@ -7,9 +7,9 @@
  * sentence under the field; on success the browser opens the address the reader asked for before
  * the sign-in, or the workspace.
  */
+import { Brand } from "@/components/brand";
+import classnames from "classnames";
 import { useEffect, useState, type FormEvent } from "react";
-import { Brandmark } from "@/components/brandmark";
-import { Wordmark } from "@/components/wordmark";
 import { Userpic } from "@/components/userpic";
 import { Likeness } from "@/components/userpic/likeness";
 import { Spinner } from "@/components/spinner";
@@ -34,6 +34,7 @@ import styles from "@/modules/login/index.module.scss";
 /** Strings of the sign-in screen. */
 interface LoginStrings {
   title: string;
+  signingInAs: string;
   passwordLabel: string;
   passwordPlaceholder: string;
   submit: string;
@@ -53,6 +54,10 @@ export interface LoginUser {
   displayName: string;
   /** The seed the portrait is drawn from. */
   avatarSeed: string;
+  /** Whether the portrait is the likeness rather than the initials disc. */
+  showLikeness: boolean;
+  /** Tint of the initials disc (`0`, the accent disc). */
+  tint: number;
 }
 
 /**
@@ -60,18 +65,23 @@ export interface LoginUser {
  *   reader was sent here from (`modules/authReturnTo`), else the workspace.
  * @param props.user - The person signing in.
  * @param props.notice - Why the sign-in is asked, shown above the password.
+ * @param props.grounded - Whether the screen paints its own ground (the sign-in page); off when it
+ *   is raised over the workspace, which then shows through.
  * @returns The screen.
  */
 export const Login = ({
   onSignedIn = () => navigateTo(readReturnToPath(window.location.search)),
   user,
   notice,
+  grounded = true,
 }: {
   onSignedIn?: () => void;
   /** The person signing in; without it the card shows the password alone. */
   user?: LoginUser;
   /** A sentence shown above the password: why the card is asked again (a lapsed session). */
   notice?: string;
+  /** Paints the page ground (default); off over the workspace. */
+  grounded?: boolean;
 }) => {
   const strings = useStrings(resolveLoginStrings);
   const errorStrings = useStrings(resolveErrorStrings);
@@ -111,12 +121,12 @@ export const Login = ({
         : null;
   const blocked = pending || waitSeconds > 0;
   return (
-    <main className={styles.login}>
-      <header className={styles.brand}>
-        <Brandmark className={styles.brandmark} />
-        <Wordmark tag={"h1"} className={styles.title}>
-          {strings.title}
-        </Wordmark>
+    <main
+      className={classnames(styles.login, { [styles.grounded]: grounded })}
+      data-ground={grounded ? "lit" : undefined}
+    >
+      <header>
+        <Brand tag={"h1"} name={strings.title} />
       </header>
       <form className={styles.card} onSubmit={submit} aria-busy={pending}>
         {user ? (
@@ -125,10 +135,14 @@ export const Login = ({
               className={styles.avatar}
               letters={initialsOf(user.displayName)}
               seed={user.avatarSeed}
+              tint={user.tint}
               likeness={Likeness}
-              showLikeness
+              showLikeness={user.showLikeness}
             />
-            <span className={styles.name}>{user.displayName}</span>
+            <span className={styles.who}>
+              <span className={styles.caption}>{strings.signingInAs}</span>
+              <span className={styles.name}>{user.displayName}</span>
+            </span>
           </div>
         ) : null}
         {notice ? <p className={styles.notice}>{notice}</p> : null}

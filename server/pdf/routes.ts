@@ -6,7 +6,7 @@ import { createEndpoint, defineRoute } from "@/server/http/route";
 import {
   errorResponse,
   SESSION_ERRORS,
-  UUID_SCHEMA,
+  CASE_ID_SCHEMA,
 } from "@/server/http/schemas";
 import { renderReportPdf } from "@/server/pdf/service";
 
@@ -20,7 +20,7 @@ export const pdfRoute = defineRoute({
   tags: ["report"],
   access: { kind: "session", capability: "cases.read" },
   rateLimit: { routeClass: "read", by: "user" },
-  params: z.object({ id: UUID_SCHEMA }).strict(),
+  params: z.object({ id: CASE_ID_SCHEMA }).strict(),
   query: z
     .object({
       seq: z.coerce.number().int().min(1).max(2_147_483_647).optional(),

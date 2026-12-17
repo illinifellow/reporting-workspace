@@ -70,7 +70,7 @@ Stacking order is named: `--layerContent`, `--layerDockPane`, `--layerDockRail`,
 - **`noticestack`** — toasts
 - **`foldbar`** — a row that moves the controls it cannot hold into a "⋯" menu, least important first; controls never shrink
 - **`keycaps`** — a shortcut drawn as one cap per key
-- **`copytext`** — a value that copies itself on a press
+- **`copy2clipboard`** — a value that copies itself on a click and ticks until the pointer leaves
 - **`skeleton`** — filled shapes standing in for content while it loads; real content replaces them without a jump
 - **`scrollbar`, `scroller`** — the one floating scrollbar of the app, drawn over a natively scrolling box
 - **`paneSegments`, `paneVeil`, `paneHeaderIconButton`** — parts of a dock pane's header and its closed-state veil

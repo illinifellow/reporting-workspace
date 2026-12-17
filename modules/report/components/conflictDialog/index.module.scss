@@ -1,13 +1,13 @@
 /*
- * The conflict dialog, drawn by the shared dialog (`components/dialog`): two radio options, an
+ * The conflict dialog, drawn by the shared modal (`components/modal`): two radio options, an
  * optional side-by-side comparison (this window's additions tinted, the other version's struck
  * through), and Compare / Continue in the footer. Its class tunes only the panel's width.
  */
 .dialog {
-  --dialogWidth: calc(var(--u) * 220);
+  --modalWidth: calc(var(--u) * 220);
 
   &[data-comparing] {
-    --dialogWidth: calc(var(--u) * 420);
+    --modalWidth: calc(var(--u) * 420);
   }
 
   /* The options and the comparison, stacked in the dialog's scrolling body. */

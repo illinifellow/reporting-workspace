@@ -1,0 +1,19 @@
+/* The product's lockup: the mark over the name on the shared step, one size on every surface. */
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+
+  .mark {
+    --brandmarkSize: calc(var(--textDisplay) * 3);
+    --brandmarkFill: var(--wordmarkGradient);
+  }
+
+  .name {
+    --wordmarkSize: calc((var(--textTitle) + var(--textDisplay)) / 2);
+    margin: 0;
+    text-align: center;
+    letter-spacing: -0.01em;
+  }
+}

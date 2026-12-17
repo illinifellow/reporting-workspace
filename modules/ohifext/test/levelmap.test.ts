@@ -6,7 +6,7 @@
 import {
   clearOfText,
   labelsOfImage,
-  nearestDiscLevel,
+  nearestLevelLabel,
   placeLevelLabels,
   type LevelLabel,
   type LevelMap,
@@ -69,12 +69,13 @@ describe("placeLevelLabels", () => {
   });
 });
 
-describe("nearestDiscLevel", () => {
-  it("names the disc an axial slice cuts, within the distance", () => {
-    expect(nearestDiscLevel(LABELS, [0, 0, 27], [0, 0, 1], 12)).toBe("L4-L5");
-    expect(nearestDiscLevel(LABELS, [0, 0, -1], [0, 0, 1], 12)).toBe("L5-S1");
+describe("nearestLevelLabel", () => {
+  it("names the label nearest an axial slice, vertebra or disc, within the distance", () => {
+    expect(nearestLevelLabel(LABELS, [0, 0, 12], [0, 0, 1], 12)).toBe("L5");
+    expect(nearestLevelLabel(LABELS, [0, 0, 27], [0, 0, 1], 12)).toBe("L4-L5");
+    expect(nearestLevelLabel(LABELS, [0, 0, -1], [0, 0, 1], 12)).toBe("L5-S1");
     expect(
-      nearestDiscLevel(LABELS, [0, 0, 100], [0, 0, 1], 12),
+      nearestLevelLabel(LABELS, [0, 0, 100], [0, 0, 1], 12),
     ).toBeUndefined();
   });
 });

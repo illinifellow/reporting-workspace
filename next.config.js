@@ -40,7 +40,11 @@ module.exports = (phase) => ({
   // The dev terminal carries the server's own request log and real browser errors only: Next's
   // per-request lines repeated the request log, browser warnings stay in the browser.
   logging: { browserToTerminal: "error", incomingRequests: false },
-  serverExternalPackages: ["@electric-sql/pglite", "@node-rs/argon2"],
+  serverExternalPackages: [
+    "@electric-sql/pglite",
+    "@node-rs/argon2",
+    "drizzle-kit",
+  ],
   outputFileTracingIncludes: {
     "/api/docs/[asset]": ["./node_modules/swagger-ui-dist/**/*"],
     "/api/**/*": ["./server/db/migrations/**/*"],

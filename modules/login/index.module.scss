@@ -5,7 +5,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--s6);
+  gap: calc(var(--s6) + var(--s3));
   padding: var(--s4);
 
   .card {
@@ -30,49 +30,6 @@
     text-align: center;
   }
 
-  // The product stands above the card, outside it, as on the welcome screen: the mark over the
-  // wordmark, on the shared step.
-  .brand {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s3);
-
-    // A soft halo of the brand violet behind the mark, so the name is lit rather than printed.
-    &::before {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      z-index: -1;
-      width: calc(var(--textDisplay) * 9);
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--accentSoftColor) 22%, transparent),
-        transparent
-      );
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-  }
-
-  // The mark a step larger than on the welcome screen, the name a step smaller: the sign-in is a
-  // door, and the mark is its sign.
-  .brandmark {
-    --brandmarkSize: calc(var(--textDisplay) * 3);
-    --brandmarkFill: var(--wordmarkGradient);
-  }
-
-  .title {
-    --wordmarkSize: calc((var(--textTitle) + var(--textDisplay)) / 2);
-    text-align: center;
-    letter-spacing: -0.01em;
-  }
-
   .person {
     display: flex;
     flex-direction: column;
@@ -83,6 +40,20 @@
 
   .avatar {
     --userpicSize: calc(var(--u) * 28);
+  }
+
+  // "Signing in as" over the name: a quiet caption, then the person, close together as one label.
+  .who {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s1);
+  }
+
+  .caption {
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    letter-spacing: 0.02em;
   }
 
   .name {
@@ -151,4 +122,11 @@
       opacity: 1;
     }
   }
+}
+
+// Top level for `composes` (refused under a nested selector): the sign-in page paints the shared
+// ground, a step brighter than the workspace's, as the door into the product. Off when the card is
+// raised over the workspace.
+.grounded {
+  composes: uiGround from global;
 }

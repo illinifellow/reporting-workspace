@@ -8,12 +8,13 @@ import {
   errorResponse,
   SESSION_ERRORS,
   TIMESTAMP_SCHEMA,
+  CASE_ID_SCHEMA,
   UUID_SCHEMA,
 } from "@/server/http/schemas";
 import { generateConclusion, reviewReport } from "@/server/assist/service";
 
 /** Path params. */
-const PARAMS = z.object({ id: UUID_SCHEMA }).strict();
+const PARAMS = z.object({ id: CASE_ID_SCHEMA }).strict();
 
 /** A version number. */
 const SEQ = z.number().int().min(1).max(2_147_483_647);

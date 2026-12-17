@@ -186,3 +186,12 @@ export const selectCommandIcon = (
     ? command.iconFor(selectCommandContext(state), args)
     : command?.icon;
 };
+
+/**
+ * @param state - Root state.
+ * @param id - Command id.
+ * @returns Whether the command's action is running (its `pending` selector), `false` for an unknown
+ *   command or one that declares none.
+ */
+export const selectCommandPending = (state: RootState, id: string): boolean =>
+  findCommand(id)?.pending?.(state) ?? false;

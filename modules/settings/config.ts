@@ -35,7 +35,6 @@ export const CONTROL_NAMES = [
   "profileName",
   "profileHandle",
   "profileRole",
-  "signOut",
   "theme",
   "targetLayout",
   "priorLayout",

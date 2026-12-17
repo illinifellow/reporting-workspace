@@ -5,12 +5,12 @@
 # A row: `command` (an id from a module's `commands.ts`), `tone` (`default` or `danger`).
 groups:
   - rows:
-      - { command: settings.profile }
-      - { command: settings.open }
-      - { command: stats.open }
+      - { command: settings.profile, label: profile }
+      - { command: settings.open, label: settings }
+      - { command: stats.open, label: stats }
   - rows:
-      - { command: profile.toggleTheme }
-      - { command: commands.palette }
-      - { command: voice.help }
+      - { command: profile.toggleTheme, label: theme }
+      - { command: commands.palette, label: commands }
+      - { command: voice.help, label: voiceHelp }
   - rows:
-      - { command: profile.signOut, tone: danger }
+      - { command: profile.signOut, label: signOut, tone: danger }

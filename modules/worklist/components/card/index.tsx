@@ -13,7 +13,8 @@
  */
 import classnames from "classnames";
 import { forwardRef } from "react";
-import { CopyText } from "@/components/copytext";
+import { Copy2Clipboard } from "@/components/copy2clipboard";
+import { writeTextToClipboard } from "@/modules/clipboard";
 import { Skeleton } from "@/components/skeleton";
 import { formatUiString, useStrings, ValueText } from "@/modules/i18n";
 import { SexMark } from "@/components/sexmark";
@@ -102,14 +103,13 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
         </span>
         <span className={styles.line}>
           <span className={`${styles.accession} mono`}>
-            <CopyText
+            <Copy2Clipboard
               text={item.accession}
-              label={formatUiString(strings.copyAccession, {
+              copyAriaLabel={formatUiString(strings.copyAccession, {
                 accession: item.accession,
               })}
-              copiedLabel={strings.copied}
-              copiedMs={WORKLIST_CONFIG.copiedMs}
-              onFailed={onCopyFailed}
+              writeToClipboard={writeTextToClipboard}
+              onCopyFailed={onCopyFailed}
             />
           </span>
           <span

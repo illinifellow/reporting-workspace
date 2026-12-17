@@ -9,7 +9,7 @@ import { patientActions } from "@/modules/patient/reducer";
 import type { CaseInfo } from "@/modules/patient/types";
 import { patientNameSaga } from "@/modules/voice/sagas/sessions";
 
-const CASE_ID = "0190a0b2-0000-7000-8000-000000000001";
+const CASE_ID = "Vs1kQ2mZpL1";
 
 /** Case details naming the patient. */
 const info = { patient: { displayName: "Jane Doe" } } as unknown as CaseInfo;
@@ -57,7 +57,7 @@ describe("patientNameSaga", () => {
     });
     channel.put(
       patientActions.GET_INFO_SUCCESS({
-        caseId: "0190a0b2-0000-7000-8000-000000000002",
+        caseId: "Vs1kQ2mZpL2",
         info: {
           patient: { displayName: "Someone Else" },
         } as unknown as CaseInfo,

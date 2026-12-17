@@ -1,6 +1,6 @@
 # Captions of key images: the short line written under a frame when it is inserted.
 # Placeholders: {series} series description, {plane}, {level} vertebral level, {side},
-# {index} / {count} image number and images in the series, {date} study date.
+# {index} / {count} image number and images in the series (unused in the parts), {date} study date.
 # A part whose placeholders are all empty for this frame is left out, so "{level}" disappears for a
 # series without a level map and "{side}" when the side is unknown.
 
@@ -9,7 +9,6 @@ parts:
   - "{series}"
   - "{side}"
   - "{level}"
-  - "image {index}/{count}"
 # Appended for a prior study.
 priorPart: "prior {date}"
 separator: ", "

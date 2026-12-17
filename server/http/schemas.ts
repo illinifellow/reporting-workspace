@@ -2,11 +2,17 @@
  * Schemas shared by many routes: ids, the error body, time stamps, zone names.
  */
 import { z } from "zod";
+import { CASE_ID_PATTERN } from "@/modules/case/id";
 import { ERROR_CODES } from "@/modules/error/codes";
 import { isKnownTimezone } from "@/modules/timezone";
 
 /** A UUID path or body id. */
 export const UUID_SCHEMA = z.uuid();
+
+/** A case id (`modules/case/id`): a short base62 token such as `Bx7kQ2mZpLw`. */
+export const CASE_ID_SCHEMA = z
+  .string()
+  .regex(CASE_ID_PATTERN, "malformed case id");
 
 /** An IANA zone name the runtime knows (`Europe/Berlin`). */
 export const ZONE_SCHEMA = z

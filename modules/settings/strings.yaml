@@ -20,8 +20,6 @@ en:
     redraw: Draw a new picture
     redrawHint: Draws a new picture for this account and role.
     likeness: Use the generated portrait
-    signOut: Sign out
-    signOutDescription: Ends this session on this computer.
   display:
     theme: Theme
     themeDescription: Graphite is dark, Milk is light.

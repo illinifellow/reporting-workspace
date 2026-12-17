@@ -49,8 +49,9 @@ export interface ConflictingVersion {
 
 /**
  * Who edits the open case in this browser profile (the single-editor lock, see `sagas/tasklock`):
- * `owner` — this window; `shadowed` — another tab opened the case later and took it, this one is
- * read-only until that tab lets go; `none` — no lock held (no editor mounted here).
+ * `owner` — this window edits the case; `shadowed` — another tab edits it (it opened the case first
+ * or took it over), this one is read-only until that tab lets go or the reader takes the case over
+ * here; `none` — no lock held (no editor mounted here).
  */
 export type ReportLockState = "none" | "owner" | "shadowed";
 
@@ -387,6 +388,9 @@ export const reportSlice = createSlice({
     LOCK_CHANGED: (state, action: PayloadAction<ReportLockState>) => {
       state.ui.lock = action.payload;
     },
+    /** "Edit here instead": this window takes the case's lock from the tab editing it. */
+    TAKE_LOCK: (_state, _action: PayloadAction<{ caseId: string }>) =>
+      undefined,
     /** The editor of a case mounted in this window (it asks for the lock). */
     EDITOR_MOUNTED: (state, _action: PayloadAction<{ caseId: string }>) => {
       state.ui.mounted = true;

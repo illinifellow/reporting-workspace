@@ -15,31 +15,31 @@ const TARGET = {
 };
 
 describe("key image captions", () => {
-  it("writes series, side, level and image number in the configured order", () => {
+  it("writes series, side and level in the configured order", () => {
     expect(buildCaption({ ...TARGET, side: "right", level: "L4-L5" })).toBe(
-      "Sag T2, right parasagittal, L4-L5, image 7/15",
+      "Sag T2, right parasagittal, L4-L5",
     );
   });
 
   it("drops parts the frame does not know", () => {
-    expect(buildCaption(TARGET)).toBe("Sag T2, image 7/15");
+    expect(buildCaption(TARGET)).toBe("Sag T2");
   });
 
   it("marks a prior with its study date", () => {
     expect(
       buildCaption({ ...TARGET, isPrior: true, studyDate: "20240302" }),
-    ).toBe("Sag T2, image 7/15, prior Mar 2, 2024");
+    ).toBe("Sag T2, prior Mar 2, 2024");
   });
 
   it("names a series without a description by its plane", () => {
     expect(
       buildCaption({ ...TARGET, seriesDescription: " ", plane: "axial" }),
-    ).toBe("Ax, image 7/15");
+    ).toBe("Ax");
   });
 
   it("keeps the caption inside the report's Latin-only set", () => {
     expect(buildCaption({ ...TARGET, seriesDescription: "Сагиттал T2" })).toBe(
-      "T2, image 7/15",
+      "T2",
     );
   });
 

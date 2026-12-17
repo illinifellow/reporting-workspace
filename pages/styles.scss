@@ -14,6 +14,7 @@
  */
 
 @use "scroll";
+@use "ground";
 
 :root,
 :root[data-theme="graphite"] {
@@ -23,10 +24,17 @@
   // The ground stays black: one diagonal from the top-right corner, where a cool tint of the
   // brand blue-violet is barely there, to pure black a third of the way to the bottom-left, so
   // the whole left edge, where the rail sits, is black.
+  // Its two lit stops are registered colours (`pages/_ground.scss`), so a change of brightness
+  // glides instead of jumping.
+  --groundStop0: #0e0f14;
+  --groundStop1: #060609;
+  /* The brighter stops of the doors into the product (sign-in, error pages): more violet. */
+  --groundStop0Lit: #1d1f2e;
+  --groundStop1Lit: #0c0c13;
   --groundWash: linear-gradient(
     to bottom left,
-    #121319 0%,
-    #08080b 30%,
+    var(--groundStop0) 0%,
+    var(--groundStop1) 30%,
     #000000 55%
   );
   /* The grain's fade, the same diagonal as the wash: opaque top right, clear by the middle. */
@@ -132,7 +140,15 @@
 :root[data-theme="milk"] {
   color-scheme: light;
   --groundColor: #dad7d0;
-  --groundWash: linear-gradient(to bottom left, #d3d2dc 0%, #dad7d0 60%);
+  --groundStop0: #d3d2dc;
+  --groundStop1: #dad7d0;
+  --groundStop0Lit: #c9c7dc;
+  --groundStop1Lit: #dad7d0;
+  --groundWash: linear-gradient(
+    to bottom left,
+    var(--groundStop0) 0%,
+    var(--groundStop1) 60%
+  );
   --groundGrainStrength: 0.06;
   --surfaceAlpha: 78%;
   --shellColor: #ecebe6;
@@ -540,4 +556,12 @@ textarea,
 /* The side bar expanded: everything placed beside it reads the wider width. */
 :root:has([data-rail="expanded"]) {
   --railShownWidth: var(--railExpandedWidth);
+}
+
+
+/* A door into the product (sign-in, error pages: `data-ground="lit"`) lights the ground; declared
+   after the themes so it wins over their stops, and glides both ways (`pages/_ground.scss`). */
+:root:has([data-ground="lit"]) {
+  --groundStop0: var(--groundStop0Lit);
+  --groundStop1: var(--groundStop1Lit);
 }

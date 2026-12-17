@@ -59,6 +59,7 @@ import { reportActions } from "@/modules/report/reducer";
  * @param icon - Glyph.
  * @param run - The action it dispatches.
  * @param online - Whether it needs a connection.
+ * @param pending - Whether its action is running, from the slice's `requests`.
  * @returns The descriptor.
  */
 const actionCommand = (
@@ -67,10 +68,12 @@ const actionCommand = (
   icon: CommandIcon,
   run: CommandDescriptor["run"],
   online = false,
+  pending?: CommandDescriptor["pending"],
 ): CommandDescriptor => ({
   id,
   area: "report",
   icon,
+  pending,
   surface: () => "pane.report",
   when: (context) =>
     context.reportActionBlocks[block] ??
@@ -205,8 +208,13 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
     surface: () => "pane.report",
     run: () => [historyActions.CLOSE_PREVIEW(), reportActions.SET_PANEL(null)],
   },
-  actionCommand("report.history.restore", "panels", LuArchiveRestore, () =>
-    historyActions.RESTORE_REQUESTED(),
+  actionCommand(
+    "report.history.restore",
+    "panels",
+    LuArchiveRestore,
+    () => historyActions.RESTORE_REQUESTED(),
+    false,
+    (state) => state.history.requests.restore === "pending",
   ),
   {
     id: "report.retrySave",
@@ -215,11 +223,21 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
     surface: () => "pane.report",
     run: () => reportActions.RETRY_SAVE(),
   },
-  actionCommand("report.sign", "sign", LuPenLine, () =>
-    reportActions.POST_SIGN_REQUESTED(),
+  actionCommand(
+    "report.sign",
+    "sign",
+    LuPenLine,
+    () => reportActions.POST_SIGN_REQUESTED(),
+    false,
+    (state) => state.report.requests.sign === "pending",
   ),
-  actionCommand("report.reopen", "reopen", LuRotateCcw, () =>
-    reportActions.POST_REOPEN_REQUESTED(),
+  actionCommand(
+    "report.reopen",
+    "reopen",
+    LuRotateCcw,
+    () => reportActions.POST_REOPEN_REQUESTED(),
+    false,
+    (state) => state.report.requests.reopen === "pending",
   ),
   actionCommand(
     "report.conclusion",
@@ -227,6 +245,7 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
     LuWandSparkles,
     () => assistActions.CONCLUSION_REQUESTED(),
     true,
+    (state) => state.assist.requests.conclusion === "pending",
   ),
   actionCommand(
     "report.review",
@@ -234,6 +253,7 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
     LuShieldCheck,
     () => assistActions.REVIEW_REQUESTED(),
     true,
+    (state) => state.assist.requests.review === "pending",
   ),
   actionCommand(
     "report.pdf",
@@ -241,6 +261,7 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
     LuFileDown,
     () => assistActions.PDF_REQUESTED(),
     true,
+    (state) => state.assist.requests.pdf === "pending",
   ),
   {
     id: "report.copy",

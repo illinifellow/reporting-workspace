@@ -16,7 +16,6 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 /** Strings of the global preloader. */
 interface BootStrings {
-  wordmark: string;
   loading: string;
 }
 
@@ -40,11 +39,5 @@ export const BootCover = () => {
       document.fonts.ready,
     ]).then(() => dispatch(bootActions.FONTS_LOADED()));
   }, [dispatch]);
-  return (
-    <Preloader
-      ready={ready}
-      wordmark={strings.wordmark}
-      label={strings.loading}
-    />
-  );
+  return <Preloader ready={ready} label={strings.loading} />;
 };

@@ -11,10 +11,9 @@
  * named a case that is not the reader's, it says so calmly instead, with the way back to the
  * worklist and the first unread case.
  */
-import { LuArrowLeft, LuArrowRight, LuFileSearch } from "react-icons/lu";
+import { Brand } from "@/components/brand";
+import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
 import classNames from "classnames";
-import { Brandmark } from "@/components/brandmark";
-import { Wordmark } from "@/components/wordmark";
 import { KeyCaps } from "@/components/keycaps";
 import { findCommand } from "@/modules/command/catalog";
 import { useCommand } from "@/modules/command/useCommand";
@@ -39,10 +38,6 @@ export const WELCOME_COMMANDS: readonly string[] =
 /** Commands listed on the welcome screen while a case is open, in order. */
 export const WELCOME_CASE_COMMANDS: readonly string[] =
   WORKSTATION_CONFIG.welcomeCaseCommands;
-
-/** Commands listed when the address named a case that is not the reader's, in order. */
-export const WELCOME_MISSING_COMMANDS: readonly string[] =
-  WORKSTATION_CONFIG.welcomeMissingCommands;
 
 /**
  * What the welcome screen stands for: no case, or an open case whose panes are all out of view.
@@ -138,25 +133,10 @@ export const Welcome = ({ target }: WelcomeProps) => {
         data-state={state.kind}
         role={"status"}
       >
-        <Brandmark className={styles.brandmark} />
-        <Wordmark className={styles.wordmark} ariaHidden>
-          {strings.welcome.wordmark}
-        </Wordmark>
-        <span className={styles.emblem} aria-hidden={"true"}>
-          <LuFileSearch />
-        </span>
         <h1 className={styles.greeting}>{strings.welcome.missingTitle}</h1>
         <p className={styles.prompt}>
           <span>{strings.welcome.missingMessage}</span>
         </p>
-        <div
-          className={styles.rows}
-          aria-label={strings.welcome.shortcutsTitle}
-        >
-          {WELCOME_MISSING_COMMANDS.map((id) => (
-            <ShortcutRow key={id} id={id} />
-          ))}
-        </div>
       </div>
     );
   const prompt =
@@ -190,10 +170,11 @@ export const Welcome = ({ target }: WelcomeProps) => {
       data-surface={"welcome"}
       data-state={state.kind}
     >
-      <Brandmark className={styles.brandmark} />
-      <Wordmark className={styles.wordmark} ariaHidden>
-        {strings.welcome.wordmark}
-      </Wordmark>
+      <Brand
+        className={styles.brand}
+        name={strings.welcome.wordmark}
+        ariaHidden
+      />
       {greeting ? <h1 className={styles.greeting}>{greeting}</h1> : null}
       <p className={styles.prompt}>
         {pointer ? (

@@ -36,6 +36,7 @@ import {
 } from "@/server/db/schema";
 import { readDatasetEpoch } from "@/server/epoch";
 import { ApiError } from "@/server/http/errors";
+import { CASE_ID_SCHEMA } from "@/server/http/schemas";
 import { finalizeExpiredHolds, type CaseStatus } from "@/server/cases/service";
 import { SORT_KEYS, type SortKey } from "@/modules/worklist/config";
 
@@ -180,9 +181,9 @@ const keyColumns = (
       : [{ ...sortColumns.updatedAt, direction: "desc" as const }]),
     {
       expression: sql`${cases.id}`,
-      type: "uuid",
+      type: "text",
       direction: "asc",
-      value: z.uuid(),
+      value: CASE_ID_SCHEMA,
     },
   ];
 };

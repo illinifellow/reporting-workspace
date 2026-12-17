@@ -1,0 +1,160 @@
+// The modal: a scrim over the whole workspace and a panel centred on it.
+//
+// Open and close run on keyframes rather than transitions: the modal is mounted and unmounted
+// around them, and a transition needs a starting frame the element was already rendered with.
+// Each pair animates the same properties in opposite directions and holds its end frame
+// (`both`). The scrim and the panel share one duration, so they arrive and leave together.
+//
+// THE BLUR RADIUS IS NEVER ANIMATED: interpolating `blur()` re-blurs the backdrop with a new
+// kernel on every frame. The radius stays constant and the scrim fades by opacity, on a
+// pseudo-element so the panel (the scrim's child) is not faded twice.
+
+// Top level: keyframes.
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlayOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--s4)) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--s4)) scale(0.98);
+  }
+}
+
+// Top level: a portalled subtree rendered into `body`. The full-viewport scrim that also
+// centres the panel; its resting look is the CLOSED one, so a modal drawn before a status is
+// stamped on it shows nothing rather than flashing an opaque backdrop.
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layerDialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  // The one statement of the gap a modal keeps from the screen's edges on all four sides, and so
+  // of how tall a tall modal may grow: the panel reads it back through `max-height: 100%`.
+  padding: calc(var(--s6) * 2);
+  background: transparent;
+
+  // The wash and the blur, invisible at rest; painted below the panel.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--groundColor) 60%, transparent);
+    backdrop-filter: var(--blurScrim);
+    -webkit-backdrop-filter: var(--blurScrim);
+    opacity: 0;
+  }
+
+  &[data-status="open"]::before {
+    animation: overlayIn var(--motionEnter) ease both;
+  }
+
+  &[data-status="close"]::before {
+    animation: overlayOut var(--motionExit) ease both;
+  }
+}
+
+// Top level: a portalled subtree, kept out of the scrim's tree so a consumer's one-class
+// `className` is not out-specified by a nested rule.
+//
+// A FRAME AROUND A SCROLLING BODY: the panel never scrolls; the chrome above and below stands
+// still while only the body between them moves. A consumer sets the width through
+// `--modalWidth`; the height cap keeps the panel inside the scrim's padding.
+.modal {
+  // The one inset every region of the modal is set by; a consumer retunes the whole modal
+  // through its own class.
+  --modalInset: var(--s6);
+
+  display: flex;
+  flex-direction: column;
+  width: min(var(--modalWidth, calc(var(--u) * 224)), 100%);
+  max-height: 100%;
+  // Clips instead of scrolling: the rounded corners cut the body's casts to the panel's shape.
+  overflow: hidden;
+  background-color: var(--floatingColor);
+  backdrop-filter: var(--floatingBlur);
+  color: var(--textColor);
+  border: 0.0625rem solid transparent;
+  border-radius: var(--radiusTile);
+  box-shadow: var(--elevationLg);
+  outline: none;
+  opacity: 0;
+  transform: translateY(var(--s4)) scale(0.98);
+
+  &[data-status="open"] {
+    animation: modalIn var(--motionEnter) ease both;
+  }
+
+  &[data-status="close"] {
+    animation: modalOut var(--motionExit) ease both;
+  }
+
+  // The head stands above the body and carries the inset on all four sides, so the air above
+  // and below its text is one value; the content gives up its own top inset under a head.
+  .head {
+    flex: none;
+    padding: var(--modalInset);
+  }
+
+  // The scrolling body: a casting pane with NO PADDING of its own, so its casts run the panel's
+  // full width; the inset belongs to the content.
+  .body {
+    flex: 1;
+    // A flex item refuses to shrink below its content without this, and the panel would grow
+    // past its cap instead of the body scrolling.
+    min-height: 0;
+    overflow-y: auto;
+
+    // Everything the consumer put in, held off the panel's edges by the one inset; each end
+    // gives it up to the chrome that owns that boundary.
+    .content {
+      padding: var(--modalInset);
+    }
+  }
+
+  &:has(> .head) .content {
+    padding-top: 0;
+  }
+
+  &:has(> .foot) .content {
+    padding-bottom: 0;
+  }
+
+  // A row below the body that never moves; the bottom cast falls on its top edge.
+  .foot {
+    flex: none;
+    padding: var(--modalInset);
+  }
+}

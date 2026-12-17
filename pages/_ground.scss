@@ -1,0 +1,45 @@
+/**
+ * The ground: the page background of every full-screen surface — the theme's wash over its base
+ * colour, with a fixed film grain that fades along the same diagonal. A surface composes
+ * `uiGround`. A page that is a door into the product (sign-in, error pages) marks its root
+ * `data-ground="lit"`: the whole ground then brightens, and dims back when that page goes, gliding
+ * both ways because the wash's stops are registered colours transitioned on the root.
+ */
+@property --groundStop0 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0e0f14;
+}
+
+@property --groundStop1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #060609;
+}
+
+:root {
+  transition:
+    --groundStop0 var(--durationSlow) var(--easeStandard),
+    --groundStop1 var(--durationSlow) var(--easeStandard);
+}
+
+
+.uiGround {
+  background: var(--groundWash), var(--groundColor);
+  background-attachment: fixed;
+  transition: var(--themeTransition);
+  /* The grain is the ground's top layer: in this stacking context, under everything in it. */
+  isolation: isolate;
+}
+
+.uiGround::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--groundGrain) repeat;
+  background-size: var(--groundGrainSize);
+  opacity: var(--groundGrainStrength);
+  mask-image: var(--groundGrainFade);
+}

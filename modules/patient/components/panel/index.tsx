@@ -14,7 +14,8 @@ import { LuChevronRight } from "react-icons/lu";
 import Button from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
 import { formatUiString } from "@/modules/i18n";
-import { CopyText } from "@/components/copytext";
+import { Copy2Clipboard } from "@/components/copy2clipboard";
+import { writeTextToClipboard } from "@/modules/clipboard";
 import { PATIENT_CONFIG, type SectionId } from "@/modules/patient/config";
 import {
   resolvePatientFacts,
@@ -60,12 +61,11 @@ export const PatientPanel = ({
   className,
 }: PatientPanelProps) => {
   const copy = (text: string, extraClass?: string) => (
-    <CopyText
+    <Copy2Clipboard
       text={text}
-      label={formatUiString(strings.copy, { value: text })}
-      copiedLabel={strings.copied}
-      copiedMs={PATIENT_CONFIG.copiedMs}
-      onFailed={onCopyFailed}
+      copyAriaLabel={formatUiString(strings.copy, { value: text })}
+      writeToClipboard={writeTextToClipboard}
+      onCopyFailed={onCopyFailed}
       className={extraClass}
     />
   );

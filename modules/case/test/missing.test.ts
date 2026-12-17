@@ -6,7 +6,13 @@
  */
 import { runSaga } from "redux-saga";
 import type { AnyAction } from "@reduxjs/toolkit";
-import { isCaseId, isMissingCaseStatus } from "@/modules/case/id";
+import {
+  CASE_ID_LENGTH,
+  caseIdFromBytes,
+  isCaseId,
+  isMissingCaseStatus,
+  randomCaseId,
+} from "@/modules/case/id";
 import {
   CASE_INITIAL_STATE,
   caseActions,
@@ -18,7 +24,7 @@ import { openCaseSaga } from "@/modules/worklist/sagas";
 import { worklistActions } from "@/modules/worklist/reducer";
 import { resolveWelcomeState } from "@/modules/workstation/components/welcome";
 
-const VALID_ID = "39d7dbe7-d933-420c-a541-70bc414dfab1";
+const VALID_ID = "vTXjVpoCB3o";
 
 /** What the stubbed server does for a case read: answer, refuse, or record that it was asked. */
 interface Server {
@@ -75,12 +81,23 @@ const refusing = (status: number, code: string): Server => ({
 });
 
 describe("case id shape", () => {
-  it("accepts a canonical UUID and refuses an address cut short or mistyped", () => {
+  it("accepts a short base62 id and refuses an address cut short, mistyped or a UUID", () => {
     expect(isCaseId(VALID_ID)).toBe(true);
-    expect(isCaseId(VALID_ID.toUpperCase())).toBe(true);
-    expect(isCaseId("39d7dbe7-d933-420c-a541")).toBe(false);
-    expect(isCaseId("123123")).toBe(false);
+    expect(isCaseId(VALID_ID.slice(0, -1))).toBe(false);
+    expect(isCaseId(`${VALID_ID}x`)).toBe(false);
+    expect(isCaseId(`${VALID_ID.slice(0, -1)}-`)).toBe(false);
+    expect(isCaseId("39d7dbe7-d933-420c-a541-70bc414dfab1")).toBe(false);
     expect(isCaseId("")).toBe(false);
+  });
+
+  it("builds ids of the configured shape from random or digest bytes", () => {
+    const ids = new Set(Array.from({ length: 200 }, randomCaseId));
+    expect(ids.size).toBe(200);
+    for (const id of ids) expect(isCaseId(id)).toBe(true);
+    expect(caseIdFromBytes(new Uint8Array(CASE_ID_LENGTH))).toBe(
+      "0".repeat(CASE_ID_LENGTH),
+    );
+    expect(() => caseIdFromBytes(new Uint8Array(3))).toThrow(/3 bytes/);
   });
 
   it("treats absent, forbidden and refused ids as missing, and faults as worth retrying", () => {

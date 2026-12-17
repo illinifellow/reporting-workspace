@@ -109,9 +109,6 @@ saveDelayMs: 300
 # Commands the welcome screen offers before a case is open, in order (command ids).
 welcomeCommands: [commands.palette, worklist.openFirstUnread, dock.resetLayout]
 
-# Commands the welcome screen offers when the address named a case that is not the reader's.
-welcomeMissingCommands: [worklist.back, worklist.openFirstUnread]
-
 # Commands the welcome screen offers while a case is open and every pane of it is collapsed or
 # closed, in order (command ids).
 welcomeCaseCommands:

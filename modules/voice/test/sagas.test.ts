@@ -257,7 +257,7 @@ describe("voice sagas", () => {
       } as unknown as Response;
     }) as typeof fetch;
     const store = createStore();
-    const caseId = "0190a0b2-0000-7000-8000-0000000000e1";
+    const caseId = "Ve1kQ2mZpLe";
     store.dispatch(
       worklistActions.GET_CASES_SUCCESS({
         key: selectCurrentListKey(store.getState()),

@@ -14,7 +14,7 @@ import { createEndpoint, defineRoute } from "@/server/http/route";
 import {
   errorResponse,
   SESSION_ERRORS,
-  UUID_SCHEMA,
+  CASE_ID_SCHEMA,
 } from "@/server/http/schemas";
 
 /** One label: a vertebra or a disc level, at its position in patient coordinates (mm, LPS). */
@@ -72,7 +72,7 @@ export const levelMapsRoute = defineRoute({
   tags: ["cases"],
   access: { kind: "session", capability: "cases.read" },
   rateLimit: { routeClass: "read", by: "user" },
-  params: z.object({ id: UUID_SCHEMA }).strict(),
+  params: z.object({ id: CASE_ID_SCHEMA }).strict(),
   responses: {
     200: {
       description: "The level maps.",

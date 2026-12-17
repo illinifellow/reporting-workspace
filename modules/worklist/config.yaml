@@ -34,8 +34,6 @@ columns:
 # 2 h"; a case on hold shows its countdown instead, a signed one nothing).
 waitingShownFor: [unread, draft]
 
-# How long a copied accession says so, ms.
-copiedMs: 1200
 
 # How often the queue times redraw while no countdown runs, ms.
 waitingTickMs: 30000

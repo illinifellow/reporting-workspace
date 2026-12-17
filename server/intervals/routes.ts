@@ -7,6 +7,7 @@ import { createEndpoint, defineRoute } from "@/server/http/route";
 import {
   errorResponse,
   SESSION_ERRORS,
+  CASE_ID_SCHEMA,
   UUID_SCHEMA,
 } from "@/server/http/schemas";
 import { storeIntervals } from "@/server/intervals/service";
@@ -29,7 +30,7 @@ export const postIntervalsRoute = defineRoute({
           z
             .object({
               id: UUID_SCHEMA,
-              caseId: UUID_SCHEMA,
+              caseId: CASE_ID_SCHEMA,
               startedAt: z.iso
                 .datetime({ offset: true })
                 .transform((value) => new Date(value)),

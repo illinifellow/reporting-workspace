@@ -10,7 +10,7 @@ import { ApiRequestError } from "@/modules/http";
 import { REPORT_INITIAL_STATE } from "@/modules/report/reducer";
 import type { DocumentNode } from "@/modules/report/schema";
 
-const CASE = "c0000000-0000-4000-8000-000000000001";
+const CASE = "Bx7kQ2mZpLw";
 
 const docOf = (text: string): DocumentNode => ({
   type: "doc",

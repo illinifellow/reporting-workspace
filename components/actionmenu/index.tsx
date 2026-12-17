@@ -166,9 +166,11 @@ interface EntryCommon {
   hint?: string;
 }
 
-/** An entry that runs an action and closes the menu. */
+/** An entry that runs an action and closes the menu (unless `keepsOpen`). */
 export interface CommandEntry extends EntryCommon {
   onSelect: () => void;
+  /** Leaves the menu open after the action starts, so the row can show it running. */
+  keepsOpen?: boolean;
   choice?: undefined;
   rule?: undefined;
 }
@@ -260,7 +262,7 @@ const isHardDisabled = (disabled?: boolean, hint?: string) =>
  * @returns The row.
  */
 const CommandRow = ({
-  entry: { icon, tone, disabled, hint, label, onSelect },
+  entry: { icon, tone, disabled, hint, label, onSelect, keepsOpen },
   onDone,
 }: {
   entry: CommandEntry;
@@ -276,7 +278,7 @@ const CommandRow = ({
     onClick={() => {
       if (disabled) return;
       onSelect();
-      onDone();
+      if (!keepsOpen) onDone();
     }}
   >
     {label}

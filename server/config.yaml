@@ -6,6 +6,11 @@ database:
   pgliteDataDir: .data/pglite
   # Fill an empty embedded database with generated phantom cases at first use.
   seedPhantomWhenEmpty: true
+  # How the tables are brought in line with server/db/schema.ts on every database open and before
+  # deployment. `push`: compare the live database with the schema and apply the difference directly
+  # (no migration files; the mode until the first production release). `migrate`: apply the SQL
+  # migrations of server/db/migrations (`yarn db:generate` writes them).
+  schemaApply: push
 
 storage:
   # Folder used as object storage when the R2 variables are not set.

@@ -127,8 +127,8 @@ en:
     nothingToUndo: There is nothing voice can take back.
     try: "Try saying:"
   help:
-    title: What you can say
-    lead: Say it in your own words — these are examples. Several commands in one breath run one after another.
+    title: How to use voice control
+    lead: Speak naturally. The phrases below are only examples, and any wording that means the same works too. You can give several commands in one sentence, and they run in order.
   micTest:
     idle: Test the microphone
     recording: Recording — say a few words

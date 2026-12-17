@@ -4,7 +4,7 @@
  * control: a press draws the form in front anew for this account and role.
  */
 import { LuRefreshCw } from "react-icons/lu";
-import { Switch } from "@/components/switch";
+import { Toggle } from "@/components/toggle";
 import { Userpic } from "@/components/userpic";
 import { Likeness } from "@/components/userpic/likeness";
 import { useDwellHint } from "@/components/dwellhint";
@@ -89,7 +89,7 @@ export const IdentityBand = ({
       </span>
       <span className={styles.choice}>
         <span className={styles.choiceLabel}>{strings.likeness}</span>
-        <Switch
+        <Toggle
           checked={showsLikeness}
           onChange={(likeness) =>
             dispatch(

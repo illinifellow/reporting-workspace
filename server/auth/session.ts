@@ -8,7 +8,7 @@
  * Database sessions are used over JWTs because they can be revoked at once.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import {
   capabilitiesOf,
   SERVER_CONFIG,
@@ -16,7 +16,10 @@ import {
   type Role,
 } from "@/server/config";
 import type { Database } from "@/server/db";
-import { sessions, users } from "@/server/db/schema";
+import { sessions, users, userState } from "@/server/db/schema";
+
+/** The `user_state` key the browser stores its preferences under. */
+export const PREFERENCES_STATE_KEY = "settings.preferences";
 
 /** An authenticated session, as the route layer hands it to handlers. */
 export interface SessionContext {
@@ -36,24 +39,98 @@ export const hashSessionToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex");
 
 /**
- * Makes sure the single user exists.
+ * @param database - Database.
+ * @returns The id of the default user (`is_default`, the earliest when several), or `null` when none.
+ */
+const findDefaultUserId = async (
+  database: Database,
+): Promise<string | null> => {
+  const [row] = await database
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.isDefault, true))
+    .orderBy(asc(users.createdAt))
+    .limit(1);
+  return row?.id ?? null;
+};
+
+/**
+ * Returns the user every sign-in opens as. While a default user exists that is them; otherwise the
+ * config's user is created (or found by handle) and marked default.
  *
  * @param database - Database.
- * @returns The user's id.
+ * @returns The default user's id.
  */
 export const ensureDefaultUser = async (
   database: Database,
 ): Promise<string> => {
+  const existing = await findDefaultUserId(database);
+  if (existing) return existing;
   const { displayName, handle, avatarSeed } = SERVER_CONFIG.defaultUser;
   await database
     .insert(users)
-    .values({ displayName, handle, avatarSeed })
-    .onConflictDoNothing({ target: users.handle });
+    .values({ displayName, handle, avatarSeed, isDefault: true })
+    .onConflictDoUpdate({ target: users.handle, set: { isDefault: true } });
   const [row] = await database
     .select({ id: users.id })
     .from(users)
     .where(eq(users.handle, handle));
   return row.id;
+};
+
+/** What the sign-in card shows of the default user before sign-in; nothing else leaves. */
+export interface DefaultPerson {
+  /** The user's id, the first part of the identity their portrait redraws are kept under. */
+  userId: string;
+  displayName: string;
+  /** The base seed of the portrait. */
+  avatarSeed: string;
+  /** Role of the user's latest session, `null` before the first sign-in. */
+  lastRole: Role | null;
+  /** The stored `settings.preferences` value (unvalidated), `null` when none is stored. */
+  preferences: unknown;
+}
+
+/**
+ * Reads the default user's public card data for the sign-in surfaces.
+ *
+ * @param database - Database.
+ * @returns The person, or `null` while no user is marked default.
+ */
+export const readDefaultPerson = async (
+  database: Database,
+): Promise<DefaultPerson | null> => {
+  const [user] = await database
+    .select({
+      userId: users.id,
+      displayName: users.displayName,
+      avatarSeed: users.avatarSeed,
+    })
+    .from(users)
+    .where(eq(users.isDefault, true))
+    .orderBy(asc(users.createdAt))
+    .limit(1);
+  if (!user) return null;
+  const [session] = await database
+    .select({ role: sessions.role })
+    .from(sessions)
+    .where(eq(sessions.userId, user.userId))
+    .orderBy(desc(sessions.createdAt))
+    .limit(1);
+  const [stored] = await database
+    .select({ value: userState.value })
+    .from(userState)
+    .where(
+      and(
+        eq(userState.userId, user.userId),
+        eq(userState.key, PREFERENCES_STATE_KEY),
+      ),
+    );
+  return {
+    ...user,
+    lastRole: session?.role ?? null,
+    preferences: stored?.value ?? null,
+  };
 };
 
 /**

@@ -1,4 +1,4 @@
-/* The preloader: wordmark and ring centred on the ground over the whole window. */
+/* The preloader: the ring alone, centred on the ground over the whole window. */
 .preloader {
   position: fixed;
   inset: 0;
@@ -7,7 +7,6 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--s4);
   background: var(--groundWash), var(--groundColor);
   transition:
     opacity var(--durationBase) var(--easeStandard),
@@ -19,19 +18,8 @@
     pointer-events: none;
   }
 
-  .wordmark {
-    animation: preloaderBreath var(--durationBreath) var(--easeStandard)
-      infinite alternate;
-  }
-
   .spinner {
     --spinnerSize: calc(var(--u) * 10);
     color: var(--accentColor);
-  }
-}
-
-@keyframes preloaderBreath {
-  from {
-    opacity: 0.55;
   }
 }

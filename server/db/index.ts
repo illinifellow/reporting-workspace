@@ -2,15 +2,20 @@
  * Database access: one Drizzle instance over one of two drivers.
  *
  * - `DATABASE_URL` set → Neon Postgres through `@neondatabase/serverless` (WebSocket pool, so
- *   interactive transactions work). Its migrations run before deployment (`yarn db:migrate`).
- * - `DATABASE_URL` unset → embedded Postgres (PGlite) in `database.pgliteDataDir`; migrations run on
- *   first use, and an empty demo snapshot is filled with generated phantom cases when
+ *   interactive transactions work). Its tables are brought in line with the schema before deployment
+ *   (`yarn db:schema`).
+ * - `DATABASE_URL` unset → embedded Postgres (PGlite) in `database.pgliteDataDir`; the schema is
+ *   applied on first use, and an empty demo snapshot is filled with generated phantom cases when
  *   `database.seedPhantomWhenEmpty` is on.
+ *
+ * `database.schemaApply` picks how the schema is applied: `push` (the difference between the live
+ * database and `schema.ts`, applied directly) or `migrate` (the SQL files in `MIGRATIONS_FOLDER`).
  *
  * Both drivers expose the same `Database` type, so services never know which one runs. Tests swap
  * in an in-memory instance with {@link setDatabase}.
  */
 import { mkdir } from "node:fs/promises";
+import { sql } from "drizzle-orm";
 import path from "node:path";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { SERVER_CONFIG } from "@/server/config";
@@ -25,6 +30,84 @@ export const MIGRATIONS_FOLDER = path.join(
   process.cwd(),
   "server/db/migrations",
 );
+
+/**
+ * Tells whether `database` has no tables of its own yet.
+ *
+ * @param database - An open database.
+ * @returns `true` when the `public` schema holds no table.
+ */
+const isEmptyDatabase = async (
+  database: PgDatabase<PgQueryResultHKT>,
+): Promise<boolean> => {
+  const result = await database.execute(
+    sql`select count(*)::int as tables from information_schema.tables where table_schema = 'public'`,
+  );
+  return (result as { rows: { tables: number }[] }).rows[0].tables === 0;
+};
+
+/**
+ * Brings the tables of `database` in line with `schema.ts`, the way `database.schemaApply` says,
+ * then makes sure the single `meta` row exists.
+ *
+ * - `push`: the schema as last applied is kept as a drizzle-kit snapshot in
+ *   `drizzle.schema_snapshot` (bookkeeping outside the app's tables, like drizzle's migration
+ *   journal). drizzle-kit diffs it against `schema.ts` and the statements run in one transaction
+ *   with the new snapshot; an empty database diffs against nothing, so its tables are created
+ *   straight from the schema. No live introspection and no process exit: a diff drizzle-kit
+ *   cannot settle alone (a table or column both dropped and added: a rename?) asks on a terminal
+ *   and fails without one, and any failure is thrown to the caller. Changes that lose data (a
+ *   dropped or retyped column) are applied as they are.
+ * - `migrate`: drizzle runs the SQL migrations of {@link MIGRATIONS_FOLDER} not yet applied.
+ *
+ * @param database - An open database (PGlite or Neon) without the typed schema: the tools only run
+ *   SQL on it.
+ * @param runMigrations - The driver's migrator, used in `migrate` mode.
+ * @throws Error when the database has tables but no applied snapshot (made before this mechanism:
+ *   recreate it), or when a statement or the diff fails.
+ */
+export const applySchema = async (
+  database: PgDatabase<PgQueryResultHKT>,
+  runMigrations: (config: { migrationsFolder: string }) => Promise<void>,
+): Promise<void> => {
+  if (SERVER_CONFIG.database.schemaApply === "migrate")
+    await runMigrations({ migrationsFolder: MIGRATIONS_FOLDER });
+  else {
+    const { generateDrizzleJson, generateMigration } =
+      await import("drizzle-kit/api");
+    await database.execute(sql`create schema if not exists drizzle`);
+    await database.execute(
+      sql`create table if not exists drizzle.schema_snapshot (id smallint primary key, snapshot jsonb not null, applied_at timestamptz not null default now())`,
+    );
+    const stored = await database.execute(
+      sql`select snapshot from drizzle.schema_snapshot where id = 1`,
+    );
+    const [row] = (stored as { rows: { snapshot: unknown }[] }).rows;
+    if (!row && !(await isEmptyDatabase(database)))
+      throw new Error(
+        "applySchema: the database has tables but no drizzle.schema_snapshot row; recreate it so the schema can be applied",
+      );
+    const previous = row
+      ? (row.snapshot as ReturnType<typeof generateDrizzleJson>)
+      : generateDrizzleJson({});
+    const current = generateDrizzleJson(schema, previous.id);
+    const statements = await generateMigration(previous, current);
+    if (statements.length > 0 || !row) {
+      await database.transaction(async (transaction) => {
+        for (const statement of statements)
+          await transaction.execute(sql.raw(statement));
+        await transaction.execute(
+          sql`insert into drizzle.schema_snapshot (id, snapshot) values (1, ${JSON.stringify(current)}::jsonb) on conflict (id) do update set snapshot = excluded.snapshot, applied_at = now()`,
+        );
+      });
+      logger.info("schema applied", { statements: statements.length });
+    }
+  }
+  await database
+    .insert(schema.meta)
+    .values({ id: 1 })
+    .onConflictDoNothing({ target: schema.meta.id });
+};
 
 /** Thrown when the database cannot be reached; the route layer answers 503. */
 export class DatabaseUnavailableError extends Error {
@@ -41,10 +124,10 @@ const holder: DatabaseHolder = ((
 ).__rwDatabase ??= {});
 
 /**
- * Opens an embedded PGlite database and applies the migrations.
+ * Opens an embedded PGlite database and applies the schema ({@link applySchema}).
  *
  * @param dataDir - Folder of the data files, or `undefined` for an in-memory database.
- * @returns The migrated database and a function closing it.
+ * @returns The database, its tables in line with the schema, and a function closing it.
  */
 export const openPgliteDatabase = async (
   dataDir?: string,
@@ -55,8 +138,9 @@ export const openPgliteDatabase = async (
   // PGlite creates only the last folder of its path.
   if (dataDir) await mkdir(dataDir, { recursive: true });
   const client = dataDir ? new PGlite(dataDir) : new PGlite();
+  const untyped = drizzle({ client });
+  await applySchema(untyped, (config) => migrate(untyped, config));
   const database = drizzle({ client, schema });
-  await migrate(database, { migrationsFolder: MIGRATIONS_FOLDER });
   return { database, close: () => client.close() };
 };
 
@@ -64,7 +148,7 @@ export const openPgliteDatabase = async (
  * Opens the Neon pool for `connectionString`.
  *
  * @param connectionString - Postgres URL.
- * @returns The database (no migration: those run before deployment).
+ * @returns The database (its schema is applied before deployment by `yarn db:schema`).
  */
 const openNeonDatabase = async (
   connectionString: string,

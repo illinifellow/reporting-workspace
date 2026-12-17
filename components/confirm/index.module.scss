@@ -1,7 +1,7 @@
-// The confirm question inside the shared dialog: title, lead, facts, warning, then the actions at
+// The confirm question inside the shared modal: title, lead, facts, warning, then the actions at
 // the trailing end of the footer.
 .confirm {
-  --dialogWidth: calc(var(--u) * 200);
+  --modalWidth: calc(var(--u) * 200);
 
   .title {
     margin: 0 0 var(--s2);

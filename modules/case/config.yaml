@@ -1,0 +1,7 @@
+# Shape of a case id: a short random token like an Instagram post code (`Bx7kQ2mZpLw`).
+
+# Characters of a case id: base62 (digits, upper- and lower-case Latin letters), safe in any URL
+# without escaping.
+idAlphabet: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+# Length of a case id; 11 base62 characters carry about 65 bits of randomness.
+idLength: 11

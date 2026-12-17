@@ -1,6 +1,6 @@
 # Data model
 
-The database is Postgres: Neon on the stand, an embedded PGlite locally and in tests. The schema has one source, `server/db/schema.ts` (Drizzle), which also yields the TypeScript row types and the SQL migrations in `server/db/migrations` (`yarn db:generate`). There are no database functions or triggers; every rule lives in server code.
+The database is Postgres: Neon on the stand, an embedded PGlite locally and in tests. The schema has one source, `server/db/schema.ts` (Drizzle), which also yields the TypeScript row types; it is applied to the database directly (`database.schemaApply: push`, see [operations](operations.md#database-schema)), and the SQL migrations of `server/db/migrations` (`yarn db:generate`) take over once production starts. There are no database functions or triggers; every rule lives in server code.
 
 Tables by group:
 
@@ -105,11 +105,11 @@ An imaging study, either the target of a case or a prior.
 
 ### `cases`
 
-A target study assigned to a radiologist, with the stored report status.
+A target study assigned to a radiologist, with the stored report status. A case id is a short token like an Instagram post code: 11 base62 characters (`modules/case/config.yaml`), random for a new case and derived from a label for generated demo cases, so a reseed keeps every address. Every `case_id` column has the same type.
 
 | Column                     | Type        | Notes                                                     |
 | -------------------------- | ----------- | --------------------------------------------------------- |
-| `id`                       | uuid        | primary key                                               |
+| `id`                       | varchar(11) | primary key; short case id such as `Bx7kQ2mZpLw`          |
 | `target_study_id`          | uuid        | → `studies`                                               |
 | `assignee_id`              | uuid        | → `users`                                                 |
 | `status`                   | case_status | default `unread`                                          |
@@ -146,7 +146,7 @@ Every version of every report, append-only. The report is not a field of the cas
 | Column          | Type                | Notes                                                |
 | --------------- | ------------------- | ---------------------------------------------------- |
 | `id`            | uuid                | primary key                                          |
-| `case_id`       | uuid                | → `cases`, cascade                                   |
+| `case_id`       | varchar(11)         | → `cases`, cascade                                   |
 | `seq`           | integer             | 1, 2, 3… per case; unique `(case_id, seq)`           |
 | `kind`          | report_version_kind | what produced it                                     |
 | `stats`         | jsonb               | words, character delta, key images added and removed |
@@ -174,7 +174,7 @@ A new version is accepted only on top of the latest: the client sends `baseSeq`,
 Viewport captures referenced by id from report documents. The pixels are a file in storage; the document holds only the id.
 
 - **`id`** — uuid; notes: UUIDv7 made by the client; primary key
-- **`case_id`** — uuid; notes: → `cases`, cascade; index `key_images_case_idx`
+- **`case_id`** — varchar(11); notes: → `cases`, cascade; index `key_images_case_idx`
 - **`sha256`** — text; notes: of the stored WebP
 - **`storage_key`** — text; notes: `key-images/<sha256>.webp`
 - **`mime`** — text; notes: `image/webp`
@@ -218,7 +218,8 @@ Stretches of active reading sent by the client's activity tracker.
 | Column                   | Type        | Notes                                                        |
 | ------------------------ | ----------- | ------------------------------------------------------------ |
 | `id`                     | uuid        | client's id                                                  |
-| `user_id`, `case_id`     | uuid        | cascade                                                      |
+| `user_id`                | uuid        | cascade                                                      |
+| `case_id`                | varchar(11) | cascade                                                      |
 | `started_at`, `ended_at` | timestamptz | at most 240 minutes apart                                    |
 | `active_ms`              | integer     |                                                              |
 | `bout_id`                | uuid        | continuous stretch; a gap of 15 min or more starts a new one |

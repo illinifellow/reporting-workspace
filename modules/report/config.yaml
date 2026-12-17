@@ -79,3 +79,16 @@ timings:
 
 # Session rows the history panel sketches while the first page of versions loads.
 historySketchRows: 3
+
+# One editing tab per case in this browser profile (modules/report/sagas/tasklock.ts): the tab that
+# opened the case first edits it, every other tab of the case is read-only until it takes it over.
+caseLock:
+  # Prefix of the per-case Web Lock names (and of the tab's session marker).
+  namePrefix: reporting-workspace.case
+  # A tab that was editing a case and is reloaded takes the editing back.
+  reclaimAfterReload: true
+  # An editor that unmounts and mounts again within this time (the report reloading) keeps the
+  # lock; after it the lock goes to the next waiting tab.
+  remountGraceMs: 1500
+  # A tab whose report pane pops out keeps the lock this long for the pane's window to take it.
+  popOutHandoffMs: 30000

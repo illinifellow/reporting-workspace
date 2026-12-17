@@ -5,7 +5,7 @@
  */
 import type { KeyImageMeta } from "@/modules/keyimage/types";
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
-import { nearestDiscLevel, type LevelLabel } from "@/modules/ohifext/levelmap";
+import { nearestLevelLabel, type LevelLabel } from "@/modules/ohifext/levelmap";
 import {
   planeNormal,
   planeOf,
@@ -52,7 +52,7 @@ export const buildCaptureMeta = (input: CaptureMetaInput): KeyImageMeta => {
   const normal = input.orientation ? planeNormal(input.orientation) : null;
   const level =
     plane === "axial" && input.position && normal
-      ? nearestDiscLevel(
+      ? nearestLevelLabel(
           input.levelLabels,
           input.position,
           normal,

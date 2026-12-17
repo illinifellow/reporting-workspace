@@ -6,7 +6,7 @@
  * why. The line carries the settings' modified mark while any column differs from its default.
  */
 import { FieldLine } from "@/components/fieldline";
-import { Switch } from "@/components/switch";
+import { Toggle } from "@/components/toggle";
 import { useStrings } from "@/modules/i18n";
 import type { SettingsControlProps } from "@/modules/settings/controls/types";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
@@ -57,7 +57,7 @@ export const ColumnChooser = ({
               : disabledReason;
             return (
               <li key={column} className={styles.column}>
-                <Switch
+                <Toggle
                   size={"compact"}
                   checked={shown.includes(column)}
                   onChange={(next) =>

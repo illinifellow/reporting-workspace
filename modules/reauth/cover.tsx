@@ -9,6 +9,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { shallowEqual } from "react-redux";
 import { defineStrings, useStrings } from "@/modules/i18n";
 import { Login } from "@/modules/login";
 import {
@@ -22,7 +23,7 @@ import {
   readRememberedPerson,
   rememberPerson,
 } from "@/modules/user/lastPerson";
-import { selectProfile } from "@/modules/user/selectors";
+import { selectSignInPerson } from "@/modules/user/mark";
 import { useAppSelector } from "@/store/hooks";
 
 const resolveReauthStrings = defineStrings<{ notice: string }>(
@@ -40,13 +41,13 @@ export const ReauthCover = () => {
     isSessionRenewalPending,
     () => false,
   );
-  const profile = useAppSelector(selectProfile);
+  const person = useAppSelector(selectSignInPerson, shallowEqual);
   const strings = useStrings(resolveReauthStrings);
   // The person is kept across loads, so the cover still says whose session it renews when the
   // session lapsed before the profile could be read.
   useEffect(() => {
-    if (profile) rememberPerson(profile);
-  }, [profile]);
+    if (person) rememberPerson(person);
+  }, [person]);
   useEffect(() => {
     const root = document.getElementById(APP_ROOT_ID);
     if (!shown || !root) return undefined;
@@ -60,8 +61,9 @@ export const ReauthCover = () => {
     <div className={styles.reauth} role={"alertdialog"} aria-live={"assertive"}>
       <Login
         notice={strings.notice}
+        grounded={false}
         onSignedIn={completeSessionRenewal}
-        user={profile ?? readRememberedPerson()}
+        user={person ?? readRememberedPerson()}
       />
     </div>,
     document.body,

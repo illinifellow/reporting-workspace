@@ -26,7 +26,7 @@ export const selectReportStrip = (state: RootState) => state.report.ui.strip;
  * @param state - Root state.
  * @returns `null` when it can, else a reason key of the command strings: `noCase`,
  *   `reportLoading` (not loaded yet or failed to load), `reportSigned` (on hold or signed),
- *   `reportOpenElsewhere` (another tab of this browser took the case), `reportWritingConclusion`
+ *   `reportOpenElsewhere` (another tab of this browser edits the case), `reportWritingConclusion`
  *   (Generate conclusion runs).
  */
 export const selectReportEditBlock = (state: RootState): string | null => {

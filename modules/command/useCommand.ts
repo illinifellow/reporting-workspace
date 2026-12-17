@@ -9,6 +9,7 @@ import { commandActions } from "@/modules/command/reducer";
 import {
   selectCommandBlock,
   selectCommandIcon,
+  selectCommandPending,
 } from "@/modules/command/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import type { CommandIcon, CommandSource } from "@/modules/command/types";
@@ -25,6 +26,10 @@ export interface CommandView {
   icon?: CommandIcon;
   /** Reason text when unavailable, else `null`. */
   blocked: string | null;
+  /** Whether the command's action is running: its controls show a spinner and stay inert. */
+  pending: boolean;
+  /** Whether the command reports its running action at all (declares `pending`). */
+  tracksPending: boolean;
   /** Key caps of the chord, or `null`. */
   chordKeys: string[] | null;
   /** Key caps of the leader sequence, or `null`. */
@@ -68,6 +73,7 @@ const describeCommand = (
   binding: ReturnType<ReturnType<typeof selectBinding>>,
   invoke: CommandView["invoke"],
   icon: CommandIcon | undefined,
+  pending = false,
 ): CommandView => {
   const title = strings.titles[id];
   const blocked = reasonKey
@@ -86,6 +92,8 @@ const describeCommand = (
     title,
     icon,
     blocked,
+    pending,
+    tracksPending: findCommand(id)?.pending !== undefined,
     chordKeys: keys,
     leaderKeys: leader,
     hint: blocked
@@ -110,12 +118,21 @@ export const useCommand = (id: string, args?: unknown): CommandView => {
   );
   const binding = useAppSelector(selectBinding(id));
   const icon = useAppSelector((state) => selectCommandIcon(state, id, args));
+  const pending = useAppSelector((state) => selectCommandPending(state, id));
   const invoke = useCallback(
     (source: CommandSource = "pointer") =>
       dispatch(commandActions.INVOKE({ id, args, source })),
     [dispatch, id, args],
   );
-  return describeCommand(id, strings, reasonKey, binding, invoke, icon);
+  return describeCommand(
+    id,
+    strings,
+    reasonKey,
+    binding,
+    invoke,
+    icon,
+    pending,
+  );
 };
 
 /**
@@ -140,6 +157,10 @@ export const useCommandViews = (ids: readonly string[]): CommandView[] => {
     (state) => ids.map((id) => selectCommandIcon(state, id)),
     shallowEqual,
   );
+  const pendings = useAppSelector(
+    (state) => ids.map((id) => selectCommandPending(state, id)),
+    shallowEqual,
+  );
   return ids.map((id, index) =>
     describeCommand(
       id,
@@ -148,6 +169,7 @@ export const useCommandViews = (ids: readonly string[]): CommandView[] => {
       bindings[index],
       (source = "pointer") => dispatch(commandActions.INVOKE({ id, source })),
       icons[index],
+      pendings[index],
     ),
   );
 };

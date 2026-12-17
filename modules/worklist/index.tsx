@@ -15,7 +15,8 @@
 import { NotAvailable } from "@/components/na";
 import classnames from "classnames";
 import { SexMark } from "@/components/sexmark";
-import { CopyText } from "@/components/copytext";
+import { Copy2Clipboard } from "@/components/copy2clipboard";
+import { writeTextToClipboard } from "@/modules/clipboard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
@@ -235,14 +236,13 @@ export const Worklist = () => {
       ...WORKLIST_COLUMNS.accession,
       cell: (item) => (
         <span className={`${styles.copyCell} mono`}>
-          <CopyText
+          <Copy2Clipboard
             text={item.accession}
-            label={formatUiString(strings.copyAccession, {
+            copyAriaLabel={formatUiString(strings.copyAccession, {
               accession: item.accession,
             })}
-            copiedLabel={strings.copied}
-            copiedMs={WORKLIST_CONFIG.copiedMs}
-            onFailed={copyFailed}
+            writeToClipboard={writeTextToClipboard}
+            onCopyFailed={copyFailed}
           />
         </span>
       ),

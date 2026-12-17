@@ -25,6 +25,12 @@
     cursor: default;
   }
 
+  /* A pending button is inert but keeps full strength, so its spinner reads as work, not as off. */
+  &[aria-busy="true"] {
+    opacity: 1;
+    cursor: progress;
+  }
+
   &._small {
     height: calc(var(--u) * 14);
     padding: 0 var(--s2);
@@ -46,13 +52,25 @@
     flex: none;
   }
 
+  /* The shared Spinner, in the glyph's box so a pending button keeps its size. */
   .spinner {
-    width: calc(var(--u) * 7);
-    height: calc(var(--u) * 7);
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: var(--radiusRound);
-    animation: spin var(--durationSpin) linear infinite;
+    --spinnerSize: calc(var(--u) * 8);
+  }
+
+  /* No glyph to replace: the label keeps its room unseen and the spinner sits over its centre. */
+  &._overlaid {
+    position: relative;
+
+    .spinner {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+    }
+
+    .held {
+      display: contents;
+      visibility: hidden;
+    }
   }
 
   &[data-variant="primary"] {
@@ -106,6 +124,10 @@
       display: block;
       width: var(--iconButtonGlyph);
       height: var(--iconButtonGlyph);
+    }
+
+    .spinner {
+      --spinnerSize: var(--iconButtonGlyph);
     }
 
     &:hover:not(:disabled),

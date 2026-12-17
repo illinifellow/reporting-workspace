@@ -12,8 +12,6 @@ shown: true
 # Browser-storage key of the reader's choices (sheet shown, sections open).
 settingKey: patient.sheet
 
-# How long a copied value says "Copied", ms.
-copiedMs: 1200
 
 # Rows the loading sketch draws: fact rows of the patient section, study rows of the studies.
 sketch: { facts: 5, studies: 2 }

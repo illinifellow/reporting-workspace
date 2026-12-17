@@ -1,14 +1,15 @@
 /**
  * The strip over the report's footer: it slides up while there is something to say — a key image
  * being added, a save that failed or waits for the network (with Retry), a conflict with another
- * window, the case taken by another tab, a sign, review or conclusion step, the Latin-only hint — and
- * slides away otherwise. Errors are reddish. In a narrow pane the text ends with an ellipsis and the
- * full text is in the tooltip.
+ * window, the case edited in another tab (with "Edit here instead"), a sign, review or conclusion
+ * step, the Latin-only hint — and slides away otherwise. Errors are reddish. In a narrow pane the
+ * text ends with an ellipsis and the full text is in the tooltip.
  */
 import classnames from "classnames";
 import { useEffect } from "react";
 import {
   LuLoaderCircle,
+  LuPencil,
   LuRotateCcw,
   LuTriangleAlert,
   LuInfo,
@@ -62,7 +63,7 @@ export const ReportStrip = () => {
         : save === "conflict"
           ? { key: "conflict", tone: "error" }
           : null;
-  // Another tab took the case: said for as long as this tab stays read-only.
+  // Another tab edits the case: said for as long as this tab stays read-only.
   const lockMessage: ReportStripMessage | null =
     report.ui.lock === "shadowed" ? { key: "otherTab", tone: "default" } : null;
   const message: ReportStripMessage | null = capturing
@@ -80,6 +81,8 @@ export const ReportStrip = () => {
     !strip &&
     (save === "failed" || save === "offline") &&
     saveReason !== "locked";
+  const caseId = report.data.caseId;
+  const takeOver = Boolean(lockMessage && message === lockMessage && caseId);
   const Icon =
     message?.tone === "busy"
       ? LuLoaderCircle
@@ -112,6 +115,18 @@ export const ReportStrip = () => {
         >
           <LuRotateCcw aria-hidden={"true"} />
           {strings.strip.retry}
+        </button>
+      ) : null}
+      {takeOver ? (
+        <button
+          type={"button"}
+          className={styles.retry}
+          onClick={() =>
+            caseId && dispatch(reportActions.TAKE_LOCK({ caseId }))
+          }
+        >
+          <LuPencil aria-hidden={"true"} />
+          {strings.strip.takeOver}
         </button>
       ) : null}
     </div>

@@ -18,7 +18,7 @@
     width: auto;
     max-width: 100%;
     height: auto;
-    border-radius: var(--radiusSmall);
+    border-radius: var(--radiusTile);
     user-select: none;
   }
 
@@ -26,7 +26,7 @@
     width: calc(var(--u) * 120);
     max-width: 100%;
     aspect-ratio: 1;
-    border-radius: var(--radiusSmall);
+    border-radius: var(--radiusTile);
     background: var(--skeletonColor);
   }
 
@@ -75,8 +75,9 @@
     cursor: grab;
   }
 
+  // The caption sits close under the frame, on its left edge.
   .caption {
-    margin-top: var(--s2);
+    margin-top: var(--s1);
     color: var(--mutedTextColor);
     font-size: var(--textMeta);
     line-height: var(--lineHeight);

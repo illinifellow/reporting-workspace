@@ -59,6 +59,7 @@ const SERVER_CONFIG_SCHEMA = z
       .object({
         pgliteDataDir: z.string().min(1),
         seedPhantomWhenEmpty: z.boolean(),
+        schemaApply: z.enum(["push", "migrate"]),
       })
       .strict(),
     storage: z.object({ localDir: z.string().min(1) }).strict(),

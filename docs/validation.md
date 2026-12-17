@@ -17,7 +17,7 @@ The shape guard runs before `JSON.parse`, so a body nested a million levels deep
 
 Byte caps live in `server/config.yaml` → `http`: 64 KiB by default, 1 MiB for report versions and state batches, 3 000 000 bytes for a key image upload (base64), 1 KiB for small commands such as sign. Depth and value limits are `http.maxJsonDepth` and `http.maxJsonNodes`.
 
-Every identifier is checked for its format (UUIDs, positive integers within 32 bits), every string has a length limit, every list a size limit. A case id that exists but belongs to another user answers 403 `CASE_FORBIDDEN`; one that does not exist answers 404.
+Every identifier is checked for its format (UUIDs, short case ids, positive integers within 32 bits), every string has a length limit, every list a size limit. A case id that exists but belongs to another user answers 403 `CASE_FORBIDDEN`; one that does not exist answers 404.
 
 ## Report document
 

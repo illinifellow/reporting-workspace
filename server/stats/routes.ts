@@ -7,6 +7,7 @@ import {
   errorResponse,
   SESSION_ERRORS,
   TIMESTAMP_SCHEMA,
+  CASE_ID_SCHEMA,
   UUID_SCHEMA,
 } from "@/server/http/schemas";
 import { SECOND_LOOK_KINDS } from "@/server/stats/metrics";
@@ -261,7 +262,7 @@ export const reportingRoute = rangedRoute(
       slowest: z.array(
         z
           .object({
-            caseId: UUID_SCHEMA.nullable(),
+            caseId: CASE_ID_SCHEMA.nullable(),
             date: DATE,
             region: z.string(),
             priors: AMOUNT,

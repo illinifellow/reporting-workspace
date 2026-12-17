@@ -31,7 +31,9 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  varchar,
 } from "drizzle-orm/pg-core";
+import { CASE_ID_LENGTH } from "@/modules/case/id";
 
 /** Timestamp with time zone, as a `Date`. */
 const timestampColumn = (name: string) =>
@@ -86,6 +88,8 @@ export const users = pgTable("users", {
   displayName: text("display_name").notNull(),
   handle: text("handle").notNull().unique(),
   avatarSeed: text("avatar_seed").notNull(),
+  /** The person every sign-in opens as while set; the sign-in card shows them before the password. */
+  isDefault: boolean("is_default").notNull().default(false),
   /** Latest IANA time zone reported by the browser. */
   timezone: text("timezone"),
   createdAt: timestampColumn("created_at").notNull().defaultNow(),
@@ -156,9 +160,18 @@ const studyColumns = () => ({
   instanceCount: integer("instance_count").notNull(),
 });
 
+/**
+ * A column holding a case id (`modules/case/id`): fixed-width text of the configured length.
+ *
+ * @param name - Column name.
+ * @returns The column builder.
+ */
+const caseIdColumn = (name: string) =>
+  varchar(name, { length: CASE_ID_LENGTH });
+
 /** Columns of a case (shared by `cases` and `seed_cases`). */
 const caseColumns = () => ({
-  id: uuid("id").primaryKey(),
+  id: caseIdColumn("id").primaryKey(),
   targetStudyId: uuid("target_study_id").notNull(),
   /** Null only in `seed_cases`: the restore assigns the default user. */
   assigneeId: uuid("assignee_id"),
@@ -174,7 +187,7 @@ const caseColumns = () => ({
 
 /** Columns of a case → prior study link (shared by `case_priors` and `seed_case_priors`). */
 const casePriorColumns = () => ({
-  caseId: uuid("case_id").notNull(),
+  caseId: caseIdColumn("case_id").notNull(),
   studyId: uuid("study_id").notNull(),
   position: smallint("position").notNull(),
 });
@@ -182,7 +195,7 @@ const casePriorColumns = () => ({
 /** Columns of a report version (shared by `report_versions` and `seed_report_versions`). */
 const reportVersionColumns = () => ({
   id: uuid("id").primaryKey().defaultRandom(),
-  caseId: uuid("case_id").notNull(),
+  caseId: caseIdColumn("case_id").notNull(),
   seq: integer("seq").notNull(),
   kind: reportVersionKind("kind").notNull(),
   /** Words, character delta, key images added/removed: computed at insert. */
@@ -247,7 +260,7 @@ export const casePriors = pgTable(
   "case_priors",
   {
     ...casePriorColumns(),
-    caseId: uuid("case_id")
+    caseId: caseIdColumn("case_id")
       .notNull()
       .references(() => cases.id, { onDelete: "cascade" }),
     studyId: uuid("study_id")
@@ -265,7 +278,7 @@ export const reportVersions = pgTable(
   "report_versions",
   {
     ...reportVersionColumns(),
-    caseId: uuid("case_id")
+    caseId: caseIdColumn("case_id")
       .notNull()
       .references(() => cases.id, { onDelete: "cascade" }),
     authorId: uuid("author_id").references(() => users.id),
@@ -281,7 +294,7 @@ export const keyImages = pgTable(
   {
     /** UUIDv7 made by the client. */
     id: uuid("id").primaryKey(),
-    caseId: uuid("case_id")
+    caseId: caseIdColumn("case_id")
       .notNull()
       .references(() => cases.id, { onDelete: "cascade" }),
     sha256: text("sha256").notNull(),
@@ -318,7 +331,7 @@ export const voiceSessions = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    caseId: uuid("case_id").references(() => cases.id, {
+    caseId: caseIdColumn("case_id").references(() => cases.id, {
       onDelete: "set null",
     }),
     title: text("title").notNull(),
@@ -381,7 +394,7 @@ export const readingIntervals = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    caseId: uuid("case_id")
+    caseId: caseIdColumn("case_id")
       .notNull()
       .references(() => cases.id, { onDelete: "cascade" }),
     startedAt: timestampColumn("started_at").notNull(),
@@ -404,7 +417,7 @@ export const caseReads = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     /** Null for generated demo history whose case rows are not kept. */
-    caseId: uuid("case_id").references(() => cases.id, {
+    caseId: caseIdColumn("case_id").references(() => cases.id, {
       onDelete: "set null",
     }),
     openedAt: timestampColumn("opened_at").notNull(),

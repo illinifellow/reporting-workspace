@@ -36,7 +36,7 @@ jest.mock("@/modules/http", () => ({
 const apiRequest = http.apiRequest as jest.MockedFunction<
   typeof http.apiRequest
 >;
-const CASE = "c0000000-0000-4000-8000-000000000001";
+const CASE = "Bx7kQ2mZpLw";
 const { changeDebounceMs } = REPORT_CONFIG.autosave;
 
 /** Answers of the versions route, in order; every other route (the probe) answers `{}`. */

@@ -4,7 +4,7 @@
  *
  * A level map lists the vertebrae and discs of one series at patient positions (LPS, mm). The
  * viewer draws the labels near the slice on screen (`levelOverlay.ts`); the capture names the level
- * of an axial frame after the nearest disc. Pure.
+ * of an axial frame after the nearest label. Pure.
  */
 import type { Vec3 } from "@/modules/ohifext/plane";
 
@@ -102,22 +102,22 @@ export const placeLevelLabels = ({
 };
 
 /**
- * Names the disc an axial slice cuts.
+ * Names the level an axial slice shows: the label nearest the slice, vertebra or disc alike, so the
+ * caption names what the viewer's own overlay draws on that image.
  *
  * @param labels - The labels the image is read against.
  * @param slicePoint - A point of the slice (its `ImagePositionPatient`).
  * @param normal - Unit normal of the slice.
- * @param maxDistanceMm - Farthest a disc may lie from the slice.
- * @returns The nearest disc's label (`kind: "level"`), or `undefined` when none is that close.
+ * @param maxDistanceMm - Farthest a label may lie from the slice.
+ * @returns The nearest label, or `undefined` when none is that close.
  */
-export const nearestDiscLevel = (
+export const nearestLevelLabel = (
   labels: readonly LevelLabel[],
   slicePoint: Vec3,
   normal: Vec3,
   maxDistanceMm: number,
 ): string | undefined =>
   labels
-    .filter((entry) => entry.kind === "level")
     .map((entry) => ({
       label: entry.label,
       distance: planeDistance(entry.position, slicePoint, normal),

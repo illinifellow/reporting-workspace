@@ -56,12 +56,6 @@ sections:
               description: roleDescription,
               control: profileRole,
             }
-          - {
-              kind: action,
-              label: signOut,
-              description: signOutDescription,
-              control: signOut,
-            }
   - id: display
     icon: monitor
     width: reading

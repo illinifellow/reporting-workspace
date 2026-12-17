@@ -75,7 +75,6 @@ export const WORKLIST_CONFIG = parseConfig(
       editedShownFor: z.array(z.enum(CASE_STATUSES)),
       waitingShownFor: z.array(z.enum(CASE_STATUSES)),
       waitingTickMs: z.number().int().positive(),
-      copiedMs: z.number().int().positive(),
       sentenceCase: z
         .object({
           fromLength: z.number().int().min(0),

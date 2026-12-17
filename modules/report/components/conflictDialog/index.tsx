@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { LuFileText } from "react-icons/lu";
 import Button from "@/components/button";
-import Dialog from "@/components/dialog";
+import Modal from "@/components/modal";
 import Scroller from "@/components/scroller";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import styles from "@/modules/report/components/conflictDialog/index.module.scss";
@@ -48,7 +48,7 @@ export const ConflictDialog = () => {
       : 0;
   const runs = comparing ? compareTexts(theirsText, oursText) : [];
   return (
-    <Dialog
+    <Modal
       open={open}
       onClose={() => undefined}
       dismissible={false}
@@ -172,7 +172,7 @@ export const ConflictDialog = () => {
           </div>
         ) : null}
       </div>
-    </Dialog>
+    </Modal>
   );
 };
 

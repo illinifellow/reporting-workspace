@@ -77,18 +77,16 @@ export const ErrorScreen = ({
     return () => window.clearTimeout(timer);
   }, [counting, seconds]);
   return (
-    <main className={classNames(styles.error, embedded && styles._embedded)}>
+    <main
+      className={classNames(styles.error, embedded && styles._embedded)}
+      data-ground={embedded ? undefined : "lit"}
+    >
       {embedded ? null : (
         <Head>
           <title>{`${heading} · ${APP_CONFIG.productName}`}</title>
         </Head>
       )}
       <section className={styles.card} role={"alert"}>
-        {embedded ? null : (
-          <p className={styles.wordmark} aria-hidden={"true"}>
-            {APP_CONFIG.productName}
-          </p>
-        )}
         {code && !embedded ? (
           <p className={styles.code} aria-hidden={"true"}>
             {code}

@@ -47,6 +47,7 @@ export const CommandButton = ({
       Icon={view.icon}
       active={active}
       className={className}
+      state={view.pending ? "loading" : null}
       disabled={view.blocked !== null}
       aria-label={view.title}
       title={view.hint}

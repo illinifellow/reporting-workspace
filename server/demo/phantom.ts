@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { parseConfig } from "@/config";
+import { caseIdFromBytes } from "@/modules/case/id";
 import rawPhantomPlan from "@/server/demo/phantom.yaml";
 import {
   studyRegion,
@@ -158,6 +159,20 @@ export const phantomUuid = (label: string): string => {
   const hex = digest(label);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 };
+
+/**
+ * Deterministic case id (`modules/case/id`) from a label, so a reseed keeps every address.
+ *
+ * @param label - Input text.
+ * @returns A case id.
+ */
+export const phantomCaseId = (label: string): string =>
+  caseIdFromBytes(
+    Buffer.concat([
+      createHash("sha256").update(label).digest(),
+      createHash("sha256").update(`${label}:more`).digest(),
+    ]),
+  );
 
 /**
  * Deterministic DICOM UID under the `2.25` root.
@@ -420,7 +435,7 @@ export const generatePhantomDataset = (
         return studyId;
       },
     );
-    const caseId = phantomUuid(`case:${plan.patient}`);
+    const caseId = phantomCaseId(`case:${plan.patient}`);
     snapshot.cases.push({
       id: caseId,
       targetStudyId: studyIds[0],

@@ -299,7 +299,7 @@ en:
     captionNoImage: Select text in the paragraph right below a key image first.
     captionManyParagraphs: Select text within one paragraph.
     captionEmpty: Select the text that should become the caption.
-    reportOpenElsewhere: This case is open for editing in another tab.
+    reportOpenElsewhere: This case is being edited in another tab. Choose "Edit here instead" to edit it here.
     reportWritingConclusion: The conclusion is being written.
     reportSigning: The report is being signed.
     reportChecksFail: The report needs a fix before it can be signed. Open Checks to see what.

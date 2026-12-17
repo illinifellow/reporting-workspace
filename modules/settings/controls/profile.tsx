@@ -1,8 +1,7 @@
 /**
  * Profile controls: the identity band (the mark, redrawn by pressing it, and the likeness
- * switch), the name as signed on reports, the handle, the role and signing out.
+ * switch), the name as signed on reports, the handle and the role.
  */
-import { CommandButton } from "@/modules/command/commandButton";
 import { useStrings } from "@/modules/i18n";
 import { IdentityBand } from "@/modules/settings/components/identity";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
@@ -46,16 +45,3 @@ export const ProfileRoleControl = () => {
   const role = useAppSelector(selectRole);
   return <span className={styles.readout}>{role}</span>;
 };
-
-/**
- * @param props.label - The row's label, the button's text.
- * @returns The sign-out button.
- */
-export const SignOutControl = ({ label }: { label: string }) => (
-  <CommandButton
-    id={"profile.signOut"}
-    variant={"secondary"}
-    size={"small"}
-    label={label}
-  />
-);

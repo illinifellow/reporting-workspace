@@ -24,7 +24,6 @@ export interface WorklistStrings {
   columnChooser: { title: string; description: string; fixed: string };
   /** Name of the accession's copy button: `{accession}`. */
   copyAccession: string;
-  copied: string;
   copyFailed: string;
   /** Time a case has waited: `{duration}`. */
   inQueue: string;

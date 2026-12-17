@@ -1,0 +1,80 @@
+/**
+ * copy2clipboard — a value that reads as text and copies on a click.
+ *
+ * The glyph hides at rest so the control reads like the text beside it, and fades in on hover,
+ * on the press and on the confirmation. The value clips to one line and stays selectable; the
+ * copied accent comes from the call site through `--copy2clipboard-active-color`.
+ */
+.copy2clipboard {
+  --copy2clipboard-active-color: var(--infoColor);
+  --copy2clipboard-icon-color: var(--secondaryTextColor);
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  width: 100%;
+  // Shrinks to nothing: it only wraps a value that clips (see `.label`), so its automatic
+  // flex or grid minimum must not hold a host row wider than its box.
+  min-width: 0;
+  max-width: max-content;
+  border: none;
+  background: transparent;
+  padding: 0;
+  opacity: var(--opacityVisible);
+  color: inherit;
+  // The value is what the reader takes away (an accession, a UID), so it selects although
+  // the rest of the chrome does not.
+  composes: selectable from global;
+
+  // Hidden at rest so the value reads as text, the glyph still has to show the token is
+  // pressable: on hover and on the press it fades in at the quiet-glyph strength.
+  &:hover svg,
+  &:active svg {
+    opacity: var(--opacityQuiet);
+    visibility: visible;
+  }
+
+  // The glyph before the text, for a value pushed against the end of its container.
+  &._iconStart {
+    flex-direction: row-reverse;
+  }
+
+  // Copied: full strength and the confirmation colour, above the hover step while the
+  // pointer is still on it.
+  &._active {
+    svg {
+      opacity: var(--opacityVisible);
+      visibility: visible;
+      color: var(--copy2clipboard-active-color);
+    }
+  }
+
+  svg {
+    opacity: var(--opacityHidden);
+    visibility: hidden;
+    color: var(--copy2clipboard-icon-color);
+    margin: -0.07rem 0.14rem 0;
+    transition:
+      opacity var(--durationFast),
+      visibility var(--durationFast),
+      color var(--durationFast) var(--easeStandard),
+      fill var(--durationFast) var(--easeStandard),
+      stroke var(--durationFast) var(--easeStandard);
+    min-width: min-content;
+  }
+
+  .label {
+    font-family: inherit;
+    font-size: inherit;
+  }
+}
+
+// Top level: `composes` is allowed only here and only on a single class. The token takes the
+// shared one-line clipping, so a long value ends in an ellipsis while the full source stays the
+// payload.
+.label {
+  composes: truncate from global;
+}

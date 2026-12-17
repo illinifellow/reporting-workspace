@@ -10,7 +10,6 @@ import {
   ProfileHandleControl,
   ProfileNameControl,
   ProfileRoleControl,
-  SignOutControl,
 } from "@/modules/settings/controls/profile";
 import type { SettingsControlProps } from "@/modules/settings/controls/types";
 import {
@@ -37,7 +36,6 @@ export const SETTINGS_CONTROLS: Readonly<
   profileName: ProfileNameControl,
   profileHandle: ProfileHandleControl,
   profileRole: ProfileRoleControl,
-  signOut: SignOutControl,
   theme: ThemeControl,
   targetLayout: TargetLayoutControl,
   priorLayout: PriorLayoutControl,

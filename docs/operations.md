@@ -23,7 +23,7 @@ Open [https://localhost:3000](https://localhost:3000).
 
 ### What the first start does
 
-With `DATABASE_URL` unset, the server opens PGlite in `.data/pglite` (`server/config.yaml` → `database.pgliteDataDir`), applies the migrations from `server/db/migrations`, and, because `database.seedPhantomWhenEmpty` is on and `seed_cases` is empty, fills it with generated phantom data:
+With `DATABASE_URL` unset, the server opens PGlite in `.data/pglite` (`server/config.yaml` → `database.pgliteDataDir`), creates the tables straight from `server/db/schema.ts`, and, because `database.seedPhantomWhenEmpty` is on and `seed_cases` is empty, fills it with generated phantom data:
 
 - six fictional patients (Jane Doe, Sherlock Holmes, Ellen Ripley, Marty McFly, Sarah Connor, Atticus Finch) with lumbar or cervical spine MR studies, some with priors (`server/demo/phantom.yaml`);
 - for every study a sagittal and an axial T2 series of synthetic slices, written as static DICOMweb files (series list, metadata, frames) into `.data/storage/dicom-web/` (`storage.localDir`);
@@ -121,16 +121,16 @@ A tester or admin presses Settings → Data → **Reset demo data** (`POST /api/
 
 Key image files and DICOM files stay in storage (key images are content-addressed and harmless). Restored cases keep a fixed arrival order spread over the last 12 hours (`demo.arrivalSpreadMinutes`). The reset is limited to 5 per hour per user and can be switched off with `demo.resetEnabled: false`.
 
-## Database migrations
+## Database schema
 
-The schema source is `server/db/schema.ts`.
+The schema source is `server/db/schema.ts`, and until the first production release there are no migration files: when you change `schema.ts`, the change is applied to the database directly, because `database.schemaApply: push` in `server/config.yaml` makes drizzle-kit compare the live tables with the schema and run the difference (dropped or retyped columns included, logged as a warning). The embedded database does this every time the server opens it, and against Neon `yarn build` runs `scripts/schema.ts` before `next build` (by hand: `yarn db:schema`), so every deployment is in line with the schema first; without `DATABASE_URL` that step does nothing, and a failure stops the build.
 
 ```bash
-yarn db:generate   # writes a new SQL migration into server/db/migrations
-yarn db:migrate    # applies pending migrations to DATABASE_URL
+yarn db:schema     # brings DATABASE_URL in line with schema.ts (push, or migrate when switched)
+yarn db:generate   # writes a SQL migration into server/db/migrations (for the migrate mode)
 ```
 
-The embedded database applies migrations by itself on first use. Against Neon, `yarn build` runs `scripts/migrate.ts` before `next build`, so every deployment migrates first; without `DATABASE_URL` that step does nothing. A failed migration stops the build.
+The migration path stays ready for production: generate the first migration with `yarn db:generate`, set `database.schemaApply: migrate`, and from then on both the embedded database and `yarn db:schema` run the SQL files of `server/db/migrations` instead of pushing.
 
 ## Tests
 

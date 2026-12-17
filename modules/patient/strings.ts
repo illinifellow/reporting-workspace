@@ -25,7 +25,6 @@ export interface PatientStrings {
   prior: string;
   /** Name of a copy control, `{value}`. */
   copy: string;
-  copied: string;
   copyFailed: string;
   failed: string;
   retry: string;

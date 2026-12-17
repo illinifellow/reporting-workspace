@@ -12,6 +12,8 @@ const ROW_SCHEMA = z
     command: z
       .string()
       .refine((id) => Boolean(findCommand(id)), "no such command"),
+    /** Key of a short label in `modules/user/menu/strings.yaml`; absent: the command's title. */
+    label: z.string().optional(),
     tone: z.enum(["default", "danger"]).default("default"),
   })
   .strict();

@@ -5,7 +5,8 @@
  * The variant follows the case when the latest version is drawn: signed (hold over), on hold (with
  * until when it may be reopened) or draft; an older version is always a draft. Key images are read
  * from storage, converted to PNG (the PDF format has no WebP) and drawn at their natural size (one
- * pixel = 0.75 pt, CSS pixels on paper) scaled down to the column width. The portrait is the
+ * pixel = 0.75 pt, CSS pixels on paper) scaled down to the column width; a landscape or square image
+ * fills the column. The portrait is the
  * profile's DiceBear avatar rasterised to PNG.
  */
 import { renderToBuffer } from "@react-pdf/renderer";
@@ -92,10 +93,16 @@ const loadImages = async (
   for (const row of rows) {
     const bytes = await readObject(row.storageKey);
     if (!bytes) continue;
-    const scale = Math.min(1, COLUMN_WIDTH / (row.width * POINTS_PER_PIXEL));
+    // A landscape or square image fills the column; a portrait one keeps its natural size, never
+    // wider than the column.
+    const natural = row.width * POINTS_PER_PIXEL;
+    const scale =
+      row.width >= row.height
+        ? COLUMN_WIDTH / natural
+        : Math.min(1, COLUMN_WIDTH / natural);
     images[row.id] = {
       data: await sharp(bytes).png().toBuffer(),
-      width: row.width * POINTS_PER_PIXEL * scale,
+      width: natural * scale,
       height: row.height * POINTS_PER_PIXEL * scale,
     };
   }

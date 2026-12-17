@@ -1,12 +1,14 @@
 /* Error screens: a calm centred column on the ground (page) or a plate in the pane (embedded).
-   Page mode: the gradient wordmark, the status drawn large and faint, the heading at display size,
+   Page mode: the status drawn large and faint, the heading at display size,
    one sentence, the actions in a row and a small reference for support. Tokens only. */
 .error {
   min-height: 100vh;
   display: grid;
   place-items: center;
   padding: var(--s4);
-  background: var(--groundWash), var(--groundColor);
+  // The page form stands on the shared ground with its grain, the brighter wash of the doors into
+  // the product (as on the sign-in); the embedded form drops both below.
+  composes: uiGround from global;
 
   .card {
     width: min(100%, calc(var(--u) * 220));
@@ -18,15 +20,7 @@
     animation: errorRise var(--durationSlow) var(--easeEmphasized) both;
   }
 
-  .wordmark {
-    margin: 0 0 var(--s5);
-    background: var(--wordmarkGradient);
-    background-clip: text;
-    color: transparent;
-    font-size: var(--textTitle);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
+  /* The product's mark over its name (the shared brand pieces), as on the sign-in and welcome. */
 
   /* The status as a large numeral in the brand gradient, faint above the words. */
   .code {
@@ -85,6 +79,10 @@
   }
 
   /* In a pane: the plate, left-aligned, no wordmark or numeral. */
+  &._embedded::before {
+    display: none;
+  }
+
   &._embedded {
     min-height: 0;
     height: 100%;

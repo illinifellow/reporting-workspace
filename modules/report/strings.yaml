@@ -29,7 +29,8 @@ en:
     captureRefused: "The key image could not be added: {reason}"
     uploadFailed: "The key image could not be uploaded yet. It stays in the report and we'll keep trying."
     retry: Retry
-    otherTab: This case is open for editing in another tab, so it is read-only here.
+    otherTab: This case is being edited in another tab, so it is read-only here. You can edit it here instead, and the other tab will become read-only.
+    takeOver: Edit here instead
     signBlocked: "The report could not be signed yet: {reason}"
     signFailed: "The report could not be signed: {reason}"
     signChecks: "The report can't be signed yet: {rule}"
@@ -84,7 +85,7 @@ en:
     reachedServer: Your changes reached the server.
     signQueued: The report is signed on this computer and will be submitted as soon as the connection is back.
     merged: Merged with changes made in another window.
-    unsavedOnTakeover: "This case was opened in another tab. Your unsaved changes couldn't be saved, so they were kept on this computer."
+    unsavedOnTakeover: "Editing of this case moved to another tab. Your unsaved changes couldn't be saved, so they were kept on this computer."
   footer:
     sign: Sign
     reopen: "Reopen · {left}"

@@ -14,6 +14,7 @@ import { createEndpoint, defineRoute } from "@/server/http/route";
 import {
   errorResponse,
   SESSION_ERRORS,
+  CASE_ID_SCHEMA,
   UUID_SCHEMA,
 } from "@/server/http/schemas";
 import { storeKeyImage } from "@/server/keyimages/service";
@@ -55,7 +56,7 @@ export const putKeyImageRoute = defineRoute({
   params: z.object({ id: UUID_SCHEMA }).strict(),
   body: z
     .object({
-      caseId: UUID_SCHEMA,
+      caseId: CASE_ID_SCHEMA,
       mime: z.enum(["image/webp", "image/png"]),
       data: z.base64().max(2_900_000),
       meta: CAPTURE_SCHEMA,

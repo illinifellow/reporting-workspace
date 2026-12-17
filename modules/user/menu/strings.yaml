@@ -1,0 +1,10 @@
+# Short labels of the avatar menu rows, by the `label` key a row names in `config.yaml`. A row
+# without a label shows its command's own title.
+en:
+  profile: Profile
+  settings: Settings
+  stats: Stats
+  theme: Switch theme
+  commands: All commands
+  voiceHelp: Voice control help
+  signOut: Sign out

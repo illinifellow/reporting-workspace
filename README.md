@@ -78,22 +78,22 @@ You need a Mac, Linux or Windows computer with a terminal. No database server, D
 
 7. Open [https://localhost:3000](https://localhost:3000), type your password and press Enter.
 
-On the first request the server creates the embedded database in `.data/pglite`, applies the migrations and fills it with six generated phantom cases (synthetic lumbar and cervical spine MR studies, some with priors, with fictional patients and prefilled reports). Their image files go to `.data/storage`. Both folders are ignored by git. Delete `.data/` to start over from nothing.
+On the first request the server creates the embedded database in `.data/pglite`, creates the tables from `server/db/schema.ts` and fills it with six generated phantom cases (synthetic lumbar and cervical spine MR studies, some with priors, with fictional patients and prefilled reports). Their image files go to `.data/storage`. Both folders are ignored by git. Delete `.data/` to start over from nothing.
 
 Other commands:
 
-| Command              | What it does                                                              |
-| -------------------- | ------------------------------------------------------------------------- |
-| `yarn start`         | the development server only, without the install step                     |
-| `yarn build`         | migrations against `DATABASE_URL` (skipped without it), then `next build` |
-| `yarn start:prod`    | serves a production build                                                 |
-| `yarn test`          | the jest suites (client in jsdom, server on an in-memory PGlite)          |
-| `yarn e2e`           | the Playwright suite in headless Chrome against the running workspace     |
-| `yarn typecheck`     | `tsc --noEmit`                                                            |
-| `yarn lint`          | ESLint over the project                                                   |
-| `yarn db:generate`   | generates a SQL migration from `server/db/schema.ts` (drizzle-kit)        |
-| `yarn db:migrate`    | applies the migrations to the Neon database in `DATABASE_URL`             |
-| `yarn hash-password` | prints the argon2id hash of a password for one of the role variables      |
+| Command              | What it does                                                                 |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `yarn start`         | the development server only, without the install step                        |
+| `yarn build`         | applies the schema to `DATABASE_URL` (skipped without it), then `next build` |
+| `yarn start:prod`    | serves a production build                                                    |
+| `yarn test`          | the jest suites (client in jsdom, server on an in-memory PGlite)             |
+| `yarn e2e`           | the Playwright suite in headless Chrome against the running workspace        |
+| `yarn typecheck`     | `tsc --noEmit`                                                               |
+| `yarn lint`          | ESLint over the project                                                      |
+| `yarn db:generate`   | generates a SQL migration from `server/db/schema.ts` (drizzle-kit)           |
+| `yarn db:schema`     | brings the Neon database in `DATABASE_URL` in line with the schema           |
+| `yarn hash-password` | prints the argon2id hash of a password for one of the role variables         |
 
 More detail, including loading the private demo snapshot and resetting the demo data, is in [docs/operations.md](docs/operations.md).
 
@@ -171,7 +171,7 @@ yarn test
 
 ## Deployment
 
-The stand runs on Vercel, the database on Neon, the files in Cloudflare R2. Vercel builds `master` on every push; `yarn build` applies the database migrations to `DATABASE_URL` before `next build`. There is no other CI. Setting up a deployment from nothing is described in [docs/operations.md](docs/operations.md#deployment).
+The stand runs on Vercel, the database on Neon, the files in Cloudflare R2. Vercel builds `master` on every push; `yarn build` applies the database schema to `DATABASE_URL` before `next build`. There is no other CI. Setting up a deployment from nothing is described in [docs/operations.md](docs/operations.md#deployment).
 
 ## Known gaps
 
