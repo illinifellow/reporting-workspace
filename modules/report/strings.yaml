@@ -129,6 +129,9 @@ en:
     fix: Fix
     apply: Apply
     dismiss: Dismiss
+    replaceWith: "Replace with “{text}”"
+    removeText: "Remove “{text}”"
+    suggestedWording: "Suggested wording: “{text}”"
     errorsGroup: Needed before signing
     warningsGroup: Worth checking before you sign
   history:

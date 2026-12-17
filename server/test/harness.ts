@@ -59,6 +59,11 @@ export const useMemoryStorage = (): {
     put: async (key, bytes) => {
       objects.set(key, bytes);
     },
+    list: async (prefix) =>
+      [...objects.keys()].filter((key) => key.startsWith(`${prefix}/`)),
+    delete: async (key) => {
+      objects.delete(key);
+    },
   };
   setStorage(storage);
   return { storage, objects };

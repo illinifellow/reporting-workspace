@@ -1,20 +1,37 @@
-// Size reserve: every alternative in one grid cell, so the cell is as wide as the widest of them.
-// No surface, spacing or alignment of its own: a call site aligns through its class.
+/**
+ * sizereserve — all alternatives share one grid cell, so the cell takes the width of the
+ * widest one.
+ *
+ * The whole mechanism is the single-cell grid: each alternative is placed at
+ * `1 / 1`, so the column sizes to the widest one and every alternative is offered
+ * that full width. Stacking rather than flowing is what makes the box's width a
+ * property of the SET of alternatives instead of the one currently shown.
+ *
+ * The box carries no surface, no spacing and no alignment of its own — it is a
+ * measurement, not a container, and a call site that wants the contents aligned or
+ * the box stretched says so through its own class.
+ */
 .sizereserve {
   display: inline-grid;
   align-items: center;
 
-  .shown,
+  .active,
   .reserved {
-    display: inline-flex;
     grid-area: 1 / 1;
-    min-width: 0;
   }
 
-  .shown > * {
-    flex: 1 1 auto;
+  // The active alternative is stretched to the reserved width rather than centred
+  // inside it, so the CONTROL is the same size in every state — a button that keeps
+  // its own narrow width inside a wider box would still change size as its label
+  // changes, which is the defect this exists to prevent.
+  .active > * {
+    width: 100%;
   }
 
+  // Laid out and nothing else: `visibility: hidden` keeps the box measured while
+  // taking the copy out of the accessibility tree, out of the tab order and out of
+  // reach of a pointer. `aria-hidden` on the element states the same thing for
+  // anything that reads the markup rather than the rendering.
   .reserved {
     visibility: hidden;
     pointer-events: none;

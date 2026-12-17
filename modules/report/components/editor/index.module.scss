@@ -31,6 +31,8 @@
   .scroller {
     position: relative;
     overflow-y: auto;
+    /* The toolbar and the footer cast over the whole body, side panel and strip included. */
+    --scrollCastStripDisplay: none;
     --scrollCastInsetX: var(--panePadding);
     --scrollCastInsetTop: var(--s2);
     --scrollCastInsetBottom: var(--s2);

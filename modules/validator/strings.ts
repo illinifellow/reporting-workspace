@@ -10,6 +10,19 @@ export interface ValidatorStrings {
   warningsGroup: string;
   warnings: Record<string, { title: string; body: string }>;
   goTo: string;
+  /** Labels of the edits the Checks panel proposes for sign checks and warnings. */
+  proposals: {
+    addHistory: string;
+    fillHistory: string;
+    writeHistory: string;
+    fromCaseHint: string;
+    addConclusion: string;
+    writeConclusion: string;
+    generateConclusion: string;
+    writeCaption: string;
+    textAbove: string;
+    textBelow: string;
+  };
 }
 
 /** Resolver of the validator copy. */

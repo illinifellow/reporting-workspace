@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/components/paneSegments — the composition rule for a pane header's line of
+ * @file components/paneSegments — the composition rule for a pane header's line of
  * text: a chain of segments joined by a middle dot.
  *
  * WHAT IT IS. One pane header reads `Viewer`; another reads

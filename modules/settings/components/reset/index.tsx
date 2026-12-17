@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { LuCheck } from "react-icons/lu";
 import Button, { COMPACT } from "@/components/button";
-import { SizeReserve } from "@/components/sizereserve";
+import SizeReserve from "@/components/sizereserve";
 import Confirm from "@/components/confirm";
 import { useStrings } from "@/modules/i18n";
 import {
@@ -77,8 +77,8 @@ export const ResetControl = ({
     <>
       <SizeReserve
         className={styles.reset}
-        shown={state}
-        alternatives={{
+        activeKey={state}
+        states={{
           idle: button(false),
           pending: button(true),
           success: (

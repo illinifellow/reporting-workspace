@@ -14,6 +14,8 @@ import type { RequestError, RequestState } from "@/store/types";
 export interface AssistSuggestion {
   /** Stable id within the case (`review-<seq>-<index>`). */
   id: string;
+  /** `fix` and `delete` can be applied; a `remark` only points at a place. */
+  kind: "fix" | "delete" | "remark";
   quote: string;
   problem: string;
   replacement: string;

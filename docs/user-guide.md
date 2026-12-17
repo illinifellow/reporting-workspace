@@ -134,7 +134,7 @@ Both AI helpers work on the latest saved version, so a pending save is finished 
 
 ### History
 
-The **History** panel lists every saved version, grouped into editing sessions the way document editors do it. Each row has its time, a kind (Prefill, Restored, Signed, Not used, Generate conclusion) and a summary ("+42 words, 1 image added"). Pick one to see it read-only with its difference to the version before it: added text tinted, removed text struck through, added images outlined. "Restore" makes that version the current report (as a new version; nothing is deleted).
+The **History** panel lists every saved version, newest first. Each row has its time, the characters added and removed, an excerpt of the changed text, a kind for anything but a plain edit (Prefill, Restored, Signed, Not used, Generate conclusion) and the key images added or removed. Pick one to see it read-only with its difference to the version before it: added text tinted, removed text struck through, added images outlined. "Restore" makes that version the current report (as a new version; nothing is deleted).
 
 ### Two windows on one report
 

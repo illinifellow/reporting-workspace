@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/dock — the dock engine root.
+ * @file modules/dock — the dock engine root.
  *
  * Two overlaid layers in one positioned root: a CONTENT layer of absolutely-positioned
  * boxes, one per {@link DockPanelDescriptor}, each mounted ONCE and moved only by

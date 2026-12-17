@@ -77,7 +77,8 @@ export const buildKeymap = (
   });
 
 /**
- * Whether a chord is one the workstation never takes.
+ * Whether a chord is one the workstation never takes: the leader key alone, the browser's own
+ * chords and, outside macOS, the `reservedPrefixesOutsideMac` ones.
  *
  * @param chord - Chord string.
  * @param mac - Whether ⌘ is the main modifier.
@@ -87,6 +88,7 @@ export const isReservedChord = (
   chord: string,
   mac: boolean = isMacHost(),
 ): boolean =>
+  chord === SHORTCUTS_CONFIG.leader.code ||
   SHORTCUTS_CONFIG.reserved.includes(chord) ||
   (!mac &&
     SHORTCUTS_CONFIG.reservedPrefixesOutsideMac.some((prefix) =>

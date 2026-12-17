@@ -1,5 +1,5 @@
 /**
- * @file workstation/dock/layoutModel — the pure, immutable layout algebra for the
+ * @file modules/dock/layoutModel — the pure, immutable layout algebra for the
  * dock engine. Every function here takes a {@link DockNode}/{@link DockState} and
  * returns a brand-new value, never mutating its input, so the render layer can
  * treat layout state as ordinary immutable React state and so the whole model is
@@ -130,11 +130,10 @@ export const createSplit = (
  *
  * NOTHING NEGATIVE, NOTHING INFINITE, EVER LEAVES HERE. A negative or `NaN` fraction
  * reaching a split is a pane with a negative width and every neighbour's arithmetic
- * poisoned after it, and it survived because the old rescale only checked the SUM: a
- * `-0.5` beside a `1.5` sums to a healthy 1 and came straight back out negative. Every
- * value that is not a finite, non-negative number is therefore floored to zero before
- * the total is taken, and a set with nothing positive left in it falls back to equal
- * shares. Found by the seeded sweep in `test/layoutFuzz`.
+ * poisoned after it, and checking the sum alone does not catch it (a `-0.5` beside a
+ * `1.5` sums to 1). Every value that is not a finite, non-negative number is therefore
+ * floored to zero before the total is taken, and a set with nothing positive left in it
+ * falls back to equal shares. The seeded sweep in `test/layoutFuzz` covers it.
  *
  * @param sizes - Raw, possibly unusable fractions.
  * @returns Finite, non-negative fractions summing to ~1, aligned to the input order.

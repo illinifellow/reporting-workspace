@@ -2,3 +2,8 @@
 
 # Versions per page of `GET …/report/versions`.
 pageSize: 50
+
+# A pause longer than this (minutes) between the reader's saves starts a new editing sitting; the
+# change highlight shows what the reader changed since the sitting began. The command title
+# `report.diff.toggle` in `modules/command/strings.yaml` names the same number.
+sittingGapMinutes: 30

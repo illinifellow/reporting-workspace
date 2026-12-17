@@ -9,7 +9,7 @@
  *   subscription. Local only: a subscription cannot serve a deployed server.
  *
  * The provider is `LLM_PROVIDER` when set, else `llm.provider` from the server config. Every call
- * has the `llm.timeoutSeconds` limit. A failure becomes 502 LLM_FAILED; a provider without its key
+ * has the `llm.timeoutSeconds` limit, or its task's own (`request.tuning`). A failure becomes 502 LLM_FAILED; a provider without its key
  * becomes 503 LLM_NOT_CONFIGURED.
  */
 import { ERROR_CODES } from "@/modules/error/codes";
@@ -26,6 +26,8 @@ export interface AnswerSchema {
   required?: string[];
   items?: AnswerSchema;
   description?: string;
+  /** Allowed values of a string. */
+  enum?: string[];
 }
 
 /** One request. */
@@ -38,6 +40,17 @@ export interface LlmRequest {
   user: string;
   /** Shape of the answer. */
   schema: AnswerSchema;
+  /**
+   * Model settings of this task, overriding the provider's defaults: `models` (Gemini, tried in
+   * order), `thinkingLevel` (Gemini 3 models), `claudeModel` (claude-local) and `timeoutSeconds`.
+   * Omitted fields keep the defaults.
+   */
+  tuning?: {
+    models?: string[];
+    thinkingLevel?: "low" | "medium" | "high";
+    claudeModel?: string;
+    timeoutSeconds?: number;
+  };
 }
 
 /** A provider. */
@@ -102,7 +115,9 @@ export const completeStructured = async (
   request: LlmRequest,
 ): Promise<{ answer: unknown; model: string; provider: string }> => {
   const provider = getLlmProvider();
-  const signal = AbortSignal.timeout(SERVER_CONFIG.llm.timeoutSeconds * 1000);
+  const signal = AbortSignal.timeout(
+    (request.tuning?.timeoutSeconds ?? SERVER_CONFIG.llm.timeoutSeconds) * 1000,
+  );
   try {
     const result = await provider.complete(request, signal);
     return { ...result, provider: provider.name };

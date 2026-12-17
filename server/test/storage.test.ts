@@ -13,6 +13,7 @@ import {
   createLocalStorage,
   decodedContentLength,
   isSafeStorageKey,
+  parseListPage,
   readR2Settings,
 } from "@/server/storage";
 
@@ -38,6 +39,46 @@ describe("storage keys", () => {
     for await (const chunk of stored!.body) chunks.push(chunk as Buffer);
     expect(Buffer.concat(chunks).toString()).toBe("hello");
     expect(await storage.get("dicom-web/missing")).toBeNull();
+  });
+
+  /** Listing finds nested keys under one prefix only; deleting is idempotent. */
+  it("lists by prefix and deletes in the local folder", async () => {
+    const storage = createLocalStorage(
+      await mkdtemp(path.join(os.tmpdir(), "rw-storage-")),
+    );
+    const bytes = new TextEncoder().encode("x");
+    await storage.put("key-images/a.webp", bytes, "image/webp");
+    await storage.put("key-images/b/c.webp", bytes, "image/webp");
+    await storage.put("dicom-web/a", bytes, "application/dicom");
+    expect((await storage.list("key-images")).sort()).toEqual([
+      "key-images/a.webp",
+      "key-images/b/c.webp",
+    ]);
+    expect(await storage.list("missing")).toEqual([]);
+    await storage.delete("key-images/a.webp");
+    await storage.delete("key-images/a.webp");
+    expect(await storage.list("key-images")).toEqual(["key-images/b/c.webp"]);
+    expect(await storage.list("dicom-web")).toEqual(["dicom-web/a"]);
+    await expect(storage.list("../etc")).rejects.toThrow("Unsafe storage key");
+  });
+});
+
+describe("R2 listing", () => {
+  /** A truncated page hands back its continuation token; entity references are decoded. */
+  it("reads keys and the continuation token of a ListObjectsV2 page", () => {
+    expect(
+      parseListPage(
+        "<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>key-images/a.webp</Key></Contents><Contents><Key>key-images/b&amp;c.webp</Key></Contents><NextContinuationToken>t1</NextContinuationToken></ListBucketResult>",
+      ),
+    ).toEqual({
+      keys: ["key-images/a.webp", "key-images/b&c.webp"],
+      nextToken: "t1",
+    });
+    expect(
+      parseListPage(
+        "<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>",
+      ),
+    ).toEqual({ keys: [], nextToken: null });
   });
 });
 

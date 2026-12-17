@@ -46,8 +46,9 @@ export const lateralitySlice = createSlice({
         action.payload.issues.some((issue) => issue.id === id),
       );
     },
-    /** Applies a remark's fix (one editor transaction; the saga runs it). */
-    FIX: (_state, _action: PayloadAction<{ id: string }>) => undefined,
+    /** Applies fix `index` of a remark (one editor transaction; the saga runs it). */
+    FIX: (_state, _action: PayloadAction<{ id: string; index: number }>) =>
+      undefined,
     DISMISS: (state, action: PayloadAction<{ id: string }>) => {
       if (!state.data.dismissed.includes(action.payload.id))
         state.data.dismissed.push(action.payload.id);

@@ -22,24 +22,25 @@ The application is one Next.js project: the pages and the API live together, the
 
 ## What the product does
 
-| Area        | What the reader gets                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------ |
-| Worklist    | cases with status Unread, Draft, On hold, Signed; tabs, search, sort, cards or a table by pane width   |
-| Viewer      | embedded OHIF viewer: target study and priors, scroll, window/level, zoom, pan, measurements, layouts  |
-| Report      | rich text (headings, bold, italic, underline, lists), undo and redo, a prefilled draft per case        |
-| Key images  | captured from the viewer into the caret, by button, shortcut or drag; caption under each; move, delete |
-| Saving      | autosave with a constant indicator (saved, saving, offline, failed), exact restore after a reload      |
-| Two windows | one editing tab per case, a three-way merge or an explicit choice when two windows changed one report  |
-| Sign        | sign checks, a 10-minute hold with Reopen, then the report is signed for good and read-only            |
-| Checks      | blocking sign checks, warnings, a deterministic laterality check, AI review suggestions                |
-| AI helpers  | Generate conclusion and Review with AI through a language model (Gemini on the stand)                  |
-| History     | every saved version, grouped into editing sessions, with the difference shown and Restore              |
-| Offline     | every write waits in a browser journal and is sent in order when the server answers again              |
-| Keyboard    | command palette (⌘K / Ctrl+K), chords, a Space leader key, every shortcut rebindable in Settings       |
-| PDF         | Download PDF of the report, with patient panel, key images and signature block                         |
-| Stats       | the reader's own reading statistics: Today, Speed, Second looks, Reporting, Workload                   |
-| Layout      | a dock of panes the reader can resize, move, fold, close and pop out into separate browser windows     |
-| Voice       | dictation and spoken commands, developed on the `voice` branch (see [Known gaps](#known-gaps))         |
+| Area        | What the reader gets                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| Worklist    | cases with status Unread, Draft, On hold, Signed; tabs, search, sort, cards or a table by pane width    |
+| Viewer      | embedded OHIF viewer: target study and priors, scroll, window/level, zoom, pan, measurements, layouts   |
+| Report      | rich text (headings, bold, italic, underline, lists), undo and redo, a prefilled draft per case         |
+| Key images  | captured from the viewer into the caret, by button, shortcut or drag; caption under each; move, delete  |
+| Saving      | autosave with a constant indicator (saved, saving, offline, failed), exact restore after a reload       |
+| Two windows | one editing tab per case, a three-way merge or an explicit choice when two windows changed one report   |
+| Sign        | sign checks, a 10-minute hold with Reopen, then the report is signed for good and read-only             |
+| Checks      | blocking sign checks, warnings, a deterministic laterality check, AI review suggestions                 |
+| AI helpers  | Generate conclusion and Review with AI through a language model (Gemini on the stand)                   |
+| History     | every saved version with its time, characters added and removed, an excerpt, its difference and Restore |
+| Offline     | every write waits in a browser journal and is sent in order when the server answers again               |
+| Keyboard    | command palette (⌘K / Ctrl+K), chords, a Space leader key, every shortcut rebindable in Settings        |
+| PDF         | Download PDF of the report, with patient panel, key images and signature block                          |
+| Stats       | the reader's own reading statistics: Today, Speed, Second looks, Reporting, Workload                    |
+| Layout      | a dock of panes the reader can resize, move, fold, close and pop out into separate browser windows      |
+| Voice       | dictation into the report and spoken commands in the Voice pane                                         |
+| Desktop     | an optional Electron window around the same web app (`electron/`)                                       |
 
 The full walk-through for a reader is in [docs/user-guide.md](docs/user-guide.md).
 
@@ -82,18 +83,21 @@ On the first request the server creates the embedded database in `.data/pglite`,
 
 Other commands:
 
-| Command              | What it does                                                                 |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `yarn start`         | the development server only, without the install step                        |
-| `yarn build`         | applies the schema to `DATABASE_URL` (skipped without it), then `next build` |
-| `yarn start:prod`    | serves a production build                                                    |
-| `yarn test`          | the jest suites (client in jsdom, server on an in-memory PGlite)             |
-| `yarn e2e`           | the Playwright suite in headless Chrome against the running workspace        |
-| `yarn typecheck`     | `tsc --noEmit`                                                               |
-| `yarn lint`          | ESLint over the project                                                      |
-| `yarn db:generate`   | generates a SQL migration from `server/db/schema.ts` (drizzle-kit)           |
-| `yarn db:schema`     | brings the Neon database in `DATABASE_URL` in line with the schema           |
-| `yarn hash-password` | prints the argon2id hash of a password for one of the role variables         |
+| Command              | What it does                                                                    |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `yarn start`         | the development server only, without the install step                           |
+| `yarn build`         | applies the schema to `DATABASE_URL` (skipped without it), then `next build`    |
+| `yarn start:prod`    | serves a production build                                                       |
+| `yarn test`          | the jest suites (client in jsdom, server on an in-memory PGlite)                |
+| `yarn e2e`           | the Playwright suite in headless Chrome against the running workspace           |
+| `yarn typecheck`     | `tsc --noEmit`                                                                  |
+| `yarn lint`          | ESLint over the project                                                         |
+| `yarn db:generate`   | generates a SQL migration from `server/db/schema.ts` (drizzle-kit)              |
+| `yarn db:schema`     | brings the Neon database in `DATABASE_URL` in line with the schema              |
+| `yarn hash-password` | prints the argon2id hash of a password for one of the role variables            |
+| `yarn desktop`       | opens the desktop window (Electron) on the baked target URL or the public stand |
+| `yarn dev:desktop`   | opens the desktop window on the local server at `https://localhost:3000`        |
+| `yarn build:desktop` | packages the desktop app (electron-builder, `electron-builder.yml`)             |
 
 More detail, including loading the private demo snapshot and resetting the demo data, is in [docs/operations.md](docs/operations.md).
 
@@ -139,7 +143,7 @@ Secrets never live in YAML. They are environment variables, all listed with an e
 
 ## How the open questions are answered
 
-**How a key image is placed and moved in the text.** A key image is a block of its own in the report document, holding only the image id and an editable caption. It goes where the report's caret is, three ways: the "Add key image" button in the viewer's toolbar, the shortcut `Shift+K` while a viewer has the focus, or dragging a frame from a viewport onto the report while holding `Alt` (a line shows where it will land). The editor remembers its caret while the focus is in the viewer, so the reader can scroll to the right slice and press the button without clicking back into the text. The capture is the viewport as the reader set it up (window, zoom, rotation, own measurements) without the level labels and corner text, and its caption is filled from what the frame shows ("Sag T2, right parasagittal, L4-L5, image 7/15"). The image moves by its drag handle or with `Alt+↑` / `Alt+↓`; the caption is edited in place under the image; the image is removed by its remove button or by Backspace/Delete while it is selected, with Undo.
+**How a key image is placed and moved in the text.** A key image is a block of its own in the report document, holding only the image id and an editable caption. It goes where the report's caret is, three ways: the "Add key image" button in the viewer's toolbar, the shortcut `Shift+K` while a viewer has the focus, or dragging a frame from a viewport onto the report while holding `Alt` (a line shows where it will land). The editor remembers its caret while the focus is in the viewer, so the reader can scroll to the right slice and press the button without clicking back into the text. The capture is the viewport as the reader set it up (window, zoom, rotation, own measurements) without the level labels and corner text, and its caption is filled from what the frame shows ("Sag T2, right parasagittal, L4-L5, image 7/15"). The image moves by pressing it and carrying it to the drop line, or with `Alt+↑` / `Alt+↓`; the caption is edited in place under the image; the image is removed by its remove button or by Backspace/Delete while it is selected, with Undo.
 
 **What happens when two tabs disagree.** In one browser, one tab edits a case at a time: the tab that opened the case last takes a Web Lock for it and the other turns read-only and says so. Across browsers or computers, every save names the version it grew from (`baseSeq`); the server appends a version only on top of the latest one and answers 409 with the latest version otherwise. The client then merges three ways (the common base, its own text, the other text). A clean merge is saved as a new version and the reader sees "Merged with changes made in another window"; when the two texts cannot be merged, a dialog shows both with their differences and the reader picks which one stays. The other text is never lost: it stays in the version history.
 
@@ -175,10 +179,8 @@ The stand runs on Vercel, the database on Neon, the files in Cloudflare R2. Verc
 
 ## Known gaps
 
-- **Voice** (dictation and spoken commands) lives on the `voice` branch and is not merged into `master`. On `master` the Voice pane is a placeholder, the Settings → Voice rows are inert with a reason, and the server already stores the voice log (`/api/voice/*`).
 - **No error tracking service**; errors go to the structured server log only.
 - **One user and one locale** (English). Adding a locale is a line in `config/app.yaml` and a block in each `strings.yaml`.
-- **No desktop wrapper**; the app runs in the browser, and panes pop out into browser windows.
 - **The demo data is a closed snapshot**: no way to add cases from the interface; Reset demo data brings the initial set back.
 
 ## Documentation

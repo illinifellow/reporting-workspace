@@ -59,6 +59,8 @@ describe("chords", () => {
 
   it("keeps the browser's own chords out of reach", () => {
     expect(isReservedChord("Mod+KeyW", true)).toBe(true);
+    expect(isReservedChord("Space", true)).toBe(true);
+    expect(isReservedChord("Alt+Space", true)).toBe(false);
     expect(isReservedChord("Mod+Alt+KeyR", false)).toBe(true);
     expect(isReservedChord("Mod+Alt+KeyR", true)).toBe(false);
   });

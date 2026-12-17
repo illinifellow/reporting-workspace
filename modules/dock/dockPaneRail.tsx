@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/dock/dockPaneRail — the collapsed (minified) form of a dock
+ * @file modules/dock/dockPaneRail — the collapsed (minified) form of a dock
  * pane: a thin, full-height VERTICAL rail rendered IN PLACE, over the pane's own
  * now-thin slot, while the pane's content box stays mounted but hidden (so restoring
  * never reloads an embedded iframe).

@@ -137,11 +137,9 @@
   // THE IDLE LOOK, DIMMED — the project's one disabled treatment, held to the one
   // token that carries it. The row keeps its own colour, its glyph and its
   // trailing element, and the whole row fades together because the opacity is on
-  // the row rather than on any one of its parts. It formerly RECOLOURED the text
-  // to `--disabledTextColor`, which left the glyph and the trailing slot at full
-  // strength, flattened a danger row's red into the same grey as every other
-  // inert row, and read as available at a glance — the exact complaint. The hint
-  // still fires: opacity changes nothing about pointer events, and the
+  // the row rather than on any one of its parts. Recolouring only the text would
+  // leave the glyph and the trailing slot at full strength and turn a danger row's
+  // red into the same grey as every other inert row. The hint still fires: opacity changes nothing about pointer events, and the
   // `aria-disabled` form was chosen precisely so the row stays hoverable.
   &:disabled,
   &[aria-disabled="true"] {

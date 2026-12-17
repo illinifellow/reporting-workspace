@@ -8,7 +8,8 @@ import rawStrings from "@/modules/laterality/strings.yaml";
 export interface LateralityRuleStrings {
   title: string;
   body: string;
-  fix?: string;
+  /** Copy of each fix by its label key (`fix` is the hint of the Fix button; others are buttons). */
+  fixes?: Record<string, string>;
 }
 
 /** Laterality copy of one locale. */

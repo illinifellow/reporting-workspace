@@ -2,17 +2,27 @@
  * Language-model features, the voice log and the PDF on phantom data, with the deterministic fake
  * provider (and Gemini's REST shape against a stubbed `fetch`). Breaks if a generated Conclusion is
  * not saved as one new `conclusion` version replacing the old section, an answer with foreign
- * characters is stored, a review remark that cannot be applied at exactly one place reaches the
- * client, the daily cap is not enforced, a voice replay doubles rows or exposes another user's log,
+ * characters is stored, a review item that cannot be applied at exactly one place keeps Apply or a
+ * real problem the model found is dropped instead of becoming a remark, the daily cap is not enforced, a voice replay doubles rows or exposes another user's log,
  * the voice planner lets through a step of a command it was not offered or with arguments that are
  * not an object, or the PDF stops rendering a draft or a signed report.
  */
 import { hash } from "@node-rs/argon2";
 import { eq } from "drizzle-orm";
 import { conclusionEndpoint, reviewEndpoint } from "@/server/assist/routes";
-import { findConclusion, withConclusion } from "@/server/assist/sections";
+import {
+  findConclusion,
+  reviewText,
+  withConclusion,
+} from "@/server/assist/sections";
+import { filterReview, STRAY_CHECK_MODEL } from "@/server/assist/service";
+import { straySuggestions } from "@/server/assist/stray";
 import { sessionEndpoint } from "@/server/auth/routes";
-import { casesEndpoint, signEndpoint } from "@/server/cases/routes";
+import {
+  casesEndpoint,
+  signEndpoint,
+  versionsEndpoint,
+} from "@/server/cases/routes";
 import { SERVER_CONFIG } from "@/server/config";
 import type { Database } from "@/server/db";
 import {
@@ -235,38 +245,349 @@ describe("conclusion", () => {
 });
 
 describe("review", () => {
-  it("keeps only remarks whose quote occurs exactly once", async () => {
+  it("answers with the fake provider's fix through the endpoint", async () => {
     const [, , caseId] = await caseIds();
-    const [version] = await database
-      .select({ plainText: reportVersions.plainText })
-      .from(reportVersions)
-      .where(eq(reportVersions.caseId, caseId));
-    const unique = version.plainText
-      .split("\n")
-      .find((line) => line.length > 20)!
-      .slice(0, 20);
-    setLlmProvider(
-      answering({
-        suggestions: [
-          { quote: unique, problem: "Typo.", replacement: `${unique}!` },
-          {
-            quote: "not in the report at all",
-            problem: "Typo.",
-            replacement: "x",
-          },
-          { quote: " ", problem: "Space.", replacement: "  " },
-        ],
-      }),
-    );
     const answer = await post(reviewEndpoint, caseId, "review", 1);
     expect(answer.status).toBe(200);
-    expect(answer.json).toMatchObject({
-      seq: 1,
-      suggestions: [{ quote: unique }],
-    });
+    const { suggestions } = answer.json as {
+      suggestions: { kind: string; replacement: string }[];
+    };
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0].kind).toBe("fix");
+    expect(suggestions[0].replacement).toMatch(/\(reviewed\)$/);
+  });
+
+  // The report of the 17.12 incident: junk lines, a glued fragment, a side contradiction.
+  const heading = (text: string): DocumentNode => ({
+    type: "heading",
+    attrs: { level: 2 },
+    content: [{ type: "text", text }],
+  });
+  const paragraph = (text: string): DocumentNode => ({
+    type: "paragraph",
+    content: [{ type: "text", text }],
+  });
+  const document: DocumentNode = {
+    type: "doc",
+    content: [
+      heading("Findings"),
+      paragraph(
+        "Right foraminal disc protrusion at L4-L5, scan of 2020.asdsad",
+      ),
+      paragraph("asd"),
+      paragraph("asd"),
+      paragraph("as"),
+      paragraph("asd"),
+      {
+        type: "bulletList",
+        content: [
+          {
+            type: "listItem",
+            content: [paragraph("Mild dics bulge at L5-S1.")],
+          },
+        ],
+      },
+      heading("Conclusion"),
+      paragraph("Left foraminal protrusion at L4-L5."),
+    ],
+  };
+  const plainText = [
+    "Findings",
+    "Right foraminal disc protrusion at L4-L5, scan of 2020.asdsad",
+    "asd",
+    "asd",
+    "as",
+    "asd",
+    "Mild dics bulge at L5-S1.",
+    "Conclusion",
+    "Left foraminal protrusion at L4-L5.",
+  ].join("\n");
+
+  it("marks headings and list items in the text the model reads", () => {
+    expect(reviewText(document).split("\n")).toEqual([
+      "## Findings",
+      "Right foraminal disc protrusion at L4-L5, scan of 2020.asdsad",
+      "asd",
+      "asd",
+      "as",
+      "asd",
+      "- Mild dics bulge at L5-S1.",
+      "## Conclusion",
+      "Left foraminal protrusion at L4-L5.",
+    ]);
+  });
+
+  it("keeps a fix that applies at one place, even with a copied list marker", () => {
     expect(
-      (answer.json as { suggestions: unknown[] }).suggestions,
+      filterReview(
+        [
+          {
+            kind: "fix",
+            quote: "- Mild dics bulge",
+            problem: "Typo.",
+            replacement: "Mild disc bulge",
+          },
+        ],
+        document,
+        plainText,
+      ),
+    ).toEqual([
+      {
+        kind: "fix",
+        quote: "Mild dics bulge",
+        problem: "Typo.",
+        replacement: "Mild disc bulge",
+      },
+    ]);
+  });
+
+  it("turns each copy of a repeated junk line into its own block deletion and keeps a unique one as a quote deletion", () => {
+    const suggestions = filterReview(
+      [
+        { kind: "delete", quote: "asd", problem: "Junk.", replacement: "" },
+        {
+          kind: "delete",
+          quote: "asdsad",
+          problem: "Glued junk.",
+          replacement: "",
+        },
+        { kind: "delete", quote: "as", problem: "Junk.", replacement: "" },
+      ],
+      document,
+      plainText,
+    );
+    expect(
+      suggestions.map(({ kind, quote, blockIndex }) => [
+        kind,
+        quote,
+        blockIndex,
+      ]),
+    ).toEqual([
+      ["delete", "asd", 2],
+      ["delete", "asd", 3],
+      ["delete", "asd", 5],
+      ["delete", "asdsad", undefined],
+      // "as" occurs inside other words: it cannot be deleted by quote, but its block is exactly it.
+      ["delete", "as", 4],
+    ]);
+  });
+
+  it("keeps problems that cannot be applied as remarks instead of dropping them", () => {
+    const suggestions = filterReview(
+      [
+        {
+          kind: "remark",
+          quote: "Left foraminal protrusion",
+          problem: "Conclusion says left, Findings say right at L4-L5.",
+          replacement: "",
+        },
+        {
+          kind: "remark",
+          quote: "",
+          problem: "The report has no History section.",
+          replacement: "",
+        },
+        // A fix whose quote repeats: no single place, so a remark without a quote.
+        {
+          kind: "fix",
+          quote: "L4-L5",
+          problem: "Level unclear.",
+          replacement: "L4-5",
+        },
+        // A fix whose quote is not in the report at all.
+        {
+          kind: "fix",
+          quote: "not in the report",
+          problem: "Typo.",
+          replacement: "x",
+        },
+        // No kind: an empty replacement reads as a deletion; this one is unique.
+        { quote: "2020.asdsad", problem: "Glued junk.", replacement: "2020." },
+      ],
+      document,
+      plainText,
+    );
+    expect(suggestions).toEqual([
+      {
+        kind: "remark",
+        quote: "Left foraminal protrusion",
+        problem: "Conclusion says left, Findings say right at L4-L5.",
+        replacement: "",
+      },
+      {
+        kind: "remark",
+        quote: "",
+        problem: "The report has no History section.",
+        replacement: "",
+      },
+      {
+        kind: "remark",
+        quote: "",
+        problem: "Level unclear.",
+        replacement: "L4-5",
+      },
+      { kind: "remark", quote: "", problem: "Typo.", replacement: "x" },
+      {
+        kind: "fix",
+        quote: "2020.asdsad",
+        problem: "Glued junk.",
+        replacement: "2020.",
+      },
+    ]);
+  });
+
+  it("drops items without a problem sentence and exact repeats, and caps the count", () => {
+    const fix = {
+      kind: "fix",
+      quote: "Mild dics bulge",
+      problem: "Typo.",
+      replacement: "Mild disc bulge",
+    };
+    expect(
+      filterReview(
+        [fix, fix, { ...fix, problem: "   " }, { quote: 1 }],
+        document,
+        plainText,
+      ),
     ).toHaveLength(1);
+    const many = Array.from({ length: 80 }, (_, index) => ({
+      kind: "remark",
+      quote: "",
+      problem: `Remark ${index}.`,
+      replacement: "",
+    }));
+    expect(filterReview(many, document, plainText)).toHaveLength(
+      SERVER_CONFIG.llm.review.maxSuggestions,
+    );
+  });
+
+  it("asks the strongest configured models with thinking and the review's own time limit", async () => {
+    const [, , caseId] = await caseIds();
+    let tuning: unknown = null;
+    setLlmProvider({
+      name: "fake",
+      complete: async (request) => {
+        tuning = request.tuning;
+        return { answer: { suggestions: [] }, model: "stub" };
+      },
+    });
+    await post(reviewEndpoint, caseId, "review", 1);
+    const review = SERVER_CONFIG.llm.review;
+    expect(tuning).toEqual({
+      models: review.geminiModels,
+      thinkingLevel: review.thinkingLevel,
+      claudeModel: review.claudeModel,
+      timeoutSeconds: review.timeoutSeconds,
+    });
+  });
+});
+
+describe("stray-text check", () => {
+  const paragraph = (text: string): DocumentNode => ({
+    type: "paragraph",
+    content: [{ type: "text", text }],
+  });
+  const documentOf = (lines: string[]): DocumentNode => ({
+    type: "doc",
+    content: [
+      {
+        type: "heading",
+        attrs: { level: 2 },
+        content: [{ type: "text", text: "Findings" }],
+      },
+      ...lines.map(paragraph),
+    ],
+  });
+  const plainOf = (lines: string[]) => ["Findings", ...lines].join("\n");
+
+  // The 17.12 report: junk paragraphs in Findings that the panel did not show.
+  it("deletes each junk paragraph and removes junk glued to a date", () => {
+    const lines = [
+      "Mild disc bulge at L4-L5 without stenosis.",
+      "asasdasdasd",
+      "asd",
+      "as",
+      "asd",
+      "Prior study of 2020.asdsad",
+    ];
+    const document = documentOf(lines);
+    const found = filterReview(
+      straySuggestions(document, plainOf(lines)),
+      document,
+      plainOf(lines),
+    );
+    expect(
+      found.map(({ kind, quote, replacement, blockIndex }) => [
+        kind,
+        quote,
+        replacement,
+        blockIndex,
+      ]),
+    ).toEqual([
+      ["delete", "asasdasdasd", "", undefined],
+      ["delete", "asd", "", 3],
+      ["delete", "asd", "", 5],
+      ["delete", "as", "", 4],
+      ["fix", "2020.asdsad", "2020.", undefined],
+    ]);
+  });
+
+  it("leaves medical wording, levels, units and abbreviations alone", () => {
+    const lines = [
+      "At L5-S1 there is a small left paracentral disc protrusion with mild facet arthropathy.",
+      "The conus medullaris terminates at L1. No abnormal cord signal on STIR or T2.",
+      "Vertebral body heights are maintained; a 5 mm hemangioma lies in L3.",
+      "Flash fall glass salad has had a sad dash. Rhythm, lymph, myelopathy, mmHg, cm, mm.",
+      "Mild bilateral neural foraminal narrowing, worse on the right.",
+    ];
+    expect(straySuggestions(documentOf(lines), plainOf(lines))).toEqual([]);
+  });
+
+  it("answers what it found even when the model fails", async () => {
+    const [, , caseId] = await caseIds();
+    const [row] = await database
+      .select({ latestSeq: cases.latestSeq })
+      .from(cases)
+      .where(eq(cases.id, caseId));
+    const [version] = await database
+      .select({ document: reportVersions.document })
+      .from(reportVersions)
+      .where(eq(reportVersions.caseId, caseId))
+      .orderBy(reportVersions.seq);
+    const document = version.document as DocumentNode;
+    const saved = await callEndpoint(versionsEndpoint, {
+      method: "POST",
+      url: `/api/cases/${caseId}/report/versions`,
+      query: { id: caseId },
+      body: {
+        baseSeq: row.latestSeq,
+        epoch: 1,
+        document: {
+          ...document,
+          content: [...(document.content ?? []), paragraph("qwerty asdf")],
+        },
+      },
+      headers: { "idempotency-key": "0193b8f0-0000-7000-8000-0000000d0001" },
+      cookie,
+    });
+    expect(saved.status).toBe(201);
+    setLlmProvider({
+      name: "fake",
+      complete: async () => {
+        throw new Error("down");
+      },
+    });
+    const answer = await post(
+      reviewEndpoint,
+      caseId,
+      "review",
+      row.latestSeq + 1,
+    );
+    expect(answer.status).toBe(200);
+    expect(answer.json).toMatchObject({
+      model: STRAY_CHECK_MODEL,
+      suggestions: [{ kind: "delete", quote: "qwerty asdf" }],
+    });
   });
 });
 

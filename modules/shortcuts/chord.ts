@@ -19,7 +19,7 @@ export interface ChordEvent {
 }
 
 /** Codes of modifier keys themselves; pressing one alone is no chord. */
-const MODIFIER_CODES = new Set([
+export const MODIFIER_CODES = new Set([
   "MetaLeft",
   "MetaRight",
   "ControlLeft",

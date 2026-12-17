@@ -7,10 +7,10 @@ en:
   session:
     general: General
   composer:
-    idle: Press the microphone or hold Space to talk
+    idle: Press the microphone or hold {key} to talk
     starting: Opening the microphone…
     listening: Listening…
-    hint: Hold Space to talk · Esc to stop
+    hint: Hold {key} to talk · Esc to stop
     micOn: Stop listening
     micOff: Start listening
     floating: What voice hears. Drag it anywhere.

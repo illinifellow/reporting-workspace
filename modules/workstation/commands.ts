@@ -425,8 +425,8 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
   },
   {
     // Listening for a spoken command: the microphone in the side bar (a click toggles, a hold
-    // listens while held) and Space held. `{ on }` starts or stops it; what listening does is
-    // voice's to fill in.
+    // listens while held), the push-to-talk chord and the leader key held. `{ on }` starts or stops
+    // it; what listening does is voice's to fill in.
     id: "voice.listen",
     area: "voice",
     icon: LuMic,

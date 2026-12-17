@@ -1,6 +1,7 @@
 /**
- * One card of the Checks panel: a toned title, an explanation and up to two actions (Fix or Apply,
- * then Dismiss). Pointing at the card shows its place in the text (`onReveal`) and rings the card.
+ * One card of the Checks panel: a toned title, an explanation, up to two proposed actions (Fix, Apply,
+ * or two choices when the right answer is open) and Dismiss. Pointing at the card shows its place in
+ * the text (`onReveal`) and rings the card.
  * Impersonal: every word and handler comes from the caller.
  */
 import { LuInfo, LuSparkles, LuTriangleAlert } from "react-icons/lu";
@@ -27,7 +28,8 @@ export interface CheckCardProps {
   body?: string;
   /** Shows the card's place in the text; called when the pointer comes onto the card. */
   onReveal?: () => void;
-  primary?: CheckCardAction;
+  /** Proposed actions, at most two, in order; the first is the main one. */
+  actions?: CheckCardAction[];
   dismiss?: CheckCardAction;
 }
 
@@ -50,7 +52,7 @@ export const CheckCard = ({
   title,
   body,
   onReveal,
-  primary,
+  actions = [],
   dismiss,
 }: CheckCardProps) => {
   const Icon = ICONS[tone];
@@ -68,18 +70,19 @@ export const CheckCard = ({
         <span className={SIDE_PANEL_ROW.rowTitle}>{title}</span>
       </h4>
       {body ? <p className={SIDE_PANEL_ROW.rowBody}>{body}</p> : null}
-      {primary || dismiss ? (
+      {actions.length || dismiss ? (
         <div className={styles.cardActions}>
-          {primary ? (
+          {actions.slice(0, 2).map((action) => (
             <Button
+              key={action.label}
               variant={"secondary"}
               size={"small"}
-              title={primary.hint}
-              onClick={primary.onPress}
+              title={action.hint}
+              onClick={action.onPress}
             >
-              {primary.label}
+              {action.label}
             </Button>
-          ) : null}
+          ))}
           {dismiss ? (
             <Button variant={"ghost"} size={"small"} onClick={dismiss.onPress}>
               {dismiss.label}

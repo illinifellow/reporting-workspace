@@ -1,5 +1,5 @@
 /**
- * @file workstation/dock/types — the shared type vocabulary for the workstation
+ * @file modules/dock/types — the shared type vocabulary for the workstation
  * dock engine: the panel-id conventions, the immutable layout tree
  * (splits + leaves), the persisted dock state, measured geometry rectangles, the
  * panel content descriptors the host feeds in, and the drag/drop position union.

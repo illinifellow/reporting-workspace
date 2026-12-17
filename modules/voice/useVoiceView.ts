@@ -7,7 +7,11 @@ import { COMMANDS, findCommand } from "@/modules/command/catalog";
 import { selectCommandContext } from "@/modules/command/selectors";
 import { formatDateTime } from "@/modules/datetime";
 import { formatUiString, useStrings } from "@/modules/i18n";
+import { isMacHost } from "@/modules/platform";
 import { pulseSurface } from "@/modules/surface";
+import { chordKeys } from "@/modules/shortcuts/chord";
+import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
+import { selectBinding } from "@/modules/shortcuts/selectors";
 import { useListenPress } from "@/modules/workstation/useListenPress";
 import { selectListening } from "@/modules/workstation/selectors";
 import { meter } from "@/modules/voice/audio/meter";
@@ -80,8 +84,12 @@ const summaryOf = (
   };
 };
 
+/** Reads the push-to-talk chord's binding. */
+const selectListenBinding = selectBinding("voice.listen");
+
 /**
- * @returns The composer's props: the live phrase or the prompt, the mode, the microphone.
+ * @returns The composer's props: the live phrase or the prompt, the mode, the microphone, and the
+ *   push-to-talk hint naming the chord bound to `voice.listen` (the leader key, held, when none is).
  */
 export const useComposerProps = (): ComposerProps => {
   const strings = useStrings(resolveVoiceStrings);
@@ -92,6 +100,16 @@ export const useComposerProps = (): ComposerProps => {
   const press = useListenPress(listening);
   const subscribeMeter = useCallback(meter.subscribe, []);
   const prompt = !partial;
+  const listenChord = useAppSelector(selectListenBinding)?.chord;
+  // The server cannot know the reader's system: the first render names the keys as off macOS on
+  // both sides, and the macOS glyphs follow once mounted, so hydration sees the same text.
+  const [mac, setMac] = useState(false);
+  useEffect(() => setMac(isMacHost()), []);
+  const talkKey = {
+    key: listenChord
+      ? chordKeys(listenChord, mac).join(mac ? "" : "+")
+      : SHORTCUTS_CONFIG.leader.label,
+  };
   return {
     text:
       partial ||
@@ -99,10 +117,10 @@ export const useComposerProps = (): ComposerProps => {
         ? strings.composer.starting
         : listen === "listening"
           ? strings.composer.listening
-          : strings.composer.idle),
+          : formatUiString(strings.composer.idle, talkKey)),
     prompt,
     mode: strings.modes[mode],
-    hint: strings.composer.hint,
+    hint: formatUiString(strings.composer.hint, talkKey),
     listening: listen === "listening",
     micLabel: listening ? strings.composer.micOn : strings.composer.micOff,
     micHandlers: {

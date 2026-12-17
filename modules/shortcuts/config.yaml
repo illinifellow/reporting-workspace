@@ -7,7 +7,8 @@
 # from the command's area (see `areas`).
 
 # The leader key: a tap shorter than `holdMs` starts a leader sequence; holding it longer is
-# push-to-talk. Both only while the focus is outside a text field.
+# push-to-talk. Both only while the focus is outside a text field. The leader key alone is never
+# taken by a binding.
 leader: { code: Space, label: Space, holdMs: 250 }
 
 # Leader areas: letter → command area. Order is the leader map's row order.
@@ -49,6 +50,8 @@ reservedPrefixesOutsideMac:
 # Default bindings.
 bindings:
   - { command: commands.palette, chord: Mod+KeyK }
+  # Push-to-talk: listens while the chord is held, in a text field too (it has a modifier).
+  - { command: voice.listen, chord: Alt+Space }
   - { command: worklist.next, chord: ArrowDown, leader: N }
   - { command: worklist.previous, chord: ArrowUp, leader: P }
   - { command: worklist.open, chord: Enter, leader: O }

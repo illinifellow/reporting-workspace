@@ -1,9 +1,10 @@
 /**
  * The Checks panel: everything worth a look before signing, grouped — sign checks the server
  * enforces (block Sign), validator warnings, laterality remarks, AI review suggestions. Every item is
- * a card that shows its place in the text when pointed at, with its actions: Fix (an unambiguous
- * laterality fix) or
- * Apply (an AI suggestion), and Dismiss. A click on a highlighted phrase in the text opens its card.
+ * a card that shows its place in the text when pointed at, with the edit it proposes: Fix (an
+ * unambiguous laterality fix) or two choices (keep left, keep right), the sign checks' and warnings'
+ * edits (add or fill a section, Generate, write a caption, add text by an image — `proposals.ts`) or
+ * Apply (an AI `fix` or `delete`; an AI `remark` has none), and Dismiss. A click on a highlighted phrase in the text opens its card.
  * A legend of the highlight kinds sits at the bottom.
  */
 import { useEffect, useRef } from "react";
@@ -14,7 +15,14 @@ import type { LateralityIssue } from "@/modules/laterality/analyze";
 import { lateralityActions } from "@/modules/laterality/reducer";
 import { selectOpenLateralityIssues } from "@/modules/laterality/selectors";
 import { resolveLateralityStrings } from "@/modules/laterality/strings";
-import { CheckCard } from "@/modules/report/components/checks/card";
+import {
+  CheckCard,
+  type CheckCardAction,
+} from "@/modules/report/components/checks/card";
+import {
+  signCheckActions,
+  warningActions,
+} from "@/modules/report/components/checks/proposals";
 import styles from "@/modules/report/components/checks/index.module.scss";
 import {
   SIDE_PANEL_ROW,
@@ -44,7 +52,7 @@ const ASSIST_PREFIX = "assist:";
  *
  * @param issue - The remark.
  * @param strings - Laterality copy.
- * @returns Its title, body and fix label.
+ * @returns Its title, body and the copy of each fix by its label key.
  */
 const lateralityCopy = (
   issue: LateralityIssue,
@@ -60,7 +68,12 @@ const lateralityCopy = (
   return {
     title: rule.title,
     body: formatUiString(rule.body, params),
-    fix: rule.fix ? formatUiString(rule.fix, params) : undefined,
+    fixes: Object.fromEntries(
+      Object.entries(rule.fixes ?? {}).map(([key, text]) => [
+        key,
+        formatUiString(text, params),
+      ]),
+    ),
   };
 };
 
@@ -77,6 +90,11 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
   const validation = useAppSelector(selectValidation);
   const laterality = useAppSelector(selectOpenLateralityIssues);
   const suggestions = useAppSelector((state) => state.assist.data.suggestions);
+  const canGenerate = useAppSelector(
+    (state) =>
+      !state.assist.ui.unavailable.conclusion &&
+      state.assist.requests.conclusion !== "pending",
+  );
   const editable =
     report.data.caseStatus !== "on_hold" && report.data.caseStatus !== "signed";
   const focused = report.ui.focusedCheck;
@@ -142,6 +160,24 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                 key={error.code}
                 tone={"error"}
                 title={error.description}
+                actions={
+                  editable
+                    ? signCheckActions({
+                        code: error.code,
+                        blockIndex: error.blockIndex,
+                        blockCount:
+                          (
+                            report.data.unsavedDocument ??
+                            report.data.savedDocument
+                          )?.content?.length ?? 0,
+                        clinicalHistory: report.data.clinicalHistory,
+                        onGenerate: canGenerate
+                          ? () => dispatch(assistActions.CONCLUSION_REQUESTED())
+                          : undefined,
+                        copy: validatorStrings.proposals,
+                      })
+                    : undefined
+                }
                 onReveal={
                   error.blockIndex === null
                     ? undefined
@@ -160,6 +196,15 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                 title={validatorStrings.warnings[warning.code].title}
                 body={validatorStrings.warnings[warning.code].body}
                 onReveal={() => focusBlock(warning.blockIndex)}
+                actions={
+                  editable
+                    ? warningActions(
+                        warning.code,
+                        warning.blockIndex,
+                        validatorStrings.proposals,
+                      )
+                    : undefined
+                }
               />
             ))}
           </SidePanelGroup>
@@ -181,14 +226,25 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                       ? () => selectByQuote(issue.quote, issue.blockIndex)
                       : undefined
                   }
-                  primary={
-                    issue.fix && editable
-                      ? {
-                          label: strings.panels.fix,
-                          hint: copy.fix,
-                          onPress: () =>
-                            dispatch(lateralityActions.FIX({ id: issue.id })),
-                        }
+                  actions={
+                    editable
+                      ? (issue.fixes ?? []).map(
+                          (fix, index): CheckCardAction => ({
+                            // One clear fix is "Fix" with its edit as the hint; choices name themselves.
+                            label:
+                              fix.label === "fix"
+                                ? strings.panels.fix
+                                : (copy.fixes[fix.label] ?? fix.label),
+                            hint:
+                              fix.label === "fix"
+                                ? copy.fixes[fix.label]
+                                : undefined,
+                            onPress: () =>
+                              dispatch(
+                                lateralityActions.FIX({ id: issue.id, index }),
+                              ),
+                          }),
+                        )
                       : undefined
                   }
                   dismiss={{
@@ -210,21 +266,37 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                 focused={focused === `${ASSIST_PREFIX}${suggestion.id}`}
                 tone={"suggestion"}
                 title={suggestion.problem}
-                body={`“${suggestion.replacement}”`}
+                body={
+                  suggestion.kind === "fix"
+                    ? formatUiString(strings.panels.replaceWith, {
+                        text: suggestion.replacement,
+                      })
+                    : suggestion.kind === "delete"
+                      ? formatUiString(strings.panels.removeText, {
+                          text: suggestion.quote,
+                        })
+                      : suggestion.replacement
+                        ? formatUiString(strings.panels.suggestedWording, {
+                            text: suggestion.replacement,
+                          })
+                        : undefined
+                }
                 onReveal={() =>
                   selectByQuote(suggestion.quote, suggestion.blockIndex)
                 }
-                primary={
-                  editable
-                    ? {
-                        label: strings.panels.apply,
-                        onPress: () =>
-                          dispatch(
-                            assistActions.APPLY_SUGGESTION({
-                              id: suggestion.id,
-                            }),
-                          ),
-                      }
+                actions={
+                  editable && suggestion.kind !== "remark"
+                    ? [
+                        {
+                          label: strings.panels.apply,
+                          onPress: () =>
+                            dispatch(
+                              assistActions.APPLY_SUGGESTION({
+                                id: suggestion.id,
+                              }),
+                            ),
+                        },
+                      ]
                     : undefined
                 }
                 dismiss={{

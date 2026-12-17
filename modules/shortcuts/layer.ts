@@ -9,8 +9,10 @@
  * Tier 2: a tap of the leader key (shorter than `holdMs`) arms the leader; the next letter picks
  * an area, the one after it the command. While armed, the status bar shows a short mono hint
  * ("Space · W V R D P S", then "Space W · F M C …"); Escape, an unknown letter or the
- * command itself clears it. Holding the leader key longer is push-to-talk, reserved for voice:
- * it does nothing yet.
+ * command itself clears it. Holding the leader key longer is push-to-talk.
+ * Push-to-talk also has a chord of its own, bound to `voice.listen` like any other (default
+ * `Alt+Space`): its key down starts listening, its key up (or a modifier's) stops it; inside a
+ * text field it counts only when the chord has ⌘, Ctrl or Alt.
  *
  * Written as a plain object over `getState`/`dispatch`, because a key event must be prevented
  * (or not) synchronously, while the event is still being dispatched.
@@ -20,7 +22,11 @@ import type { UnknownAction } from "@reduxjs/toolkit";
 import { COMMANDS } from "@/modules/command/catalog";
 import { commandActions } from "@/modules/command/reducer";
 import { selectCommandBlock } from "@/modules/command/selectors";
-import { chordFromEvent, isTextTarget } from "@/modules/shortcuts/chord";
+import {
+  chordFromEvent,
+  isTextTarget,
+  MODIFIER_CODES,
+} from "@/modules/shortcuts/chord";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import {
   areaLetter,
@@ -60,7 +66,7 @@ type LeaderPhase =
   | { kind: "area" }
   | { kind: "action"; area: string };
 
-/** The command a held leader key runs: push-to-talk. */
+/** The command a held leader key or the push-to-talk chord runs, `{ on }` on press and release. */
 const LISTEN_COMMAND = "voice.listen";
 
 /** The area letters, in leader-map order. */
@@ -129,6 +135,8 @@ export const createKeyboardLayer = (
   mac: boolean = isMacHost(),
 ) => {
   let phase: LeaderPhase = { kind: "idle" };
+  /** The key code of the push-to-talk chord held now, or `null`. */
+  let talking: string | null = null;
   const hint = (text: string | null) =>
     store.dispatch(statusActions.SET_LEADER_HINT(text));
   const invoke = (id: string, args?: unknown) =>
@@ -202,6 +210,19 @@ export const createKeyboardLayer = (
       isFloatingOpen(event.target)
     )
       return;
+    if (
+      chord ===
+      selectKeymap(store.getState()).find(
+        (binding) => binding.command === LISTEN_COMMAND,
+      )?.chord
+    ) {
+      if (inText && !event.metaKey && !event.ctrlKey && !event.altKey) return;
+      event.preventDefault();
+      if (event.repeat || talking) return;
+      talking = event.code;
+      invoke(LISTEN_COMMAND, { on: true });
+      return;
+    }
     if (inText && !event.metaKey && !event.ctrlKey && event.code !== "Escape")
       return;
     const state = store.getState();
@@ -223,6 +244,12 @@ export const createKeyboardLayer = (
   };
 
   const onKeyUp = (event: LayerKeyEvent): void => {
+    // A modifier's release stops it too: macOS sends no key up for a key held with ⌘.
+    if (talking && (event.code === talking || MODIFIER_CODES.has(event.code))) {
+      talking = null;
+      invoke(LISTEN_COMMAND, { on: false });
+      return;
+    }
     if (event.code !== SHORTCUTS_CONFIG.leader.code) return;
     if (phase.kind === "listening") {
       phase = { kind: "idle" };

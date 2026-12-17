@@ -31,6 +31,12 @@ sideReach: 4
 # Phrases that join two sides into "both" inside one sentence (no contradiction).
 joiners: [and, or, "/", both]
 
+# Report text a fix suggests. It goes in selected, so the radiologist rewords or removes it.
+# historyNotAddressed: added after the last sentence of Conclusion (else Findings); {side} is the
+# side the clinical history names.
+phrases:
+  historyNotAddressed: "No {side}-sided neural compromise to account for the {side}-sided symptoms."
+
 # Rules on (true) or off (false).
 rules:
   findingsConclusion: true

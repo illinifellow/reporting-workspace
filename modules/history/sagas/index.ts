@@ -31,6 +31,7 @@ import {
   EMPTY_DOCUMENT,
   runsOnBase,
 } from "@/modules/history/adopt";
+import { diffBaselineOf } from "@/modules/history/baseline";
 import { HISTORY_CONFIG } from "@/modules/history/config";
 import { historyActions, type HistoryState } from "@/modules/history/reducer";
 import { apiRequest, ApiRequestError } from "@/modules/http";
@@ -55,7 +56,9 @@ import {
   type VersionResponse,
 } from "@/modules/report/services";
 import { statusActions } from "@/modules/status/reducer";
+import type { UserProfile } from "@/modules/user/reducer";
 import { toRequestError } from "@/modules/user/sagas";
+import { selectProfile } from "@/modules/user/selectors";
 import type { RootState } from "@/store/state";
 import { formatDateTime } from "@/modules/datetime";
 
@@ -94,12 +97,9 @@ export function* getVersionsSaga(
   }
 }
 
-/** Kinds of version a report's changes are measured from: its first text, or its last signing. */
-const BASELINE_KINDS: ReadonlySet<string> = new Set(["prefill", "signed"]);
-
 /**
- * Measures the report's changes from a point a reload never moves: the newest prefill or signed
- * version among the newest page of versions (the oldest on that page when none is). The editor
+ * Measures the report's changes from the version before the reader's current editing sitting
+ * ({@link diffBaselineOf}): a reload inside the sitting finds the same version again. The editor
  * takes it as its diff baseline; nothing changes when it is the loaded version itself.
  *
  * @param action - `report/GET_REPORT_SUCCEEDED`.
@@ -110,9 +110,13 @@ export function* diffBaselineSaga(
   const { caseId, seq } = action.payload;
   try {
     const page: VersionPage = yield call(fetchVersionPage, caseId);
-    const anchor =
-      page.versions.find((version) => BASELINE_KINDS.has(version.kind)) ??
-      page.versions.at(-1);
+    const profile: UserProfile | null = yield select(selectProfile);
+    const anchor = diffBaselineOf(
+      page.versions,
+      profile?.id ?? null,
+      HISTORY_CONFIG.sittingGapMinutes * 60_000,
+      Date.now(),
+    );
     if (!anchor || anchor.seq === seq) return;
     const version: VersionResponse = yield call(
       fetchVersion,

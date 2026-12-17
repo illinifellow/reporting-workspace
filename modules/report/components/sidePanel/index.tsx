@@ -1,8 +1,8 @@
 /**
- * A side panel inside the report pane (History, Checks): attached flush to the pane's right inner
- * edge like a tab, its top-right and bottom-right corners drawn outside as concave fillets that blend
- * into the pane edge; the left corners are plainly rounded. A narrow report pane lays it over the
- * text. Impersonal: title, close label and content come from the caller.
+ * A side panel inside the report pane (History, Checks): a column flush with the pane's right inner
+ * edge, parted from the text by a hairline, square at every corner. A narrow report pane places it
+ * across the full width at the foot, under the text. A seam on its inner edge (left beside the text,
+ * top at the foot) resizes it. Impersonal: title, close label and content come from the caller.
  *
  * Every panel lays its content out with the same parts, so History and Checks read as one family:
  * {@link SidePanelGroup} (a titled group of rows), {@link SidePanelEmpty} (the muted empty line) and

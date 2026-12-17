@@ -162,6 +162,7 @@ export const installModelStandIns = async (
         suggestions: quote
           ? [
               {
+                kind: "fix",
                 quote,
                 problem: REVIEW_PROBLEM,
                 replacement: `${quote} (reviewed)`,

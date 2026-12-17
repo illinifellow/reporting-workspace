@@ -14,7 +14,9 @@ export const claudeLocalProvider: LlmProvider = {
   name: "claude-local",
   complete: (request, signal) =>
     new Promise((resolve, reject) => {
-      const { command, model } = SERVER_CONFIG.llm.claudeLocal;
+      const { command } = SERVER_CONFIG.llm.claudeLocal;
+      const model =
+        request.tuning?.claudeModel ?? SERVER_CONFIG.llm.claudeLocal.model;
       const prompt = `${request.system}\n\nAnswer with one JSON object only, matching this JSON schema:\n${JSON.stringify(request.schema)}\n\n${request.user}`;
       execFile(
         command,

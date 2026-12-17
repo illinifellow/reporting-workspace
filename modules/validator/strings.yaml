@@ -10,3 +10,15 @@ en:
       title: Key image without text around it
       body: No sentence before or after this image explains it.
   goTo: Show in the report
+  # Buttons of the edits the Checks panel proposes.
+  proposals:
+    addHistory: Add History
+    fillHistory: Fill from the case
+    writeHistory: Write History
+    fromCaseHint: Adds the clinical history of the case; edit it as you need.
+    addConclusion: Add Conclusion
+    writeConclusion: Write Conclusion
+    generateConclusion: Generate
+    writeCaption: Write caption
+    textAbove: Add text above
+    textBelow: Add text below

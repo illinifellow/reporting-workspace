@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/dock/thresholdGesture — a small, framework-agnostic pointer
+ * @file modules/dock/thresholdGesture — a small, framework-agnostic pointer
  * gesture primitive shared by the dock's two draggable affordances (the pane
  * header drag and the resize divider).
  *

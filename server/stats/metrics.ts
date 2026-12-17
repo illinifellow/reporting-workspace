@@ -552,5 +552,10 @@ export const hourCounts = (reads: ReadRow[]): number[] => {
   return counts;
 };
 
-/** Minutes in a duration. */
+/**
+ * Minutes in a duration.
+ *
+ * @param ms - Duration in milliseconds.
+ * @returns The same duration in minutes, fractional.
+ */
 export const toMinutes = (ms: number) => ms / MINUTE_MS;

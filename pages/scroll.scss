@@ -72,7 +72,9 @@ html::-webkit-scrollbar,
 /*
  * A pane's own scrolling region. It claims `--paneScroll`, the name the dock publishes over a pane's
  * header, body and footer (`timeline-scope`), so the header cast watches the box that moves; exactly
- * one region per pane claims it. `container-type: scroll-state` answers whether anything is left to
+ * one region per pane claims it: two claimants make the name ambiguous and every cast reading it
+ * stays unpainted. A second scroller in the same pane draws its own casts and sets
+ * `--paneScrollName: none`. `container-type: scroll-state` answers whether anything is left to
  * scroll on each side, which a scroll timeline alone cannot: a timeline that stops scrolling goes
  * inactive and leaves its last frame painted, so a list that shortens under a lit strip would keep
  * the strip burning over empty space.
@@ -81,7 +83,7 @@ html::-webkit-scrollbar,
   /* Every out-of-flow box inside (visually hidden text, markers) is placed against the scrollport
      and clipped by it, never against a box beyond it, which would scroll the pane around it. */
   position: relative;
-  scroll-timeline-name: --paneScroll;
+  scroll-timeline-name: var(--paneScrollName, --paneScroll);
   container-type: scroll-state;
 
   /* Two sticky strips of zero layout height, one glued to each edge of the scrollport, fade in with

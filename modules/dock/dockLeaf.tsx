@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/dock/dockLeaf — the skeleton renderer for a {@link DockLeaf}.
+ * @file modules/dock/dockLeaf — the skeleton renderer for a {@link DockLeaf}.
  *
  * A leaf renders as an EMPTY slot div that establishes geometry only: it carries
  * a `data-leaf-id` and registers its element for measurement, but never holds any

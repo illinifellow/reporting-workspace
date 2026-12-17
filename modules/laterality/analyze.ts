@@ -8,12 +8,16 @@
  * Rules (each switchable in `config.yaml`):
  * - `findingsConclusion` — Findings and Conclusion give one level and structure different sides; the
  *   fix puts the Findings side into the Conclusion phrase;
- * - `bilateralMismatch` — bilateral in one section, one side only in another;
+ * - `bilateralMismatch` — bilateral in one section, one side only in another; when Findings give
+ *   one answer, the fix puts it into the Conclusion phrase;
  * - `sentenceContradiction` — one clause gives one level and structure both sides, not joined as
- *   "left and right";
+ *   "left and right"; two fixes (keep left, keep right), or one ("bilateral") when the clause names
+ *   the structure for each side ("right foraminal and left foraminal");
  * - `captionText` — a key image's caption (side from the DICOM geometry, level from the level map)
- *   disagrees with the text right before or after the image;
- * - `historyNotAddressed` — the clinical history names a side the report never mentions (info).
+ *   disagrees with the text right before or after the image; when one phrase of that text names
+ *   the other side, the fix gives it the image's side;
+ * - `historyNotAddressed` — the clinical history names a side the report never mentions (info); the
+ *   fix adds a suggested sentence (`phrases` in the config) after the last Conclusion sentence.
  * Pure code: config in, issues out.
  */
 import { z } from "zod";
@@ -43,6 +47,7 @@ export const LATERALITY_CONFIG = parseConfig(
       structures: z.record(z.string(), z.array(z.string().min(1)).min(1)),
       sideReach: z.number().int().min(1),
       joiners: z.array(z.string().min(1)),
+      phrases: z.object({ historyNotAddressed: z.string().min(1) }).strict(),
       rules: z
         .object({
           findingsConclusion: z.boolean(),
@@ -102,8 +107,20 @@ export interface LateralityIssue {
   quote: string;
   /** Values of the copy's placeholders. */
   params: Record<string, string>;
-  /** The unambiguous fix: replace `quote` in `blockIndex` with `replacement`. */
-  fix?: { replacement: string };
+  /** Ways to resolve it: one when the answer is clear, two when the reader has to choose. */
+  fixes?: LateralityFix[];
+}
+
+/** One way to resolve a remark: replace `quote` in block `blockIndex` with `replacement`. */
+export interface LateralityFix {
+  /** Key of the fix's label in the rule's copy (`fixes.<label>`). */
+  label: string;
+  blockIndex: number;
+  /** Exact phrase to replace (first occurrence in the block). */
+  quote: string;
+  replacement: string;
+  /** Phrase to select after the edit (a suggested sentence the reader reviews), or omitted. */
+  select?: string;
 }
 
 /** What the check reads besides the document. */
@@ -417,6 +434,42 @@ const matchCase = (original: string, replacement: string): string =>
     : replacement;
 
 /**
+ * Fills `{name}` placeholders of a config phrase.
+ *
+ * @param template - Phrase with placeholders.
+ * @param values - Values by name.
+ * @returns The phrase; an unknown placeholder throws, naming it.
+ */
+const formatTemplate = (
+  template: string,
+  values: Record<string, string>,
+): string =>
+  template.replace(/\{(\w+)\}/g, (_, name: string) => {
+    if (!(name in values))
+      throw new Error(
+        `laterality phrase placeholder {${name}} has no value; expected one of ${Object.keys(values).join(", ")}`,
+      );
+    return values[name];
+  });
+
+/**
+ * The fix that gives a mention another side.
+ *
+ * @param mention - The mention to change.
+ * @param side - The side it takes.
+ * @returns A `fix` that replaces the side word inside the mention's quote, capital kept.
+ */
+const sideFix = (mention: Mention, side: Side): LateralityFix => ({
+  label: "fix",
+  blockIndex: mention.blockIndex,
+  quote: mention.quote,
+  replacement: mention.quote.replace(
+    mention.sideWord,
+    matchCase(mention.sideWord, side),
+  ),
+});
+
+/**
  * Runs the laterality check.
  *
  * @param input - The document and the case's clinical history.
@@ -466,12 +519,7 @@ export const analyzeLaterality = (
                 structure: mention.structure,
                 section: mention.section,
               },
-              fix: {
-                replacement: mention.quote.replace(
-                  mention.sideWord,
-                  matchCase(mention.sideWord, expected),
-                ),
-              },
+              fixes: [sideFix(mention, expected)],
             });
     }
     if (
@@ -488,7 +536,13 @@ export const analyzeLaterality = (
         (findingsSides.has("bilateral") && oneSided(conclusionSides)) ||
         (conclusionSides.has("bilateral") && oneSided(findingsSides))
       ) {
-        const target = conclusion[0];
+        // Findings are the source: when they give one side for this level and structure, the
+        // Conclusion phrase that differs takes it (bilateral → that side, a side → bilateral).
+        const [expected] = findingsSides.size === 1 ? [...findingsSides] : [];
+        const target =
+          (expected &&
+            conclusion.find((mention) => mention.side !== expected)) ||
+          conclusion[0];
         add({
           rule: "bilateralMismatch",
           severity: "warning",
@@ -500,7 +554,11 @@ export const analyzeLaterality = (
             side: [...findingsSides, ...conclusionSides].find(
               (side) => side !== "bilateral",
             ) as string,
+            expected: expected ?? "",
           },
+          ...(expected && target.side !== expected
+            ? { fixes: [sideFix(target, expected)] }
+            : {}),
         });
       }
     }
@@ -542,6 +600,30 @@ export const analyzeLaterality = (
         return !(joiner.test(between) && !structureWord.test(between));
       });
       if (!contradicting) continue;
+      const first = list[list.indexOf(contradicting) - 1];
+      // The span from the first side word through the second one carries both choices.
+      const span = sentence.slice(
+        first.sideOffset,
+        contradicting.sideOffset + contradicting.sideWord.length,
+      );
+      const between = span.slice(
+        first.sideWord.length,
+        span.length - contradicting.sideWord.length,
+      );
+      // "right foraminal and left foraminal narrowing": one structure named for both sides.
+      const bothSides = new RegExp(
+        `^\\s*(?:${Object.values(config.structures).flat().map(escape).join("|")})\\s+(?:${config.joiners.map(escape).join("|")})\\s*$`,
+        "i",
+      ).test(between);
+      const keep = (side: Side): LateralityFix => ({
+        label: side === "left" ? "keepLeft" : "keepRight",
+        blockIndex: contradicting.blockIndex,
+        quote: span,
+        replacement:
+          side === first.side
+            ? `${first.sideWord}${between}${matchCase(contradicting.sideWord, side)}`
+            : `${matchCase(first.sideWord, side)}${between}${contradicting.sideWord}`,
+      });
       add({
         rule: "sentenceContradiction",
         severity: "warning",
@@ -551,6 +633,19 @@ export const analyzeLaterality = (
           level: contradicting.level ?? "",
           structure: contradicting.structure,
         },
+        fixes: bothSides
+          ? [
+              {
+                label: "bilateral",
+                blockIndex: contradicting.blockIndex,
+                quote: span,
+                replacement: matchCase(
+                  first.sideWord,
+                  config.sides.bilateral[0],
+                ),
+              },
+            ]
+          : [keep("left"), keep("right")],
       });
     }
   }
@@ -586,6 +681,15 @@ export const analyzeLaterality = (
         nearLevels.size > 0 &&
         !captionLevels.some((level) => nearLevels.has(level));
       if (!sideDisagrees && !levelDisagrees) return;
+      // The caption is built from the DICOM geometry at capture: the one phrase of the text that
+      // names the other side takes the image's side. A level slip or several phrases stay a pointer.
+      const disagreeing = near.filter(
+        (mention) => mention.side !== captionSide,
+      );
+      const textFix =
+        sideDisagrees && !levelDisagrees && disagreeing.length === 1
+          ? sideFix(disagreeing[0], captionSide as Side)
+          : null;
       add({
         rule: "captionText",
         severity: "warning",
@@ -598,6 +702,7 @@ export const analyzeLaterality = (
           captionLevel: levelDisagrees ? ` at ${captionLevels.join(", ")}` : "",
           textLevel: levelDisagrees ? ` at ${[...nearLevels].join(", ")}` : "",
         },
+        ...(textFix ? { fixes: [textFix] } : {}),
       });
     });
   }
@@ -631,12 +736,43 @@ export const analyzeLaterality = (
         const quoteMatch = historyBlock
           ? new RegExp(`\\b${escape(side)}\\b`, "i").exec(historyBlock.text)
           : null;
+        // The suggested sentence goes after the last sentence of Conclusion (else Findings), selected
+        // so the reader rewords or removes it.
+        const answerBlock = [...blocks]
+          .reverse()
+          .find(
+            (block) =>
+              !block.caption &&
+              block.text.trim() &&
+              (block.section === "conclusion" ||
+                (block.section === "findings" &&
+                  !blocks.some((other) => other.section === "conclusion"))),
+          );
+        const lastSentence = answerBlock
+          ? (sentencesOf(answerBlock.text).at(-1)?.text.trim() ?? "")
+          : "";
+        const phrase = formatTemplate(config.phrases.historyNotAddressed, {
+          side,
+        });
         add({
           rule: "historyNotAddressed",
           severity: "info",
           blockIndex: historyBlock?.blockIndex ?? 0,
           quote: quoteMatch ? quoteMatch[0] : "",
           params: { side },
+          ...(answerBlock && lastSentence
+            ? {
+                fixes: [
+                  {
+                    label: "mention",
+                    blockIndex: answerBlock.blockIndex,
+                    quote: lastSentence,
+                    replacement: `${lastSentence}${/[.!?]$/.test(lastSentence) ? "" : "."} ${phrase}`,
+                    select: phrase,
+                  },
+                ],
+              }
+            : {}),
         });
       }
   }

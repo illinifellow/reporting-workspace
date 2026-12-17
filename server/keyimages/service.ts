@@ -149,6 +149,9 @@ export const encodeKeyImage = async (
   };
 };
 
+/** Storage folder of the key image files. */
+export const KEY_IMAGE_STORAGE_PREFIX = "key-images";
+
 /**
  * Storage key of a key image file.
  *
@@ -156,7 +159,7 @@ export const encodeKeyImage = async (
  * @returns `key-images/<sha256>.webp`.
  */
 export const keyImageStorageKey = (sha256: string): string =>
-  `key-images/${sha256}.webp`;
+  `${KEY_IMAGE_STORAGE_PREFIX}/${sha256}.webp`;
 
 /**
  * Stores an uploaded key image (idempotent per id).

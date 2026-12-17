@@ -74,10 +74,9 @@ describe("reset rows", () => {
       await jest.advanceTimersByTimeAsync(SETTINGS_CONFIG.resetSettledMs);
     });
     expect(
-      screen
-        .getByRole("button", { name: /Reset Compare and sync/ })
-        .closest("[data-alternative]"),
-    ).toHaveAttribute("data-alternative", "idle");
+      screen.getByRole("button", { name: /Reset Compare and sync/ }),
+    ).toBeEnabled();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   /** A changed setting says so and can go back to its default from its own row. */

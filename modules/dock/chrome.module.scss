@@ -568,11 +568,8 @@
  */
 /**
  * A COLLAPSED PANE IS STILL A PANE, so it is drawn as one: the same corner, the same
- * lift and the same surface as the panes it stands beside. It used to paint the header
- * tone with square corners, which made a minified pane read as a strip of chrome that
- * had been left behind rather than as one of the boxes on the dock — and with the panes
- * now floating on a visible ground, a square-cornered strip between two rounded cards is
- * the one shape in the row that does not belong to the set.
+ * lift and the same surface as the panes it stands beside, so a minified pane reads as one
+ * of the boxes on the dock rather than as a strip of chrome left behind.
  *
  * IT ANSWERS THE POINTER MORE PLAINLY THAN A PANE, because unlike a pane it is entirely
  * a control: hovering it lifts its surface a rung, deepens its shadow and inks its expand

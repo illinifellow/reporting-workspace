@@ -1,52 +1,88 @@
 "use client";
 /**
- * @file SizeReserve: a slot as wide as the widest thing it can hold.
+ * @file Size reserve — a box that takes the width of the widest thing that may stand in it.
  *
- * It shows the current alternative and lays every other one out invisibly in the same grid cell,
- * so the slot has the width of the widest alternative from the first paint and keeps it while they
- * swap. A control whose label changes (Reset → Resetting… → Done) then never moves under the
- * pointer or pushes the text beside it. The alternatives are rendered, never measured or given a
- * fixed width, so a reworded or translated label is reserved too.
+ * Handed every alternative a slot can hold and the current one, it shows the current
+ * one and lays the others out invisibly in the same grid cell, so the slot is the widest
+ * alternative's width from the first paint and stays it while they swap.
  *
- * The hidden copies are `visibility: hidden` inside an `aria-hidden` wrapper: laid out, absent from
- * the accessibility tree, out of keyboard reach. Impersonal: no copy, no store; alignment and
- * stretching come through `className`.
+ * A control that changes its own label changes width with it, and on a row where it sits at
+ * the trailing edge that moves the control under the pointer mid-press and reflows the text
+ * beside it. THE ALTERNATIVES ARE RENDERED RATHER THAN MEASURED because the obvious fix — a
+ * hard-coded minimum width — is wrong the day the copy is reworded or translated, and
+ * nothing fails when it goes stale; the control simply starts moving again.
+ *
+ * The invisible copies are `visibility: hidden` inside an `aria-hidden` wrapper, so they are
+ * absent from the accessibility tree and unreachable by keyboard. They are laid out and
+ * nothing else.
+ *
+ * Impersonal by construction: it holds no copy, knows nothing about what the slot is for,
+ * and takes every visual deviation through `className`.
  */
 import classnames from "classnames";
 import type { ReactNode } from "react";
 import styles from "@/components/sizereserve/index.module.scss";
 
-/** Props of {@link SizeReserve}. */
-export interface SizeReserveProps<Key extends string> {
-  /** Every alternative the slot can show, by name; one left out is a width not reserved. */
-  alternatives: Record<Key, ReactNode>;
-  /** The alternative shown; the others only take room. */
-  shown: NoInfer<Key>;
-  /** Extra class: alignment of the contents, growth with the row. */
+/**
+ * Props for {@link SizeReserve}.
+ *
+ * @typeParam StateKey - The union of state names the slot can be in. Inferred from
+ *   {@link SizeReserveProps.states}, so a key that is not a state is a compile
+ *   error at the call site rather than a silently empty box.
+ */
+export interface SizeReserveProps<StateKey extends string> {
+  /**
+   * Every alternative the slot can hold, by state name. Required, and expected to be
+   * TOTAL over the states the caller can reach — an alternative left out is a width
+   * that was not reserved, which is the defect this component exists to prevent.
+   * An empty object renders an empty box rather than throwing.
+   */
+  states: Record<StateKey, ReactNode>;
+  /**
+   * Which alternative is current. Required. It is the only one rendered visibly;
+   * every other entry of {@link SizeReserveProps.states} is laid out invisibly. A
+   * key with no entry renders nothing visible while still reserving the others'
+   * width — a caller's bug, made visible rather than crashed on.
+   */
+  activeKey: StateKey;
+  /**
+   * Optional extra class merged onto the box, for call-site concerns the component
+   * has no opinion about — how the contents align inside the reserved width, or
+   * whether the box grows with its row. Absent means the module's own class alone.
+   */
   className?: string;
 }
 
 /**
- * @param props - {@link SizeReserveProps}.
- * @returns The slot with the shown alternative stretched to the reserved width.
+ * Renders one of several alternatives in a box sized to the widest of them.
+ *
+ * The active alternative is stretched to the reserved width, which is the point: the
+ * control itself is the same size in every state, rather than a smaller control
+ * floating inside a larger box. Nothing here throws and it never returns `null`.
+ *
+ * @typeParam StateKey - See {@link SizeReserveProps}.
+ * @param props - See {@link SizeReserveProps}.
+ * @returns The reserved box holding the active alternative, with the rest laid out
+ *   invisibly behind it.
  */
-export const SizeReserve = <Key extends string>({
-  alternatives,
-  shown,
+export const SizeReserve = <StateKey extends string>({
+  states,
+  activeKey,
   className,
-}: SizeReserveProps<Key>) => (
-  <span className={classnames(styles.sizereserve, className)}>
-    {(Object.keys(alternatives) as Key[]).map((key) => (
-      <span
-        key={key}
-        className={key === shown ? styles.shown : styles.reserved}
-        aria-hidden={key === shown ? undefined : true}
-        data-alternative={key}
-      >
-        {alternatives[key]}
-      </span>
-    ))}
-  </span>
+}: SizeReserveProps<StateKey>) => (
+  <div className={classnames(styles.sizereserve, className)}>
+    {(Object.keys(states) as StateKey[]).map((stateKey) =>
+      stateKey === activeKey ? (
+        <div key={stateKey} className={styles.active}>
+          {states[stateKey]}
+        </div>
+      ) : (
+        <div key={stateKey} className={styles.reserved} aria-hidden={true}>
+          {states[stateKey]}
+        </div>
+      ),
+    )}
+  </div>
 );
 
 export default SizeReserve;

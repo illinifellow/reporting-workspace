@@ -108,7 +108,7 @@ export const reviewRoute = defineRoute({
   method: "POST",
   path: "/api/cases/{id}/report/review",
   summary:
-    "Review version `baseSeq` with the model: remarks with an exact quote (occurring once in the report), the problem and a replacement.",
+    "Review version `baseSeq` with the model: items of kind `fix` (replace the quote, occurring once, with the replacement), `delete` (remove the quote, or block `blockIndex` whole) or `remark` (no automatic change; quote empty when it has no place).",
   tags: ["report"],
   access: { kind: "session", capability: "cases.write" },
   rateLimit: { routeClass: "llm", by: "user" },
@@ -123,6 +123,7 @@ export const reviewRoute = defineRoute({
           suggestions: z.array(
             z
               .object({
+                kind: z.enum(["fix", "delete", "remark"]),
                 quote: z.string(),
                 problem: z.string(),
                 replacement: z.string(),

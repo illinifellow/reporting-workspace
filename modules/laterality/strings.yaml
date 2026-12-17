@@ -5,19 +5,30 @@ en:
     findingsConclusion:
       title: Left and right disagree
       body: "Findings say {expected} {structure} at {level}. {section} says {found}."
-      fix: "Change to {expected}"
+      fixes:
+        fix: "Change to {expected}"
     bilateralMismatch:
       title: Bilateral in one place, one side in another
       body: "{level} {structure} is bilateral in one section and only {side} in another."
+      fixes:
+        fix: "Change to {expected}, as in Findings"
     sentenceContradiction:
       title: Both sides in one sentence
       body: "This sentence gives {level} {structure} as left and as right."
+      fixes:
+        keepLeft: Keep left
+        keepRight: Keep right
+        bilateral: Make bilateral
     captionText:
       title: Image and text disagree
       body: "The image is {captionSide}{captionLevel}, the text next to it says {textSide}{textLevel}."
+      fixes:
+        fix: "Change the text to {captionSide}, as the image shows"
     historyNotAddressed:
       title: Clinical history side not addressed
       body: "The clinical history mentions the {side} side; the report never does."
+      fixes:
+        mention: "Mention {side}"
   sections:
     findings: Findings
     conclusion: Conclusion

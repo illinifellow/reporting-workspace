@@ -3,7 +3,8 @@
  *
  * The keys are `GEMINI_API_KEYS` (several AI Studio keys, comma-separated, each with its own free
  * quota) or `GEMINI_API_KEY`, sent as `x-goog-api-key`, never logged. Every key is tried with the
- * models of `llm.gemini.models` in order; a model that answers 404, 429, 500 or 503 passes the
+ * models of `llm.gemini.models` (or the task's own list, `request.tuning.models`) in order, with the
+ * task's thinking level on Gemini 3 models; a model that answers 404, 429, 500 or 503 passes the
  * request to the next one. When every pair was refused that way, the whole round is tried again after
  * each wait of `llm.gemini.retryMs`, as long as the call's time allows.
  */
@@ -35,6 +36,7 @@ const toGeminiSchema = (schema: AnswerSchema): Record<string, unknown> => ({
       }
     : {}),
   ...(schema.required ? { required: schema.required } : {}),
+  ...(schema.enum ? { format: "enum", enum: schema.enum } : {}),
   ...(schema.items ? { items: toGeminiSchema(schema.items) } : {}),
 });
 
@@ -74,7 +76,9 @@ export const geminiProvider: LlmProvider = {
         ERROR_CODES.LLM_NOT_CONFIGURED,
         "GEMINI_API_KEY is not set",
       );
-    const { endpoint, models, retryMs } = SERVER_CONFIG.llm.gemini;
+    const { endpoint, retryMs } = SERVER_CONFIG.llm.gemini;
+    const models = request.tuning?.models ?? SERVER_CONFIG.llm.gemini.models;
+    const thinkingLevel = request.tuning?.thinkingLevel;
     let lastStatus = 0;
     const pairs = keys.flatMap((key) =>
       models.map((model) => ({ key, model })),
@@ -98,6 +102,10 @@ export const geminiProvider: LlmProvider = {
               contents: [{ role: "user", parts: [{ text: request.user }] }],
               generationConfig: {
                 temperature: 0.2,
+                // Only Gemini 3 models take a thinking level; older ones answer 400 to it.
+                ...(thinkingLevel && /^gemini-3/.test(model)
+                  ? { thinkingConfig: { thinkingLevel } }
+                  : {}),
                 responseMimeType: "application/json",
                 responseSchema: toGeminiSchema(request.schema),
               },

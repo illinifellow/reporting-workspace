@@ -4,8 +4,12 @@
  * looks late in a stretch, the kept draft by region), a statistics
  * route answers outside its schema, a stale settings change overwrites a newer one or a replayed
  * queue doubles a revision, or the reset leaves work data behind, empties the statistics, keeps the
- * old epoch or clears settings unasked.
+ * old epoch, clears settings unasked, or leaves orphaned key image files in storage (or touches
+ * the DICOM files there).
  */
+import { mkdtemp, readdir } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { hash } from "@node-rs/argon2";
 import { count, eq } from "drizzle-orm";
 import { sessionEndpoint } from "@/server/auth/routes";
@@ -24,6 +28,7 @@ import { resetEndpoint } from "@/server/demo/routes";
 import { stateBatchEndpoint, stateEndpoint } from "@/server/state/routes";
 import { buildDemoHistory } from "@/server/stats/history";
 import { statsEndpoints } from "@/server/stats/routes";
+import { createLocalStorage, setStorage } from "@/server/storage";
 import {
   callEndpoint,
   sessionCookieFrom,
@@ -372,5 +377,38 @@ describe("demo reset", () => {
     });
     expect(answer.json).toEqual({ datasetEpoch: 3 });
     expect(await database.select().from(userState)).toHaveLength(0);
+  });
+
+  /** The reset deletes every key image row, so their files go too; DICOM files stay. */
+  it("deletes the key image files from storage and keeps DICOM files", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "rw-reset-"));
+    const storage = createLocalStorage(root);
+    setStorage(storage);
+    const bytes = new TextEncoder().encode("x");
+    await storage.put("key-images/aaa.webp", bytes, "image/webp");
+    await storage.put("key-images/bbb.webp", bytes, "image/webp");
+    await storage.put(
+      "dicom-web/studies/1/metadata",
+      bytes,
+      "application/json",
+    );
+    try {
+      const answer = await callEndpoint(resetEndpoint, {
+        method: "POST",
+        url: "/api/demo/reset",
+        body: {},
+        cookie: testerCookie,
+      });
+      expect(answer.status).toBe(200);
+      expect(await storage.list("key-images")).toEqual([]);
+      expect(await storage.list("dicom-web")).toEqual([
+        "dicom-web/studies/1/metadata",
+      ]);
+      expect(await readdir(path.join(root, "dicom-web/studies/1"))).toEqual([
+        "metadata",
+      ]);
+    } finally {
+      useMemoryStorage();
+    }
   });
 });

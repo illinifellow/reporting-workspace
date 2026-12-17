@@ -1,5 +1,5 @@
 /**
- * @file workstation/dock/rectGeometry — the convergence gate for the dock's
+ * @file modules/dock/rectGeometry — the convergence gate for the dock's
  * measure→setRects loop.
  *
  * The dock measures each leaf slot's rectangle (via `getBoundingClientRect`) after

@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/components/paneHeaderIconButton — the shared presentational icon button
+ * @file components/paneHeaderIconButton — the shared presentational icon button
  * used across every dock pane-header control (reload, pop-out, return-to-dock).
  *
  * These controls were three byte-identical button skeletons + identical CSS that

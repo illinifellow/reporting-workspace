@@ -155,7 +155,25 @@ llm:
     minChars: 20
     maxChars: 1200
   review:
-    maxSuggestions: 20
+    # The review is a strict proofread: the strongest models the key serves, thinking on, a longer
+    # limit than the other calls. Pro models have no free quota (429) and 2.5 models answer 404 to new
+    # keys, so both are left out; the lite
+    # models stay last as a fallback.
+    geminiModels:
+      [
+        gemini-3.8-flash,
+        gemini-3.5-flash,
+        gemini-flash-latest,
+        gemini-3.5-flash-lite,
+        gemini-flash-lite-latest,
+      ]
+    # Thinking level sent to Gemini 3 models (low, medium, high).
+    thinkingLevel: high
+    # Claude Code model of the claude-local provider.
+    claudeModel: opus
+    # Free-tier flash models with thinking answered a one-line probe in 67-169 s on 17.12.
+    timeoutSeconds: 60
+    maxSuggestions: 50
     maxQuoteChars: 400
     # Longest report text sent for review.
     maxTextChars: 40000

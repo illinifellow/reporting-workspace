@@ -2,7 +2,7 @@
  * Deterministic provider for tests and e2e: the answer depends only on the request text.
  *
  * - conclusion: "Findings summarised: " plus the first sentence of the report's Findings section;
- * - review: one suggestion quoting the report's first sentence, replaced by the same sentence with
+ * - review: one `fix` suggestion quoting the report's first sentence, replaced by the same sentence with
  *   " (reviewed)" appended;
  * - plan: one step, the offered tool whose description shares the most words (of three letters or
  *   more) with the utterance, with the first value of each enum argument; no step when no word is
@@ -94,6 +94,7 @@ export const fakeProvider: LlmProvider = {
         suggestions: quote
           ? [
               {
+                kind: "fix",
                 quote,
                 problem: "Fake review remark.",
                 replacement: `${quote} (reviewed)`,

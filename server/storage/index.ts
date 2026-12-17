@@ -8,7 +8,7 @@
  * sees a storage key or a bucket URL: authenticated routes stream the bytes.
  */
 import { createReadStream } from "node:fs";
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { AwsClient } from "aws4fetch";
@@ -47,6 +47,20 @@ export interface ObjectStorage {
     bytes: Uint8Array<ArrayBuffer>,
     contentType: string,
   ) => Promise<void>;
+  /**
+   * Lists the keys under a folder-like prefix.
+   *
+   * @param prefix - Key prefix without the trailing slash (`key-images`); only keys under
+   *   `<prefix>/` are returned.
+   * @returns Every key under the prefix, in no particular order; empty when there is none.
+   */
+  list: (prefix: string) => Promise<string[]>;
+  /**
+   * Deletes an object; an absent object is not an error.
+   *
+   * @param key - Object key.
+   */
+  delete: (key: string) => Promise<void>;
 }
 
 /** Allowed key shape: path segments of letters, digits, `.`, `_`, `-`. */
@@ -101,6 +115,30 @@ export const createLocalStorage = (rootDir: string): ObjectStorage => ({
     await mkdir(path.dirname(filePath), { recursive: true });
     await writeFile(filePath, bytes);
   },
+  list: async (prefix) => {
+    assertSafeKey(prefix);
+    try {
+      const entries = await readdir(path.join(rootDir, prefix), {
+        recursive: true,
+        withFileTypes: true,
+      });
+      return entries
+        .filter((entry) => entry.isFile())
+        .map((entry) =>
+          path
+            .relative(rootDir, path.join(entry.parentPath, entry.name))
+            .split(path.sep)
+            .join("/"),
+        );
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
+  },
+  delete: async (key) => {
+    assertSafeKey(key);
+    await rm(path.join(rootDir, key), { force: true });
+  },
 });
 
 /** R2 connection settings. */
@@ -129,12 +167,53 @@ export const decodedContentLength = (headers: Headers): number | null => {
   return Number.isSafeInteger(length) && length >= 0 ? length : null;
 };
 
+/** XML character references a ListObjectsV2 answer may carry. */
+const XML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+/**
+ * Decodes XML character references.
+ *
+ * @param text - Element text.
+ * @returns The text with `&amp;`-style references replaced.
+ */
+const decodeXml = (text: string): string =>
+  text.replace(
+    /&(amp|lt|gt|quot|apos);/g,
+    (_match, name: string) => XML_ENTITIES[name],
+  );
+
+/**
+ * Reads one page of an S3 ListObjectsV2 answer.
+ *
+ * @param xml - Response body.
+ * @returns The page's keys and the continuation token when the listing is truncated, else `null`.
+ */
+export const parseListPage = (
+  xml: string,
+): { keys: string[]; nextToken: string | null } => {
+  const keys = [...xml.matchAll(/<Key>([^<]*)<\/Key>/g)].map((match) =>
+    decodeXml(match[1]),
+  );
+  const truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
+  const token = xml.match(
+    /<NextContinuationToken>([^<]*)<\/NextContinuationToken>/,
+  );
+  return { keys, nextToken: truncated && token ? decodeXml(token[1]) : null };
+};
+
 /**
  * Storage in a private R2 bucket over the S3 API (signed requests, no public URLs).
  *
  * @param settings - Endpoint, keys and bucket.
  * @returns The adapter.
- * @throws Error from `get`/`put` naming the status when R2 answers neither success nor 404.
+ * @throws Error from `get`/`put`/`list`/`delete` naming the status when R2 answers neither success
+ *   nor 404.
  */
 export const createR2Storage = (settings: R2Settings): ObjectStorage => {
   const client = new AwsClient({
@@ -171,6 +250,33 @@ export const createR2Storage = (settings: R2Settings): ObjectStorage => {
         headers: { "Content-Type": contentType },
       });
       if (!response.ok) throw new Error(`R2 PUT answered ${response.status}`);
+    },
+    list: async (prefix) => {
+      assertSafeKey(prefix);
+      const keys: string[] = [];
+      let token: string | null = null;
+      do {
+        const query = new URLSearchParams({
+          "list-type": "2",
+          prefix: `${prefix}/`,
+        });
+        if (token) query.set("continuation-token", token);
+        const response = await client.fetch(
+          `${settings.endpoint}/${settings.bucket}?${query}`,
+        );
+        if (!response.ok)
+          throw new Error(`R2 LIST answered ${response.status}`);
+        const page = parseListPage(await response.text());
+        keys.push(...page.keys);
+        token = page.nextToken;
+      } while (token);
+      return keys;
+    },
+    delete: async (key) => {
+      assertSafeKey(key);
+      const response = await client.fetch(urlOf(key), { method: "DELETE" });
+      if (!response.ok && response.status !== 404)
+        throw new Error(`R2 DELETE answered ${response.status}`);
     },
   };
 };

@@ -1,7 +1,8 @@
 /**
  * The side bar microphone's press: a click starts listening for a spoken command and a second
  * click stops it; pressed and held, it listens while held and stops on release; Escape stops it.
- * Every change goes through the `voice.listen` command, the same one a held Space runs.
+ * Every change goes through the `voice.listen` command, the same one the push-to-talk chord and a
+ * held leader key run.
  */
 import {
   useEffect,

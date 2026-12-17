@@ -1,8 +1,9 @@
 /**
- * The History panel: every version of the report on its own dense line: time (exact on hover), kind
- * label (Prefill, Restored, Signed, Not used, Generate conclusion), words added in green and removed
- * in red as a diff counts them, key images. The newest version is tinted and marked Current; the
- * one on view is ringed and marked On view. Picking a version shows it read-only with its difference
+ * The History panel: every version of the report on its own row. The first line holds the time,
+ * characters added (green) and removed (red) and a Current or On view mark; the second line holds an
+ * excerpt of the changed text, the kind label for anything but a plain edit (Prefill, Restored,
+ * Signed, Not used, Generate conclusion) and the key images added or removed, cut with an ellipsis.
+ * The newest version is tinted and marked Current; the one on view is ringed and marked On view. Picking a version shows it read-only with its difference
  * to the one before; the strip's row for it offers "Restore this version", which saves it as a new version.
  */
 import Button from "@/components/button";
@@ -34,11 +35,10 @@ import { formatDateTime } from "@/modules/datetime";
 /** Rows the panel sketches while the first page of versions loads. */
 const HISTORY_SKETCH_ROWS = REPORT_CONFIG.historySketchRows;
 /**
- * Formats a version time: the clock time, the day before it when not today.
+ * Formats a version time: the day, then the clock time. The day carries no year in the current year.
  *
  * @param iso - ISO time.
- * @param strings - Report copy.
- * @returns "14:32", "Yesterday 09:10" or "12 Mar 2024, 09:10".
+ * @returns The day and the clock time, in the reader's date format.
  */
 const timeLabel = (iso: string): string => {
   const date = new Date(iso);
@@ -56,11 +56,11 @@ interface ChangeCounts {
 }
 
 /**
- * Reads a version's change counts: characters added and removed. A version saved while words were
- * counted shows its words; an older one its net character change.
+ * Reads a version's change counts. Characters added and removed when the version carries them;
+ * otherwise words added and removed; otherwise its net character change, as added or removed.
  *
- * @param stats - Summed stats.
- * @returns Added and removed counts.
+ * @param stats - The version's stats.
+ * @returns Added and removed counts, both zero or positive.
  */
 export const changeCountsOf = (stats: VersionMeta["stats"]): ChangeCounts => {
   if (stats.charsAdded !== undefined)
@@ -123,8 +123,8 @@ export const HistoryPanel = ({
     const words = changeCountsOf(version.stats);
     const images = imagesOf(version.stats, strings);
     const { summary } = strings.history;
-    // The second line says what the version changed: the changed words, then its kind (Restored,
-    // Generate conclusion) and its key images, one line, cut with an ellipsis.
+    // The second line says what the version changed: an excerpt of the changed text, then its kind
+    // (Restored, Generate conclusion) and its key images, one line, cut with an ellipsis.
     const excerpt = version.stats.excerpt ?? "";
     const detail = [
       version.kind === "edit" ? "" : strings.history.kinds[version.kind],

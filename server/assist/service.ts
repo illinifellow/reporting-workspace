@@ -5,9 +5,11 @@
  * section; the answer `{ conclusion }` is checked (length, Latin-only characters), the Conclusion
  * section is replaced or appended, and a `conclusion` version is inserted in one transaction that
  * re-checks the base, so an edit saved meanwhile wins (409). Review: the latest version's text is
- * sent; of the answered `{ quote, problem, replacement }` items only those whose quote occurs
- * exactly once in the report, inside one text node, are kept, so applying one replaces exactly
- * that place. Both count against the deployment-wide daily cap (`llmDaily`).
+ * sent with its layout marked (`reviewText`) to the strongest configured model; each answered
+ * `{ kind, quote, problem, replacement }` item becomes a `fix`, `delete` or `remark` suggestion
+ * (`filterReview`): only an item that applies at exactly one place keeps Apply, the rest stay as
+ * remarks. The deterministic stray-text check (`straySuggestions`) runs first and its findings
+ * lead the list; when the model fails (502) they are answered alone, with model `stray-check`. Both count against the deployment-wide daily cap (`llmDaily`).
  */
 import { and, eq } from "drizzle-orm";
 import { ERROR_CODES } from "@/modules/error/codes";
@@ -18,15 +20,21 @@ import { cases, keyImages, reportVersions } from "@/server/db/schema";
 import { assertEpoch } from "@/server/epoch";
 import { ApiError } from "@/server/http/errors";
 import { consumeRateLimit } from "@/server/http/rateLimit";
-import { completeStructured } from "@/server/llm";
+import { completeStructured, getLlmProvider } from "@/server/llm";
+import { straySuggestions } from "@/server/assist/stray";
+
+/** The `model` answered when only the stray-text check ran because the model failed. */
+export const STRAY_CHECK_MODEL = "stray-check";
 import {
   CONCLUSION_PROMPT,
   CONCLUSION_SCHEMA,
+  REVIEW_KINDS,
   REVIEW_PROMPT,
   REVIEW_SCHEMA,
   wrapReport,
 } from "@/server/assist/prompts";
 import {
+  reviewText,
   textNodes,
   textWithoutConclusion,
   withConclusion,
@@ -212,15 +220,28 @@ export const generateConclusion = async (
 
 /** One review remark. */
 export interface ReviewSuggestion {
+  /**
+   * `fix` — Apply replaces `quote` with `replacement`; `delete` — Apply removes `quote` (or, with
+   * `blockIndex`, that whole block); `remark` — no automatic change: the reader acts himself
+   * (`replacement` is suggested wording to show, possibly empty).
+   */
+  kind: ReviewKind;
+  /** Exact text occurring once in the report (or in block `blockIndex`); empty when the remark has no place. */
   quote: string;
   problem: string;
   replacement: string;
   /**
    * The top-level block the quote is in, for a stray paragraph repeated word for word: each copy is
-   * its own suggestion, the whole block deleted. Omitted when the quote occurs once.
+   * its own deletion, the whole block deleted. Omitted when the quote occurs once.
    */
   blockIndex?: number;
 }
+
+/** A kind of review item. */
+export type ReviewKind = (typeof REVIEW_KINDS)[number];
+
+/** Layout markers of the review text a model may copy into a quote. */
+const LAYOUT_MARKER = /^(#{2,3} |- |\d+\. )/;
 
 /**
  * Counts the occurrences of a text.
@@ -233,12 +254,121 @@ const occurrences = (haystack: string, needle: string): number =>
   needle ? haystack.split(needle).length - 1 : 0;
 
 /**
+ * Turns the model's review items into suggestions the client can show and apply. Nothing the model
+ * found is lost for want of a clean quote: an item that cannot be applied at exactly one place
+ * becomes a `remark` (anchored when its quote occurs once, else without a quote). Rules:
+ * - `fix`: quote once in the text and inside one text node, replacement Latin and different;
+ * - `delete`: quote once inside one text node; a quote repeated as whole top-level blocks becomes one
+ *   `delete` per block (`blockIndex`);
+ * - otherwise `remark`; a quote that occurs once (within one line) is kept as its anchor;
+ * - a missing or invalid kind is `delete` for an empty replacement, else `fix`; layout markers the
+ *   model copied (`## `, `- `, `1. `) are taken off a quote that is not found with them;
+ * - items without a problem sentence, exact repeats and items past `maxSuggestions` are dropped.
+ *
+ * @param items - The model's `suggestions` array.
+ * @param document - The reviewed document.
+ * @param plainText - Its plain text.
+ * @returns The suggestions.
+ */
+export const filterReview = (
+  items: unknown[],
+  document: DocumentNode,
+  plainText: string,
+): ReviewSuggestion[] => {
+  const { maxSuggestions, maxQuoteChars } = SERVER_CONFIG.llm.review;
+  const texts = textNodes(document);
+  const blocks = document.content ?? [];
+  const seen = new Set<string>();
+  const suggestions: ReviewSuggestion[] = [];
+  const push = (suggestion: ReviewSuggestion): void => {
+    const key = JSON.stringify([
+      suggestion.kind,
+      suggestion.quote,
+      suggestion.replacement,
+      suggestion.blockIndex,
+      suggestion.quote ? "" : suggestion.problem,
+    ]);
+    if (suggestions.length >= maxSuggestions || seen.has(key)) return;
+    seen.add(key);
+    suggestions.push(suggestion);
+  };
+  for (const item of items as Partial<Record<string, unknown>>[]) {
+    if (
+      typeof item?.quote !== "string" ||
+      typeof item.problem !== "string" ||
+      typeof item.replacement !== "string"
+    )
+      continue;
+    const problem = [...cleanModelText(item.problem)]
+      .filter((character) => isLatinText(character))
+      .join("")
+      .trim();
+    if (!problem) continue;
+    let replacement = cleanModelText(item.replacement).replace(
+      /\s*\n\s*/g,
+      " ",
+    );
+    const kind: ReviewKind = REVIEW_KINDS.includes(item.kind as ReviewKind)
+      ? (item.kind as ReviewKind)
+      : replacement.trim()
+        ? "fix"
+        : "delete";
+    let quote = item.quote;
+    if (!occurrences(plainText, quote) && LAYOUT_MARKER.test(quote))
+      quote = quote.replace(LAYOUT_MARKER, "");
+    const usable = Boolean(quote.trim()) && quote.length <= maxQuoteChars;
+    const inText = usable ? occurrences(plainText, quote) : 0;
+    const inNodes = usable
+      ? texts.reduce((total, text) => total + occurrences(text, quote), 0)
+      : 0;
+    const once = inText === 1 && inNodes === 1;
+    if (
+      kind === "fix" &&
+      once &&
+      quote !== replacement &&
+      replacement &&
+      isLatinText(replacement)
+    ) {
+      push({ kind, quote, problem, replacement });
+      continue;
+    }
+    if (kind === "delete" && once) {
+      push({ kind, quote, problem, replacement: "" });
+      continue;
+    }
+    if (kind === "delete" && inText > 1) {
+      // A stray paragraph repeated word for word cannot be quoted once: each top-level block that
+      // is exactly that text becomes its own deletion, addressed by its index.
+      const matching = blocks
+        .map((block, blockIndex) => ({ block, blockIndex }))
+        .filter(
+          ({ block }) => textNodes(block).join("").trim() === quote.trim(),
+        );
+      for (const { blockIndex } of matching)
+        push({ kind, quote, problem, replacement: "", blockIndex });
+      if (matching.length) continue;
+    }
+    if (kind !== "remark" && !isLatinText(replacement)) replacement = "";
+    push({
+      kind: "remark",
+      quote: inText === 1 && !quote.includes("\n") ? quote : "",
+      problem,
+      replacement:
+        replacement.trim() && replacement !== quote && isLatinText(replacement)
+          ? replacement
+          : "",
+    });
+  }
+  return suggestions;
+};
+
+/**
  * Reviews the latest version with the model.
  *
  * @param database - Database.
  * @param input - Case, user and the version the client stands on.
  * @param now - Current time.
- * @returns The reviewed seq, the kept suggestions, and the provider and model used.
+ * @returns The reviewed seq, the suggestions (see {@link filterReview}), and the provider and model used.
  * @throws ApiError as {@link generateConclusion}.
  */
 export const reviewReport = async (
@@ -254,15 +384,42 @@ export const reviewReport = async (
     input.baseSeq,
     false,
   );
-  const { maxSuggestions, maxQuoteChars, maxTextChars } =
-    SERVER_CONFIG.llm.review;
+  const {
+    maxTextChars,
+    geminiModels,
+    thinkingLevel,
+    claudeModel,
+    timeoutSeconds,
+  } = SERVER_CONFIG.llm.review;
   await spendDailyCap(database, now);
-  const { answer, model, provider } = await completeStructured({
-    task: "review",
-    system: REVIEW_PROMPT,
-    user: wrapReport(version.plainText.slice(0, maxTextChars)),
-    schema: REVIEW_SCHEMA,
-  });
+  const document = version.document as DocumentNode;
+  const strays = straySuggestions(document, version.plainText);
+  let result: Awaited<ReturnType<typeof completeStructured>>;
+  try {
+    result = await completeStructured({
+      task: "review",
+      system: REVIEW_PROMPT,
+      user: wrapReport(reviewText(document).slice(0, maxTextChars)),
+      schema: REVIEW_SCHEMA,
+      tuning: {
+        models: geminiModels,
+        thinkingLevel,
+        claudeModel,
+        timeoutSeconds,
+      },
+    });
+  } catch (error) {
+    // The stray-text check needs no model: what it found is shown even when the model failed.
+    if (!strays.length || !(error instanceof ApiError) || error.status !== 502)
+      throw error;
+    return {
+      seq: version.seq,
+      suggestions: filterReview(strays, document, version.plainText),
+      provider: getLlmProvider().name,
+      model: STRAY_CHECK_MODEL,
+    };
+  }
+  const { answer, model, provider } = result;
   const items = (answer as { suggestions?: unknown })?.suggestions;
   if (!Array.isArray(items))
     throw new ApiError(
@@ -270,48 +427,14 @@ export const reviewReport = async (
       ERROR_CODES.LLM_FAILED,
       "Model review has the wrong shape",
     );
-  const texts = textNodes(version.document as DocumentNode);
-  const seen = new Set<string>();
-  const suggestions: ReviewSuggestion[] = [];
-  for (const item of items as Partial<
-    Record<keyof ReviewSuggestion, unknown>
-  >[]) {
-    if (suggestions.length >= maxSuggestions) break;
-    if (
-      typeof item?.quote !== "string" ||
-      typeof item.problem !== "string" ||
-      typeof item.replacement !== "string"
-    )
-      continue;
-    const quote = item.quote;
-    const problem = cleanModelText(item.problem);
-    const replacement = cleanModelText(item.replacement);
-    if (
-      !quote.trim() ||
-      quote.length > maxQuoteChars ||
-      quote === replacement ||
-      seen.has(quote) ||
-      !isLatinText(replacement) ||
-      !isLatinText(problem) ||
-      occurrences(version.plainText, quote) !== 1 ||
-      texts.reduce((total, text) => total + occurrences(text, quote), 0) !== 1
-    ) {
-      // A stray paragraph repeated word for word cannot be quoted once: each top-level block that
-      // is exactly that text becomes its own deletion, addressed by its index.
-      if (replacement.trim() || seen.has(quote)) continue;
-      const blocks = (version.document as DocumentNode).content ?? [];
-      blocks.forEach((block, blockIndex) => {
-        if (
-          suggestions.length < maxSuggestions &&
-          textNodes(block).join("").trim() === quote.trim()
-        )
-          suggestions.push({ quote, problem, replacement: "", blockIndex });
-      });
-      seen.add(quote);
-      continue;
-    }
-    seen.add(quote);
-    suggestions.push({ quote, problem, replacement });
-  }
-  return { seq: version.seq, suggestions, provider, model };
+  return {
+    seq: version.seq,
+    suggestions: filterReview(
+      [...strays, ...items],
+      document,
+      version.plainText,
+    ),
+    provider,
+    model,
+  };
 };

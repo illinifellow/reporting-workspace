@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/dock/dockSplit — the skeleton renderer for a {@link DockSplit}
+ * @file modules/dock/dockSplit — the skeleton renderer for a {@link DockSplit}
  * and the draggable resize dividers between its children.
  *
  * The rendered tree IS the normalized model tree: there are no synthetic render

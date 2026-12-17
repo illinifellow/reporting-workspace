@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/dock/useDockDrag — the pointer-drag controller for moving a
+ * @file modules/dock/useDockDrag — the pointer-drag controller for moving a
  * dock panel by its pane header (or its edge rail).
  *
  * It owns the transient drag state (which panel is being dragged and the resolved drop

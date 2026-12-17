@@ -238,7 +238,11 @@ export const revokeSession = async (
 export const sessionCookie = (token: string, maxAgeSeconds: number): string =>
   `${SERVER_CONFIG.session.cookieName}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`;
 
-/** `Set-Cookie` value that deletes the session cookie. */
+/**
+ * `Set-Cookie` value that deletes the session cookie (empty token, zero lifetime); sent on sign-out.
+ *
+ * @returns The header value.
+ */
 export const clearedSessionCookie = (): string => sessionCookie("", 0);
 
 /**

@@ -11,10 +11,9 @@
  * take their width first, so the string is cut earlier while they show.
  */
 .paneSegments {
-  // THE LINE'S OWN VOICE, DECLARED HERE AND NOWHERE ELSE. Two windows draw this line —
-  // the docked pane header and the torn-off window's — and each used to state the type
-  // itself, so they drifted. A PANE NAME IS A LABEL, NOT A SENTENCE: caps with a little
-  // tracking reads as the chrome's own voice. Direction E sets it in sentence case, semibold.
+  // THE LINE'S OWN VOICE, DECLARED HERE AND NOWHERE ELSE. Two windows draw this line (the
+  // docked pane header and the torn-off window's), so its type lives in one place and the two
+  // cannot drift apart. A pane name is a label: sentence case, semibold.
   font-size: var(--textPaneTitle);
   font-weight: 600;
   color: var(--textColor);

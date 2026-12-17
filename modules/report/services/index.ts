@@ -92,6 +92,12 @@ export interface ConclusionResponse {
 
 /** One remark of `POST …/report/review`. */
 export interface ReviewSuggestion {
+  /**
+   * `fix` (Apply replaces the quote), `delete` (Apply removes the quote, or block `blockIndex`) or
+   * `remark` (no Apply; `replacement` is suggested wording, possibly empty).
+   */
+  kind: "fix" | "delete" | "remark";
+  /** Exact text of the report it points at; empty for a remark without a place. */
   quote: string;
   problem: string;
   replacement: string;

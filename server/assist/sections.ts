@@ -116,3 +116,53 @@ export const textNodes = (node: DocumentNode): string[] =>
   node.type === "text"
     ? [node.text ?? ""]
     : (node.content ?? []).flatMap(textNodes);
+
+/**
+ * The report as the review reads it: one line per text block, headings marked `## ` (level 1-2) or
+ * `### ` (deeper), bullet items `- `, numbered items `N. `, key images left out. The markers show the
+ * layout only; the text after them is the report's own, so a quote taken from a line matches it.
+ *
+ * @param document - Report document.
+ * @returns The marked text.
+ */
+export const reviewText = (document: DocumentNode): string => {
+  const lines: string[] = [];
+  const inline = (node: DocumentNode): string =>
+    node.type === "text"
+      ? (node.text ?? "")
+      : node.type === "hardBreak"
+        ? "\n"
+        : (node.content ?? []).map(inline).join("");
+  const visit = (node: DocumentNode, marker: string): void => {
+    if (node.type === "keyImage") return;
+    if (node.type === "heading") {
+      lines.push(
+        `${Number(node.attrs?.level) <= 2 ? "##" : "###"} ${inline(node)}`,
+      );
+      return;
+    }
+    if (node.type === "paragraph") {
+      lines.push(`${marker}${inline(node)}`);
+      return;
+    }
+    if (node.type === "bulletList" || node.type === "orderedList") {
+      const start = Number(node.attrs?.start ?? 1);
+      (node.content ?? []).forEach((item, index) =>
+        (item.content ?? []).forEach((child, childIndex) =>
+          visit(
+            child,
+            childIndex
+              ? ""
+              : node.type === "bulletList"
+                ? "- "
+                : `${start + index}. `,
+          ),
+        ),
+      );
+      return;
+    }
+    (node.content ?? []).forEach((child) => visit(child, marker));
+  };
+  visit(document, "");
+  return lines.join("\n");
+};

@@ -1,8 +1,8 @@
 /*
  * The side panel: a column with no fill, a hairline on its start edge, flush with the pane's right inner edge, from the lower edge of the pane's
  * toolbar (`--reportToolbar` anchor; the body's top without one) down to the info strip's foot line,
- * square at every corner. The pane reserves its column
- * (`--sidePanelWidth`) beside the text, or lets it lie over the text when the pane is narrow.
+ * square at every corner. The pane reserves its column (`--sidePanelWidth`) beside the text; a
+ * narrow pane puts it at the foot instead (see the container query at the end).
  * It slides in from the pane edge and fades, and leaves the same way, faster (`data-exiting`, kept
  * mounted by the pane's presence).
  */
@@ -95,6 +95,8 @@
     overflow-y: auto;
     padding: 0 var(--s3) var(--s3);
     --scrollCastGap: var(--s2);
+    /* The report's text owns the pane's scroll timeline; this list casts only inside itself. */
+    --paneScrollName: none;
     --scrollCastInsetX: var(--s3);
     --scrollCastInsetBottom: var(--s3);
   }

@@ -262,7 +262,10 @@ export const syncSuggestionHighlights = (
   }
 };
 
-/** Reviews the report with the language model. */
+/**
+ * Reviews the report with the language model; opens the Checks panel only when the review found
+ * something, otherwise the strip says the report is clean and the side panel stays as it was.
+ */
 export function* reviewSaga() {
   const report: ReportState = yield select(selectReportState);
   const { caseId } = report.data;
@@ -296,7 +299,7 @@ export function* reviewSaga() {
       }),
     );
     yield put(assistActions.POST_REVIEW_SUCCEEDED({ caseId, suggestions }));
-    yield put(reportActions.SET_PANEL("checks"));
+    if (suggestions.length) yield put(reportActions.SET_PANEL("checks"));
     yield put(
       reportActions.SET_STRIP({
         key: suggestions.length ? "reviewDone" : "reviewClean",
@@ -320,7 +323,8 @@ export function* reviewSaga() {
 }
 
 /**
- * Applies a suggestion: one editor transaction replacing its quote, tinted as added text.
+ * Applies a `fix` or `delete` suggestion: one editor transaction replacing or removing its quote (a
+ * repeated stray block whole), tinted as added text; a `remark` has nothing to apply.
  *
  * @param action - `assist/APPLY_SUGGESTION`.
  */
@@ -333,7 +337,7 @@ export function* applySaga(
         (candidate) => candidate.id === action.payload.id,
       ),
   );
-  if (!suggestion) return;
+  if (!suggestion || suggestion.kind === "remark") return;
   const { blockIndex } = suggestion;
   // A repeated stray paragraph goes whole; every other suggestion replaces its quote.
   const applied: boolean =

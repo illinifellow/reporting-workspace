@@ -1,6 +1,6 @@
 "use client";
 /**
- * @file workstation/dock/dockPaneHeader — the one-pane-header-high drag bar atop every
+ * @file modules/dock/dockPaneHeader — the one-pane-header-high drag bar atop every
  * dock panel box.
  *
  * The row is the pane's line of text, then the action row at the far end. No grip, no glyph and

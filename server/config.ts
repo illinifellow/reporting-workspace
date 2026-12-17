@@ -158,6 +158,10 @@ const SERVER_CONFIG_SCHEMA = z
           .strict(),
         review: z
           .object({
+            geminiModels: z.array(z.string().min(1)).min(1),
+            thinkingLevel: z.enum(["low", "medium", "high"]),
+            claudeModel: z.string().min(1),
+            timeoutSeconds: z.number().positive(),
             maxSuggestions: z.number().int().positive(),
             maxQuoteChars: z.number().int().positive(),
             maxTextChars: z.number().int().positive(),

@@ -26,6 +26,7 @@ import {
   rangeOfQuote,
   removeHighlights,
   replaceQuote,
+  selectByQuote,
 } from "@/modules/report/editor/bridge";
 import { reportActions } from "@/modules/report/reducer";
 import type { RootState } from "@/store/state";
@@ -82,15 +83,18 @@ export function* fixSaga(action: ReturnType<typeof lateralityActions.FIX>) {
   const issues: LateralityIssue[] = yield select(
     (state: RootState) => state.laterality.data.issues,
   );
-  const issue = issues.find((candidate) => candidate.id === action.payload.id);
-  if (!issue?.fix) return;
-  yield call(
+  const fix = issues.find((candidate) => candidate.id === action.payload.id)
+    ?.fixes?.[action.payload.index];
+  if (!fix) return;
+  const replaced: boolean = yield call(
     replaceQuote,
-    issue.quote,
-    issue.fix.replacement,
+    fix.quote,
+    fix.replacement,
     undefined,
-    issue.blockIndex,
+    fix.blockIndex,
   );
+  if (replaced && fix.select)
+    yield call(selectByQuote, fix.select, fix.blockIndex);
 }
 
 /** Takes the highlight off a dismissed remark. */

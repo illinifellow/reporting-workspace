@@ -15,7 +15,7 @@ en:
     dock.resetLayout: Reset layout
     dock.toggleRail: Expand or collapse the side bar
     voice.panel.toggle: Show or hide the voice pane
-    voice.listen: Listen for a command (hold Space)
+    voice.listen: Listen while held
     voice.mode.command: Switch voice to control
     voice.mode.dictation: Switch voice to dictate
     voice.cancel: Cancel the voice steps still waiting
@@ -59,7 +59,7 @@ en:
     report.keyImage.moveDown: Move the key image down
     report.history: Version history
     report.checks.toggle: Show or hide the report checks
-    report.diff.toggle: Show or hide the changes since the report was opened
+    report.diff.toggle: Show or hide your changes in this sitting (since another author's version, a signing, a restore or a pause of over 30 minutes)
     report.sign: Sign the report
     report.reopen: Reopen the report while it is on hold
     report.conclusion: Generate conclusion

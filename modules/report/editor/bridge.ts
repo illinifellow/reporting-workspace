@@ -16,6 +16,8 @@
  *   reader's edit (saved as a new version); `registerPreviewEditor` / `previewSelection` know the
  *   read-only editor of the version on view;
  * - `insertKeyImage(...)` — inserts a captured frame at the caret or at a drop position;
+ * - `insertBlocksAt(block, nodes)` — inserts sections or paragraphs and puts the caret in the last;
+ *   `focusCaption(block)` — puts the caret in a key image's caption;
  * - `highlight(...)` / `removeHighlights(...)` — text highlights by kind (see `highlights.ts`);
  * - `runEditorCommand(name, args?)` — toolbar and chord actions by name, and voice's text actions
  *   (`text.insert`, `text.select`, `text.replace`, `text.deleteLastSentence`, `text.scratch`, …);
@@ -186,6 +188,52 @@ export const focusBlock = (blockIndex: number): boolean => {
   )
     .scrollIntoView()
     .run();
+};
+
+/**
+ * Inserts top-level blocks before block `blockIndex` (or at the end) and puts the caret at the end
+ * of the last inserted text block, so the reader types on.
+ *
+ * @param blockIndex - Index the first inserted block takes; the block count or more appends.
+ * @param nodes - Top-level nodes (headings, paragraphs).
+ * @returns Whether they were inserted.
+ */
+export const insertBlocksAt = (
+  blockIndex: number,
+  nodes: DocumentNode[],
+): boolean => {
+  const editor = editableEditor();
+  if (!editor || !nodes.length) return false;
+  const { doc } = editor.state;
+  const index = Math.max(0, Math.min(blockIndex, doc.childCount));
+  const pos =
+    index >= doc.childCount ? doc.content.size : positionOfChild(doc, index);
+  if (!editor.chain().insertContentAt(pos, nodes).run()) return false;
+  const after = editor.state.doc;
+  const last = after.child(index + nodes.length - 1);
+  const caret =
+    positionOfChild(after, index + nodes.length - 1) + last.nodeSize - 1;
+  return editor.chain().focus().setTextSelection(caret).scrollIntoView().run();
+};
+
+/**
+ * Puts the caret at the end of a key image's caption.
+ *
+ * @param blockIndex - Index of the key image block.
+ * @returns Whether the block is a key image with a caption.
+ */
+export const focusCaption = (blockIndex: number): boolean => {
+  const editor = editableEditor();
+  if (!editor) return false;
+  const { doc } = editor.state;
+  if (blockIndex < 0 || blockIndex >= doc.childCount) return false;
+  const node = doc.child(blockIndex);
+  const caption = node.firstChild;
+  if (node.type.name !== "keyImage" || caption?.type.name !== "caption")
+    return false;
+  // Inside the key image (+1) and its caption (+1), after the caption's text.
+  const caret = positionOfChild(doc, blockIndex) + 2 + caption.content.size;
+  return editor.chain().focus().setTextSelection(caret).scrollIntoView().run();
 };
 
 /**

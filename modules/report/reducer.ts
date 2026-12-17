@@ -235,12 +235,14 @@ export const reportSlice = createSlice({
       if (action.payload.reload && state.data.caseId === action.payload.caseId)
         return;
       const { lock, panel, mounted } = state.ui;
+      const sameCase = state.data.caseId === action.payload.caseId;
       Object.assign(state, structuredClone(REPORT_INITIAL_STATE));
       state.data.caseId = action.payload.caseId;
       state.requests.load = "pending";
-      // The lock and the open panel belong to the window, not to the case.
+      // The lock belongs to the window; the side panel stays only while the same case is open, so
+      // a panel opened on one case never shows on the next as if that case had opened it.
       state.ui.lock = lock;
-      state.ui.panel = panel;
+      state.ui.panel = sameCase ? panel : null;
       state.ui.mounted = mounted;
     },
     /** The document the report's changes are measured from (`diffBaselineSaga`). */

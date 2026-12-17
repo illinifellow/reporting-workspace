@@ -1,5 +1,5 @@
 /**
- * @file workstation/components/paneVeil — the curtain over a pane's body.
+ * @file components/paneVeil — the curtain over a pane's body.
  *
  * WHAT IT IS. A full-bleed veil over a pane's content and one card on it. The content behind
  * is blurred, desaturated and darkened towards the edges, the pointer stops at the veil, and

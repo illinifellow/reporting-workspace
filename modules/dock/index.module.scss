@@ -33,10 +33,7 @@
   --dockGap: var(--paneGap);
 
   // The ground the panes are cards ON. With a gap between them the dock's own surface is
-  // visible, so it paints the page colour rather than the panel colour it used to hide
-  // behind. It carried a `--groundWash` gradient over it too; the token was removed when
-  // the washes went and this reference outlived it, resolving to nothing while the
-  // comment beside it went on describing a layer that was not being drawn.
+  // visible, so it paints the page colour rather than the panel colour.
 
   /**
    * The skeleton (geometry + resize dividers) is mounted after the content layer,
@@ -207,11 +204,9 @@
   // others by what it is. A context here would trap the panes inside it and a carried pane
   // could never out-rank the drop marks, which are the layer's siblings.
   //
-  // It used to have one, dropped to `auto` for the length of a drag to let the carried pane
-  // escape — and that put every OTHER pane at the same rung as the skeleton, which comes
-  // later in the document and paints an opaque plate under every pane that holds content.
-  // So the moment a drag began, the skeleton covered the content of every pane on screen:
-  // the reader saw holes where their panes had been.
+  // Dropping a context to `auto` only for a drag would put every other pane at the same rung
+  // as the skeleton, which comes later in the document and paints an opaque plate under every
+  // pane that holds content: the skeleton would cover every pane on screen while dragging.
   .contentLayer {
     position: absolute;
     inset: 0;
@@ -363,9 +358,8 @@
    * the element's own `transform`, never from here.
    */
   .panelBox._carried {
-    // DECLARED, NOT WRITTEN BY THE GESTURE. The carry used to set this rung on the element
-    // by hand every time it picked a pane up and clear it on release; a class React already
-    // owns says the same thing once and cannot be left behind by an interrupted gesture.
+    // DECLARED, NOT WRITTEN BY THE GESTURE: a class React owns sets this rung, so an
+    // interrupted gesture cannot leave it behind on the element.
     z-index: var(--layerCarriedPane);
     box-shadow: var(--elevationLg);
     opacity: var(--opacityNotice);
