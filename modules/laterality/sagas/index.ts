@@ -1,6 +1,6 @@
 /**
  * Sagas of the laterality check: it runs `debounceMs` after the report's text settles (and when a
- * report loads or is replaced), keeps "please re-check" highlights on the phrases it flags (removed
+ * report loads or is replaced), keeps check marks on the phrases it flags (removed
  * when the remark is dismissed or gone), and applies a remark's fix as one editor transaction that
  * the normal autosave stores.
  */
@@ -22,6 +22,7 @@ import {
 import { lateralityActions } from "@/modules/laterality/reducer";
 import { selectOpenLateralityIssues } from "@/modules/laterality/selectors";
 import { CHECK_ID_PREFIX } from "@/modules/report/checkIds";
+import { lateralityMarkOf } from "@/modules/report/checkKinds";
 import {
   highlight,
   rangeOfQuote,
@@ -36,7 +37,8 @@ import type { RootState } from "@/store/state";
 let shown: string[] = [];
 
 /**
- * Puts the "please re-check" highlight on every open remark (and takes off the old ones).
+ * Marks every open remark in the text in the side's colour (and takes off the old marks):
+ * `fixable` when it proposes a replacement, `warning` for an advisory with none.
  *
  * @param issues - Open remarks.
  */
@@ -47,11 +49,13 @@ export const syncHighlights = (issues: LateralityIssue[]): void => {
     if (!issue.quote) continue;
     const range = rangeOfQuote(issue.quote, issue.blockIndex);
     if (!range) continue;
+    const mark = lateralityMarkOf(issue);
     const id = highlight(
-      "recheck",
+      mark.highlight,
       range.from,
       range.to,
       `${CHECK_ID_PREFIX.laterality}${issue.id}`,
+      mark.color,
     );
     if (id) shown.push(id);
   }

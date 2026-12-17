@@ -2,8 +2,10 @@
  * Text highlights of the report: decorations over ranges, never stored in the document.
  *
  * Kinds come from `config.yaml` → `highlights` (`added`: text written by Generate conclusion, an AI
- * review or a restored version, a soft tint that fades after `fadeMs`; `recheck`: a phrase a check
- * flagged, amber underline kept until the remark is closed). Ranges follow the text as it is edited;
+ * review or a restored version, a soft tint that fades after `fadeMs`; `fixable`: a phrase a check
+ * proposes a concrete edit for, a wavy underline on a faint tint; `warning`: a phrase a check only
+ * points at, a dotted underline; both kept until the remark is closed). A highlight may carry its
+ * own `color` (a CSS colour, the check's kind), given to its kind's style as `--highlightColor`. Ranges follow the text as it is edited;
  * a range whose text is deleted disappears. Each highlight carries an id so its owner (a check, a
  * suggestion card) can remove it.
  *
@@ -25,6 +27,8 @@ export interface Highlight {
   kind: string;
   from: number;
   to: number;
+  /** CSS colour of this one highlight (`--highlightColor`), or omitted for the kind's own. */
+  color?: string;
 }
 
 /** Meta a transaction carries to change the highlights. */
@@ -51,7 +55,8 @@ export const HIGHLIGHTS_KEY = new PluginKey<DecorationSet>("highlights");
  * @param bornAt - When it was first added (epoch ms); a leaving one carries its age since then as
  *   `--highlightAge`, so a kind that fades by itself finishes that fade instead of restarting it.
  *   Default now.
- * @returns An inline decoration carrying the id, kind and fade duration (what a hover explains is
+ * @returns An inline decoration carrying the id, kind, fade duration and its own colour when it has
+ *   one (what a hover explains is
  *   resolved from the id by its owner).
  * @throws Error for a kind absent from the config.
  */
@@ -71,11 +76,12 @@ const decorationOf = (
       "data-highlight": highlight.kind,
       "data-highlight-id": highlight.id,
       ...(stage === "settled" ? {} : { [`data-highlight-${stage}`]: "" }),
-      style: `--highlightFadeMs: ${kind.fadeMs}ms; --highlightAge: ${Date.now() - bornAt}ms`,
+      style: `--highlightFadeMs: ${kind.fadeMs}ms; --highlightAge: ${Date.now() - bornAt}ms${highlight.color ? `; --highlightColor: ${highlight.color}` : ""}`,
     },
     {
       id: highlight.id,
       kind: highlight.kind,
+      color: highlight.color,
       stage,
       leaving: stage === "leaving",
       bornAt,
@@ -109,6 +115,7 @@ const restage = (
         kind: String(decoration.spec.kind),
         from: decoration.from,
         to: decoration.to,
+        color: decoration.spec.color as string | undefined,
       },
       classNames,
       stage,

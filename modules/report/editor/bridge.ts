@@ -528,6 +528,7 @@ export const applyEdits = (edits: QuoteEdit[]): boolean[] => {
  * @param from - Start position.
  * @param to - End position.
  * @param givenId - Id to use (a check's issue id, so a click finds the issue), or omitted.
+ * @param color - CSS colour of this highlight (a check's kind), or omitted for the kind's own.
  * @returns The highlight id, or `null` without an editor or for an unknown kind.
  */
 export const highlight = (
@@ -535,6 +536,7 @@ export const highlight = (
   from: number,
   to: number,
   givenId?: string,
+  color?: string,
 ): string | null => {
   if (!current || current.editor.isDestroyed) return null;
   const config = REPORT_CONFIG.highlights[kind];
@@ -543,7 +545,7 @@ export const highlight = (
     givenId ??
     `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const { editor } = current;
-  editor.commands.addHighlights([{ id, kind, from, to }]);
+  editor.commands.addHighlights([{ id, kind, from, to, color }]);
   if (config.fadeMs > 0)
     setTimeout(() => {
       if (!editor.isDestroyed) editor.commands.removeHighlights([id]);

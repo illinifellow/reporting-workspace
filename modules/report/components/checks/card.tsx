@@ -1,7 +1,8 @@
 /**
  * One card of the Checks panel, calm and scannable: a head line naming where the check points (a
  * small mono chip, "Findings · C2-3") and what kind of check it is (a short label and a glyph of
- * the kind, coloured by severity); then the change itself as a diff in the report face (the quoted
+ * the kind, in the kind's colour when given — the colour of the check's mark in the text — else by
+ * severity); then the change itself as a diff in the report face (the quoted
  * text struck through, the replacement added), or the suggested wording of a remark; then the
  * explanation, quieter and always whole; and the
  * actions on one line at the end: the main one in the positive green, Dismiss quiet, two choices
@@ -9,6 +10,7 @@
  * (`onReveal`) and rings the card.
  * Impersonal: every word, glyph and handler comes from the caller.
  */
+import type { CSSProperties } from "react";
 import type { IconType } from "react-icons";
 import { IoIosArrowRoundForward } from "react-icons/io";
 import Button, { MINI } from "@/components/button";
@@ -41,6 +43,8 @@ export interface CheckCardProps {
   tone: "error" | "warning" | "info" | "suggestion";
   /** Glyph of the check's kind. */
   Icon: IconType;
+  /** CSS colour of the glyph (the kind's colour), or omitted for the tone's. */
+  iconColor?: string;
   /** Where the check points ("Findings · C2-3"), or omitted. */
   where?: string | null;
   /** What kind of check it is, a few words. */
@@ -69,6 +73,7 @@ export const CheckCard = ({
   focused,
   tone,
   Icon,
+  iconColor,
   where,
   label,
   change,
@@ -85,6 +90,11 @@ export const CheckCard = ({
     <article
       className={`${SIDE_PANEL_ROW.row} ${styles.card}`}
       data-tone={tone}
+      style={
+        iconColor
+          ? ({ "--cardIconColor": iconColor } as CSSProperties)
+          : undefined
+      }
       data-check-id={id}
       data-selected={focused || undefined}
       data-reveals={onReveal ? true : undefined}

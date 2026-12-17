@@ -5,7 +5,7 @@
  *   seq; the report is read-only meanwhile. The new version comes back from the server, replaces
  *   the editor's text and its Conclusion section gets the fading "added" tint.
  * - Review with AI: waits for the pending save, then `POST …/report/review`; each remark becomes a
- *   card in the Checks panel and a "please re-check" highlight on its quote. Apply replaces the quote
+ *   card in the Checks panel and a check's mark on its quote. Apply replaces the quote
  *   in one editor transaction (the autosave stores it as a normal version); Dismiss drops it.
  * - Automatic review: after an idle pause following an edit (see `sagas/autocheck.ts`).
  * - Download PDF: `GET …/report/pdf?seq=` of the saved version, downloaded as a file.
@@ -45,6 +45,7 @@ import {
   type ReportState,
 } from "@/modules/report/reducer";
 import { CHECK_ID_PREFIX } from "@/modules/report/checkIds";
+import { splitPlace, suggestionMarkOf } from "@/modules/report/checkKinds";
 import type { DocumentNode } from "@/modules/report/schema";
 import {
   postConclusion,
@@ -235,7 +236,8 @@ export function* conclusionSaga() {
 let shown: string[] = [];
 
 /**
- * Puts the "please re-check" highlight on every open suggestion (and takes off the old ones).
+ * Marks every open suggestion in the text (and takes off the old marks): `fixable` for a fix or a
+ * deletion, `warning` for a remark, in the colour of the suggestion's kind.
  *
  * @param suggestions - Open suggestions.
  */
@@ -247,11 +249,16 @@ export const syncSuggestionHighlights = (
   for (const suggestion of suggestions) {
     const range = rangeOfQuote(suggestion.quote, suggestion.blockIndex);
     if (!range) continue;
+    const mark = suggestionMarkOf({
+      kind: suggestion.kind,
+      explanation: splitPlace(suggestion.problem).text,
+    });
     const id = highlight(
-      "recheck",
+      mark.highlight,
       range.from,
       range.to,
       `${CHECK_ID_PREFIX.assist}${suggestion.id}`,
+      mark.color,
     );
     if (id) shown.push(id);
   }

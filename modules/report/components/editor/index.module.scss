@@ -150,15 +150,33 @@
     animation: dictatedFade var(--highlightFadeMs) var(--easeStandard) forwards;
   }
 
-  /* A phrase to re-check: amber text on a warm ground with an amber wavy underline, kept until
-     dismissed — read as a diff mark is, by colour, ground and line at once. */
-  .recheck {
-    background: var(--warnSurfaceColor);
-    color: var(--warnColor);
-    text-decoration: underline wavy var(--warnColor);
-    text-decoration-thickness: 1px;
+  /* A phrase a check marked, in the colour of the check's kind (`--highlightColor`, set per mark;
+     amber without one), kept until dismissed. One the check has a concrete edit for is the stronger
+     mark: a wavy underline on a faint tint of the colour, the tint mixed as the diff surfaces are.
+     One it only points at is quieter: a dotted underline, no tint. The text keeps its own colour;
+     neither changes a line's height. */
+  .fixable,
+  .warning {
+    text-decoration-line: underline;
+    text-decoration-color: var(--highlightColor, var(--warnColor));
     text-underline-offset: 3px;
     cursor: pointer;
+  }
+
+  .warning {
+    text-decoration-style: dotted;
+    text-decoration-thickness: 2px;
+  }
+
+  /* After `.warning`: over a phrase that is also a warning, the stronger mark wins. */
+  .fixable {
+    background-color: color-mix(
+      in srgb,
+      var(--highlightColor, var(--warnColor)) 14%,
+      transparent
+    );
+    text-decoration-style: wavy;
+    text-decoration-thickness: 1px;
   }
 
   /* A highlight just raised: its ground and underline come in on the shared enter motion, once;

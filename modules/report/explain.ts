@@ -1,5 +1,5 @@
 /**
- * What a highlighted phrase in the report is about: the remark behind a "please re-check" highlight
+ * What a highlighted phrase in the report is about: the remark behind a check's mark
  * (a laterality remark or an AI review suggestion) and its copy — the title, the explanation and the
  * proposed edits. The Checks panel cards and the hover explanation over the text read the same copy.
  */

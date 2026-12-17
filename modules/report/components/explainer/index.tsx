@@ -1,5 +1,5 @@
 /**
- * The hover explanation of a "please re-check" phrase in the report: once the pointer rests on the
+ * The hover explanation of a phrase a check marked in the report: once the pointer rests on the
  * phrase for `timings.highlightHoverMs`, a note under the pointer says what is wrong there (the
  * remark's title and explanation), what is proposed (each fix or suggested wording) and, quietly,
  * that a click opens the remark in the Checks panel. The highlight carries only its id; the note's

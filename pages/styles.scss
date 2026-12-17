@@ -648,3 +648,18 @@ html[data-moving-block] {
   cursor: grabbing;
   user-select: none;
 }
+
+/* The colour of each kind of check (`modules/report/checkKinds.yaml` → `colors`), shared by a card's
+   glyph and the check's mark in the text: one hue per kind, no green, `light-dark(<milk>,
+   <graphite>)` resolved by the colour-scheme of the element that uses it, so a pane in the other
+   theme gets its own. Each is at least 5:1 against the editor's ground in its theme. The side and a
+   contradiction use the warn and error tokens. */
+:root {
+  --checkTypoColor: light-dark(#345fb2, #7fb0ff);
+  --checkWordingColor: light-dark(#6f4fa1, #be9df7);
+  --checkTerminologyColor: light-dark(#92417a, #e88fcb);
+  --checkStrayColor: light-dark(#974555, #ed93a1);
+  --checkMissingColor: light-dark(#9b4805, #f39762);
+  --checkImageColor: light-dark(#007187, #5bc1d9);
+  --checkRemarkColor: light-dark(#596475, #a6b2c5);
+}

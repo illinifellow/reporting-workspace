@@ -48,10 +48,15 @@ highlights:
   added:
     className: added
     fadeMs: 4000
-  # A phrase flagged by a check (laterality, validator, AI review): amber underline, kept until
-  # the remark is closed.
-  recheck:
-    className: recheck
+  # A phrase a check (laterality, AI review) proposes a concrete edit for — a replacement or a
+  # deletion: a wavy underline on a faint tint in the check kind's colour, kept until it is closed.
+  fixable:
+    className: fixable
+    fadeMs: 0
+  # A phrase a check only points at, with no edit of its own (an AI remark, a laterality advisory):
+  # a quieter dotted underline in the kind's colour, no tint, kept until it is closed.
+  warning:
+    className: warning
     fadeMs: 0
   # Dictated text: it lights up and fades out from its first character to its last.
   dictated:

@@ -5,10 +5,13 @@
  * unambiguous laterality fix) or two choices (keep left, keep right), the sign checks' and warnings'
  * edits (add or fill a section, Generate, write a caption, add text by an image — `proposals.ts`) or
  * Apply (an AI `fix` or `delete`; an AI `remark` has none), and Dismiss. A click on a highlighted
- * phrase in the text opens its card. A legend of the highlight kinds sits at the bottom. The panel
+ * phrase in the text opens its card. Each kind of check has its colour: the card's glyph and the
+ * check's mark in the text share it, and the mark's line says whether the check has a concrete edit
+ * (wavy, tinted) or only points at a place (dotted). A legend at the bottom names the kinds present
+ * (glyph in its colour, name) and the kinds of mark. The panel
  * closes by itself once its last check is resolved (`sagas/checksPanel.ts`).
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import type { IconType } from "react-icons";
 import {
   LuArrowLeftRight,
@@ -47,6 +50,7 @@ import { CHECK_ID_PREFIX } from "@/modules/report/checkIds";
 import {
   CHECK_KINDS_CONFIG,
   type CheckKind,
+  colorOfKind,
   sectionOf,
   splitPlace,
   suggestionKindOf,
@@ -137,6 +141,20 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
     suggestions,
   ].filter((group) => group.length > 0).length;
   const heading = (title: string) => (shownGroups > 1 ? title : undefined);
+  // The kind of each AI suggestion, read once for its card and the legend.
+  const suggestionKinds = suggestions.map((suggestion) => {
+    const { where, text } = splitPlace(suggestion.problem);
+    return { where, text, kind: suggestionKindOf(suggestion.kind, text) };
+  });
+  // The kinds present, in the order of the cards, each once.
+  const kinds = [
+    ...new Set<CheckKind>([
+      ...(errors.length ? [CHECK_KINDS_CONFIG.signCheck] : []),
+      ...(validation.warnings.length ? [CHECK_KINDS_CONFIG.warning] : []),
+      ...(laterality.length ? [CHECK_KINDS_CONFIG.laterality] : []),
+      ...suggestionKinds.map(({ kind }) => kind),
+    ]),
+  ];
   return (
     <SidePanel
       presence={presence}
@@ -148,12 +166,41 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
       onClose={() => dispatch(reportActions.SET_PANEL(null))}
       footer={
         <div className={styles.legend} aria-label={strings.panels.legendTitle}>
-          <span className={styles.legendAdded}>
-            {strings.panels.legendAdded}
-          </span>
-          <span className={styles.legendRecheck}>
-            {strings.panels.legendRecheck}
-          </span>
+          {kinds.length ? (
+            <p className={styles.legendLine}>
+              {kinds.map((kind) => {
+                const Icon = KIND_ICONS[kind];
+                return (
+                  <span
+                    key={kind}
+                    className={styles.legendKind}
+                    style={
+                      {
+                        "--legendKindColor": colorOfKind(kind),
+                      } as CSSProperties
+                    }
+                  >
+                    <Icon
+                      className={styles.legendKindIcon}
+                      aria-hidden={"true"}
+                    />
+                    {strings.panels[kindKey(kind)]}
+                  </span>
+                );
+              })}
+            </p>
+          ) : null}
+          <p className={styles.legendLine}>
+            <span className={styles.legendAdded}>
+              {strings.panels.legendAdded}
+            </span>
+            <span className={styles.legendFixable}>
+              {strings.panels.legendFixable}
+            </span>
+            <span className={styles.legendWarning}>
+              {strings.panels.legendWarning}
+            </span>
+          </p>
         </div>
       }
     >
@@ -170,6 +217,7 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                 key={error.code}
                 tone={"error"}
                 Icon={KIND_ICONS[CHECK_KINDS_CONFIG.signCheck]}
+                iconColor={colorOfKind(CHECK_KINDS_CONFIG.signCheck)}
                 label={error.description}
                 actions={
                   editable
@@ -201,6 +249,7 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                 key={warning.id}
                 tone={"warning"}
                 Icon={KIND_ICONS[CHECK_KINDS_CONFIG.warning]}
+                iconColor={colorOfKind(CHECK_KINDS_CONFIG.warning)}
                 where={placeOf(warning.blockIndex)}
                 label={validatorStrings.warnings[warning.code].title}
                 body={validatorStrings.warnings[warning.code].body}
@@ -238,6 +287,7 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                   }
                   tone={issue.severity === "info" ? "info" : "warning"}
                   Icon={KIND_ICONS[CHECK_KINDS_CONFIG.laterality]}
+                  iconColor={colorOfKind(CHECK_KINDS_CONFIG.laterality)}
                   where={placeOf(issue.blockIndex)}
                   label={copy.title}
                   change={change}
@@ -279,9 +329,8 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
         ) : null}
         {suggestions.length ? (
           <SidePanelGroup>
-            {suggestions.map((suggestion) => {
-              const { where, text } = splitPlace(suggestion.problem);
-              const kind = suggestionKindOf(suggestion.kind, text);
+            {suggestions.map((suggestion, index) => {
+              const { where, text, kind } = suggestionKinds[index];
               return (
                 <CheckCard
                   key={suggestion.id}
@@ -291,6 +340,7 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                   }
                   tone={"suggestion"}
                   Icon={KIND_ICONS[kind]}
+                  iconColor={colorOfKind(kind)}
                   where={where}
                   label={strings.panels[kindKey(kind)]}
                   change={

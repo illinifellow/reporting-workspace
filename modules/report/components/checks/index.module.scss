@@ -22,19 +22,20 @@
     width: var(--iconSize);
     height: var(--iconSize);
     flex: none;
-    color: var(--mutedTextColor);
+    // The kind's colour (`--cardIconColor`, the colour of its mark in the text), else the tone's.
+    color: var(--cardIconColor, var(--mutedTextColor));
   }
 
   &[data-tone="warning"] .cardIcon {
-    color: var(--warnColor);
+    color: var(--cardIconColor, var(--warnColor));
   }
 
   &[data-tone="error"] .cardIcon {
-    color: var(--errorColor);
+    color: var(--cardIconColor, var(--errorColor));
   }
 
   &[data-tone="suggestion"] .cardIcon {
-    color: var(--accentColor);
+    color: var(--cardIconColor, var(--accentColor));
   }
 
   .where {
@@ -131,23 +132,58 @@
 
 .legend {
   display: flex;
-  flex-wrap: wrap;
-  // Lines of the legend close together; the samples on one line apart.
-  gap: var(--s1) var(--s3);
+  flex-direction: column;
+  gap: var(--s1);
   color: var(--mutedTextColor);
   font-size: var(--textMeta);
 
-  // The samples are drawn as the marks in the text are: square ends, no inset of their own.
+  // One line of samples (the kinds present, then the kinds of mark); its lines close together,
+  // the samples on one line apart.
+  .legendLine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    margin: 0;
+  }
+
+  // A kind: its glyph in its colour, as on its card, then its name.
+  .legendKind {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+
+  .legendKindIcon {
+    flex: none;
+    color: var(--legendKindColor);
+  }
+
+  // The samples are drawn as the marks in the text are: square ends, no inset of their own; the
+  // check marks in the muted tone, since the colour belongs to the kind.
   .legendAdded {
     background: var(--accentSurfaceColor);
   }
 
-  .legendRecheck {
-    background: var(--warnSurfaceColor);
-    text-decoration: underline wavy var(--warnColor);
-    text-decoration-thickness: 1px;
+  .legendFixable,
+  .legendWarning {
+    text-decoration-line: underline;
+    text-decoration-color: var(--mutedTextColor);
     text-underline-offset: 3px;
+  }
+
+  .legendFixable {
+    background-color: color-mix(
+      in srgb,
+      var(--mutedTextColor) 14%,
+      transparent
+    );
+    text-decoration-style: wavy;
     text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
+  }
+
+  .legendWarning {
+    text-decoration-style: dotted;
+    text-decoration-thickness: 2px;
   }
 }

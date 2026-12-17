@@ -6,8 +6,11 @@
  * `diff-match-patch`, its search bounded like any interactive diff. A key image enters the flat
  * text as one character of its own, a token taken by its id, so the comparison treats it as a whole
  * block: its caption never joins the text around it, and the text diff never runs across it. Inserted
- * text gets the `added` class over its own characters; deleted text is a widget at the place it was
- * taken from, showing the removed text struck through. An image added since the baseline gets the
+ * text gets the `added` class over its own characters; text deleted inside a block that stays is a
+ * widget at the place it was taken from, showing the removed text struck through. A whole block
+ * deleted (a paragraph, a heading, a list item) is a block of its own at its old place, between the
+ * blocks around it and in body type, its text struck through: it never joins a neighbour's line or
+ * takes its style. An added block is its own block already, its text marked added. An image added since the baseline gets the
  * added-image class on its node; one removed is a ghost widget at its old place (the picture and
  * caption it had, not interactive); a moved image is both. The caption of an image present on both
  * sides is compared on its own, like any text. The marks show only while the diff is on
@@ -26,12 +29,15 @@ import type { DocumentNode } from "@/modules/report/schema";
  *
  * `positions` holds the document position of each character: `-1` for a block break, the node's
  * own position for a key image token. `blocks` holds, per character, the position of the top-level
- * block it belongs to (a break: the block after it). `start` and `end` bound the flattened range.
+ * block it belongs to (a break: the block after it). `lines` holds, per character, the content start
+ * of the textblock it belongs to (a break: the textblock after it; a key image token: the image's
+ * own position). `start` and `end` bound the flattened range.
  */
 export interface FlatText {
   text: string;
   positions: number[];
   blocks: number[];
+  lines: number[];
   start: number;
   end: number;
 }
@@ -59,6 +65,12 @@ export interface RemovedRun {
   text: string;
 }
 
+/** A whole block removed since the baseline: the boundary it stood at and its text. */
+export interface RemovedBlock {
+  pos: number;
+  text: string;
+}
+
 /** A key image removed since the baseline: the block boundary it stood at, its id and caption. */
 export interface RemovedImage {
   pos: number;
@@ -70,6 +82,7 @@ export interface RemovedImage {
 export interface DiffMarks {
   added: AddedRange[];
   removed: RemovedRun[];
+  removedBlocks: RemovedBlock[];
   addedImages: AddedRange[];
   removedImages: RemovedImage[];
 }
@@ -134,20 +147,43 @@ const flattenText = (
   block: number,
   flat: FlatText,
 ): void => {
+  // Text directly under a textblock belongs to it; a container's text to the textblock last entered.
+  let line = offset;
   node.descendants((child, pos) => {
-    if (child.isTextblock && flat.text) {
-      flat.text += "\n";
-      flat.positions.push(-1);
-      flat.blocks.push(block);
+    if (child.isTextblock) {
+      line = offset + pos + 1;
+      if (flat.text) {
+        flat.text += "\n";
+        flat.positions.push(-1);
+        flat.blocks.push(block);
+        flat.lines.push(line);
+      }
     }
     if (child.isText && child.text)
       for (let index = 0; index < child.text.length; index += 1) {
         flat.text += child.text[index];
         flat.positions.push(offset + pos + index);
         flat.blocks.push(block);
+        flat.lines.push(line);
       }
     return true;
   });
+};
+
+/**
+ * @param node - A top-level block that is not a key image.
+ * @param pos - Its document position.
+ * @returns The content start of its first textblock (itself when it is one); `pos` when it has none.
+ */
+const firstLineOf = (node: ProseMirrorNode, pos: number): number => {
+  if (node.isTextblock) return pos + 1;
+  let line = pos;
+  node.descendants((child, inner) => {
+    if (line !== pos) return false;
+    if (child.isTextblock) line = pos + 1 + inner + 1;
+    return line === pos;
+  });
+  return line;
 };
 
 /**
@@ -166,6 +202,7 @@ export const flattenDocument = (
     text: "",
     positions: [],
     blocks: [],
+    lines: [],
     start: 0,
     end: doc.content.size,
     images: new Map(),
@@ -176,12 +213,14 @@ export const flattenDocument = (
         flat.text += "\n";
         flat.positions.push(-1);
         flat.blocks.push(pos);
+        flat.lines.push(firstLineOf(child, pos));
       }
       // The block's own break is written above; `flattenText` adds those between its inner blocks.
       const inner: FlatText = {
         text: "",
         positions: [],
         blocks: [],
+        lines: [],
         start: pos,
         end: pos + child.nodeSize,
       };
@@ -189,6 +228,7 @@ export const flattenDocument = (
       flat.text += inner.text;
       flat.positions.push(...inner.positions);
       flat.blocks.push(...inner.blocks);
+      flat.lines.push(...inner.lines);
       return;
     }
     const id = String(child.attrs.id);
@@ -196,15 +236,18 @@ export const flattenDocument = (
       flat.text += "\n";
       flat.positions.push(-1);
       flat.blocks.push(pos);
+      flat.lines.push(pos);
     }
     flat.text += tokens.tokenOf(id);
     flat.positions.push(pos);
     flat.blocks.push(pos);
+    flat.lines.push(pos);
     // The caption's content starts past the image's and the caption's opening tokens.
     const caption: FlatText = {
       text: "",
       positions: [],
       blocks: [],
+      lines: [],
       start: pos + 2,
       end: pos + child.nodeSize - 2,
     };
@@ -221,54 +264,92 @@ export const flattenDocument = (
  * @param current - Flattened current text.
  * @param tokens - The token table both sides were flattened with; without it every character is
  *   text.
- * @returns Inserted text ranges (block breaks left out, neighbouring characters merged) and deleted
- *   runs anchored at the next current text character, else just past the previous one, never across
- *   a key image (`current.start` when neither exists); inserted key image tokens as their node's
- *   start (`to` left at `from + 1`, the token's width) and deleted ones anchored at the boundary of
- *   the top-level block that follows them (`current.end` at the end), with no caption.
+ * @param boundary - Turns the content start of a current textblock (or a key image's position) into
+ *   the block boundary a removed block is drawn at: before it, or after it when `after`; without it
+ *   the content start itself.
+ * @returns Inserted text ranges (block breaks left out, neighbouring characters merged); text deleted
+ *   inside a line anchored at the next current text character of the same line, else just past the
+ *   previous one, else in the empty line it was taken from, else at the next text character or key
+ *   image anywhere (`current.start` when none exists); every baseline line deleted whole as a removed
+ *   block before the current line its place falls on (after the last line at the end, `current.start`
+ *   when the text is empty); inserted key image tokens as their node's start (`to` left at
+ *   `from + 1`, the token's width) and deleted ones anchored at the boundary of the top-level block
+ *   that follows them (`current.end` at the end), with no caption.
  */
 export const diffMarks = (
   baseline: string,
   current: FlatText,
   tokens?: ImageTokens,
+  boundary: (line: number, after: boolean) => number = (line) => line,
 ): DiffMarks => {
   const diffs = engine.diff_main(baseline, current.text);
   engine.diff_cleanupSemantic(diffs);
   const marks: DiffMarks = {
     added: [],
     removed: [],
+    removedBlocks: [],
     addedImages: [],
     removedImages: [],
   };
   const imageAt = (index: number) =>
     tokens?.idOf(current.text[index] ?? "") ?? null;
+  const isBreak = (index: number) => current.text[index] === "\n";
   const textAnchor = (index: number): number => {
     for (let next = index; next < current.positions.length; next += 1) {
-      if (imageAt(next) !== null) break;
+      if (imageAt(next) !== null || isBreak(next)) break;
       if (current.positions[next] >= 0) return current.positions[next];
     }
     for (let previous = index - 1; previous >= 0; previous -= 1) {
       if (imageAt(previous) !== null) break;
+      // A break reached first: the deletion sits in the empty line after it.
+      if (isBreak(previous)) return current.lines[previous];
       if (current.positions[previous] >= 0)
         return current.positions[previous] + 1;
     }
-    for (let next = index; next < current.positions.length; next += 1)
+    for (let next = index; next < current.positions.length; next += 1) {
       if (imageAt(next) !== null) return current.positions[next];
+      if (current.positions[next] >= 0) return current.positions[next];
+    }
     return current.start;
+  };
+  const lineAnchor = (index: number): number => {
+    const { length } = current.text;
+    if (!length) return current.start;
+    if (index < length) return boundary(current.lines[index], false);
+    // At the end: before a last line left empty, else after the last line.
+    return boundary(current.lines[length - 1], !isBreak(length - 1));
   };
   const blockAnchor = (index: number): number => {
     for (let next = index; next < current.positions.length; next += 1)
       if (current.positions[next] >= 0) return current.blocks[next];
     return current.end;
   };
+  const lineStartsAt = (index: number) =>
+    index === 0 || baseline[index - 1] === "\n";
+  const lineEndsAt = (index: number) =>
+    index === baseline.length || baseline[index] === "\n";
+  /** Splits deleted text into whole lines (removed blocks) and pieces of lines kept (removed runs). */
+  const removeText = (text: string, from: number) => {
+    let start = from;
+    for (const piece of text.split("\n")) {
+      const end = start + piece.length;
+      const visible = piece.trim();
+      if (visible)
+        if (lineStartsAt(start) && lineEndsAt(end))
+          marks.removedBlocks.push({ pos: lineAnchor(offset), text: visible });
+        else marks.removed.push({ pos: textAnchor(offset), text: visible });
+      start = end + 1;
+    }
+  };
   let offset = 0;
+  let baselineOffset = 0;
   for (const [operation, text] of diffs) {
     if (operation === DiffMatchPatch.DIFF_DELETE) {
+      let from = baselineOffset;
       let run = "";
       const flush = () => {
-        const visible = run.replace(/\n/g, " ").trim();
-        if (visible)
-          marks.removed.push({ pos: textAnchor(offset), text: visible });
+        removeText(run, from);
+        from += run.length;
         run = "";
       };
       for (const character of text) {
@@ -278,11 +359,14 @@ export const diffMarks = (
           continue;
         }
         flush();
+        from += 1;
         marks.removedImages.push({ pos: blockAnchor(offset), id, caption: "" });
       }
       flush();
+      baselineOffset += text.length;
       continue;
     }
+    if (operation === DiffMatchPatch.DIFF_EQUAL) baselineOffset += text.length;
     if (operation === DiffMatchPatch.DIFF_INSERT)
       for (let index = offset; index < offset + text.length; index += 1) {
         const pos = current.positions[index];
@@ -301,6 +385,34 @@ export const diffMarks = (
 };
 
 /**
+ * Finds the block boundary a removed block is drawn at, so it stands between whole blocks: before a
+ * list item, not inside it above its paragraph.
+ *
+ * @param doc - The current document.
+ * @param line - Content start of a textblock, or a top-level key image's position.
+ * @param after - Whether the boundary is after the textblock rather than before it.
+ * @returns The position before the outermost node the textblock opens (after the outermost node it
+ *   closes when `after`); the image's own position, or past it when `after`.
+ */
+const blockBoundary = (
+  doc: ProseMirrorNode,
+  line: number,
+  after: boolean,
+): number => {
+  const $line = doc.resolve(line);
+  if ($line.depth === 0)
+    return after ? line + (doc.nodeAt(line)?.nodeSize ?? 0) : line;
+  let { depth } = $line;
+  while (
+    depth > 1 &&
+    $line.index(depth - 1) ===
+      (after ? $line.node(depth - 1).childCount - 1 : 0)
+  )
+    depth -= 1;
+  return after ? $line.after(depth) : $line.before(depth);
+};
+
+/**
  * Compares a document with its baseline: the text and key images as blocks, then the caption of
  * every image kept on both sides on its own.
  *
@@ -315,7 +427,9 @@ export const diffDocuments = (
   const tokens = new ImageTokens();
   const before = flattenDocument(baseline, tokens);
   const after = flattenDocument(current, tokens);
-  const marks = diffMarks(before.text, after, tokens);
+  const marks = diffMarks(before.text, after, tokens, (line, end) =>
+    blockBoundary(current, line, end),
+  );
   marks.addedImages = marks.addedImages.map(({ from }) => ({
     from,
     to: from + (current.nodeAt(from)?.nodeSize ?? 1),
@@ -329,9 +443,10 @@ export const diffDocuments = (
     const old = before.images.get(id);
     // An image moved or added carries its caption with it; only one standing still compares it.
     if (!old || addedAt.has(image.pos)) continue;
+    // A caption is one line: what it lost is struck inside it, never drawn as a block.
     const caption = diffMarks(old.caption.text, image.caption);
     marks.added.push(...caption.added);
-    marks.removed.push(...caption.removed);
+    marks.removed.push(...caption.removed, ...caption.removedBlocks);
   }
   return marks;
 };
@@ -407,6 +522,30 @@ const ghostOf = (
   return figure;
 };
 
+/**
+ * Builds the ghost of whole blocks removed at one boundary: a paragraph per block, in body type, its
+ * text struck like removed text; kept out of editing and selection.
+ *
+ * @param className - Class of the struck text.
+ * @param texts - The removed blocks' text, in document order.
+ * @returns The ghost, one block standing between the blocks around it.
+ */
+const blockGhostOf = (className: string, texts: string[]): HTMLElement => {
+  const ghost = document.createElement("div");
+  ghost.dataset.diff = "removed";
+  ghost.dataset.diffGhost = "";
+  ghost.contentEditable = "false";
+  for (const text of texts) {
+    const paragraph = document.createElement("p");
+    const struck = document.createElement("del");
+    struck.className = className;
+    struck.textContent = text;
+    paragraph.append(struck);
+    ghost.append(paragraph);
+  }
+  return ghost;
+};
+
 /** The extension, with commands `setDiffBaseline` and `toggleDiff`. */
 export const Diff = Extension.create<DiffOptions>({
   name: "diff",
@@ -449,6 +588,10 @@ export const Diff = Extension.create<DiffOptions>({
             if (cache?.doc === state.doc && cache.baseline === diff.baseline)
               return cache.set;
             const marks = diffDocuments(diff.baseline, state.doc);
+            // Blocks removed at one boundary make one ghost, so they keep their order.
+            const removedBlocks = new Map<number, string[]>();
+            for (const { pos, text } of marks.removedBlocks)
+              removedBlocks.set(pos, [...(removedBlocks.get(pos) ?? []), text]);
             const set = DecorationSet.create(state.doc, [
               ...marks.added.map(({ from, to }) =>
                 Decoration.inline(from, to, {
@@ -477,6 +620,17 @@ export const Diff = Extension.create<DiffOptions>({
                     side: -1,
                     ignoreSelection: true,
                     key: `removed:${pos}:${text}`,
+                  },
+                ),
+              ),
+              ...[...removedBlocks].map(([pos, texts]) =>
+                Decoration.widget(
+                  pos,
+                  () => blockGhostOf(removedClassName, texts),
+                  {
+                    side: -1,
+                    ignoreSelection: true,
+                    key: `removed-block:${pos}:${texts.join("\n")}`,
                   },
                 ),
               ),

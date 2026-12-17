@@ -33,8 +33,8 @@ describe("report highlights", () => {
   it("removes and clears raised highlights, which then leave and are purged", async () => {
     const editor = editorWithText();
     editor.commands.addHighlights([
-      { id: "a", kind: "recheck", from: 1, to: 5 },
-      { id: "b", kind: "recheck", from: 6, to: 10 },
+      { id: "a", kind: "fixable", from: 1, to: 5 },
+      { id: "b", kind: "fixable", from: 6, to: 10 },
       { id: "c", kind: "added", from: 11, to: 15 },
     ]);
     expect(
@@ -58,7 +58,7 @@ describe("report highlights", () => {
   it("survives a highlight whose text was deleted before it is removed", () => {
     const editor = editorWithText();
     editor.commands.addHighlights([
-      { id: "a", kind: "recheck", from: 1, to: 5 },
+      { id: "a", kind: "fixable", from: 1, to: 5 },
     ]);
     editor.commands.deleteRange({ from: 1, to: 6 });
     expect(() => editor.commands.removeHighlights(["a"])).not.toThrow();

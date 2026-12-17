@@ -1,7 +1,9 @@
 /**
  * What a card of the Checks panel is about: its kind (typo, stray text, side, missing section…)
  * from `checkKinds.yaml`, and where in the report it points (section and level), so the card's head
- * line names both before the reader reads the explanation. Pure code.
+ * line names both before the reader reads the explanation; the kind's colour, shared by the card's
+ * glyph and the check's mark in the text; and that mark's line, by the edit the check proposes
+ * (`fixable` for a concrete replacement or deletion, `warning` for a place to look at). Pure code.
  */
 import rawConfig from "@/modules/report/checkKinds.yaml";
 import type { DocumentNode } from "@/modules/report/schema";
@@ -25,10 +27,64 @@ interface CheckKindsConfig {
   laterality: CheckKind;
   signCheck: CheckKind;
   warning: CheckKind;
+  colors: Record<CheckKind, string>;
 }
 
 /** The config. */
 export const CHECK_KINDS_CONFIG = rawConfig as CheckKindsConfig;
+
+/** Highlight kinds (`config.yaml` → `highlights`) of a check's mark in the text. */
+export const CHECK_HIGHLIGHTS = ["fixable", "warning"] as const;
+
+/** The highlight kind of a check's mark: `fixable` (a concrete edit) or `warning` (none). */
+export type CheckHighlight = (typeof CHECK_HIGHLIGHTS)[number];
+
+/** How a check is marked in the text: the line by its edit, the colour by its kind. */
+export interface CheckMark {
+  highlight: CheckHighlight;
+  /** CSS colour of the kind (`checkKinds.yaml` → `colors`). */
+  color: string;
+}
+
+/**
+ * The colour of a kind.
+ *
+ * @param kind - The kind.
+ * @returns Its CSS colour.
+ * @throws Error for a kind with no colour in the config.
+ */
+export const colorOfKind = (kind: CheckKind): string => {
+  const color = CHECK_KINDS_CONFIG.colors[kind];
+  if (!color) throw new Error(`No colour for check kind "${kind}"`);
+  return color;
+};
+
+/**
+ * The mark of an AI suggestion.
+ *
+ * @param suggestion - Its edit kind and its explanation without the leading place.
+ * @returns `fixable` for a `fix` or `delete`, `warning` for a `remark`, in the colour of
+ *   {@link suggestionKindOf}.
+ */
+export const suggestionMarkOf = (suggestion: {
+  kind: "fix" | "delete" | "remark";
+  explanation: string;
+}): CheckMark => ({
+  highlight: suggestion.kind === "remark" ? "warning" : "fixable",
+  color: colorOfKind(suggestionKindOf(suggestion.kind, suggestion.explanation)),
+});
+
+/**
+ * The mark of a laterality remark.
+ *
+ * @param issue - Its proposed fixes (one clear replacement, two choices, or none).
+ * @returns `fixable` when it proposes any replacement, `warning` for an advisory with none, in the
+ *   side's colour.
+ */
+export const lateralityMarkOf = (issue: { fixes?: unknown[] }): CheckMark => ({
+  highlight: issue.fixes?.length ? "fixable" : "warning",
+  color: colorOfKind(CHECK_KINDS_CONFIG.laterality),
+});
 
 /**
  * The kind of an AI suggestion.

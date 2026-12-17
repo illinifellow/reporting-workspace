@@ -18,3 +18,17 @@ rules:
 laterality: side
 signCheck: missing
 warning: image
+# The colour of each kind: its card's glyph and its mark in the text share it. A CSS colour with no
+# comma (the editor's marks carry it in a style the editor splits on commas): a token from
+# `pages/styles.scss` (`--check<Kind>Color`, light and dark), the warn token for the side, the
+# error token for a contradiction. One hue per kind, no green (a positive outcome only).
+colors:
+  typo: var(--checkTypoColor)
+  wording: var(--checkWordingColor)
+  terminology: var(--checkTerminologyColor)
+  stray: var(--checkStrayColor)
+  contradiction: var(--errorColor)
+  missing: var(--checkMissingColor)
+  side: var(--warnColor)
+  image: var(--checkImageColor)
+  remark: var(--checkRemarkColor)

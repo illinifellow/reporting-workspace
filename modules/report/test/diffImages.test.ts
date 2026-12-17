@@ -80,9 +80,9 @@ describe("key images in the diff", () => {
       { from: pos, to: pos + current.nodeAt(pos)!.nodeSize },
     ]);
     expect(marks.added).toEqual([]);
-    expect(marks.removed.map(({ text }) => text)).toEqual([
-      "MRI CSPINE W/O hx r",
-    ]);
+    expect(marks.removed).toEqual([]);
+    // The paragraph the image took the place of is a block of its own, before the image.
+    expect(marks.removedBlocks).toEqual([{ pos, text: "MRI CSPINE W/O hx r" }]);
     expect(marks.removedImages).toEqual([]);
   });
 
@@ -171,6 +171,7 @@ describe("key images in the diff", () => {
     expect(diffDocuments(doc(), doc())).toEqual({
       added: [],
       removed: [],
+      removedBlocks: [],
       addedImages: [],
       removedImages: [],
     });

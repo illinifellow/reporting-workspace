@@ -1,7 +1,7 @@
 /**
  * The automatic AI review: once the reader leaves the report idle for `config.yaml` → `autoCheck.idleMs`
  * after an edit, the report is reviewed in the background, exactly as "Review with AI" does it, and its
- * remarks become Checks cards and "please re-check" highlights.
+ * remarks become Checks cards and check marks.
  *
  * Every edit restarts the wait (one run per pause, never per keystroke or per saved version); a run
  * is skipped when the automatic review is off, the report is not editable here, another review or a

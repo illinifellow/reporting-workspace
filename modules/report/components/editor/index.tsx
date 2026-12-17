@@ -6,7 +6,7 @@
  *
  * One editor per open case and load (`loadId`, raised by a reload): it starts from the unsaved local
  * text when there is one, else from the loaded version. Mounting it asks for the case's
- * single-editor lock (`report/EDITOR_MOUNTED`); resting the pointer on a "please re-check" phrase
+ * single-editor lock (`report/EDITOR_MOUNTED`); resting the pointer on a phrase a check marked
  * explains its remark in a note under the pointer, a click opens the remark in the Checks panel. Every change of the document goes to the store (`report/CHANGED`), where the
  * autosave picks it up. The editor tells the store whether a caret was placed (key images go
  * there), why "Set as caption" is unavailable for the current selection, and when a key image left
@@ -28,6 +28,7 @@ import {
   HighlightExplainer,
   useHighlightHover,
 } from "@/modules/report/components/explainer";
+import { CHECK_HIGHLIGHTS } from "@/modules/report/checkKinds";
 import { KeyImageView } from "@/modules/report/components/keyImageView";
 import styles from "@/modules/report/components/editor/index.module.scss";
 import { ReportToolbar } from "@/modules/report/components/toolbar";
@@ -77,11 +78,12 @@ export const ReportEditor = ({
   const captionBlock = useRef<string | null>(null);
   const [textLength, setTextLength] = useState(0);
   const highlightHover = useHighlightHover();
-  // A click on a "please re-check" phrase opens its remark in the Checks panel (the note gives way).
+  // A click on a phrase a check marked opens its card in the Checks panel (the note gives way).
   const openCheck = (event: MouseEvent<HTMLDivElement>) => {
     const marked = (event.target as HTMLElement).closest("[data-highlight-id]");
     const id = marked?.getAttribute("data-highlight-id");
-    if (id && marked?.getAttribute("data-highlight") === "recheck") {
+    const kind = marked?.getAttribute("data-highlight");
+    if (id && CHECK_HIGHLIGHTS.some((check) => check === kind)) {
       highlightHover.handlers.onPointerLeave();
       dispatch(reportActions.FOCUS_CHECK(id));
     }
@@ -148,7 +150,8 @@ export const ReportEditor = ({
         Highlights.configure({
           classNames: {
             added: styles.added,
-            recheck: styles.recheck,
+            fixable: styles.fixable,
+            warning: styles.warning,
             dictated: styles.dictated,
           },
         }),

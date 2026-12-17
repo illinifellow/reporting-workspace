@@ -132,7 +132,8 @@ en:
     emptyChecks: All good.
     legendTitle: Highlights
     legendAdded: Text added by a helper
-    legendRecheck: Please re-check
+    legendFixable: Has a fix
+    legendWarning: Worth a look
     fix: Fix
     apply: Apply
     dismiss: Dismiss

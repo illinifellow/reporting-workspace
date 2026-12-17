@@ -1,5 +1,5 @@
 /**
- * What the hover note over a "please re-check" phrase says: the highlight id resolves to its open
+ * What the hover note over a phrase a check marked says: the highlight id resolves to its open
  * remark (laterality or AI review) and the remark to its title, explanation and proposed edits.
  * Catches a note for a remark already dismissed, a note on a highlight of another kind, and a note
  * that loses the explanation or the proposed fix the Checks card shows.
