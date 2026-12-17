@@ -29,6 +29,7 @@ import {
   readLocalRow,
   writeLocalValue,
 } from "@/modules/storage";
+import { windowFamilyToken } from "@/modules/winsync/family";
 import { selectPoppedPanes } from "@/modules/workstation/selectors";
 import type { RootState } from "@/store/state";
 
@@ -83,9 +84,6 @@ export const wasEditingBeforeReload = (caseId: string): boolean => {
   }
 };
 
-/** Session storage key of this window family's token. */
-const familyKey = (): string => `${REPORT_CONFIG.caseLock.namePrefix}.family`;
-
 /** Key prefix of the records naming the window family that edits a case. */
 const holderPrefix = (): string =>
   `${REPORT_CONFIG.caseLock.namePrefix}.holder:`;
@@ -95,41 +93,6 @@ const holderPrefix = (): string =>
  * @returns Key of the IndexedDB `local` row naming the window family that edits the case.
  */
 const holderKey = (caseId: string): string => `${holderPrefix()}${caseId}`;
-
-/** This window's family token, once read. */
-let familyToken: string | null = null;
-
-/**
- * The token of this window's family: a tab and the pane windows it popped out share it, so the
- * editing moves with a popped-out report pane instead of going to another tab. A pane window takes
- * its opener's token; a tab keeps its own across a reload and gets a fresh one otherwise (a tab
- * opened from another one starts with a copy of its session storage).
- *
- * @returns The token.
- */
-export const windowFamilyToken = (): string => {
-  if (familyToken) return familyToken;
-  let token: string | null = null;
-  try {
-    token =
-      (window.opener as Window | null)?.sessionStorage.getItem(familyKey()) ??
-      null;
-    if (!token && isReload()) token = sessionStorage.getItem(familyKey());
-  } catch {
-    token = null;
-  }
-  familyToken = token ?? crypto.randomUUID();
-  try {
-    sessionStorage.setItem(familyKey(), familyToken);
-  } catch (error) {
-    logger.error(
-      "report: the window family token could not be stored",
-      {},
-      error,
-    );
-  }
-  return familyToken;
-};
 
 /**
  * Records in the workspace IndexedDB (`local` store, shared by every window of the browser) that

@@ -9,13 +9,13 @@ import { REPORT_CONFIG } from "@/modules/report/config";
 import {
   isHeldByFamily,
   recordFamilyHolder,
-  windowFamilyToken,
 } from "@/modules/report/sagas/tasklock";
 import {
   getWorkspaceDatabase,
   readLocalRow,
   writeLocalValue,
 } from "@/modules/storage";
+import { windowFamilyToken } from "@/modules/winsync/family";
 
 const key = (caseId: string) =>
   `${REPORT_CONFIG.caseLock.namePrefix}.holder:${caseId}`;
