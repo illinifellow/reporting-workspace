@@ -57,7 +57,7 @@ export interface StatusActivity {
   progress: number | null;
   /** How many runs of this id are under way: it ends when the last one finishes. */
   runs: number;
-  /** When its first run started, ms since epoch. */
+  /** When it last started a run or reported progress, ms since epoch: the freshest shows. */
   at: number;
 }
 
@@ -136,6 +136,7 @@ export const statusSlice = createSlice({
         );
         if (running) {
           running.runs += 1;
+          running.at = at;
           running.key = key;
           running.params = params ?? {};
           running.progress = progress ?? null;
@@ -162,11 +163,12 @@ export const statusSlice = createSlice({
       const running = state.data.activities.find(
         (activity) => activity.id === action.payload.id,
       );
-      if (running)
-        running.progress =
-          action.payload.progress === null
-            ? null
-            : Math.min(1, Math.max(0, action.payload.progress));
+      if (!running) return;
+      running.at = Date.now();
+      running.progress =
+        action.payload.progress === null
+          ? null
+          : Math.min(1, Math.max(0, action.payload.progress));
     },
     /**
      * One run of an activity ends (every run with `all`); the last run takes it out of the registry.

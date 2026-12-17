@@ -532,6 +532,12 @@
   box-sizing: border-box;
 }
 
+/* A subtree in a theme of its own starts its text from that theme's colour, as the page does; the
+   colour the page sets on <body> would otherwise be inherited from the other theme. */
+:where([data-theme]) {
+  color: var(--textColor);
+}
+
 html,
 body {
   margin: 0;

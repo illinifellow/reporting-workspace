@@ -17,7 +17,7 @@ import { reportActions } from "@/modules/report/reducer";
 import { settingsActions } from "@/modules/settings/reducer";
 import { stateSyncActions } from "@/modules/statesync/reducer";
 import { statsActions } from "@/modules/stats/reducer";
-import type { StatusActivity } from "@/modules/status/reducer";
+import type { StatusActivity, StatusPost } from "@/modules/status/reducer";
 import { userActions } from "@/modules/user/reducer";
 import { voiceActions } from "@/modules/voice/reducer";
 import { worklistActions } from "@/modules/worklist/reducer";
@@ -25,7 +25,7 @@ import { worklistActions } from "@/modules/worklist/reducer";
 /** One change to the registry an action causes. */
 export type ActivityOp =
   | { op: "start"; id: string; key: string }
-  | { op: "finish"; id: string; all: boolean };
+  | { op: "finish"; id: string; all: boolean; handover?: StatusPost };
 
 /**
  * A binding: the registry changes one action causes, given what runs now.
@@ -50,6 +50,9 @@ export type ActivityBinding = (
  * @param spec.finish - Action types that end it (success, failure, cancel, a cached answer).
  * @param spec.clear - Action types that end it from outside (a reset, a closed case); none by
  *   default.
+ * @param spec.outcome - The message an ending action leaves in the bar's status line (what the
+ *   activity came to), or `null` for none; none by default (the module posts its own, or a quiet
+ *   reload has nothing to say).
  * @returns The binding.
  */
 const pair =
@@ -59,14 +62,45 @@ const pair =
     start: readonly string[];
     finish: readonly string[];
     clear?: readonly string[];
+    outcome?: (action: UnknownAction) => StatusPost | null;
   }): ActivityBinding =>
   (action) => {
     if (spec.start.includes(action.type))
       return [{ op: "start", id: spec.id, key: spec.key }];
     if (spec.finish.includes(action.type) || spec.clear?.includes(action.type))
-      return [{ op: "finish", id: spec.id, all: true }];
+      return [
+        {
+          op: "finish",
+          id: spec.id,
+          all: true,
+          handover: spec.finish.includes(action.type)
+            ? (spec.outcome?.(action) ?? undefined)
+            : undefined,
+        },
+      ];
     return [];
   };
+
+/**
+ * An outcome by the ending action: its success copy, else its failure copy.
+ *
+ * @param source - The posting module.
+ * @param succeeded - Action types that mean it worked.
+ * @param done - Copy key when it worked.
+ * @param failed - Copy key when it did not.
+ * @returns The outcome.
+ */
+const outcomeOf =
+  (
+    source: string,
+    succeeded: readonly string[],
+    done: string,
+    failed: string,
+  ) =>
+  (action: UnknownAction): StatusPost =>
+    succeeded.includes(action.type)
+      ? { source, key: done, tone: "ok" }
+      : { source, key: failed, tone: "error" };
 
 /** Prefix of the ids of journal writes in flight. */
 const OUTBOX_PREFIX = "outbox.";
@@ -124,6 +158,10 @@ const outboxBinding: ActivityBinding = (action, running) => {
       op: "finish",
       id: `${OUTBOX_PREFIX}${item.kind}`,
       all: true,
+      handover:
+        item.kind === "report.keyImage" && outboxActions.SENT.match(action)
+          ? { source: "report", key: "keyImageUploaded", tone: "ok" }
+          : undefined,
     }));
   if (outboxActions.DRAINED.match(action))
     return running
@@ -153,7 +191,14 @@ const captureBinding: ActivityBinding = (action) => {
     keyImageActions.CAPTURE_FAILED.match(action)
   )
     return [
-      { op: "finish", id: `capture.${action.payload.requestId}`, all: true },
+      {
+        op: "finish",
+        id: `capture.${action.payload.requestId}`,
+        all: true,
+        handover: keyImageActions.CAPTURED.match(action)
+          ? { source: "report", key: "keyImageAdded", tone: "ok" }
+          : { source: "report", key: "keyImageFailed", tone: "error" },
+      },
     ];
   return [];
 };
@@ -174,6 +219,17 @@ export const ACTIVITY_BINDINGS: readonly ActivityBinding[] = [
       assistActions.AUTO_CHECK_FAILED.type,
     ],
     clear: [assistActions.RESET.type, reportActions.CLOSED.type],
+    outcome: (action) =>
+      assistActions.POST_REVIEW_SUCCEEDED.match(action)
+        ? {
+            source: "report",
+            key: "reviewDone",
+            params: { count: action.payload.suggestions.length },
+            tone: "ok",
+          }
+        : assistActions.POST_REVIEW_FAILED.match(action)
+          ? { source: "report", key: "reviewFailed", tone: "error" }
+          : null,
   }),
   pair({
     id: "conclusion",
@@ -184,6 +240,12 @@ export const ACTIVITY_BINDINGS: readonly ActivityBinding[] = [
       assistActions.POST_CONCLUSION_FAILED.type,
     ],
     clear: [assistActions.RESET.type, reportActions.CLOSED.type],
+    outcome: outcomeOf(
+      "report",
+      [assistActions.POST_CONCLUSION_SUCCEEDED.type],
+      "conclusionDone",
+      "conclusionFailed",
+    ),
   }),
   pair({
     id: "pdf",
@@ -194,6 +256,12 @@ export const ACTIVITY_BINDINGS: readonly ActivityBinding[] = [
       assistActions.GET_PDF_FAILED.type,
     ],
     clear: [assistActions.RESET.type, reportActions.CLOSED.type],
+    outcome: outcomeOf(
+      "report",
+      [assistActions.GET_PDF_SUCCEEDED.type],
+      "pdfReady",
+      "pdfFailed",
+    ),
   }),
   captureBinding,
   pair({
@@ -227,6 +295,10 @@ export const ACTIVITY_BINDINGS: readonly ActivityBinding[] = [
       viewerActions.GET_CASE_FAILURE.type,
     ],
     clear: [viewerActions.CLEARED.type],
+    outcome: (action) =>
+      action.type === viewerActions.GET_CASE_SUCCESS.type
+        ? null
+        : { source: "status", key: "studiesFailed", tone: "error" },
   }),
   pair({
     id: "versions",
@@ -237,6 +309,10 @@ export const ACTIVITY_BINDINGS: readonly ActivityBinding[] = [
       historyActions.GET_VERSIONS_FAILED.type,
     ],
     clear: [historyActions.CLEARED.type],
+    outcome: (action) =>
+      action.type === historyActions.GET_VERSIONS_SUCCEEDED.type
+        ? null
+        : { source: "status", key: "historyFailed", tone: "error" },
   }),
   pair({
     id: "version",
@@ -323,6 +399,12 @@ export const ACTIVITY_BINDINGS: readonly ActivityBinding[] = [
       settingsActions.RESET_DEMO_SUCCESS.type,
       settingsActions.RESET_DEMO_FAILURE.type,
     ],
+    outcome: outcomeOf(
+      "status",
+      [settingsActions.RESET_DEMO_SUCCESS.type],
+      "demoReset",
+      "demoResetFailed",
+    ),
   }),
   pair({
     id: "profile",
@@ -332,6 +414,12 @@ export const ACTIVITY_BINDINGS: readonly ActivityBinding[] = [
       userActions.PATCH_PROFILE_SUCCESS.type,
       userActions.PATCH_PROFILE_FAILURE.type,
     ],
+    outcome: outcomeOf(
+      "status",
+      [userActions.PATCH_PROFILE_SUCCESS.type],
+      "profileSaved",
+      "profileFailed",
+    ),
   }),
   pair({
     id: "signOut",

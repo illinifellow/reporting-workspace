@@ -50,6 +50,8 @@ describe("status bus", () => {
       resolveStatusStrings(DEFAULT_LOCALE),
       resolveCommandStrings(DEFAULT_LOCALE),
     );
-    expect(text).toBe("Show or hide the viewer: Open a case from the worklist first.");
+    expect(text).toBe(
+      "Show or hide the viewer: Open a case from the worklist first.",
+    );
   });
 });

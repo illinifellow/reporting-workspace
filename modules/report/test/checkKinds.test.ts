@@ -109,3 +109,25 @@ describe("checkKinds", () => {
     expect(sectionOf(document as never, 0)).toBeNull();
   });
 });
+
+describe("the side kind", () => {
+  /** A bare "left" in its everyday sense must not make a stray-text note a laterality check. */
+  it("keeps a note that says text was left in the report out of the side kind", () => {
+    expect(
+      suggestionKindOf(
+        "remark",
+        "Keyboard mashing left in the report after the impression.",
+      ),
+    ).not.toBe("side");
+  });
+
+  /** A side phrase still names the side kind. */
+  it("names a wrong-side note a side check", () => {
+    expect(
+      suggestionKindOf(
+        "fix",
+        "The wrong side is named for the foraminal stenosis.",
+      ),
+    ).toBe("side");
+  });
+});

@@ -18,6 +18,7 @@ import {
   type StatusState,
 } from "@/modules/status/reducer";
 import { trackActivity } from "@/modules/status/sagas";
+import { pickFreshestActivity } from "@/modules/status/selectors";
 import { activityText, resolveStatusStrings } from "@/modules/status/strings";
 import { DEFAULT_LOCALE } from "@/modules/i18n";
 
@@ -107,7 +108,7 @@ describe("activity bindings", () => {
         }),
         [],
       ),
-    ).toEqual([{ op: "finish", id: "review", all: true }]);
+    ).toMatchObject([{ op: "finish", id: "review", all: true }]);
     expect(activityOpsOf(reportActions.CLOSED(), [])).toContainEqual({
       op: "finish",
       id: "review",
@@ -128,8 +129,13 @@ describe("activity bindings", () => {
     const failed = keyImageActions.CAPTURE_FAILED({
       requestId: "r1",
     } as Parameters<typeof keyImageActions.CAPTURE_FAILED>[0]);
-    expect(activityOpsOf(failed, [])).toEqual([
-      { op: "finish", id: "capture.r1", all: true },
+    expect(activityOpsOf(failed, [])).toMatchObject([
+      {
+        op: "finish",
+        id: "capture.r1",
+        all: true,
+        handover: { key: "keyImageFailed" },
+      },
     ]);
   });
 
@@ -183,5 +189,36 @@ describe("trackActivity", () => {
       root,
     ).toPromise();
     expect(seen).toEqual([1, 0]);
+  });
+});
+
+describe("the one status line", () => {
+  it("shows the activity started or updated last, nothing once all ended", () => {
+    const state = reduce(
+      statusActions.START_ACTIVITY({ id: "stats", key: "loadingStats" }),
+      statusActions.START_ACTIVITY({ id: "history", key: "loadingHistory" }),
+    );
+    const [stats, history] = state.data.activities;
+    expect(
+      pickFreshestActivity([stats, { ...history, at: stats.at - 1 }])?.id,
+    ).toBe("stats");
+    expect(
+      pickFreshestActivity([
+        { ...stats, at: 1 },
+        { ...history, at: 2 },
+      ])?.id,
+    ).toBe("history");
+    expect(pickFreshestActivity([])).toBeNull();
+  });
+
+  it("leaves the review's outcome in the line as it ends", () => {
+    const [op] = activityOpsOf(
+      assistActions.POST_REVIEW_SUCCEEDED({ caseId: "c", suggestions: [] }),
+      [],
+    );
+    expect(op).toMatchObject({
+      op: "finish",
+      handover: { key: "reviewDone", params: { count: 0 } },
+    });
   });
 });

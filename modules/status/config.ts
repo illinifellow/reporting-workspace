@@ -8,7 +8,6 @@ import rawStatusConfig from "@/modules/status/config.yaml";
 /** Slots of the status bar. */
 export const STATUS_SLOTS = [
   "context",
-  "activity",
   "report",
   "trailing",
   "leader",
@@ -33,6 +32,7 @@ export const STATUS_CONFIG = parseConfig(
         ),
       contextSources: z.record(z.string(), z.array(z.string().min(1))),
       historySize: z.number().int().positive(),
+      messageHoldMs: z.number().int().positive(),
     })
     .strict(),
   rawStatusConfig,

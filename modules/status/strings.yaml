@@ -32,6 +32,21 @@ en:
     uiActionFailed: "We couldn't do that on the screen: the control changed or went away. Please say it again."
     viewerCaseFailed: "We could not load this case's studies. Open the case again to retry."
     viewerFailed: "The viewer ran into a problem. If the images look wrong, open the case again."
+    reviewDone: "Review done · {count, plural, =0 {nothing to change} one {# check} other {# checks}}"
+    reviewFailed: "The review couldn't run. Please try again."
+    conclusionDone: The conclusion was added to the report
+    conclusionFailed: "The conclusion couldn't be written. Please try again."
+    pdfReady: The PDF is ready
+    pdfFailed: "The PDF couldn't be prepared. Please try again."
+    keyImageAdded: Key image added
+    keyImageFailed: "The key image couldn't be added. Please try again."
+    keyImageUploaded: Key image uploaded
+    studiesFailed: "The studies couldn't be loaded. Open the case again to retry."
+    historyFailed: "The history couldn't be loaded. Open it again to retry."
+    demoReset: The demo data is reset
+    demoResetFailed: "The demo data couldn't be reset. Please try again."
+    profileSaved: Profile saved
+    profileFailed: "Your profile couldn't be saved. Please try again."
     viewerImageFailed: "Some images could not be loaded. Scroll away and back to retry them."
   activities:
     reviewing: Reviewing the report…

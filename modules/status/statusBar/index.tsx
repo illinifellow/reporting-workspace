@@ -2,29 +2,29 @@
  * The status bar at the bottom of the workstation.
  *
  * Every slot packs to the right edge, in the order `config.yaml` gives them from the most important
- * (rightmost) to the least: the latest status update of the focused pane or open screen (else of
- * any source) with a tone dot that is never its only meaning, every activity running now (a review,
- * an upload, a load: a spinner and what runs, all in flow, oldest first), the report-save segment
- * while a case
- * is open, the host's own segments (`trailing`), the leader hint while a leader sequence runs, the
+ * (rightmost) to the least: ONE status line holding the freshest thing (while anything runs, the
+ * activity started or updated last, with a spinner; else what just happened: the last activity's
+ * outcome or the latest message of the focused pane or open screen, else of any source, with a tone
+ * dot that is never its only meaning, shown for a moment over the report's saving state while a
+ * case is open), the host's own segments (`trailing`), the leader hint while a leader sequence runs, the
  * language switch when more than one locale ships, and the hover hint of the control under the
  * pointer. The free space is on the left, after the host's `leading` segment at the left edge (the
  * voice state); a host `backdrop` is drawn behind the whole bar. When narrow, the least important
  * slot clips first.
+ *
+ * The bar is one line of text in flow: a slot that empties leaves the line at once and the line
+ * reflows in the same frame; only what appears fades in. Nothing keeps the width of what left.
  */
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Presence, usePresence } from "@/components/presence";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Spinner } from "@/components/spinner";
 import { HoverHintDisplay, useActiveHoverHint } from "@/components/hoverHint";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import { LanguageSwitch, useStrings } from "@/modules/i18n";
-import classNames from "classnames";
 import { useReportSaveSegment } from "@/modules/report/components/saveSegment";
-import type { StatusActivity } from "@/modules/status/reducer";
 import {
-  selectActivities,
   selectContextMessage,
+  selectFreshestActivity,
   selectLeaderHint,
 } from "@/modules/status/selectors";
 import { STATUS_CONFIG, type StatusSlot } from "@/modules/status/config";
@@ -32,85 +32,84 @@ import {
   activityText,
   messageText,
   resolveStatusStrings,
-  type StatusStrings,
 } from "@/modules/status/strings";
 import styles from "@/modules/status/statusBar/index.module.scss";
 import { useAppSelector } from "@/store/hooks";
 
-/** @returns The report-save segment: the report's saving state with its tone dot. */
-const ReportSegment = () => {
+/**
+ * One piece of the status line: a tone dot or a spinner, then its text. Keyed by what it says, so
+ * a new text replaces the old in the same frame and only the new one fades in.
+ *
+ * @param props.glyph - The dot or spinner before the text.
+ * @param props.text - The text.
+ * @param props.after - Text after it (an activity's progress); none by default.
+ * @param props.activity - The activity's id, written on it for tests; none for a message.
+ * @returns The piece.
+ */
+const Line = ({
+  glyph,
+  text,
+  after,
+  activity,
+}: {
+  glyph: ReactNode;
+  text: string;
+  after?: string | null;
+  activity?: string;
+}) => (
+  <span
+    className={styles.context}
+    role={"status"}
+    aria-live={"polite"}
+    data-activity={activity}
+  >
+    {glyph}
+    <span className={"truncate"}>{text}</span>
+    {after ? <span className={styles.progress}>{after}</span> : null}
+  </span>
+);
+
+/** @returns The report-save state as a status line: its tone dot and its text. */
+const ReportLine = () => {
   const { text, tone } = useReportSaveSegment();
   return (
-    <span className={styles.segment} data-segment={"report"}>
-      <span className={styles.dot} data-tone={tone} aria-hidden={"true"} />
-      <span className={"truncate"}>{text}</span>
-    </span>
+    <Line
+      key={text}
+      glyph={
+        <span className={styles.dot} data-tone={tone} aria-hidden={"true"} />
+      }
+      text={text}
+    />
   );
 };
 
 /**
- * What runs now: each activity a spinner and its label (and how far it got, when known), all in
- * flow so the slot widens with them. An activity that ends fades out in place while the others
- * stay; one that starts fades in.
+ * Whether a message still counts as just happened: true for `messageHoldMs` after it was posted,
+ * then false (a timer flips it, so the line changes when the time is up).
  *
- * @param props.activities - The registry's activities, oldest first.
- * @param props.strings - Status-bar copy.
- * @returns The activities, or null when nothing runs and nothing is leaving.
+ * @param at - When the message was posted, or `null` for none.
+ * @returns Whether it is fresh.
  */
-const Activities = ({
-  activities,
-  strings,
-}: {
-  activities: readonly StatusActivity[];
-  strings: StatusStrings;
-}) => {
-  // Every activity seen since the registry was last empty, so an ended one stays drawn while it
-  // fades out; forgotten once nothing runs (the slot itself fades out then).
-  const seen = useRef(new Map<string, StatusActivity>());
-  const running = new Set(activities.map((activity) => activity.id));
-  if (!activities.length) seen.current.clear();
-  for (const activity of activities) seen.current.set(activity.id, activity);
-  if (!seen.current.size) return null;
-  return (
-    <span className={styles.activities}>
-      {[...seen.current.values()].map((activity) => (
-        <Presence<HTMLSpanElement, StatusActivity>
-          key={activity.id}
-          open={running.has(activity.id)}
-          value={activity}
-        >
-          {({ ref, exitProps }, shown) => {
-            const { label, progress } = activityText(shown, strings);
-            return (
-              <span
-                ref={ref}
-                className={styles.activity}
-                data-activity={shown.id}
-                {...exitProps}
-              >
-                <Spinner className={styles.spinner} />
-                <span className={"truncate"}>{label}</span>
-                {progress ? (
-                  <span className={styles.progress}>{progress}</span>
-                ) : null}
-              </span>
-            );
-          }}
-        </Presence>
-      ))}
-    </span>
-  );
+const useFresh = (at: number | null): boolean => {
+  const [expiredAt, setExpiredAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (at === null) return;
+    const left = at + STATUS_CONFIG.messageHoldMs - Date.now();
+    const timer = window.setTimeout(() => setExpiredAt(at), Math.max(0, left));
+    return () => window.clearTimeout(timer);
+  }, [at]);
+  return at !== null && expiredAt !== at;
 };
 
 /**
- * One slot of the bar: fades in when its content appears and stays, faded out on the shared exit
- * motion, until that has played once its content is gone (the last content stays drawn meanwhile).
+ * One slot of the bar: in the line while it has content, out of it the moment it has none (the
+ * line reflows at once); it fades in when it appears.
  *
  * @param props.className - The slot's class (a configured slot, or the host's leading segment).
  * @param props.slot - The configured slot's name, written on it for styles and tests.
  * @param props.rank - The configured slot's rank, which orders who shrinks first.
  * @param props.children - Its content; null or absent while the slot is empty.
- * @returns The slot while shown or leaving, nothing otherwise.
+ * @returns The slot, or nothing while it is empty.
  */
 const Slot = ({
   className,
@@ -122,13 +121,9 @@ const Slot = ({
   slot?: StatusSlot;
   rank?: number;
   children: ReactNode;
-}) => {
-  const { mounted, ref, exitProps } = usePresence<HTMLSpanElement>(!!children);
-  const lastContent = useRef(children);
-  if (children) lastContent.current = children;
-  return mounted ? (
+}) =>
+  children ? (
     <span
-      ref={ref}
       className={className}
       data-slot={slot}
       style={
@@ -136,12 +131,10 @@ const Slot = ({
           ? undefined
           : ({ "--statusSlotRank": rank } as CSSProperties)
       }
-      {...exitProps}
     >
-      {lastContent.current}
+      {children}
     </span>
   ) : null;
-};
 
 /** Props of {@link StatusBar}. */
 export interface StatusBarProps {
@@ -162,52 +155,42 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
   const commandStrings = useStrings(resolveCommandStrings);
   const message = useAppSelector(selectContextMessage);
   const leaderHint = useAppSelector(selectLeaderHint);
-  const activities = useAppSelector(selectActivities);
+  const activity = useAppSelector(selectFreshestActivity);
   const openCaseId = useAppSelector(selectOpenCaseId);
   const shownHint = useActiveHoverHint();
-  // Over the report's state a message passes once: when its animation ends it leaves the line, so
-  // the slot is as wide as the state again.
-  const [passedAt, setPassedAt] = useState<number | null>(null);
-  const messageShown = message && !(openCaseId && passedAt === message.at);
-  const messageLine = messageShown ? (
-    <p
-      key={message.at}
-      className={classNames(styles.context, openCaseId && styles._transient)}
-      role={"status"}
-      aria-live={"polite"}
-      onAnimationEnd={(event) => {
-        if (openCaseId && event.target === event.currentTarget)
-          setPassedAt(message.at);
-      }}
-    >
-      <span
-        className={styles.dot}
-        data-tone={message.tone}
-        aria-hidden={"true"}
+  const messageFresh = useFresh(message?.at ?? null);
+  // ONE status line, the freshest thing: what runs now (the activity started or updated last);
+  // else what just happened, for a moment while a case is open (then the report's saving state)
+  // and until the next message without one.
+  let line: ReactNode = null;
+  if (activity) {
+    const { label, progress } = activityText(activity, strings);
+    line = (
+      <Line
+        key={`activity.${activity.id}.${activity.key}`}
+        glyph={<Spinner className={styles.spinner} />}
+        text={label}
+        after={progress}
+        activity={activity.id}
       />
-      <span className={"truncate"}>
-        {messageText(message, strings, commandStrings)}
-      </span>
-    </p>
-  ) : null;
+    );
+  } else if (message && (messageFresh || !openCaseId))
+    line = (
+      <Line
+        key={`message.${message.at}`}
+        glyph={
+          <span
+            className={styles.dot}
+            data-tone={message.tone}
+            aria-hidden={"true"}
+          />
+        }
+        text={messageText(message, strings, commandStrings)}
+      />
+    );
+  else if (openCaseId) line = <ReportLine key={"report"} />;
   const slots: Readonly<Record<StatusSlot, ReactNode>> = {
-    // ONE status line. With a case open the report's state holds it, and a fresh message shows
-    // over it for a moment, then fades back to that state; without a case the latest message
-    // holds it.
-    context: openCaseId ? (
-      <span className={styles.stack}>
-        <ReportSegment />
-        {messageLine}
-      </span>
-    ) : (
-      messageLine
-    ),
-    // What runs now: always in the bar while it runs, whatever pane has the focus.
-    activity: activities.length ? (
-      <span role={"status"} aria-live={"polite"} className={styles.segments}>
-        <Activities activities={activities} strings={strings} />
-      </span>
-    ) : null,
+    context: line,
     report: null,
     trailing: trailing ? (
       <span className={styles.segments}>{trailing}</span>
@@ -216,7 +199,6 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
       <span className={`${styles.leader} mono`}>{leaderHint}</span>
     ) : null,
     language: <LanguageSwitch label={strings.language} />,
-    // Mounted all the time so the readout fades in and out instead of blinking.
     hint: <HoverHintDisplay className={styles.hint} hint={shownHint} />,
   };
   return (

@@ -35,7 +35,11 @@ function* followActivitySaga(action: UnknownAction) {
     yield put(
       op.op === "start"
         ? statusActions.START_ACTIVITY({ id: op.id, key: op.key })
-        : statusActions.FINISH_ACTIVITY({ id: op.id, all: op.all }),
+        : statusActions.FINISH_ACTIVITY({
+            id: op.id,
+            all: op.all,
+            handover: op.handover,
+          }),
     );
 }
 

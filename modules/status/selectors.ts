@@ -2,7 +2,7 @@
  * Selectors of the status bus.
  */
 import { createSelector } from "@reduxjs/toolkit";
-import type { StatusMessage } from "@/modules/status/reducer";
+import type { StatusActivity, StatusMessage } from "@/modules/status/reducer";
 import {
   selectFocusedPane,
   selectScreen,
@@ -27,6 +27,27 @@ export const selectStatusMessages = (state: RootState) =>
  */
 export const selectActivities = (state: RootState) =>
   state.status.data.activities;
+
+/**
+ * The one activity the status line shows: of everything running, the one started or updated last.
+ *
+ * @param activities - The registry's activities.
+ * @returns The freshest, or `null` when nothing runs.
+ */
+export const pickFreshestActivity = (
+  activities: readonly StatusActivity[],
+): StatusActivity | null =>
+  activities.reduce<StatusActivity | null>(
+    (freshest, activity) =>
+      !freshest || activity.at >= freshest.at ? activity : freshest,
+    null,
+  );
+
+/** The running activity the status line shows, or `null`. */
+export const selectFreshestActivity = createSelector(
+  [selectActivities],
+  pickFreshestActivity,
+);
 
 /**
  * @param state - Root state.

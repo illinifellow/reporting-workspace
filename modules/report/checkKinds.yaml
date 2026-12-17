@@ -10,7 +10,21 @@ rules:
   - kind: typo
     words: [typo, spelling, misspell, dictation, transcription, misheard]
   - kind: side
-    words: [laterality, left, right]
+    # Side words only as a pair or a side phrase: a bare "left" or "right" also means "remaining" or
+    # "correct" in an explanation.
+    words:
+      [
+        laterality,
+        wrong side,
+        opposite side,
+        side mismatch,
+        contralateral,
+        ipsilateral,
+        left and right,
+        right and left,
+        left-sided,
+        right-sided,
+      ]
   - kind: contradiction
     words: [contradict, inconsistent, conflict, mismatch]
   - kind: terminology

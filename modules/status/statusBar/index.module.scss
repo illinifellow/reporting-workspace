@@ -20,18 +20,14 @@
   letter-spacing: var(--monoTracking);
   word-spacing: var(--monoWordSpacing);
 
-  /* A slot fades in when its content appears and out, still in place, before it leaves. */
+  /* One line of text in flow: a slot that empties leaves at once and the line reflows in the same
+     frame; a slot that appears fades in. Nothing holds the width of what left. */
   .slot,
   .leading {
     transition: opacity var(--motionEnter) var(--easeStandard);
 
     @starting-style {
       opacity: 0;
-    }
-
-    &[data-exiting] {
-      opacity: 0;
-      transition-duration: var(--motionExit);
     }
   }
 
@@ -42,7 +38,8 @@
     min-width: 0;
   }
 
-  /* Each new message is a new line (keyed by its moment) and fades in over the last one. */
+  /* The status line: each new text replaces the last in the same frame (keyed by what it says) and
+     fades in. */
   .context {
     display: flex;
     align-items: center;
@@ -62,26 +59,6 @@
 
     @starting-style {
       opacity: 0;
-    }
-  }
-
-  /* The report state and a passing message share one place, both in flow in one grid cell: the slot
-     is as wide as the wider of the two, so a long message pushes its neighbours instead of covering
-     them. The message lies over the state, shows for a moment and fades away; once it has passed it
-     leaves the line and the slot shrinks back to the state. */
-  .stack {
-    --statusMessageTime: 4s;
-    display: grid;
-    justify-items: end;
-    min-width: 0;
-
-    > * {
-      grid-area: 1 / 1;
-    }
-
-    .context._transient {
-      background: var(--statusBarColor, var(--groundColor));
-      animation: statusPass var(--statusMessageTime) var(--easeStandard) both;
     }
   }
 
@@ -125,40 +102,16 @@
     flex: none;
   }
 
-  /* What runs now, all in flow: the slot widens with every activity instead of covering its
-     neighbours. */
-  .activities {
-    display: contents;
+  /* The running activity's spinner: the busy tone of the bar's dots, a size step above a dot so
+     its open quarter reads; then how far it got. */
+  .spinner {
+    --spinnerSize: calc(var(--u) * 8);
+    color: var(--accentColor);
   }
 
-  /* One activity: a spinner on the text's optical centre, its label, then how far it got. It fades
-     in when it starts and out, in place, when it ends. */
-  .activity {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s2);
-    min-width: 0;
-    transition: opacity var(--motionEnter) var(--easeStandard);
-
-    @starting-style {
-      opacity: 0;
-    }
-
-    &[data-exiting] {
-      opacity: 0;
-      transition-duration: var(--motionExit);
-    }
-
-    .spinner {
-      // The busy tone of the bar's dots, a size step above a dot so the open quarter reads.
-      --spinnerSize: calc(var(--u) * 8);
-      color: var(--accentColor);
-    }
-
-    .progress {
-      flex: none;
-      font-variant-numeric: tabular-nums;
-    }
+  .progress {
+    flex: none;
+    font-variant-numeric: tabular-nums;
   }
 
   .leader {
@@ -180,18 +133,5 @@
     gap: var(--s2);
     min-width: 0;
     max-width: calc(var(--u) * 120);
-  }
-}
-
-/* Top level: `@keyframes` cannot sit inside a selector. A passing message shows, holds, then
-   fades; the state under it hides while it holds and returns as it fades. */
-@keyframes statusPass {
-  0%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    visibility: hidden;
   }
 }
