@@ -5,6 +5,17 @@
   display: grid;
   gap: var(--s1);
   min-width: 0;
+  /* Fades in when the phrase first yields steps or a miss, and out before it unmounts. */
+  transition: opacity var(--motionEnter) var(--easeStandard);
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  &[data-exiting] {
+    opacity: 0;
+    transition-duration: var(--motionExit);
+  }
 
   .steps {
     display: flex;
@@ -82,6 +93,13 @@
 
   .try {
     color: var(--secondaryTextColor);
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 }
 

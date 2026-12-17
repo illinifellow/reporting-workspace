@@ -54,9 +54,12 @@
     color: var(--mutedTextColor);
   }
 
+  /* The field's line is the icon with a step around it, so the icon's top stands as far from the
+     card's edge as its left does. */
   .input {
     flex: 1;
     min-width: 0;
+    height: calc(var(--iconSize) + var(--s2));
     border: none;
     background: transparent;
     color: var(--textColor);
@@ -122,9 +125,11 @@
   .footer {
     flex: none;
     margin: 0;
-    padding: var(--s2) var(--s4);
+    padding: var(--s3) var(--s4) var(--s4);
     color: var(--mutedTextColor);
     font-size: var(--textMeta);
+    /* Trimmed to its letters, so its baseline stands on the card's inset. */
+    text-box: trim-both cap alphabetic;
   }
 
   .meta {

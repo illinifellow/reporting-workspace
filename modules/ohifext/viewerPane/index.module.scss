@@ -106,6 +106,23 @@
   color: inherit;
 }
 
+// THE IMAGES KEEP THEIR ROOM BESIDE THE RIGHT PANEL. Opened by hand (measurements, segmentation),
+// the right panel takes at most this share of the pane's row, however narrow the pane, so the
+// viewport grid always keeps the rest; the flex algorithm hands the capped part back to the grid.
+// The panel library pins a dragged size as an inline minimum and maximum in pixels, so both give
+// way to the share.
+$rightPanelMaxShare: 60%;
+
+.viewer :global([data-panel-id="viewerLayoutResizableRightPanel"]) {
+  min-width: 0 !important;
+  max-width: $rightPanelMaxShare !important;
+}
+
+.viewer :global([data-panel-id="viewerLayoutResizableViewportGridPanel"]) {
+  min-width: calc(100% - #{$rightPanelMaxShare}) !important;
+  max-width: none !important;
+}
+
 // THE IMAGES KEEP THEIR ROOM. Below this width the series panel and its seam step aside, so the
 // viewport grid is never squeezed to a sliver beside them; the panel comes back as the pane widens.
 // The panel library sizes panels by inline flex grow, so the panel is capped at nothing rather

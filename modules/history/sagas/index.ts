@@ -123,6 +123,8 @@ export function* diffBaselineSaga(
       caseId,
       anchor.seq,
     );
+    // The pictures of key images removed since then are shown as ghosts, so their URLs come first.
+    yield put(reportActions.KEY_IMAGE_URLS_SET(version.keyImageUrls));
     yield put(
       reportActions.DIFF_BASELINE_SET({ caseId, document: version.document }),
     );

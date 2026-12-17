@@ -545,6 +545,16 @@ export const perHundred = (count: number, reads: number): number =>
 export const percent = (part: number, whole: number): number =>
   whole > 0 ? Math.round((part / whole) * 100) : 0;
 
+/**
+ * Cases signed per hour of active reading.
+ *
+ * @param reads - Signed reads.
+ * @param activeMs - Active time they took (0 gives 0).
+ * @returns The rate, e.g. `7.2`.
+ */
+export const casesPerHour = (reads: number, activeMs: number): number =>
+  activeMs > 0 ? reads / (activeMs / (60 * MINUTE_MS)) : 0;
+
 /** A point of a line: x, y and whether its bin is thin. */
 export interface CurvePoint {
   x: number;

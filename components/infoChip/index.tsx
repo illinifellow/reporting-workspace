@@ -7,7 +7,10 @@ import type { HTMLAttributes, ReactNode } from "react";
 import styles from "@/components/infoChip/index.module.scss";
 
 /** Props of {@link InfoChip}. */
-export interface InfoChipProps extends HTMLAttributes<HTMLSpanElement> {
+export interface InfoChipProps extends Omit<
+  HTMLAttributes<HTMLSpanElement>,
+  "title"
+> {
   /** A small glyph before the value saying what it is; omitted when absent. */
   glyph?: ReactNode;
   /** The value. */
@@ -16,7 +19,8 @@ export interface InfoChipProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 /**
- * @param props - {@link InfoChipProps}; other span attributes pass through.
+ * @param props - {@link InfoChipProps}; other span attributes pass through (a hint as `data-hint`,
+ *   never a native `title`).
  * @returns The chip.
  */
 export const InfoChip = ({

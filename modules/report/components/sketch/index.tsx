@@ -63,7 +63,7 @@ export const ReportSketch = ({ label }: ReportSketchProps) => (
   </div>
 );
 
-/** @returns The footer sketch: the helpers' squares on the left, the Sign button on the right. */
+/** @returns The footer sketch: the helpers' squares on the left, the Sign button's plate on the right. */
 export const ReportFooterSketch = () => (
   <div className={styles.footer} aria-hidden={"true"}>
     <span className={styles.group}>

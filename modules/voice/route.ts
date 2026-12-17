@@ -6,7 +6,8 @@
  *
  * Order: the question first (a phrase that picks a choice answers it; a confirmation also takes
  * yes and no), then control phrases (any mode, fillers around them allowed), then spoken edits
- * (any mode), then dictation in dictation mode, then command phrases in command mode — a phrase
+ * (any mode), then dictation in the `dictation` mode (shown as Dictate), then command phrases in
+ * the `command` mode (shown as Control) — a phrase
  * that corrects itself ("open case five, no, six") is read as corrected when only that reading
  * matches whole; a phrase pointing at a control by its name ("click drafts") runs that control's
  * command, or clicks it.

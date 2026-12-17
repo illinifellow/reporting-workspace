@@ -8,16 +8,19 @@
  * - No answer at all means the network is gone: the pass stops, every write stays (`offline`).
  * - 401 means no session (the sign-in page, an expired cookie): the pass stops, every write stays
  *   until a session exists (`unauthorized`).
- * - 5xx and 429 keep the write waiting and hold its lane until the next pass (`retrying`).
+ * - A transient failure (5xx, 429, 408, a code in `transientCodes`; see `failure.ts`) keeps the
+ *   write waiting and holds its lane until the next pass (`retrying`).
  * - 409 DATASET_EPOCH_STALE means the dataset was reset: every write of that dataset and older
  *   leaves (`dropped`).
  * - Any other refusal of a background write (`backgroundKinds`: reading time) removes it
  *   (`abandoned`): the reader can neither fix nor redo it, and its lane moves on.
- * - Any other refusal marks the write failed with the reason (`refused`); it stays in the journal
- *   for the reader to retry or discard.
+ * - Any other refusal is permanent: the write is marked failed with the reason (`refused`) and
+ *   stays in the journal until its owner settles it or the reader discards it; it is never sent
+ *   again as it is.
  */
 import { ApiRequestError } from "@/modules/http";
 import { isBackgroundKind } from "@/modules/outbox/config";
+import { classifyFailure } from "@/modules/outbox/failure";
 import type { OutboxRow } from "@/modules/storage";
 
 /** What a pass reads and writes. */
@@ -44,7 +47,7 @@ export interface DrainOutcome {
   offline: boolean;
   /** The server answered 401: nothing is sent until the reader signs in. */
   unauthorized: boolean;
-  /** Some write is waiting for a later pass (5xx, 429). */
+  /** Some write is waiting for a later pass (a transient failure). */
   retry: boolean;
   /** The longest `Retry-After` the server asked for, in ms, or `null`. */
   retryAfterMs: number | null;
@@ -134,18 +137,14 @@ export const drainJournal = async (
         onEvent({ type: "dropped", rows: await store.dropEpoch(row.epoch) });
         continue;
       }
-      if (
-        isBackgroundKind(row.kind) &&
-        error.status >= 400 &&
-        error.status < 500 &&
-        error.status !== 429
-      ) {
+      const transient = classifyFailure(error) === "transient";
+      if (isBackgroundKind(row.kind) && !transient) {
         await store.remove(row.seq);
         onEvent({ type: "abandoned", row: sending, error });
         continue;
       }
       held.add(row.lane);
-      if (error.status >= 500 || error.status === 429) {
+      if (transient) {
         await store.update(row.seq, { state: "waiting", error: reason });
         outcome.retry = true;
         if (error.retryAfterSeconds)

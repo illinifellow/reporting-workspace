@@ -2,8 +2,9 @@
  * The strip stack over the report's footer: every message the report has to say at once — the
  * past version on view, a key image being added, the case edited in another tab, a save that failed
  * or waits for the network, a transient notice, the check status — as rows of one strip, in the
- * order `strip.order` of `modules/report/config.yaml` gives (top to bottom, the last row nearest the
- * footer). Each row carries its copy key, tone, params, the action buttons it offers, the side
+ * order `stripOrder` of `modules/report/config.yaml` gives (top to bottom, the last row nearest the
+ * footer); the strip component keeps rows already on screen in place and adds new ones at the
+ * bottom. Each row carries its copy key, tone, params, the action buttons it offers, the side
  * panel a click on its text opens, and a signature: a row the reader dismissed stays hidden until
  * its signature changes (a new check result, another version on view). Pure code.
  */
@@ -14,7 +15,7 @@ import type {
   ReportStripMessage,
 } from "@/modules/report/reducer";
 
-/** The rows the stack can hold; `strip.order` in the config lists each once. */
+/** The rows the stack can hold; `stripOrder` in the config lists each once. */
 export const STRIP_ROW_IDS = [
   "version",
   "checks",
@@ -28,7 +29,16 @@ export const STRIP_ROW_IDS = [
 export type StripRowId = (typeof STRIP_ROW_IDS)[number];
 
 /** A button a row offers beside its text. */
-export type StripAction = "backToLatest" | "restore" | "retry" | "takeOver";
+export type StripAction =
+  | "backToLatest"
+  | "restore"
+  | "takeOver"
+  | "applyAll"
+  | "dismissAll"
+  | "review";
+
+/** Check status keys that carry a count of open checks: their row offers Fix all, Dismiss all and Review. */
+const CHECKS_WITH_COUNT = ["checksFound", "checksOpen", "checksFailedFound"];
 
 /** One row of the stack. */
 export interface StripEntry extends ReportStripMessage {
@@ -45,6 +55,8 @@ export interface StripEntry extends ReportStripMessage {
 export interface StripStackInput {
   /** When the version on view was saved, or `null` when the live report is shown. */
   versionAt: string | null;
+  /** Whether the version on view is a record only (signed, reopened): it can't be restored. */
+  versionViewOnly: boolean;
   /** Whether a key image is being added. */
   capturing: boolean;
   /** The transient notice (`report.ui.strip`). */
@@ -60,12 +72,15 @@ export interface StripStackInput {
 
 /**
  * @param input - {@link StripStackInput}.
- * @param order - Row ids top to bottom (`strip.order` in the config).
+ * @param order - Row ids top to bottom (`stripOrder` in the config).
  * @param dismissed - Signatures the reader dismissed, by row id.
  * @returns The rows to show, in `order`; a row whose signature equals its dismissed one is left
- *   out. The save row offers Retry unless the report is locked; the lock row offers "Edit here
- *   instead" when a case is open; the version row offers Restore and Back to the latest and opens
- *   History; the check row opens Checks.
+ *   out. The save row offers no action (the journal resends a transient failure by itself, a
+ *   refused text is settled for the reader); the lock row offers "Edit here
+ *   instead" when a case is open; the version row offers Restore (not for a signed or reopened
+ *   version, a record only) and Back to the latest and opens History; the check row opens Checks
+ *   and, while it counts open checks, offers Fix all, Dismiss all and Review (opens Checks, as a
+ *   click on the text does).
  */
 export const stripStackOf = (
   input: StripStackInput,
@@ -87,10 +102,18 @@ export const stripStackOf = (
         tone: "warn",
         params: { time: formatDateTime(input.versionAt, "clock") },
       },
-      ["restore", "backToLatest"],
+      input.versionViewOnly ? ["backToLatest"] : ["restore", "backToLatest"],
       "history",
     );
-  if (input.checks) row("checks", input.checks, [], "checks");
+  if (input.checks)
+    row(
+      "checks",
+      input.checks,
+      CHECKS_WITH_COUNT.includes(input.checks.key)
+        ? ["applyAll", "dismissAll", "review"]
+        : [],
+      "checks",
+    );
   if (input.shadowed)
     row(
       "lock",
@@ -100,18 +123,14 @@ export const stripStackOf = (
   const { save, saveReason } = input;
   if (save === "failed" && saveReason === "locked")
     row("save", { key: "locked", tone: "error" });
+  // No Retry: a transient failure is sent again on its own, a refused text is settled for the reader.
   else if (save === "failed")
-    row(
-      "save",
-      {
-        key: "failed",
-        tone: "error",
-        params: { reasonKey: saveReason ?? "unknown" },
-      },
-      ["retry"],
-    );
-  else if (save === "offline")
-    row("save", { key: "offline", tone: "default" }, ["retry"]);
+    row("save", {
+      key: "failed",
+      tone: "error",
+      params: { reasonKey: saveReason ?? "unknown" },
+    });
+  else if (save === "offline") row("save", { key: "offline", tone: "default" });
   else if (save === "conflict") row("save", { key: "conflict", tone: "error" });
   if (input.capturing) row("capture", { key: "capturing", tone: "busy" });
   if (input.notice) row("notice", input.notice);
@@ -122,3 +141,20 @@ export const stripStackOf = (
     return dismissed[id] === signature ? [] : [{ ...entry, signature }];
   });
 };
+
+/**
+ * Picks the reason copy of a save row for where the reader is: a reason that points to the Sync
+ * panel ("held") reads without "Open Sync" while the panel is open.
+ *
+ * @param reasonKey - The row's reason key.
+ * @param syncOpen - Whether the Sync panel is open.
+ * @returns The key of the reason copy to show.
+ */
+export const reasonKeyOf = (reasonKey: string, syncOpen: boolean): string =>
+  reasonKey === "held" && syncOpen ? "heldInSync" : reasonKey;
+
+/** Version kinds that are records only: viewing one offers no Restore. */
+export const VIEW_ONLY_VERSION_KINDS: readonly string[] = [
+  "signed",
+  "reopened",
+];

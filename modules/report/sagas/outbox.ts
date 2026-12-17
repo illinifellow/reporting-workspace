@@ -7,9 +7,12 @@
  *   it is the text sent); a key image forgets its kept bytes; a sign or reopen settles the hold;
  *   whenever the answer moves the case to another status (the first save makes it a draft, a sign
  *   puts it on hold) the worklist row shows it at once and the list and its totals are read again;
- * - refused: a version goes through the save failure (conflict, locked, rejected; a conflict's write
- *   leaves the journal, the conflict flow owns the text); a sign through the sign failure; a reopen
- *   leaves the journal with its reason; a key image says so in the strip;
+ * - refused: a version refused as a conflict whose text equals the server's latest re-bases on it
+ *   by itself (the write leaves, the latest is the saved version; nothing to decide); a conflict
+ *   with other text opens the decision by itself (the conflict flow of an open case, else the Sync
+ *   panel); any other refusal of a version goes through the save failure (locked, rejected) and
+ *   stays for the reader to discard; a sign leaves the journal and goes through
+ *   the sign failure; a reopen leaves the journal with its reason; a key image says so in the strip;
  * - retrying: the save reads "not saved yet", the journal tries again;
  * - deferred (no network): the save reads offline; a sign waits ("Signed — waiting for connection"
  *   and its notice); a reopen leaves the journal, it needs the connection;
@@ -28,11 +31,16 @@ import { ApiRequestError } from "@/modules/http";
 import { noticesActions } from "@/modules/notices/reducer";
 import {
   discardRows,
+  listRows,
   outboxActions,
   type OutboxFailure,
   type OutboxItem,
 } from "@/modules/outbox";
-import { reportActions, type ReportState } from "@/modules/report/reducer";
+import {
+  reportActions,
+  type ConflictingVersion,
+  type ReportState,
+} from "@/modules/report/reducer";
 import type { DocumentNode } from "@/modules/report/schema";
 import { failSaveSaga, sameDocument } from "@/modules/report/sagas";
 import {
@@ -52,6 +60,7 @@ import {
 } from "@/modules/report/services";
 import { resolveReportStrings } from "@/modules/report/strings";
 import type { ReportDraftRow } from "@/modules/storage";
+import { workstationActions } from "@/modules/workstation/reducer";
 import { worklistActions } from "@/modules/worklist/reducer";
 import type { RootState } from "@/store/state";
 
@@ -152,6 +161,84 @@ export function* writeSentSaga(action: ReturnType<typeof outboxActions.SENT>) {
 }
 
 /**
+ * @param value - Any JSON value.
+ * @returns Its JSON with object keys sorted, so two documents compare by content, whatever key
+ *   order the server stored them in.
+ */
+const canonicalJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, inner: unknown) =>
+    inner && typeof inner === "object" && !Array.isArray(inner)
+      ? Object.fromEntries(
+          Object.entries(inner).sort(([left], [right]) =>
+            left < right ? -1 : left > right ? 1 : 0,
+          ),
+        )
+      : inner,
+  );
+
+/**
+ * @param left - A document.
+ * @param right - Another.
+ * @returns Whether both carry the same content.
+ */
+export const sameContent = (
+  left: DocumentNode | null | undefined,
+  right: DocumentNode | null | undefined,
+): boolean => !!left && !!right && canonicalJson(left) === canonicalJson(right);
+
+/**
+ * Settles a version refused as a conflict: re-bases on the server's latest when the refused text
+ * equals it, else opens the decision.
+ *
+ * @param item - The refused write.
+ * @param failure - Its failure (a 409 carrying the latest version).
+ * @param open - Whether its case is the open one.
+ * @returns `true` when the conflict was settled here (re-based, or the Sync panel opened).
+ */
+export function* versionConflictSaga(
+  item: OutboxItem,
+  failure: OutboxFailure,
+  open: boolean,
+) {
+  const latest = (failure.body as { error?: { latest?: ConflictingVersion } })
+    ?.error?.latest;
+  const rows: Awaited<ReturnType<typeof listRows>> = yield call(listRows);
+  const document = (
+    rows.find((row) => row.seq === item.seq)?.request.body as
+      { document?: DocumentNode } | undefined
+  )?.document;
+  if (latest && document && sameContent(document, latest.document)) {
+    yield call(discardRows, (row) => row.seq === item.seq);
+    if (!open || !item.caseId) {
+      if (item.caseId) {
+        const draft: ReportDraftRow | undefined = yield call(
+          readDraft,
+          item.caseId,
+        );
+        if (draft && sameContent(draft.document as DocumentNode, document))
+          yield call(deleteDraft, item.caseId);
+      }
+      return true;
+    }
+    const report: ReportState = yield select(selectReportState);
+    yield put(
+      reportActions.POST_VERSION_SUCCEEDED({
+        caseId: item.caseId,
+        seq: latest.seq,
+        caseStatus: report.data.caseStatus ?? "draft",
+        document,
+        stillDirty: !sameContent(report.data.unsavedDocument, document),
+        at: Date.now(),
+      }),
+    );
+    return true;
+  }
+  if (open) return false;
+  yield put(workstationActions.SET_SYNC_OPEN(true));
+  return true;
+}
+
+/**
  * Settles a write the server refused.
  *
  * @param action - `outbox/REFUSED`.
@@ -164,12 +251,21 @@ export function* writeRefusedSaga(
   const report: ReportState = yield select(selectReportState);
   const open = report.data.caseId === item.caseId;
   switch (item.kind) {
-    case REPORT_WRITE_KINDS.version:
-      if (!open) return;
-      if (error.code === "REPORT_VERSION_CONFLICT")
+    case REPORT_WRITE_KINDS.version: {
+      if (error.code === "REPORT_VERSION_CONFLICT") {
+        const settled: boolean = yield call(
+          versionConflictSaga,
+          item,
+          error,
+          open,
+        );
+        if (settled) return;
         yield call(discardRows, (row) => row.seq === item.seq);
+      }
+      if (!open) return;
       yield call(failSaveSaga, item.caseId, toError(error));
       return;
+    }
     case REPORT_WRITE_KINDS.keyImage:
       if (open)
         yield put(
@@ -177,6 +273,8 @@ export function* writeRefusedSaga(
         );
       return;
     case REPORT_WRITE_KINDS.sign:
+      // A refused sign carries no text to send again: kept, it would hold every later write of the lane.
+      yield call(discardRows, (row) => row.seq === item.seq);
       if (open) yield call(signFailedSaga, item.caseId, toError(error));
       return;
     case REPORT_WRITE_KINDS.reopen:

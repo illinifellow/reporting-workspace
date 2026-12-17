@@ -256,6 +256,9 @@ export const viewerSlice = createSlice({
       if (instanceId && action.payload.action.kind === "tool")
         state.ui.tools[instanceId] = action.payload.action.tool;
     },
+    /** The button of a viewer toast shown as a notice was pressed (`toastBridge`). */
+    TOAST_ACTION_PRESSED: (_state, _action: PayloadAction<{ id: string }>) =>
+      undefined,
     /** Shows or hides the level labels of every viewer. */
     SET_LEVELS_VISIBLE: (state, action: PayloadAction<boolean>) => {
       state.ui.levelsVisible = action.payload;

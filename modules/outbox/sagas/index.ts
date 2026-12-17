@@ -13,9 +13,11 @@
  *   network returns and a pass empties the journal; then "Back online" says how many changes (and
  *   whether the signature) were sent, or that nothing was waiting; a refused write and a reset
  *   dataset get one notice each.
- * - "Retry all" turns failed writes back into waiting ones and starts a pass, a row's "Retry" does
- *   it for one; "Discard" removes one, "Discard all refused" every failed one; each removal is
- *   logged with what the write was.
+ * - transient failures are sent again by the timer on their own; a refused (permanent) write is
+ *   never offered again: "Discard" removes one, "Discard all refused" every failed one; each
+ *   removal is logged with what the write was.
+ * - a refusal gets a notice unless its owner settles it (`ownerSettledCodes`); the notice links to
+ *   the Sync panel only while the panel is closed.
  * - background writes (`backgroundKinds`) the server refused as invalid leave without a notice and
  *   with one error line (the logger carries it to error tracking); failed ones a pass meets from an
  *   older version leave the same way before it sends.
@@ -64,6 +66,7 @@ import {
   type OutboxConnection,
   type OutboxFailure,
 } from "@/modules/outbox/reducer";
+import { refusedNotice } from "@/modules/outbox/failure";
 import { resolveOutboxStrings } from "@/modules/outbox/strings";
 import { isIndexedDbAvailable, type OutboxRow } from "@/modules/storage";
 import { workstationActions } from "@/modules/workstation/reducer";
@@ -349,34 +352,6 @@ export function* pageSaga() {
   }
 }
 
-/** Sends every failed write again now. */
-export function* retryAllSaga() {
-  try {
-    yield call(rewindRows, ["failed"]);
-  } catch (error) {
-    logger.error("outbox retry failed", {}, error);
-  }
-  yield call(refreshSaga);
-  yield call(announceChange);
-  yield put(outboxActions.KICK());
-}
-
-/**
- * Sends one refused write again now.
- *
- * @param action - `outbox/RETRY`.
- */
-export function* retrySaga(action: ReturnType<typeof outboxActions.RETRY>) {
-  try {
-    yield call(updateRow, action.payload.seq, { state: "waiting" });
-  } catch (error) {
-    logger.error("outbox retry failed", { seq: action.payload.seq }, error);
-  }
-  yield call(refreshSaga);
-  yield call(announceChange);
-  yield put(outboxActions.KICK());
-}
-
 /**
  * Removes the writes the reader gave up on: one (`outbox/DISCARD`) or every refused one
  * (`outbox/DISCARD_REFUSED`), logging each.
@@ -463,17 +438,23 @@ export function* noticesSaga() {
       continue;
     }
     if (outboxActions.REFUSED.match(action)) {
-      const { subject } = action.payload.item;
+      const { item, error } = action.payload;
+      if (error.code && OUTBOX_CONFIG.ownerSettledCodes.includes(error.code))
+        continue;
+      const syncOpen: boolean = yield select(
+        (state: RootState) => state.workstation.ui.syncOpen,
+      );
+      const notice = refusedNotice(strings, item.subject, syncOpen);
       yield put(
         noticesActions.SHOW({
           kind: "error",
-          message: subject
-            ? formatUiString(strings.refused, { subject })
-            : strings.refusedNoSubject,
-          button: {
-            label: strings.openSync,
-            action: workstationActions.SET_SYNC_OPEN(true),
-          },
+          message: notice.message,
+          ...(notice.openSync && {
+            button: {
+              label: strings.openSync,
+              action: workstationActions.SET_SYNC_OPEN(true),
+            },
+          }),
         }),
       );
       continue;
@@ -531,8 +512,6 @@ export function* outboxSaga() {
 /** @returns The journal's watchers. */
 export const outboxEffects = (): ForkEffect[] => [
   fork(outboxSaga),
-  takeEvery(outboxActions.RETRY_ALL.type, retryAllSaga),
-  takeEvery(outboxActions.RETRY.type, retrySaga),
   takeEvery(
     [outboxActions.DISCARD.type, outboxActions.DISCARD_REFUSED.type],
     discardSaga,

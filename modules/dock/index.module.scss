@@ -348,6 +348,18 @@
     pointer-events: none;
     // Under the panes, over the skeleton: it is a hole in the arrangement, not a lid on it.
     z-index: var(--layerDockPane);
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
   }
 
   /**
@@ -436,6 +448,18 @@
     color: var(--secondaryTextColor);
     font-size: var(--textBody);
     pointer-events: none;
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
   }
 
   .dragShield {

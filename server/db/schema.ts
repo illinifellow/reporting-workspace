@@ -4,7 +4,7 @@
  * One source for the tables, the TypeScript row types and the generated SQL migrations
  * (`server/db/migrations`, `yarn db:generate`). No database functions or triggers: every rule lives in
  * the server code. Tables:
- * - identity: `users`, `sessions`, `user_state`;
+ * - identity: `organizations`, `users`, `sessions`, `user_state`;
  * - clinical data: `patients`, `studies`, `cases`, `case_priors`, `series_level_maps`;
  * - reports: `report_versions` (append-only), `key_images`;
  * - voice: `voice_sessions`, `voice_utterances`, `voice_steps`;
@@ -62,6 +62,7 @@ export const reportVersionKind = pgEnum("report_version_kind", [
   "conflict",
   "conclusion",
   "signed",
+  "reopened",
 ]);
 
 /** Spine region of a study. */
@@ -82,11 +83,39 @@ export const voiceStepStatus = pgEnum("voice_step_status", [
   "cancelled",
 ]);
 
+/**
+ * The organization users belong to, printed on report PDFs. Only the boot seed writes it
+ * (`server/organizations/seed.ts`); no route changes it.
+ */
+export const organizations = pgTable("organizations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  address: text("address").notNull(),
+  email: text("email").notNull(),
+  /** Storage key of the logo (`organization-logos/<id>.png`); `null`: no logo. */
+  logoKey: text("logo_key"),
+  /** Public URL of the logo (`/api/organizations/<id>/logo`); `null`: no logo. */
+  logoUrl: text("logo_url"),
+  createdAt: timestampColumn("created_at").notNull().defaultNow(),
+  updatedAt: timestampColumn("updated_at").notNull().defaultNow(),
+});
+
 /** The radiologist profile. No password hash: passwords live in environment variables only. */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   displayName: text("display_name").notNull(),
   handle: text("handle").notNull().unique(),
+  /**
+   * Professional title signed after the name on reports ("MD", "MD, PhD"). `null`: never set, so the
+   * boot seed may fill it from the config; `""`: cleared by the user, kept empty.
+   */
+  title: text("title"),
+  /**
+   * The user's organization. Set only by the boot seed, which puts every user without one into the
+   * seeded organization; nullable in the table so the column can be added to a database that
+   * already holds users.
+   */
+  organizationId: uuid("organization_id").references(() => organizations.id),
   avatarSeed: text("avatar_seed").notNull(),
   /** The person every sign-in opens as while set; the sign-in card shows them before the password. */
   isDefault: boolean("is_default").notNull().default(false),
@@ -282,9 +311,17 @@ export const reportVersions = pgTable(
       .notNull()
       .references(() => cases.id, { onDelete: "cascade" }),
     authorId: uuid("author_id").references(() => users.id),
+    /**
+     * Short form of the signature's HMAC ("3F9A-0C21-77B4-E5D8"), set on a signed version only; the
+     * key of the public verification route.
+     */
+    signatureId: text("signature_id"),
+    /** The signed payload ({@link SignaturePayload}) the HMAC was computed over; signed versions only. */
+    signature: jsonb("signature"),
   },
   (table) => [
     unique("report_versions_case_seq_key").on(table.caseId, table.seq),
+    uniqueIndex("report_versions_signature_idx").on(table.signatureId),
   ],
 );
 

@@ -36,7 +36,7 @@ export const SexMark = ({ sex, className, children }: SexMarkProps) => {
     <span
       className={classnames(styles.sexmark, className)}
       data-sex={code}
-      title={sex}
+      data-hint={sex}
     >
       <Glyph className={styles.glyph} aria-hidden={"true"} />
       {children ?? <span className={styles.code}>{sex}</span>}

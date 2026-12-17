@@ -20,6 +20,21 @@
   letter-spacing: var(--monoTracking);
   word-spacing: var(--monoWordSpacing);
 
+  /* A slot fades in when its content appears and out, still in place, before it leaves. */
+  .slot,
+  .leading {
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
+  }
+
   .slot {
     display: flex;
     flex: 0 calc(1 + var(--statusSlotRank) * 100) auto;
@@ -27,30 +42,44 @@
     min-width: 0;
   }
 
+  /* Each new message is a new line (keyed by its moment) and fades in over the last one. */
   .context {
     display: flex;
     align-items: center;
     gap: var(--s2);
     min-width: 0;
     margin: 0;
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
-  /* The report state and a passing message share one place: the message lies over the state,
-     shows for a moment and fades away, the state beneath showing again. Out of flow and pinned to
-     the right edge, the message never holds width: the slot is as wide as the state alone, and a
-     longer message covers what lies left of it while it shows. */
+  /* A host's segment (a worklist count) fades in when it appears in a shown slot. */
+  .segments > * {
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  /* The report state and a passing message share one place, both in flow in one grid cell: the slot
+     is as wide as the wider of the two, so a long message pushes its neighbours instead of covering
+     them. The message lies over the state, shows for a moment and fades away; once it has passed it
+     leaves the line and the slot shrinks back to the state. */
   .stack {
     --statusMessageTime: 4s;
-    position: relative;
-    display: flex;
+    display: grid;
+    justify-items: end;
     min-width: 0;
 
+    > * {
+      grid-area: 1 / 1;
+    }
+
     .context._transient {
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      white-space: nowrap;
       background: var(--statusBarColor, var(--groundColor));
       animation: statusPass var(--statusMessageTime) var(--easeStandard) both;
     }
@@ -68,6 +97,8 @@
     flex: none;
     border-radius: var(--radiusRound);
     background: var(--mutedTextColor);
+    /* A changed tone retints the dot in place. */
+    transition: background-color var(--durationBase) var(--easeStandard);
 
     &[data-tone="ok"] {
       background: var(--infoColor);

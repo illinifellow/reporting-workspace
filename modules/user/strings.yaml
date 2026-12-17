@@ -8,3 +8,5 @@ en:
   signOutLead: "You will need to sign in again afterwards."
   signOutCancel: "Cancel"
   signOutConfirm: "Sign out"
+  # Shown when a profile change could not be stored.
+  profileSaveFailed: "Sorry, your profile change could not be saved. Please check the connection and try again."

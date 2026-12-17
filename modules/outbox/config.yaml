@@ -19,6 +19,12 @@ signatureKind: report.sign
 # of a red notice; a network or server fault retries it like any other write.
 backgroundKinds:
   - tracker.intervals
+# Refusal codes that clear on their own (a key image still on its way up): retried like a 5xx.
+transientCodes:
+  - UNKNOWN_KEY_IMAGE
+# Refusal codes the write's owner settles by itself (re-base or the conflict decision): no notice.
+ownerSettledCodes:
+  - REPORT_VERSION_CONFLICT
 # Writes whose discard loses the reader's work: the sync centre asks before discarding one.
 confirmDiscardKinds:
   - report.version

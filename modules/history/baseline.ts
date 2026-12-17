@@ -5,14 +5,20 @@
  * Walking from the newest version back, the sitting is the run of the reader's own edits with no
  * pause longer than the configured gap (from now to the newest one, and between each two). The first
  * version outside it is the baseline: one authored by someone else (the prefill has no author), a
- * prefill, signed or restore version, or a version saved more than the gap before the next one.
+ * prefill, signed, reopened or restore version, or a version saved more than the gap before the next
+ * one. A reopen ends a sitting as a sign does: after it, the highlight shows the edits made on the
+ * reopened text.
  */
 import type { VersionMeta } from "@/modules/report/services";
 
-/** Kinds that always close a sitting: the first text, a signing, a restore of an old version. */
+/**
+ * Kinds that always close a sitting: the first text, a signing, a reopen of a signed report, a
+ * restore of an old version.
+ */
 const BOUNDARY_KINDS: ReadonlySet<string> = new Set([
   "prefill",
   "signed",
+  "reopened",
   "restore",
 ]);
 

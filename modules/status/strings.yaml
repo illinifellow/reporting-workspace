@@ -18,7 +18,6 @@ en:
     shortcutsReset: Shortcuts reset to their defaults
     layoutReset: The layout is back to its default
     paneClosed: "{paneKey} closed. Show it again from the side bar."
-    paneShown: "{paneKey} is shown again"
     panePopped: "{paneKey} opened in its own window"
     paneReturned: "{paneKey} returned to the workspace"
     popupBlocked: "The browser blocked the new window. Allow pop-ups for this site and try again."

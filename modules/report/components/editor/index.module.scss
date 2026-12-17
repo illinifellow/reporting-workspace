@@ -150,13 +150,41 @@
     animation: dictatedFade var(--highlightFadeMs) var(--easeStandard) forwards;
   }
 
-  /* A phrase to re-check: amber underline and a faint warm ground, kept until dismissed. */
+  /* A phrase to re-check: amber text on a warm ground with an amber wavy underline, kept until
+     dismissed — read as a diff mark is, by colour, ground and line at once. */
   .recheck {
     background: var(--warnSurfaceColor);
+    color: var(--warnColor);
     text-decoration: underline wavy var(--warnColor);
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
     cursor: pointer;
+  }
+
+  /* A highlight just raised: its ground and underline come in on the shared enter motion, once;
+     the plugin settles it afterwards, so a span the editor redraws while typing stays still. */
+  [data-highlight-fresh] {
+    animation: highlightEnter var(--motionEnter) var(--easeStandard) backwards;
+  }
+
+  /* A highlight being cleared: its ground and underline fade out on the shared exit motion, the
+     text itself untouched; the plugin drops it once this has played. */
+  [data-highlight-leaving] {
+    animation: highlightLeave var(--motionExit) var(--easeStandard) forwards;
+    pointer-events: none;
+  }
+
+  /* A kind that fades by itself leaves by finishing its own fade from where it stands (its age
+     since it was added), never restarting it: added text's tint fades out, dictated text's clears
+     to its end. One already faded is gone at once. */
+  .added[data-highlight-leaving] {
+    animation: addedFade var(--highlightFadeMs) var(--easeStandard)
+      calc(-1 * var(--highlightAge)) forwards;
+  }
+
+  .dictated[data-highlight-leaving] {
+    animation: dictatedFade var(--highlightFadeMs) var(--easeStandard)
+      calc(-1 * var(--highlightAge)) forwards;
   }
 
   /* Where a dragged frame or key image would land: a line across the column, centred in the gap
@@ -174,6 +202,22 @@
   }
 }
 
+/* A raised highlight's tint and underline, coming in from nothing. */
+@keyframes highlightEnter {
+  from {
+    background-color: transparent;
+    text-decoration-color: transparent;
+  }
+}
+
+/* A leaving highlight's tint and underline, fading to nothing. */
+@keyframes highlightLeave {
+  to {
+    background-color: transparent;
+    text-decoration-color: transparent;
+  }
+}
+
 /* The tint of dictated text, clearing from its start to its end. */
 @keyframes dictatedFade {
   to {
@@ -182,13 +226,17 @@
 }
 
 /* The tint of added text, fading to nothing. */
+/* Text a helper added starts marked as a diff marks added text (green on its surface) and eases
+   back to plain report text. */
 @keyframes addedFade {
   from {
-    background: var(--accentSurfaceColor);
+    background: var(--infoSurfaceColor);
+    color: var(--infoColor);
   }
 
   to {
     background: transparent;
+    color: inherit;
   }
 }
 
@@ -201,4 +249,58 @@
 .diffRemoved {
   composes: diffRemoved from global;
   user-select: none;
+}
+
+/* A key image added since the baseline: a hairline ring in the added colour around the picture, on
+   the picture's own radius, and its caption in the added tint. The decoration lands on the node
+   view's outer element; `[data-diff]` lifts it over the caption's own colour. */
+.diffImageAdded[data-diff] {
+  img {
+    box-shadow: 0 0 0 0.0625rem var(--infoColor);
+  }
+
+  // As wide as its text, so the tint covers the words as on added text.
+  figcaption {
+    width: fit-content;
+    background: var(--infoSurfaceColor);
+    color: var(--infoColor);
+  }
+}
+
+/* A key image removed since the baseline, at its old place and in the key image's own layout: dimmed,
+   ringed in the removed colour, its caption struck like removed text; never selected, edited or
+   pressed. */
+.diffImageRemoved {
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--s3) 0;
+  opacity: var(--opacityFaint);
+  pointer-events: none;
+  user-select: none;
+
+  img,
+  div {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radiusTile);
+    box-shadow: 0 0 0 0.0625rem var(--errorColor);
+  }
+
+  div {
+    width: calc(var(--u) * 120);
+    aspect-ratio: 1;
+    background: var(--skeletonColor);
+  }
+
+  figcaption {
+    width: fit-content;
+    margin-top: var(--s1);
+    background: var(--errorSurfaceColor);
+    color: var(--errorColor);
+    font-size: var(--textCaption);
+    line-height: var(--lineHeight);
+    text-decoration: line-through;
+    text-decoration-color: var(--errorColor);
+  }
 }

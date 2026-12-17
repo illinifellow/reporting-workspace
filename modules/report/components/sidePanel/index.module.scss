@@ -84,6 +84,18 @@
     color: var(--mutedTextColor);
     font-size: var(--textMeta);
     font-variant-numeric: tabular-nums;
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
   }
 
   .body {
@@ -260,8 +272,16 @@
       height: var(--s2);
       cursor: row-resize;
 
+      /* The line the report body and the panel part on: the ground's black at rest, green on hover
+         and while dragged, as in the wide layout's left edge. */
       &::before {
         inset: calc((var(--s2) - var(--guideLineWidth)) / 2) 0;
+        background: var(--groundColor);
+      }
+
+      &:hover::before,
+      &[data-dragging]::before {
+        background: var(--guideLineColor);
       }
     }
   }

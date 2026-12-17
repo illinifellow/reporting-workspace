@@ -40,7 +40,10 @@ export const StatusChip = ({
       ) : status === "unread" ? (
         <span className={styles.dot} aria-hidden={"true"} />
       ) : null}
-      <span className={"truncate"}>{strings.statuses[status]}</span>
+      {/* Keyed by status, so a changed status brings its word in on the enter motion. */}
+      <span key={status} className={classnames(styles.word, "truncate")}>
+        {strings.statuses[status]}
+      </span>
       {status === "on_hold" && holdUntil ? (
         <span className={`${styles.countdown} mono`}>
           · {formatHoldLeft(holdUntil, now)}

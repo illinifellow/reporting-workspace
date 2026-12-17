@@ -1,6 +1,6 @@
 /**
  * Rules of key image blocks on real editor states (the editor's own schema): moving, the
- * select-then-delete guard, "Set as caption", where a caret or a drop puts an image, and the
+ * select-then-delete guard, "Set as caption", where a caret, a drop or no caret puts an image, and the
  * Latin-only guard on every transaction. Breaks if deleting text next to an image takes it along,
  * an image moves out of order, a caption is set from the wrong paragraph, a drop lands inside a
  * paragraph, a wrapped heading or a list item, a dragged image lands anywhere but a block boundary or
@@ -14,6 +14,7 @@ import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
 import {
   captionBlockOf,
   dropBoundaryAt,
+  keyImageFallbackPoint,
   keyImageIdsOf,
   keyImageInsertPoint,
   moveKeyImage,
@@ -301,5 +302,45 @@ describe("dragging a key image by its frame", () => {
     expect(
       moveTopBlock(state, from, from + state.doc.child(1).nodeSize),
     ).toBeNull();
+  });
+});
+
+describe("a key image without a caret goes after the Findings section", () => {
+  const heading = (level: number, text: string) => ({
+    type: "heading",
+    attrs: { level },
+    content: [{ type: "text", text }],
+  });
+
+  test("after the section's last block, its parts included", () => {
+    const state = stateOf(
+      heading(2, "Technique"),
+      paragraph("sagittal"),
+      heading(2, "Findings:"),
+      paragraph("L4-L5 bulge"),
+      heading(3, "Alignment"),
+      paragraph("normal"),
+      heading(2, "Impression"),
+      paragraph("mild"),
+    );
+    let impressionAt = 0;
+    state.doc.forEach((node, offset) => {
+      if (node.textContent === "Impression") impressionAt = offset;
+    });
+    expect(keyImageFallbackPoint(state.doc, 2, "Findings")).toBe(impressionAt);
+  });
+
+  test("a report without the section takes it at its end", () => {
+    const state = stateOf(heading(2, "Impression"), paragraph("mild"));
+    expect(keyImageFallbackPoint(state.doc, 2, "Findings")).toBe(
+      state.doc.content.size,
+    );
+  });
+
+  test("a Findings section at the end takes it at the end", () => {
+    const state = stateOf(heading(2, "findings"), paragraph("text"));
+    expect(keyImageFallbackPoint(state.doc, 2, "Findings")).toBe(
+      state.doc.content.size,
+    );
   });
 });

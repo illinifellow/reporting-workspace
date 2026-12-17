@@ -11,7 +11,6 @@ import { useAppSelector } from "@/store/hooks";
 export const HelpButton = () => (
   <CommandButton
     id={"voice.help"}
-    size={"small"}
     active={useAppSelector(selectVoiceHelpOpen)}
     className={styles.help}
   />

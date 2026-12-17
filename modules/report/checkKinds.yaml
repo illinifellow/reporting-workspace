@@ -1,0 +1,20 @@
+# How a card of the Checks panel names what it is about. An AI suggestion gets its kind from its edit
+# (`delete` removes stray text, `remark` only points at a place, `fix` rewrites wording), refined by
+# the first rule whose word appears in its explanation (lowercase, whole or start of a word). The
+# rule-based checks have a kind of their own. Labels live in `strings.yaml` (`panels.kind<Kind>`).
+assist:
+  delete: stray
+  remark: remark
+  fix: wording
+rules:
+  - kind: typo
+    words: [typo, spelling, misspell, dictation, transcription, misheard]
+  - kind: side
+    words: [laterality, left, right]
+  - kind: contradiction
+    words: [contradict, inconsistent, conflict, mismatch]
+  - kind: terminology
+    words: [terminology, nomenclature, term]
+laterality: side
+signCheck: missing
+warning: image

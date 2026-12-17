@@ -1116,7 +1116,9 @@ export const matchMeaning = (
         entries.map((name) => ({
           commandId,
           fixed: {},
-          parts: meaningParts(name),
+          // A title or short name in the matched form, as what is said is: a title ending in a
+          // filler word ("… now") must fit what was said with that filler dropped.
+          parts: meaningParts(matchForm(name)),
         })),
       ),
     ];

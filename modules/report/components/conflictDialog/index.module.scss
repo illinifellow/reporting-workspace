@@ -92,6 +92,18 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--s3);
     min-height: 0;
+
+    /* Fades in when it appears, out before it unmounts. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
   }
 
   .side {

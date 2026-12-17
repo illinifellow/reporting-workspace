@@ -14,6 +14,7 @@
  *
  * Impersonal: every word arrives as a prop from the consumer's `strings.yaml`.
  */
+import { Presence } from "@/components/presence";
 import classnames from "classnames";
 import { IoIosClose } from "react-icons/io";
 import { LuCheck } from "react-icons/lu";
@@ -245,16 +246,22 @@ const Field = ({
             : undefined
         }
       >
-        {hasValue && !inputDisabled && !inputRest.readOnly ? (
-          <button
-            type={"button"}
-            className={styles.close}
-            onClick={handleClear}
-            aria-label={clearInputAriaLabel ?? ""}
-          >
-            <IoIosClose />
-          </button>
-        ) : null}
+        <Presence<HTMLButtonElement>
+          open={hasValue && !inputDisabled && !inputRest.readOnly}
+        >
+          {({ ref, exitProps }) => (
+            <button
+              ref={ref}
+              {...exitProps}
+              type={"button"}
+              className={styles.close}
+              onClick={handleClear}
+              aria-label={clearInputAriaLabel ?? ""}
+            >
+              <IoIosClose />
+            </button>
+          )}
+        </Presence>
         <input
           ref={inputRef}
           type={inputType ?? "text"}
@@ -308,9 +315,13 @@ const Field = ({
         ) : null}
         {rightAdornment}
       </span>
-      {errorMessage ? (
-        <span className={styles.error}>{errorMessage}</span>
-      ) : null}
+      <Presence<HTMLSpanElement, typeof errorMessage> value={errorMessage}>
+        {({ ref, exitProps }, message) => (
+          <span ref={ref} {...exitProps} className={styles.error}>
+            {message}
+          </span>
+        )}
+      </Presence>
     </label>
   );
 };

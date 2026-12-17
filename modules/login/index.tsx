@@ -170,7 +170,7 @@ export const Login = ({
           type={"submit"}
           disabled={blocked || !password}
         >
-          {pending ? <Spinner label={strings.pending} /> : null}
+          <Spinner label={strings.pending} shown={pending} />
           <span>{pending ? strings.pending : strings.submit}</span>
         </button>
         <LanguageSwitch label={strings.languageLabel} />

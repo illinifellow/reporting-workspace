@@ -10,7 +10,7 @@
  * element with no exit motion unmounts at once. Reopening while it leaves keeps it and drops the
  * mark, so the stylesheet carries it back.
  */
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { useIsomorphicLayoutEffect } from "@/components/layouteffect";
 
 /** What {@link usePresence} returns. */
@@ -19,8 +19,9 @@ export interface Presence<T extends Element> {
   mounted: boolean;
   /** Whether it is leaving: closed, its exit motion still playing. */
   exiting: boolean;
-  /** Goes on the element whose animations the unmount waits for. */
-  ref: RefObject<T>;
+  /** Goes on the element whose animations the unmount waits for; a caller merging it with a ref
+   * of its own may set it. */
+  ref: MutableRefObject<T | null>;
   /** Spread on that element: `data-exiting` while it leaves, nothing otherwise. */
   exitProps: { "data-exiting"?: true };
 }
@@ -34,7 +35,7 @@ export interface Presence<T extends Element> {
 export const usePresence = <T extends Element = HTMLElement>(
   open: boolean,
 ): Presence<T> => {
-  const ref = useRef<T>(null);
+  const ref = useRef<T | null>(null);
   const [mounted, setMounted] = useState(open);
   const exiting = mounted && !open;
   useIsomorphicLayoutEffect(() => {
@@ -61,4 +62,41 @@ export const usePresence = <T extends Element = HTMLElement>(
     ref,
     exitProps: exiting ? { "data-exiting": true } : {},
   };
+};
+
+/** Props of {@link Presence}. */
+export interface PresenceProps<T extends Element, V> {
+  /** Whether the element should show. Default: whether `value` is present. */
+  open?: boolean;
+  /**
+   * What the element shows. It counts as present unless undefined, null, false or empty; while
+   * the element leaves, `children` keeps getting the last present value.
+   */
+  value?: V | null | false;
+  /** Draws the element from the presence state (`ref` and `exitProps` go on its root) and value. */
+  children: (presence: Presence<T>, value: NonNullable<V>) => ReactNode;
+}
+
+/**
+ * {@link usePresence} as a component, for an element drawn inside a loop or beside others whose
+ * render cannot hold a hook of its own (a section's body, a status bar slot), or one whose
+ * content is gone by the time it closes (an error message cleared).
+ *
+ * @param props - {@link PresenceProps}.
+ * @returns What `children` draws while the element is mounted, nothing once it has left.
+ */
+export const Presence = <T extends Element = HTMLElement, V = undefined>({
+  open,
+  value,
+  children,
+}: PresenceProps<T, V>): ReactNode => {
+  const shown =
+    open ??
+    (value !== undefined && value !== null && value !== false && value !== "");
+  const lastValue = useRef(value);
+  if (shown && value !== undefined && value !== null) lastValue.current = value;
+  const presence = usePresence<T>(shown);
+  return presence.mounted
+    ? children(presence, lastValue.current as NonNullable<V>)
+    : null;
 };

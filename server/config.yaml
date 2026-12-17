@@ -30,7 +30,19 @@ session:
 defaultUser:
   displayName: John Doe
   handle: john.doe
+  # Professional title signed after the name on reports ("MD"); empty: none. Seeded on boot only while
+  # the profile has never had one: a title the user set or cleared is kept.
+  title: MD
   avatarSeed: "John Doe"
+
+# The organization seeded on boot when none exists; every user without one is put into it. Its logo
+# lives only in object storage as `organization-logos/<id>.png` (put there once by hand), is served
+# publicly and printed on report PDFs; without that file the route answers 404 and the PDF header
+# has no logo.
+organization:
+  name: Hospital Name
+  address: 100 Main Street, Springfield
+  email: reports@hospital.example
 
 report:
   # How long a signed report stays on hold and can be reopened.
@@ -124,9 +136,9 @@ userState:
   maxValueBytes: 65536
 
 llm:
-  # Provider used when the LLM_PROVIDER environment variable is unset: gemini (the deployed stand,
-  # key in GEMINI_API_KEY), fake (deterministic, tests and e2e) or claude-local (Claude Code on the
-  # developer's own machine only).
+  # Provider used when the LLM_PROVIDER environment variable is unset: anthropic (Claude API, key in
+  # ANTHROPIC_API_KEY), gemini (the deployed stand, key in GEMINI_API_KEY), fake (deterministic,
+  # tests and e2e) or claude-local (Claude Code on the developer's own machine only).
   provider: fake
   # A call slower than this fails with 502 LLM_FAILED.
   timeoutSeconds: 15
@@ -145,6 +157,13 @@ llm:
       ]
     # Waits before the whole round is tried again when every model refused it, within timeoutSeconds.
     retryMs: [1500, 4000]
+  anthropic:
+    # Model of every call unless its task names its own (llm.review.anthropicModel).
+    model: claude-haiku-5-5
+    # Thinking effort of the conclusion and the voice planner (low, medium, high, xhigh, max).
+    effort: low
+    # Longest answer, in tokens.
+    maxTokens: 16000
   claudeLocal:
     command: claude
     model: sonnet
@@ -171,6 +190,9 @@ llm:
     thinkingLevel: high
     # Claude Code model of the claude-local provider.
     claudeModel: opus
+    # Thinking effort of the anthropic provider; set anthropicModel to use another model than
+    # llm.anthropic.model for the review.
+    anthropicEffort: medium
     # Free-tier flash models with thinking answered a one-line probe in 67-169 s on 17.12.
     timeoutSeconds: 60
     maxSuggestions: 50

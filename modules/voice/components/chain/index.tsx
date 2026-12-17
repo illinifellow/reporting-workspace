@@ -5,7 +5,8 @@
  *
  * Impersonal: steps, words and marks come through props.
  */
-import type { ComponentType, SVGProps } from "react";
+import { useRef, type ComponentType, type SVGProps } from "react";
+import { usePresence } from "@/components/presence";
 import {
   LuBan,
   LuCheck,
@@ -48,21 +49,27 @@ const MARKS: Record<ChainState, ComponentType<SVGProps<SVGSVGElement>>> = {
 
 /**
  * @param props - See {@link VoiceChainProps}.
- * @returns The chain, or nothing without steps and without a miss.
+ * @returns The chain, or nothing without steps and without a miss (once it has faded out).
  */
-export const VoiceChain = ({ steps, missed, label }: VoiceChainProps) =>
-  steps.length || missed ? (
-    <div className={styles.chain}>
-      {steps.length ? (
+export const VoiceChain = ({ steps, missed, label }: VoiceChainProps) => {
+  const shown = !!(steps.length || missed);
+  const { mounted, ref, exitProps } = usePresence<HTMLDivElement>(shown);
+  const last = useRef({ steps, missed });
+  if (shown) last.current = { steps, missed };
+  if (!mounted) return null;
+  const { steps: shownSteps, missed: shownMissed } = last.current;
+  return (
+    <div ref={ref} className={styles.chain} {...exitProps}>
+      {shownSteps.length ? (
         <ol className={styles.steps} aria-label={label}>
-          {steps.map((step) => {
+          {shownSteps.map((step) => {
             const Mark = MARKS[step.state];
             return (
               <li
                 key={step.id}
                 className={styles.step}
                 data-state={step.state}
-                title={step.hint}
+                data-hint={step.hint}
               >
                 <span className={styles.label}>{step.label}</span>
                 <Mark className={styles.mark} aria-label={step.hint} />
@@ -71,17 +78,18 @@ export const VoiceChain = ({ steps, missed, label }: VoiceChainProps) =>
           })}
         </ol>
       ) : null}
-      {missed ? (
+      {shownMissed ? (
         <p className={styles.missed} role={"status"}>
-          <span>{missed.title}</span>
-          {missed.suggestions.length ? (
+          <span>{shownMissed.title}</span>
+          {shownMissed.suggestions.length ? (
             <span className={styles.try}>
-              {missed.tryLabel} {missed.suggestions.join(" · ")}
+              {shownMissed.tryLabel} {shownMissed.suggestions.join(" · ")}
             </span>
           ) : null}
         </p>
       ) : null}
     </div>
-  ) : null;
+  );
+};
 
 export default VoiceChain;

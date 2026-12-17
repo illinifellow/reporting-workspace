@@ -4,13 +4,24 @@
  * highlight kinds at the bottom.
  */
 .card {
-  /* The glyph sits on the title's first line optical centre, however many lines the title takes. */
+  gap: var(--s1);
+
+  /* The head line: the kind's glyph, where it points (a mono chip), what kind it is. */
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  /* The glyph carries the severity by its colour alone. */
   .cardIcon {
-    align-self: flex-start;
     width: var(--iconSize);
     height: var(--iconSize);
     flex: none;
-    margin-top: calc((1lh - var(--iconSize)) / 2);
     color: var(--mutedTextColor);
   }
 
@@ -26,10 +37,78 @@
     color: var(--accentColor);
   }
 
+  .where {
+    flex: 0 1 auto;
+  }
+
+  /* What kind of check it is: after the proposal, in the secondary tone. */
+  .label {
+    flex: 1;
+    min-width: 0;
+    color: var(--secondaryTextColor);
+    line-height: var(--leadSnug);
+  }
+
+  /* The change itself, the card's focus and its first line: in the report face at the body size,
+     semibold in the text tone, as every diff marks it. */
+  .change {
+    margin: 0;
+    color: var(--textColor);
+    font-weight: 600;
+    font-family: var(--monoFont);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
+    overflow-wrap: anywhere;
+  }
+
+  /* A remark's suggested wording leads the card as the change does. */
+  .wording {
+    margin: 0;
+    color: var(--textColor);
+    font-weight: 600;
+  }
+
+  /* The explanation, quieter: two lines at most, the whole of it in the hover hint. */
+  .explain {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--secondaryTextColor);
+    font-size: var(--textCaption);
+  }
+
+  /* Small and quiet, on one line at the card's end. */
   .cardActions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--s1);
     margin-top: var(--s1);
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  /* Two alternatives as one segmented pair: joined plates, the seam a hairline of the panel. */
+  .choices {
+    display: inline-flex;
+    gap: 1px;
+
+    > :not(:first-child) {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+
+    > :not(:last-child) {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
   }
 
   /* A card that knows its place in the text answers the pointer: a ring, and the place shown. */
@@ -37,6 +116,17 @@
     outline: 1px solid var(--lineColor);
     outline-offset: -1px;
   }
+}
+
+/* The diff marks, as every diff marks text; top level because `composes` takes a single-class
+   block. */
+.removed {
+  composes: diffRemoved from global;
+}
+
+.added {
+  composes: diffAdded from global;
+  text-decoration: none;
 }
 
 .legend {

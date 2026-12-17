@@ -51,10 +51,11 @@
     color: var(--mutedTextColor);
   }
 
+  /* The heading and its body; the step between them is the body's own top margin, so it folds
+     away with the body instead of standing alone. */
   .section {
     display: flex;
     flex-direction: column;
-    gap: var(--s2);
     min-width: 0;
   }
 
@@ -101,11 +102,45 @@
       flex: none;
       text-transform: none;
       letter-spacing: var(--monoTracking);
+      transition: opacity var(--motionEnter) var(--easeStandard);
+
+      @starting-style {
+        opacity: 0;
+      }
+
+      &[data-exiting] {
+        opacity: 0;
+        transition-duration: var(--motionExit);
+      }
     }
   }
 
+  /* Unfolds from nothing to its own height and folds back to nothing before it unmounts. */
   .body {
+    interpolate-size: allow-keywords;
     min-width: 0;
+    height: auto;
+    margin-top: var(--s2);
+    /* Clipped only along the fold, with room for a focus ring at the edge. */
+    overflow-y: clip;
+    overflow-clip-margin: var(--focusRingWidth);
+    transition:
+      height var(--motionEnter) var(--easeStandard),
+      margin-top var(--motionEnter) var(--easeStandard),
+      opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      height: 0;
+      margin-top: 0;
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      height: 0;
+      margin-top: 0;
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
   }
 
   /* Key/value rows, one chip high and one step apart: the label, a dashed leader, the value at
@@ -220,10 +255,23 @@
     flex-direction: column;
     min-width: 0;
 
-    /* Its head line never runs past the card: when the tag, accession and date do not fit, the
-       date wraps onto a line of its own at the trailing end (the leader gives way first). */
+    /* Its head line stays one line and never runs past the card: as it narrows the leader gives way
+       first, down to no dot at all; then the accession is cut with an ellipsis; the date is never
+       cut and never wraps. */
     > .row:first-child {
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+
+      .leader {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .accession {
+        flex: 0 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
 
     .value {
@@ -286,7 +334,7 @@
     // A small capital label with one inset on every side.
     margin-right: var(--s2);
     padding: var(--s1);
-    border-radius: var(--radiusSmall);
+    border-radius: var(--radiusControl);
     background: var(--hoverColor);
     color: var(--secondaryTextColor);
     font-family: var(--chipFont);
@@ -304,7 +352,7 @@
     }
   }
 
-  /* A study's accession and date are never cut: the leader between them gives way first. */
+  /* A study's accession: whole while the line has room; the study head line cuts it last, after its leader. */
   .accession {
     display: block;
     flex: none;

@@ -21,6 +21,7 @@ import {
 } from "@/modules/laterality/analyze";
 import { lateralityActions } from "@/modules/laterality/reducer";
 import { selectOpenLateralityIssues } from "@/modules/laterality/selectors";
+import { CHECK_ID_PREFIX } from "@/modules/report/checkIds";
 import {
   highlight,
   rangeOfQuote,
@@ -33,9 +34,6 @@ import type { RootState } from "@/store/state";
 
 /** Highlight ids of the remarks shown now. */
 let shown: string[] = [];
-
-/** Prefix of laterality highlight ids. */
-export const LATERALITY_HIGHLIGHT_PREFIX = "laterality:";
 
 /**
  * Puts the "please re-check" highlight on every open remark (and takes off the old ones).
@@ -53,7 +51,7 @@ export const syncHighlights = (issues: LateralityIssue[]): void => {
       "recheck",
       range.from,
       range.to,
-      `${LATERALITY_HIGHLIGHT_PREFIX}${issue.id}`,
+      `${CHECK_ID_PREFIX.laterality}${issue.id}`,
     );
     if (id) shown.push(id);
   }
@@ -115,7 +113,10 @@ export const lateralityEffects = (): ForkEffect[] => [
     analyzeSaga,
   ),
   takeEvery(lateralityActions.FIX.type, fixSaga),
-  takeEvery(lateralityActions.DISMISS.type, dismissSaga),
+  takeEvery(
+    [lateralityActions.DISMISS.type, lateralityActions.DISMISS_ALL.type],
+    dismissSaga,
+  ),
   takeEvery(caseActions.CLOSED.type, function* () {
     shown = [];
     yield put(lateralityActions.CLEARED());

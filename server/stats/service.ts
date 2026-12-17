@@ -26,6 +26,7 @@ import { userTimezone } from "@/server/stats/facts";
 import { addDays, localParts } from "@/server/stats/local";
 import {
   byStretchLength,
+  casesPerActiveHour,
   dayStretches,
   draftKept,
   expectedModel,
@@ -34,10 +35,12 @@ import {
   paceCurves,
   priorsOpened,
   secondLooks,
+  setAside,
   sittings,
   slowestReads,
   speedAgainstExpected,
   speedByHour,
+  speedByRegion,
   stratumOf,
   weeklyTotals,
   hourCounts,
@@ -259,7 +262,8 @@ const loadWithHistory = async (
 
 /**
  * Speed: actual against expected minutes per day or week, by local hour, by minutes of continuous
- * work, and reads in one sitting against interrupted ones.
+ * work and by region (to the 90th percentile), reads in one sitting against interrupted ones, cases
+ * set aside and finished later, and cases per active hour against the reader's earlier history.
  *
  * @param database - Database.
  * @param userId - User.
@@ -289,6 +293,16 @@ export const readSpeed = async (
     bucketMinutes,
     byStretch: byStretchLength(reads, bucketMinutes),
     sittings: sittings(reads, stratumOf),
+    byRegion: speedByRegion(reads),
+    setAside: setAside(
+      reads,
+      SERVER_CONFIG.readingIntervals.breakMinutes * 60_000,
+    ),
+    perHour: casesPerActiveHour(
+      reads,
+      history.filter((read) => read.localDate < window.from),
+      stepOf(range),
+    ),
   };
 };
 

@@ -53,6 +53,11 @@ export const lateralitySlice = createSlice({
       if (!state.data.dismissed.includes(action.payload.id))
         state.data.dismissed.push(action.payload.id);
     },
+    /** Dismisses several remarks at once (Dismiss all of the report strip). */
+    DISMISS_ALL: (state, action: PayloadAction<{ ids: string[] }>) => {
+      for (const id of action.payload.ids)
+        if (!state.data.dismissed.includes(id)) state.data.dismissed.push(id);
+    },
     CLEARED: () => LATERALITY_INITIAL_STATE,
   },
 });

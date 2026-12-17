@@ -197,6 +197,20 @@ export const assistSlice = createSlice({
         )
           suggestion.blockIndex -= 1;
     },
+    /** Several suggestions applied in one transaction (Fix all): each counts as accepted. */
+    SUGGESTIONS_APPLIED: (state, action: PayloadAction<{ ids: string[] }>) => {
+      const before = state.data.suggestions.length;
+      state.data.suggestions = state.data.suggestions.filter(
+        (suggestion) => !action.payload.ids.includes(suggestion.id),
+      );
+      state.data.accepted += before - state.data.suggestions.length;
+    },
+    /** Dismisses several suggestions at once (Dismiss all of the report strip). */
+    DISMISS_SUGGESTIONS: (state, action: PayloadAction<{ ids: string[] }>) => {
+      state.data.suggestions = state.data.suggestions.filter(
+        (suggestion) => !action.payload.ids.includes(suggestion.id),
+      );
+    },
     DISMISS_SUGGESTION: (state, action: PayloadAction<{ id: string }>) => {
       state.data.suggestions = state.data.suggestions.filter(
         (suggestion) => suggestion.id !== action.payload.id,

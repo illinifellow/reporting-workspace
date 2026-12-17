@@ -10,7 +10,10 @@ import type { ComponentType, InputHTMLAttributes } from "react";
 import Field from "@/components/field";
 
 /** Props of {@link Input}: native input attributes plus the Field extras. */
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+interface InputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "title"
+> {
   /** Glyph drawn inside the box at the leading edge. */
   Icon?: ComponentType;
   /** Text above the box. */

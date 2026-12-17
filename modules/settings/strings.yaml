@@ -15,6 +15,11 @@ en:
     name: Name
     nameDescription: As it is signed on your reports.
     handle: Handle
+    title: Title
+    titleDescription: Shown after your name on signed reports.
+    titlePlaceholder: MD, PhD
+    titleClear: Clear the title
+    organization: Organization
     role: Role
     roleDescription: Your role decides what you can do here. It comes from the password you signed in with.
     redraw: Draw a new picture

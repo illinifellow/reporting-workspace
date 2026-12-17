@@ -131,6 +131,8 @@ describe("changes against a baseline", () => {
     expect(diffMarks("Normal.", flattenDocument(current))).toEqual({
       added: [],
       removed: [],
+      addedImages: [],
+      removedImages: [],
     });
   });
 });

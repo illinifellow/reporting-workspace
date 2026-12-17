@@ -4,14 +4,26 @@
  * a card that shows its place in the text when pointed at, with the edit it proposes: Fix (an
  * unambiguous laterality fix) or two choices (keep left, keep right), the sign checks' and warnings'
  * edits (add or fill a section, Generate, write a caption, add text by an image — `proposals.ts`) or
- * Apply (an AI `fix` or `delete`; an AI `remark` has none), and Dismiss. A click on a highlighted phrase in the text opens its card.
- * A legend of the highlight kinds sits at the bottom.
+ * Apply (an AI `fix` or `delete`; an AI `remark` has none), and Dismiss. A click on a highlighted
+ * phrase in the text opens its card. A legend of the highlight kinds sits at the bottom. The panel
+ * closes by itself once its last check is resolved (`sagas/checksPanel.ts`).
  */
 import { useEffect, useRef } from "react";
-import { LuCircleCheck } from "react-icons/lu";
+import type { IconType } from "react-icons";
+import {
+  LuArrowLeftRight,
+  LuBookOpen,
+  LuCircleCheck,
+  LuEraser,
+  LuFilePlus,
+  LuImage,
+  LuMessageSquare,
+  LuPenLine,
+  LuSpellCheck,
+  LuSplit,
+} from "react-icons/lu";
 import { assistActions } from "@/modules/assist/reducer";
-import { formatUiString, useStrings } from "@/modules/i18n";
-import type { LateralityIssue } from "@/modules/laterality/analyze";
+import { useStrings } from "@/modules/i18n";
 import { lateralityActions } from "@/modules/laterality/reducer";
 import { selectOpenLateralityIssues } from "@/modules/laterality/selectors";
 import { resolveLateralityStrings } from "@/modules/laterality/strings";
@@ -31,7 +43,16 @@ import {
   SidePanelGroup,
   SidePanelPresence,
 } from "@/modules/report/components/sidePanel";
+import { CHECK_ID_PREFIX } from "@/modules/report/checkIds";
+import {
+  CHECK_KINDS_CONFIG,
+  type CheckKind,
+  sectionOf,
+  splitPlace,
+  suggestionKindOf,
+} from "@/modules/report/checkKinds";
 import { focusBlock, selectByQuote } from "@/modules/report/editor/bridge";
+import { lateralityCopy } from "@/modules/report/explain";
 import { reportActions } from "@/modules/report/reducer";
 import {
   selectOpenChecks,
@@ -43,39 +64,22 @@ import { SIGN_CHECK_CONFIG } from "@/modules/signcheck";
 import { resolveValidatorStrings } from "@/modules/validator/strings";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
-/** Prefixes of the highlight ids of each source (see the laterality and assist sagas). */
-const LATERALITY_PREFIX = "laterality:";
-const ASSIST_PREFIX = "assist:";
-
-/**
- * Fills a laterality remark's copy.
- *
- * @param issue - The remark.
- * @param strings - Laterality copy.
- * @returns Its title, body and the copy of each fix by its label key.
- */
-const lateralityCopy = (
-  issue: LateralityIssue,
-  strings: ReturnType<typeof resolveLateralityStrings>,
-) => {
-  const rule = strings.rules[issue.rule];
-  const params = {
-    ...issue.params,
-    structure:
-      strings.structures[issue.params.structure] ?? issue.params.structure,
-    section: strings.sections[issue.params.section] ?? issue.params.section,
-  };
-  return {
-    title: rule.title,
-    body: formatUiString(rule.body, params),
-    fixes: Object.fromEntries(
-      Object.entries(rule.fixes ?? {}).map(([key, text]) => [
-        key,
-        formatUiString(text, params),
-      ]),
-    ),
-  };
+/** The glyph of each kind of check. */
+const KIND_ICONS: Record<CheckKind, IconType> = {
+  typo: LuSpellCheck,
+  stray: LuEraser,
+  wording: LuPenLine,
+  remark: LuMessageSquare,
+  side: LuArrowLeftRight,
+  contradiction: LuSplit,
+  terminology: LuBookOpen,
+  missing: LuFilePlus,
+  image: LuImage,
 };
+
+/** The copy key of each kind's label. */
+const kindKey = (kind: CheckKind) =>
+  `kind${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
 
 /**
  * @param props.presence - The report pane's presence of the panel (its slide in and out), or omitted.
@@ -119,6 +123,12 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
       .map((issue) => ({ ...issue, description: describe(issue.code) })),
   ];
   const { count } = useAppSelector(selectOpenChecks);
+  const document = report.data.unsavedDocument ?? report.data.savedDocument;
+  // A section a check points into names its place; a missing section has none.
+  const placeOf = (blockIndex: number | null | undefined) =>
+    blockIndex === null || blockIndex === undefined
+      ? null
+      : sectionOf(document, blockIndex);
   // A lone group carries no heading; the AI suggestions never carry one.
   const shownGroups = [
     errors,
@@ -159,17 +169,14 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
               <CheckCard
                 key={error.code}
                 tone={"error"}
-                title={error.description}
+                Icon={KIND_ICONS[CHECK_KINDS_CONFIG.signCheck]}
+                label={error.description}
                 actions={
                   editable
                     ? signCheckActions({
                         code: error.code,
                         blockIndex: error.blockIndex,
-                        blockCount:
-                          (
-                            report.data.unsavedDocument ??
-                            report.data.savedDocument
-                          )?.content?.length ?? 0,
+                        blockCount: document?.content?.length ?? 0,
                         clinicalHistory: report.data.clinicalHistory,
                         onGenerate: canGenerate
                           ? () => dispatch(assistActions.CONCLUSION_REQUESTED())
@@ -193,9 +200,12 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
               <CheckCard
                 key={warning.id}
                 tone={"warning"}
-                title={validatorStrings.warnings[warning.code].title}
+                Icon={KIND_ICONS[CHECK_KINDS_CONFIG.warning]}
+                where={placeOf(warning.blockIndex)}
+                label={validatorStrings.warnings[warning.code].title}
                 body={validatorStrings.warnings[warning.code].body}
                 onReveal={() => focusBlock(warning.blockIndex)}
+                choices={warning.code === "imageWithoutText"}
                 actions={
                   editable
                     ? warningActions(
@@ -213,13 +223,25 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
           <SidePanelGroup title={heading(lateralityStrings.group)}>
             {laterality.map((issue) => {
               const copy = lateralityCopy(issue, lateralityStrings);
+              const fixes = issue.fixes ?? [];
+              // One clear fix shows its edit; two choices leave it to the reader.
+              const change =
+                fixes.length === 1
+                  ? { removed: fixes[0].quote, added: fixes[0].replacement }
+                  : null;
               return (
                 <CheckCard
                   key={issue.id}
-                  id={`${LATERALITY_PREFIX}${issue.id}`}
-                  focused={focused === `${LATERALITY_PREFIX}${issue.id}`}
+                  id={`${CHECK_ID_PREFIX.laterality}${issue.id}`}
+                  focused={
+                    focused === `${CHECK_ID_PREFIX.laterality}${issue.id}`
+                  }
                   tone={issue.severity === "info" ? "info" : "warning"}
-                  title={copy.title}
+                  Icon={KIND_ICONS[CHECK_KINDS_CONFIG.laterality]}
+                  where={placeOf(issue.blockIndex)}
+                  label={copy.title}
+                  change={change}
+                  choices={fixes.length === 2}
                   body={copy.body}
                   onReveal={
                     issue.quote
@@ -228,23 +250,21 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
                   }
                   actions={
                     editable
-                      ? (issue.fixes ?? []).map(
-                          (fix, index): CheckCardAction => ({
-                            // One clear fix is "Fix" with its edit as the hint; choices name themselves.
-                            label:
-                              fix.label === "fix"
-                                ? strings.panels.fix
-                                : (copy.fixes[fix.label] ?? fix.label),
-                            hint:
-                              fix.label === "fix"
-                                ? copy.fixes[fix.label]
-                                : undefined,
-                            onPress: () =>
-                              dispatch(
-                                lateralityActions.FIX({ id: issue.id, index }),
-                              ),
-                          }),
-                        )
+                      ? fixes.map((fix, index): CheckCardAction => ({
+                          // One clear fix is "Fix" with its edit as the hint; choices name themselves.
+                          label:
+                            fix.label === "fix"
+                              ? strings.panels.fix
+                              : (copy.fixes[fix.label] ?? fix.label),
+                          hint:
+                            fix.label === "fix"
+                              ? copy.fixes[fix.label]
+                              : undefined,
+                          onPress: () =>
+                            dispatch(
+                              lateralityActions.FIX({ id: issue.id, index }),
+                            ),
+                        }))
                       : undefined
                   }
                   dismiss={{
@@ -259,55 +279,64 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
         ) : null}
         {suggestions.length ? (
           <SidePanelGroup>
-            {suggestions.map((suggestion) => (
-              <CheckCard
-                key={suggestion.id}
-                id={`${ASSIST_PREFIX}${suggestion.id}`}
-                focused={focused === `${ASSIST_PREFIX}${suggestion.id}`}
-                tone={"suggestion"}
-                title={suggestion.problem}
-                body={
-                  suggestion.kind === "fix"
-                    ? formatUiString(strings.panels.replaceWith, {
-                        text: suggestion.replacement,
-                      })
-                    : suggestion.kind === "delete"
-                      ? formatUiString(strings.panels.removeText, {
-                          text: suggestion.quote,
-                        })
-                      : suggestion.replacement
-                        ? formatUiString(strings.panels.suggestedWording, {
-                            text: suggestion.replacement,
-                          })
-                        : undefined
-                }
-                onReveal={() =>
-                  selectByQuote(suggestion.quote, suggestion.blockIndex)
-                }
-                actions={
-                  editable && suggestion.kind !== "remark"
-                    ? [
-                        {
-                          label: strings.panels.apply,
-                          onPress: () =>
-                            dispatch(
-                              assistActions.APPLY_SUGGESTION({
-                                id: suggestion.id,
-                              }),
-                            ),
-                        },
-                      ]
-                    : undefined
-                }
-                dismiss={{
-                  label: strings.panels.dismiss,
-                  onPress: () =>
-                    dispatch(
-                      assistActions.DISMISS_SUGGESTION({ id: suggestion.id }),
-                    ),
-                }}
-              />
-            ))}
+            {suggestions.map((suggestion) => {
+              const { where, text } = splitPlace(suggestion.problem);
+              const kind = suggestionKindOf(suggestion.kind, text);
+              return (
+                <CheckCard
+                  key={suggestion.id}
+                  id={`${CHECK_ID_PREFIX.assist}${suggestion.id}`}
+                  focused={
+                    focused === `${CHECK_ID_PREFIX.assist}${suggestion.id}`
+                  }
+                  tone={"suggestion"}
+                  Icon={KIND_ICONS[kind]}
+                  where={where}
+                  label={strings.panels[kindKey(kind)]}
+                  change={
+                    suggestion.kind === "fix"
+                      ? {
+                          removed: suggestion.quote,
+                          added: suggestion.replacement,
+                        }
+                      : suggestion.kind === "delete"
+                        ? { removed: suggestion.quote }
+                        : null
+                  }
+                  wording={
+                    suggestion.kind === "remark"
+                      ? suggestion.replacement || undefined
+                      : undefined
+                  }
+                  body={text}
+                  onReveal={() =>
+                    selectByQuote(suggestion.quote, suggestion.blockIndex)
+                  }
+                  actions={
+                    editable && suggestion.kind !== "remark"
+                      ? [
+                          {
+                            label: strings.panels.apply,
+                            onPress: () =>
+                              dispatch(
+                                assistActions.APPLY_SUGGESTION({
+                                  id: suggestion.id,
+                                }),
+                              ),
+                          },
+                        ]
+                      : undefined
+                  }
+                  dismiss={{
+                    label: strings.panels.dismiss,
+                    onPress: () =>
+                      dispatch(
+                        assistActions.DISMISS_SUGGESTION({ id: suggestion.id }),
+                      ),
+                  }}
+                />
+              );
+            })}
           </SidePanelGroup>
         ) : null}
       </div>

@@ -1,11 +1,18 @@
 /**
- * One card of the Checks panel: a toned title, an explanation, up to two proposed actions (Fix, Apply,
- * or two choices when the right answer is open) and Dismiss. Pointing at the card shows its place in
- * the text (`onReveal`) and rings the card.
- * Impersonal: every word and handler comes from the caller.
+ * One card of the Checks panel, calm and scannable: the proposed text first and strongest, the
+ * change as a diff in the report face (the quoted text struck through, the replacement added), or
+ * the suggested wording of a remark; then a head line in the secondary tone naming where the check
+ * points (a small mono chip, "Findings · C2-3") and what kind of check it is (a short label and a
+ * glyph of the kind, coloured by severity); then the explanation, quieter and clamped to two lines
+ * with the whole text as the hover hint; and the
+ * actions on one line at the end: the main one in the positive green, Dismiss quiet, two choices
+ * (keep left, keep right) as one segmented pair. Pointing at the card shows its place in the text
+ * (`onReveal`) and rings the card.
+ * Impersonal: every word, glyph and handler comes from the caller.
  */
-import { LuInfo, LuSparkles, LuTriangleAlert } from "react-icons/lu";
-import Button from "@/components/button";
+import type { IconType } from "react-icons";
+import Button, { MINI } from "@/components/button";
+import { InfoChip } from "@/components/infoChip";
 import styles from "@/modules/report/components/checks/index.module.scss";
 import { SIDE_PANEL_ROW } from "@/modules/report/components/sidePanel";
 
@@ -17,29 +24,41 @@ export interface CheckCardAction {
   onPress: () => void;
 }
 
+/** The edit a card proposes, shown as a diff. */
+export interface CheckCardChange {
+  /** The text the edit takes out (struck through), or omitted. */
+  removed?: string;
+  /** The text it puts in (marked added), or omitted. */
+  added?: string;
+}
+
 /** Props of {@link CheckCard}. */
 export interface CheckCardProps {
   /** Highlight id of the remark (a click on the phrase in the text focuses the card). */
   id?: string;
   focused?: boolean;
-  /** `error` blocks signing; `warning`, `info`, `suggestion` do not. */
+  /** `error` blocks signing; `warning`, `info`, `suggestion` do not. Colours the glyph only. */
   tone: "error" | "warning" | "info" | "suggestion";
-  title: string;
+  /** Glyph of the check's kind. */
+  Icon: IconType;
+  /** Where the check points ("Findings · C2-3"), or omitted. */
+  where?: string | null;
+  /** What kind of check it is, a few words. */
+  label: string;
+  /** The proposed edit as a diff, or omitted. */
+  change?: CheckCardChange | null;
+  /** A remark's suggested wording (plain text, no diff), or omitted. */
+  wording?: string;
+  /** The explanation, clamped to two lines; the whole text is the hover hint. */
   body?: string;
   /** Shows the card's place in the text; called when the pointer comes onto the card. */
   onReveal?: () => void;
   /** Proposed actions, at most two, in order; the first is the main one. */
   actions?: CheckCardAction[];
+  /** Whether the two actions are alternatives (a segmented pair) rather than a main and a second. */
+  choices?: boolean;
   dismiss?: CheckCardAction;
 }
-
-/** Glyph per tone. */
-const ICONS = {
-  error: LuTriangleAlert,
-  warning: LuTriangleAlert,
-  info: LuInfo,
-  suggestion: LuSparkles,
-} as const;
 
 /**
  * @param props - {@link CheckCardProps}.
@@ -49,13 +68,19 @@ export const CheckCard = ({
   id,
   focused,
   tone,
-  title,
+  Icon,
+  where,
+  label,
+  change,
+  wording,
   body,
   onReveal,
   actions = [],
+  choices = false,
   dismiss,
 }: CheckCardProps) => {
-  const Icon = ICONS[tone];
+  const shown = actions.slice(0, 2);
+  const segmented = choices && shown.length === 2;
   return (
     <article
       className={`${SIDE_PANEL_ROW.row} ${styles.card}`}
@@ -65,26 +90,67 @@ export const CheckCard = ({
       data-reveals={onReveal ? true : undefined}
       onPointerEnter={onReveal}
     >
-      <h4 className={SIDE_PANEL_ROW.rowLine}>
+      {change && (change.removed || change.added) ? (
+        <p className={styles.change}>
+          {change.removed ? (
+            <del className={styles.removed}>{change.removed}</del>
+          ) : null}
+          {change.removed && change.added ? " " : null}
+          {change.added ? (
+            <ins className={styles.added}>{change.added}</ins>
+          ) : null}
+        </p>
+      ) : null}
+      {wording ? <p className={styles.wording}>{wording}</p> : null}
+      <h4 className={styles.head}>
         <Icon className={styles.cardIcon} aria-hidden={"true"} />
-        <span className={SIDE_PANEL_ROW.rowTitle}>{title}</span>
+        {where ? (
+          <InfoChip
+            className={styles.where}
+            data-hint={where}
+            data-hint-clipped
+          >
+            {where}
+          </InfoChip>
+        ) : null}
+        <span className={styles.label}>{label}</span>
       </h4>
-      {body ? <p className={SIDE_PANEL_ROW.rowBody}>{body}</p> : null}
-      {actions.length || dismiss ? (
+      {body ? (
+        <p className={styles.explain} data-hint={body} data-hint-clipped>
+          {body}
+        </p>
+      ) : null}
+      {shown.length || dismiss ? (
         <div className={styles.cardActions}>
-          {actions.slice(0, 2).map((action) => (
-            <Button
-              key={action.label}
-              variant={"secondary"}
-              size={"small"}
-              title={action.hint}
-              onClick={action.onPress}
-            >
-              {action.label}
-            </Button>
-          ))}
+          {segmented ? (
+            <span className={styles.choices} role={"group"}>
+              {shown.map((action) => (
+                <Button
+                  key={action.label}
+                  variant={"secondary"}
+                  size={MINI}
+                  data-hint={action.hint}
+                  onClick={action.onPress}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </span>
+          ) : (
+            shown.map((action, index) => (
+              <Button
+                key={action.label}
+                variant={index === 0 ? "positive" : "secondary"}
+                size={MINI}
+                data-hint={action.hint}
+                onClick={action.onPress}
+              >
+                {action.label}
+              </Button>
+            ))
+          )}
           {dismiss ? (
-            <Button variant={"ghost"} size={"small"} onClick={dismiss.onPress}>
+            <Button variant={"ghost"} size={MINI} onClick={dismiss.onPress}>
               {dismiss.label}
             </Button>
           ) : null}

@@ -23,6 +23,13 @@
  * display). Rapid target-to-target moves re-arm cleanly — the latest target wins
  * — because a stale leave only clears the hint it actually owns.
  *
+ * Two ways in, one timing: a component spreads {@link useHoverHint} onto its target, and any
+ * element anywhere (a table cell, a chip, a list row drawn in a loop) carries the attribute
+ * `data-hint` with its text, caught by one delegated listener on the document; the browser's
+ * native `title` tooltip is never used. `data-hint-clipped` beside it shows the hint only while
+ * the element's own text is cut by its box (an ellipsis), so a hint that repeats visible text
+ * appears only when the text is not whole.
+ *
  * Key dependencies: React only. Mount {@link HoverHintProvider} high in the shell
  * so both the hint targets anywhere in the app and the status-bar consumer sit
  * inside it.
@@ -44,6 +51,40 @@ import {
  * hints, short enough to feel responsive on a deliberate hover.
  */
 export const HOVER_HINT_DWELL_MS = 500;
+
+/** Attribute carrying an element's hint text, read by the delegated listener. */
+export const HINT_ATTRIBUTE = "data-hint";
+
+/** Attribute that limits the hint to the moments the element's text is clipped. */
+export const HINT_CLIPPED_ATTRIBUTE = "data-hint-clipped";
+
+/** An element under the pointer or focus and the hint it carries. */
+interface AttributeHint {
+  element: Element;
+  hint: string;
+}
+
+/**
+ * Finds the nearest element at or above `target` carrying a hint attribute.
+ *
+ * @param target - The event's target; anything other than an element yields `null`.
+ * @returns The element and its hint; `null` when none carries one, the text is empty, or the
+ *   element asks for a hint only when clipped and its text is whole.
+ */
+const findAttributeHint = (
+  target: EventTarget | null,
+): AttributeHint | null => {
+  const element =
+    target instanceof Element ? target.closest(`[${HINT_ATTRIBUTE}]`) : null;
+  const hint = element?.getAttribute(HINT_ATTRIBUTE);
+  if (!element || !hint) return null;
+  if (
+    element.hasAttribute(HINT_CLIPPED_ATTRIBUTE) &&
+    element.scrollWidth <= element.clientWidth
+  )
+    return null;
+  return { element, hint };
+};
 
 /**
  * The stable scheduling handlers a target uses to arm/cancel its own hint.
@@ -178,6 +219,38 @@ export const HoverHintProvider = ({ children }: HoverHintProviderProps) => {
     // that already replaced it must survive the older target's delayed leave.
     setActiveHint((current) => (current === hint ? null : current));
   }, []);
+
+  // Elements carrying `data-hint`: one listener per event on the document arms and clears their
+  // hints through the same timing as the hook's targets. Moving inside the element keeps its
+  // hint; moving to another element hands over to that one's hint, or to none.
+  useEffect(() => {
+    let current: AttributeHint | null = null;
+    const enter = (event: Event) => {
+      const next = findAttributeHint(event.target);
+      if (next?.element === current?.element) return;
+      if (current) dismissHint(current.hint);
+      current = next;
+      if (next) scheduleHint(next.hint);
+    };
+    const leave = (event: PointerEvent | FocusEvent) => {
+      if (!current) return;
+      const related = event.relatedTarget;
+      if (related instanceof Node && current.element.contains(related)) return;
+      dismissHint(current.hint);
+      current = null;
+    };
+    document.addEventListener("pointerover", enter);
+    document.addEventListener("pointerout", leave);
+    document.addEventListener("focusin", enter);
+    document.addEventListener("focusout", leave);
+    return () => {
+      document.removeEventListener("pointerover", enter);
+      document.removeEventListener("pointerout", leave);
+      document.removeEventListener("focusin", enter);
+      document.removeEventListener("focusout", leave);
+      if (current) dismissHint(current.hint);
+    };
+  }, [scheduleHint, dismissHint]);
 
   /** Clears any armed dwell timer when the provider unmounts. */
   useEffect(

@@ -372,6 +372,38 @@ describe("review", () => {
     ]);
   });
 
+  it("deletes only the later copy of a real sentence repeated in two paragraphs", () => {
+    const sentence = "Mild disc desiccation at L4-L5.";
+    const repeated: DocumentNode = {
+      type: "doc",
+      content: [
+        heading("Findings"),
+        paragraph(sentence),
+        paragraph("Normal alignment."),
+        paragraph(sentence),
+      ],
+    };
+    const suggestions = filterReview(
+      [
+        {
+          kind: "delete",
+          quote: sentence,
+          problem: "Repeated sentence.",
+          replacement: "",
+        },
+      ],
+      repeated,
+      [sentence, "Normal alignment.", sentence].join("\n"),
+    );
+    expect(
+      suggestions.map(({ kind, quote, blockIndex }) => [
+        kind,
+        quote,
+        blockIndex,
+      ]),
+    ).toEqual([["delete", sentence, 3]]);
+  });
+
   it("keeps problems that cannot be applied as remarks instead of dropping them", () => {
     const suggestions = filterReview(
       [
@@ -477,6 +509,8 @@ describe("review", () => {
       models: review.geminiModels,
       thinkingLevel: review.thinkingLevel,
       claudeModel: review.claudeModel,
+      anthropicModel: review.anthropicModel,
+      anthropicEffort: review.anthropicEffort,
       timeoutSeconds: review.timeoutSeconds,
     });
   });

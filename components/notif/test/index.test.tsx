@@ -66,8 +66,9 @@ describe("Notif", () => {
     expect(hiddenNotification).not.toHaveClass("_active");
   });
 
-  /** Pins a real, clickable link; fails when the way out is lost. */
-  it("offers the notification's link as a real, clickable way out", () => {
+  /** Pins a clickable way out as a small button; fails when it is lost or takes this tab. */
+  it("offers the notification's link as a button opening a new tab", () => {
+    const open = jest.spyOn(window, "open").mockReturnValue(null);
     render(
       <Notif
         notifications={[
@@ -85,20 +86,22 @@ describe("Notif", () => {
         ]}
       />,
     );
-    const link = screen.getByRole("link", { name: "Get the latest version" });
-    expect(link).toHaveAttribute(
-      "href",
-      "https://downloads.example.test/workspace",
+    fireEvent.click(
+      screen.getByRole("button", { name: "Get the latest version" }),
     );
     // A toast link leaves for an external host: it must not take the workspace's tab
     // with it, nor hand the opened page a handle back to this one.
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(open).toHaveBeenCalledWith(
+      "https://downloads.example.test/workspace",
+      "_blank",
+      expect.stringContaining("noopener"),
+    );
     expect(screen.getByText(/out of date/)).toBeInTheDocument();
+    open.mockRestore();
   });
 
-  /** Pins a plain message without a stray link; fails when an empty link renders. */
-  it("renders a plain message with no stray link when the notification carries none", () => {
+  /** Pins a plain message without a stray action; fails when an empty button renders. */
+  it("renders a plain message with no stray action when the notification carries none", () => {
     render(
       <Notif
         notifications={[
@@ -106,7 +109,7 @@ describe("Notif", () => {
         ]}
       />,
     );
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   /**

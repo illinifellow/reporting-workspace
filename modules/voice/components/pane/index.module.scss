@@ -41,6 +41,18 @@
     color: var(--secondaryTextColor);
     font-size: var(--textMeta);
     text-align: center;
+
+    /* Fades in when it appears, out before it unmounts. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
   }
 
   .scroller {

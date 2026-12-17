@@ -45,13 +45,15 @@ Every variable is optional for a local run. All are described in `.env.example`;
 - **`R2_ACCESS_KEY_ID`** — R2 API token access key id
 - **`R2_SECRET_ACCESS_KEY`** — R2 API token secret
 - **`R2_BUCKET`** — bucket name
-- **`LLM_PROVIDER`** — `gemini`, `fake` or `claude-local`; unset: `llm.provider` in `server/config.yaml` (`fake`)
+- **`LLM_PROVIDER`** — `anthropic`, `gemini`, `fake` or `claude-local`, one switch for every model call (conclusion, review, voice planner); unset: `llm.provider` in `server/config.yaml` (`fake`)
+- **`ANTHROPIC_API_KEY`** — Claude Console key (Settings → API keys); unset with `anthropic` and no other Anthropic credentials: AI buttons answer 503 `LLM_NOT_CONFIGURED`
 - **`GEMINI_API_KEY`** — Google AI Studio key (free tier works); unset: with `gemini`: AI buttons answer 503 `LLM_NOT_CONFIGURED`
 
 With none of the three password hashes set, sign-in answers 503 `AUTH_NOT_CONFIGURED`.
 
 ### Language-model providers
 
+- `anthropic` — the Claude API through the official SDK with structured outputs. Model and effort come from `llm.anthropic` (`claude-haiku-5-5`, effort `low`); the review takes `llm.review.anthropicEffort` (`medium`) and, when set, `llm.review.anthropicModel`. A refusal or a cut-off answer fails with 502 `LLM_FAILED`; token usage of every call is logged.
 - `gemini` — the deployed stand. The models in `llm.gemini.models` are tried in order; one that is missing, overloaded or out of quota passes the request to the next. A call slower than 15 s fails with 502 `LLM_FAILED`.
 - `fake` — deterministic answers from the request text (the conclusion is "Findings summarised: " plus the first sentence of Findings; the review suggests one change). For tests and local runs without a key.
 - `claude-local` — runs the `claude` command-line tool on a developer's own machine (`llm.claudeLocal`). It cannot work on a deployment.

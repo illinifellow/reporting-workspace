@@ -23,6 +23,8 @@ export const OUTBOX_CONFIG = parseConfig(
       channelName: z.string().min(1),
       signatureKind: z.string().min(1),
       backgroundKinds: z.array(z.string().min(1)),
+      transientCodes: z.array(z.string().min(1)),
+      ownerSettledCodes: z.array(z.string().min(1)),
       confirmDiscardKinds: z.array(z.string().min(1)),
       serviceWorker: z
         .object({

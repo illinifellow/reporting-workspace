@@ -8,6 +8,17 @@
   border-right-color: transparent;
   border-radius: var(--radiusRound);
   animation: spin var(--durationSpin) linear infinite;
+  /* Fades in when it appears, and out before it unmounts (`data-exiting`). */
+  transition: opacity var(--motionEnter) var(--easeStandard);
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  &[data-exiting] {
+    opacity: 0;
+    transition-duration: var(--motionExit);
+  }
 }
 
 /* Keyframes are top-level by definition. */

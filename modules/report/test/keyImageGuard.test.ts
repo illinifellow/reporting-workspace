@@ -2,7 +2,9 @@
  * A key image stays one top-level block with a unique id, and every refused capture names its
  * reason. Breaks when Enter in a caption copies an image (the server then refuses every save of the
  * report with INVALID_DOCUMENT), when a caret in a list puts an image inside the list item, or when
- * a failed insert leaves the reader with a generic message.
+ * a failed insert leaves the reader with a generic message, when one capture request answered twice
+ * (a mirrored answer heard by a second store) adds a second image, or when a press without a caret
+ * is refused instead of placed.
  */
 import { Editor, getSchema } from "@tiptap/core";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
@@ -10,7 +12,11 @@ import StarterKit from "@tiptap/starter-kit";
 import { runSaga } from "redux-saga";
 import type { AnyAction } from "@reduxjs/toolkit";
 import { keyImageActions } from "@/modules/keyimage/reducer";
-import { insertKeyImage } from "@/modules/report/editor/bridge";
+import {
+  insertKeyImage,
+  registerEditor,
+  unregisterEditor,
+} from "@/modules/report/editor/bridge";
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
 import {
   dropRepeatedKeyImages,
@@ -200,5 +206,64 @@ describe("capture refusals name their reason", () => {
       keyImageActions.CAPTURE_FAILED({ requestId: "r", code: "X", debug: "" }),
     );
     expect(strips[0].payload).toMatchObject({ key: "captureFailed" });
+  });
+});
+
+describe("one capture request inserts one image", () => {
+  const captured = keyImageActions.CAPTURED({
+    requestId: "request-once",
+    target: { kind: "caret" },
+    image: { blobUrl: "blob:x", mime: "image/webp", width: 1, height: 1 },
+    meta: {} as never,
+  });
+
+  const urlsSet = async () => {
+    const dispatched: AnyAction[] = [];
+    await runSaga(
+      {
+        dispatch: (put: AnyAction) => dispatched.push(put),
+        getState: () => stateFor(),
+      },
+      capturedSaga as (action: AnyAction) => Generator,
+      captured,
+    ).toPromise();
+    return dispatched.filter(
+      (put) => put.type === reportActions.KEY_IMAGE_URL_SET.type,
+    ).length;
+  };
+
+  test("an answer heard again for the same request adds nothing", async () => {
+    (insertKeyImage as jest.Mock).mockReset().mockReturnValue(false);
+    const editor = { isDestroyed: false } as Editor;
+    registerEditor(editor, "case-1");
+    try {
+      expect(await urlsSet()).toBe(1);
+      expect(await urlsSet()).toBe(0);
+    } finally {
+      unregisterEditor(editor);
+    }
+  });
+
+  test("without a caret the image is placed, not refused", async () => {
+    (insertKeyImage as jest.Mock).mockReset().mockReturnValue(false);
+    const dispatched: AnyAction[] = [];
+    await runSaga(
+      {
+        dispatch: (put: AnyAction) => dispatched.push(put),
+        getState: () => ({
+          ...stateFor(),
+          report: {
+            ...stateFor().report,
+            ui: { mounted: true, hasCaret: false, lock: "owned" },
+          },
+        }),
+      },
+      capturedSaga as (action: AnyAction) => Generator,
+      keyImageActions.CAPTURED({ ...captured.payload, requestId: "no-caret" }),
+    ).toPromise();
+    expect(dispatched.map((put) => put.type)).toContain(
+      reportActions.KEY_IMAGE_URL_SET.type,
+    );
+    expect(JSON.stringify(dispatched)).not.toContain("placeCaretFirst");
   });
 });

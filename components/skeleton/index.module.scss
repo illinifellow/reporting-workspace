@@ -40,7 +40,7 @@
       content: "";
       width: var(--skeletonMarkWidth, var(--iconButtonGlyph));
       height: var(--skeletonMarkHeight, var(--iconButtonGlyph));
-      border-radius: var(--skeletonMarkRadius, var(--radiusSmall));
+      border-radius: var(--skeletonMarkRadius, var(--radiusControl));
       background-color: var(--skeletonColor);
       animation: breathe var(--durationBreath) var(--easeStandard) infinite
         alternate;
@@ -52,13 +52,13 @@
     flex: none;
     width: var(--skeletonWidth, calc(var(--iconButtonGlyph) * 4));
     height: var(--skeletonHeight, var(--iconButtonGlyph));
-    border-radius: var(--radiusSmall);
+    border-radius: var(--radiusControl);
   }
 
   &._chip {
     width: var(--skeletonWidth, calc(var(--u) * 30));
     height: var(--skeletonHeight, calc(var(--u) * 11));
-    border-radius: var(--radiusRound);
+    border-radius: var(--radiusControl);
   }
 
   &._row {
@@ -93,4 +93,85 @@
   to {
     background-color: var(--skeletonHighlightColor);
   }
+}
+
+/* A labelled button's place: the button's own box (height, padding, gap, glyph square, type), the
+   label laid out unseen so the plate is exactly the button's width. */
+.skeleton._button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s2);
+  width: auto;
+  height: var(--controlHeight);
+  padding: 0 var(--s3);
+  border-radius: var(--radiusControl);
+  font-weight: 500;
+  white-space: nowrap;
+
+  &[data-size="small"] {
+    height: var(--controlHeightCompact);
+    padding: 0 var(--s2);
+    font-size: var(--textControl);
+  }
+
+  &[data-size="mini"] {
+    gap: var(--s1);
+    height: var(--chipHeight);
+    padding: 0 var(--s2);
+    font-size: var(--textCaption);
+
+    .buttonGlyph {
+      width: var(--infoChipGlyph);
+      height: var(--infoChipGlyph);
+    }
+  }
+
+  .buttonGlyph {
+    flex: none;
+    width: calc(var(--u) * 8);
+    height: calc(var(--u) * 8);
+  }
+
+  .buttonWord {
+    visibility: hidden;
+  }
+}
+
+/* A pane header's band: the header's height and insets; the icon buttons end it, their last box a
+   glyph allowance closer to the edge, as in the header itself. */
+.strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--paneHeaderGap);
+  height: var(--paneHead, var(--paneHeaderHeight));
+  padding: 0 calc(var(--panePadding) - var(--glyphAllowance)) 0
+    var(--panePadding);
+  pointer-events: auto;
+
+  .stripTitle {
+    flex: none;
+    height: var(--textBody);
+  }
+
+  .stripTools {
+    display: flex;
+    gap: var(--paneHeaderGap);
+    margin-left: auto;
+  }
+}
+
+/* A run of text in sketch: the words unseen, their inline box filled; the line box stays the text's
+   own, so the content that replaces it starts on the same baseline. */
+.text {
+  border-radius: var(--radiusControl);
+  background-color: var(--skeletonColor);
+  color: transparent;
+  white-space: pre;
+  animation: breathe var(--durationBreath) var(--easeStandard) infinite
+    alternate;
+  cursor: default;
+  user-select: none;
+  pointer-events: auto;
 }

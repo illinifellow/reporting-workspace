@@ -2,9 +2,9 @@
  * The key-image availability every input reads: the viewer's "Add key image" button, its shortcut,
  * a drop on the editor and voice.
  *
- * A key image can be inserted when the open case's report is editable and the reader has placed a
- * caret in it at least once (the editor remembers it while focus is in the viewer). The command
- * context carries the same facts as `reportCanInsertKeyImage` and `reportKeyImageBlock`.
+ * A key image can be inserted when the open case's report is editable: at the caret the reader
+ * placed (the editor remembers it while focus is in the viewer), else after the Findings section.
+ * The command context carries the same facts as `reportCanInsertKeyImage` and `reportKeyImageBlock`.
  */
 import { selectKeyImageBlock } from "@/modules/report/selectors";
 import type { RootState } from "@/store/state";
@@ -14,7 +14,7 @@ import type { RootState } from "@/store/state";
  *
  * @param state - Root state.
  * @returns `null` when it can, else a reason key of `modules/command/strings.yaml` → `reasons`:
- *   `noCase`, `reportLoading`, `reportSigned` or `placeCaretFirst`.
+ *   `noCase`, `reportLoading` or `reportSigned`.
  */
 export const selectKeyImageInsertBlock = (state: RootState): string | null =>
   selectKeyImageBlock(state);

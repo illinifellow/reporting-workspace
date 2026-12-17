@@ -1,0 +1,122 @@
+# The review evaluation's reports. Each report is written as the review reads it: `## ` and `### `
+# headings, `- ` bullet items, every other line a paragraph. `expect` lists what the whole review
+# (the stray-text check and the model's recorded answer, through the server filter) must suggest;
+# `stray` lists what the stray-text check alone must suggest, nothing else. An expectation matches a
+# suggestion of one of its `kinds` whose quote contains `quote` (when given) and whose problem
+# sentence matches `problem` (a case-insensitive pattern, when given). `exact` forbids any other
+# suggestion.
+- id: garbage-lines
+  about: keyboard mashing left as lines of their own
+  report: |
+    ## History
+    Low back pain radiating to the left leg.
+    ## Findings
+    Mild disc bulge at L4-L5 without stenosis.
+    asd
+    sdfg
+    qwe
+    ## Conclusion
+    Mild disc bulge at L4-L5.
+  expect:
+    - { kinds: [delete], quote: asd }
+    - { kinds: [delete], quote: sdfg }
+    - { kinds: [delete], quote: qwe }
+  stray:
+    - { kinds: [delete], quote: asd }
+    - { kinds: [delete], quote: sdfg }
+    - { kinds: [delete], quote: qwe }
+- id: glued-junk
+  about: junk glued onto a date and a word
+  report: |
+    ## History
+    Neck pain.
+    ## Comparison
+    MRI of 2020.asdsad
+    ## Findings
+    Small central disc protrusion at C5-C6 indenting the thecal sac.
+    ## Conclusion
+    Small central disc protrusion at C5-C6.
+  expect:
+    - { kinds: [fix], quote: asdsad }
+  stray:
+    - { kinds: [fix], quote: 2020.asdsad }
+- id: side-contradiction
+  about: the side of a protrusion differs between Findings and Conclusion
+  report: |
+    ## History
+    Right leg pain.
+    ## Findings
+    Right foraminal disc protrusion at L4-L5 contacting the exiting right L4 nerve root.
+    No central canal stenosis.
+    ## Conclusion
+    Left foraminal disc protrusion at L4-L5.
+  expect:
+    - { kinds: [fix, remark], problem: "right|left|side" }
+  stray: []
+- id: missing-sections
+  about: no History and no Conclusion
+  report: |
+    ## Technique
+    Sagittal and axial T1 and T2 weighted images of the lumbar spine.
+    ## Findings
+    Mild disc bulge at L5-S1 without nerve root contact.
+  expect:
+    - { kinds: [remark], problem: history }
+    - { kinds: [remark], problem: conclusion }
+  stray: []
+- id: impossible-level
+  about: a lumbar level that does not exist, with no transitional anatomy stated
+  report: |
+    ## History
+    Low back pain.
+    ## Findings
+    Normal alignment. Mild disc bulge at L6-S1 without stenosis.
+    ## Conclusion
+    Mild disc bulge at L6-S1.
+  expect:
+    - { kinds: [fix, remark], quote: L6, problem: "L6|level|transitional" }
+  stray: []
+- id: duplicated-sentence
+  about: a sentence typed twice in a row
+  report: |
+    ## History
+    Back pain.
+    ## Findings
+    Mild disc desiccation at L4-L5. Mild disc desiccation at L4-L5. No stenosis.
+    ## Conclusion
+    Mild degenerative change at L4-L5.
+  expect:
+    - { kinds: [delete, fix, remark], problem: "duplicat|repeat|twice" }
+  stray: []
+- id: clean
+  about: a correct report, where any suggestion is a false alarm
+  report: |
+    ## History
+    Low back pain for three months.
+    ## Technique
+    Sagittal and axial T1 and T2 weighted images of the lumbar spine.
+    ## Findings
+    Normal alignment and vertebral body heights. The conus ends at L1.
+    - L3-L4: No disc herniation or stenosis.
+    - L4-L5: Mild disc bulge without stenosis.
+    - L5-S1: No disc herniation or stenosis.
+    ## Conclusion
+    Mild disc bulge at L4-L5 without stenosis.
+  expect: []
+  exact: true
+  stray: []
+- id: duplicated-paragraph-sentence
+  about: a sentence repeated word for word in two separate paragraphs, where only the later copy may go
+  report: |
+    ## History
+    Back pain.
+    ## Findings
+    Mild disc desiccation at L4-L5 without stenosis.
+    Normal alignment of the lumbar spine.
+    Mild disc desiccation at L4-L5 without stenosis.
+    ## Conclusion
+    Mild degenerative change at L4-L5.
+  expect:
+    - { kinds: [delete, remark], problem: "duplicat|repeat|twice" }
+  exact: true
+  stray: []

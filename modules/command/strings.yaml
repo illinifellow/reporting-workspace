@@ -111,7 +111,7 @@ en:
     dock.swap: Swap two panes
     dock.resize: Make a pane wider, narrower, taller or shorter
     dock.rail: Expand or collapse the side bar
-    sync.retryAll: Send every waiting change again
+    sync.retryAll: Send the waiting changes now
     stats.section: Open a Stats sub-screen
     stats.range: Show Stats for a period
     worklist.sortBy: Sort the worklist by a column
@@ -246,7 +246,7 @@ en:
     dock.swap: Swap panes
     dock.resize: Resize pane
     dock.rail: Side bar
-    sync.retryAll: Retry
+    sync.retryAll: Send now
     stats.section: Stats section
     stats.range: Stats period
     worklist.sortBy: Sort by
@@ -287,15 +287,12 @@ en:
     noCases: The worklist has no cases in this view.
     noCursor: Select a case in the worklist first.
     noUnread: There are no unread cases.
-    worklistNotFocused: Focus the worklist first.
     narrowWindow: The window is too narrow to show more than one pane.
     alreadyOpen: This is already open.
-    comesLater: This arrives in a later version of the workspace.
     noCase: Open a case from the worklist first.
     noViewer: The viewer is still starting. Please wait a moment.
     reportLoading: The report is still loading.
     reportSigned: The report is signed, so it can't be changed.
-    placeCaretFirst: Place the cursor in the report first.
     captionNoImage: Select text in the paragraph right below a key image first.
     captionManyParagraphs: Select text within one paragraph.
     captionEmpty: Select the text that should become the caption.

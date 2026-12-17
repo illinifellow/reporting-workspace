@@ -10,7 +10,8 @@
  * voice state); a host `backdrop` is drawn behind the whole bar. When narrow, the least important
  * slot clips first.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { usePresence } from "@/components/presence";
 import { HoverHintDisplay, useActiveHoverHint } from "@/components/hoverHint";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
@@ -37,6 +38,47 @@ const ReportSegment = () => {
   );
 };
 
+/**
+ * One slot of the bar: fades in when its content appears and stays, faded out on the shared exit
+ * motion, until that has played once its content is gone (the last content stays drawn meanwhile).
+ *
+ * @param props.className - The slot's class (a configured slot, or the host's leading segment).
+ * @param props.slot - The configured slot's name, written on it for styles and tests.
+ * @param props.rank - The configured slot's rank, which orders who shrinks first.
+ * @param props.children - Its content; null or absent while the slot is empty.
+ * @returns The slot while shown or leaving, nothing otherwise.
+ */
+const Slot = ({
+  className,
+  slot,
+  rank,
+  children,
+}: {
+  className: string;
+  slot?: StatusSlot;
+  rank?: number;
+  children: ReactNode;
+}) => {
+  const { mounted, ref, exitProps } = usePresence<HTMLSpanElement>(!!children);
+  const lastContent = useRef(children);
+  if (children) lastContent.current = children;
+  return mounted ? (
+    <span
+      ref={ref}
+      className={className}
+      data-slot={slot}
+      style={
+        rank === undefined
+          ? undefined
+          : ({ "--statusSlotRank": rank } as CSSProperties)
+      }
+      {...exitProps}
+    >
+      {lastContent.current}
+    </span>
+  ) : null;
+};
+
 /** Props of {@link StatusBar}. */
 export interface StatusBarProps {
   /** Extra segments at the right end (e.g. the worklist counts). */
@@ -58,12 +100,20 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
   const leaderHint = useAppSelector(selectLeaderHint);
   const openCaseId = useAppSelector(selectOpenCaseId);
   const shownHint = useActiveHoverHint();
-  const messageLine = message ? (
+  // Over the report's state a message passes once: when its animation ends it leaves the line, so
+  // the slot is as wide as the state again.
+  const [passedAt, setPassedAt] = useState<number | null>(null);
+  const messageShown = message && !(openCaseId && passedAt === message.at);
+  const messageLine = messageShown ? (
     <p
       key={message.at}
       className={classNames(styles.context, openCaseId && styles._transient)}
       role={"status"}
       aria-live={"polite"}
+      onAnimationEnd={(event) => {
+        if (openCaseId && event.target === event.currentTarget)
+          setPassedAt(message.at);
+      }}
     >
       <span
         className={styles.dot}
@@ -101,19 +151,12 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
   return (
     <footer className={styles.statusBar} data-surface={"statusBar"}>
       {backdrop}
-      {STATUS_CONFIG.slots.map((slot, rank) =>
-        slots[slot] ? (
-          <span
-            key={slot}
-            className={styles.slot}
-            data-slot={slot}
-            style={{ "--statusSlotRank": rank } as CSSProperties}
-          >
-            {slots[slot]}
-          </span>
-        ) : null,
-      )}
-      {leading ? <span className={styles.leading}>{leading}</span> : null}
+      {STATUS_CONFIG.slots.map((slot, rank) => (
+        <Slot key={slot} className={styles.slot} slot={slot} rank={rank}>
+          {slots[slot]}
+        </Slot>
+      ))}
+      <Slot className={styles.leading}>{leading}</Slot>
     </footer>
   );
 };

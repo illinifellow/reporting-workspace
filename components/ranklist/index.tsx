@@ -168,7 +168,7 @@ export const RankList = <Entry,>({
       disabled={disabled}
       onClick={onClick}
       aria-label={label}
-      title={label}
+      data-hint={label}
     />
   );
   return (
@@ -194,7 +194,7 @@ export const RankList = <Entry,>({
             onDragEnd={release}
             role={"button"}
             aria-label={labels.drag}
-            title={labels.drag}
+            data-hint={labels.drag}
           >
             <MdDragIndicator aria-hidden={"true"} />
           </span>

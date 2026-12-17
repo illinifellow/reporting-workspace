@@ -1,7 +1,8 @@
 /**
  * Object storage adapter: Cloudflare R2 (S3 API, private bucket) or a local folder.
  *
- * DICOMweb files and key images are read and written only through this adapter. R2 is used when
+ * DICOMweb files, key images and organization logos are read, written, listed and deleted only
+ * through this adapter (the demo reset lists and deletes orphaned key images). R2 is used when
  * `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` are all set; otherwise
  * the folder `storage.localDir`. Keys are slash-separated paths of safe characters; anything else
  * (`..`, absolute paths, odd characters) is refused before touching either backend. The browser never

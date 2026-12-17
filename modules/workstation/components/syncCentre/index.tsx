@@ -6,10 +6,10 @@
  *   row: what it is and its case (patient and study from the worklist, else its accession), what it
  *   carries (minutes of reading time), when it was made and how many times it was tried, its state,
  *   and for a refused one why, in the reader's words; a fixed actions column, faint at rest, holds
- *   "Retry" (refused), "Discard" (not while sending) and "Open the case". Discarding a change that
- *   loses the reader's work (`confirmDiscardKinds`: report text, signature…) first says what is lost
- *   and asks. Under the list: "Retry all" and, with more than one refused, "Discard all refused";
- *   with nothing refused, "Send now" for what waits.
+ *   "Discard" (not while sending) and "Open the case". Nothing is offered again: a transient
+ *   failure is sent again on its own, a refused change is never sent again as it is. Discarding a
+ *   change that loses the reader's work (`confirmDiscardKinds`: report text, signature…) first says
+ *   what is lost and asks. Under the list, with more than one refused, "Discard all refused".
  * - Offline: one line saying the changes are kept on this computer, and the list.
  * Escape or a press outside closes it.
  */
@@ -18,13 +18,12 @@ import {
   LuCircleCheck,
   LuCloudOff,
   LuFolderOpen,
-  LuRotateCw,
   LuTrash2,
   LuTriangleAlert,
   LuX,
 } from "react-icons/lu";
 import Button from "@/components/button";
-import { usePresence } from "@/components/presence";
+import { usePresence, Presence } from "@/components/presence";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import {
   isConfirmDiscardKind,
@@ -141,21 +140,12 @@ const Entry = ({
         {reason ? <p className={styles.reason}>{reason}</p> : null}
       </div>
       <div className={styles.actions}>
-        {item.state === "failed" ? (
-          <Button
-            variant={"icon"}
-            Icon={LuRotateCw}
-            aria-label={strings.retry}
-            title={strings.retryOneHint}
-            onClick={() => dispatch(outboxActions.RETRY({ seq: item.seq }))}
-          />
-        ) : null}
         {item.caseId ? (
           <Button
             variant={"icon"}
             Icon={LuFolderOpen}
             aria-label={strings.openCase}
-            title={strings.openCase}
+            data-hint={strings.openCase}
             disabled={!known}
             onClick={() =>
               item.caseId
@@ -168,31 +158,40 @@ const Entry = ({
           variant={"icon"}
           Icon={LuTrash2}
           aria-label={strings.discard}
-          title={strings.discardHint}
+          data-hint={strings.discardHint}
           disabled={item.state === "sending"}
           onClick={() => (consequence ? setConfirming(true) : discard())}
         />
       </div>
-      {confirming && consequence ? (
-        <div className={styles.confirm} role={"alertdialog"}>
-          <p className={styles.confirmTitle}>{strings.confirmTitle}</p>
-          <p className={styles.reason}>
-            {formatUiString(consequence, { made })}
-          </p>
-          <div className={styles.confirmActions}>
-            <Button
-              variant={"ghost"}
-              size={"small"}
-              onClick={() => setConfirming(false)}
-            >
-              {strings.keep}
-            </Button>
-            <Button variant={"danger"} size={"small"} onClick={discard}>
-              {strings.discard}
-            </Button>
+      <Presence<HTMLDivElement, typeof consequence>
+        value={confirming ? consequence : null}
+      >
+        {({ ref, exitProps }, shownConsequence) => (
+          <div
+            ref={ref}
+            {...exitProps}
+            className={styles.confirm}
+            role={"alertdialog"}
+          >
+            <p className={styles.confirmTitle}>{strings.confirmTitle}</p>
+            <p className={styles.reason}>
+              {formatUiString(shownConsequence, { made })}
+            </p>
+            <div className={styles.confirmActions}>
+              <Button
+                variant={"ghost"}
+                size={"small"}
+                onClick={() => setConfirming(false)}
+              >
+                {strings.keep}
+              </Button>
+              <Button variant={"danger"} size={"small"} onClick={discard}>
+                {strings.discard}
+              </Button>
+            </div>
           </div>
-        </div>
-      ) : null}
+        )}
+      </Presence>
     </li>
   );
 };
@@ -246,7 +245,7 @@ export const SyncCentre = ({ open }: { open: boolean }) => {
           variant={"icon"}
           Icon={LuX}
           aria-label={strings.sync.close}
-          title={strings.sync.close}
+          data-hint={strings.sync.close}
           onClick={() => dispatch(workstationActions.SET_SYNC_OPEN(false))}
         />
       </header>
@@ -294,36 +293,15 @@ export const SyncCentre = ({ open }: { open: boolean }) => {
               ))}
             </ul>
           ) : null}
-          {failed.length ? (
+          {failed.length > 1 ? (
             <div className={styles.footer}>
               <Button
-                variant={"secondary"}
+                variant={"ghost"}
                 size={"small"}
-                title={strings.sync.retryAllHint}
-                onClick={() => dispatch(outboxActions.RETRY_ALL())}
+                data-hint={strings.sync.discardRefusedHint}
+                onClick={() => dispatch(outboxActions.DISCARD_REFUSED())}
               >
-                {strings.sync.retryAll}
-              </Button>
-              {failed.length > 1 ? (
-                <Button
-                  variant={"ghost"}
-                  size={"small"}
-                  title={strings.sync.discardRefusedHint}
-                  onClick={() => dispatch(outboxActions.DISCARD_REFUSED())}
-                >
-                  {strings.sync.discardRefused}
-                </Button>
-              ) : null}
-            </div>
-          ) : items.length && online ? (
-            <div className={styles.footer}>
-              <Button
-                variant={"secondary"}
-                size={"small"}
-                title={strings.sync.retryHint}
-                onClick={() => dispatch(outboxActions.RETRY_ALL())}
-              >
-                {strings.sync.retryNow}
+                {strings.sync.discardRefused}
               </Button>
             </div>
           ) : null}

@@ -3,25 +3,13 @@
  * in mono, the kind label, the diff counts (added green, removed
  * red), the Current / On view mark, Restore pinned at the bottom while a version is on view.
  */
-/* A row's sketch: one line, as tall as a row. */
+/* A row's sketch: the row's own insets and its two lines (`.line`), the text unseen in filled runs. */
 .sketchRow {
   display: flex;
-  align-items: center;
-  gap: var(--s2);
-  flex: 1;
-  height: calc(var(--textMeta) * var(--lineHeight) + var(--s1) * 2);
-  padding: var(--s1) var(--s2);
-  box-sizing: border-box;
-
-  .sketchTime {
-    --skeletonWidth: 20%;
-    --skeletonHeight: var(--textMeta);
-  }
-
-  .sketchSummary {
-    --skeletonWidth: 45%;
-    --skeletonHeight: var(--textMeta);
-  }
+  flex-direction: column;
+  gap: var(--u);
+  min-width: 0;
+  padding: var(--s2);
 }
 
 /* Every row on one column grid — time, changes, mark — so the columns line up from row to
@@ -51,11 +39,25 @@
   /* Words of the report the version changed, upright. */
   .excerpt {
     color: var(--textColor);
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   /* A kind of change (Restored, 1 image added), not words of the report: set in italics. */
   [data-type] {
     font-style: italic;
+  }
+
+  /* Fades in when it appears. */
+  transition: opacity var(--motionEnter) var(--easeStandard);
+
+  @starting-style {
+    opacity: 0;
   }
 }
 
@@ -125,7 +127,7 @@
   grid-area: mark;
   flex: none;
   padding: var(--s1);
-  border-radius: var(--radiusSmall);
+  border-radius: var(--radiusControl);
   font-family: var(--chipFont);
   font-size: var(--textChip);
   font-variant-numeric: tabular-nums;

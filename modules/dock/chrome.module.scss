@@ -271,6 +271,17 @@
   line-height: var(--leadSnug);
   text-align: end;
   text-wrap: balance;
+  // Fades in as the arrow draws, and out on the shared exit motion before it unmounts.
+  transition: opacity var(--motionEnter) var(--easeStandard);
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  &[data-exiting] {
+    opacity: 0;
+    transition-duration: var(--motionExit);
+  }
 }
 
 // THE ARROW IS A DRAWN CURVE IN AN ANCHORED BOX. The box is stretched between the words and
@@ -307,6 +318,12 @@
   // the pane is actually saying. The same recession the note's words carry.
   color: var(--errorColor);
   opacity: var(--opacityQuiet);
+  // Leaves with the words: drawn in on entry (the path below), faded out on exit.
+  transition: opacity var(--motionExit) var(--easeStandard);
+
+  &[data-exiting] {
+    opacity: 0;
+  }
 
   .paneNoteCurve {
     display: block;

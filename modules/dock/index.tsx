@@ -28,6 +28,7 @@
  * pane header, rail, drag hook) and the dock CSS module. No i18n: every word arrives
  * as {@link DockRootProps.copy}.
  */
+import { Presence } from "@/components/presence";
 import {
   useCallback,
   useEffect,
@@ -541,7 +542,7 @@ export const DockRoot = ({
    * same clock as the panes. It is positioned over the union of the leaves standing
    * empty, and that union changes with every seam frame.
    */
-  const idleRegionRef = useRef<HTMLDivElement>(null);
+  const idleRegionRef = useRef<HTMLDivElement | null>(null);
   /**
    * The leaves standing empty right now — those whose panels have no mounted descriptor.
    * Kept outside React beside {@link leafPanelRef} and for the same reason: the writer
@@ -2180,9 +2181,10 @@ export const DockRoot = ({
               >
                 {panel.content}
               </DockPanelBody>
-              {panel.note && shownNotePanelIds.has(panel.id) ? (
-                <PaneNote note={panel.note} />
-              ) : null}
+              <PaneNote
+                note={panel.note}
+                open={!!panel.note && shownNotePanelIds.has(panel.id)}
+              />
               {panel.pulsing ? (
                 <div className={chromeStyles.panePulse} aria-hidden={true} />
               ) : null}
@@ -2313,37 +2315,51 @@ export const DockRoot = ({
         {contentLayer}
         {skeleton}
         {rails}
-        {dragState && vacancy ? (
-          <div
-            className={styles.vacancy}
-            data-dock-vacancy={true}
-            // Measured geometry (px runtime rect), exempt from the rem-only rule — see the
-            // content-box note above; the hole overlays the dragged pane's own slot.
-            style={{
-              top: vacancy.top,
-              left: vacancy.left,
-              width: vacancy.width,
-              height: vacancy.height,
-            }}
-            aria-hidden={true}
-          />
-        ) : null}
-        {idleHint && emptyRegionBox ? (
-          <div
-            ref={idleRegionRef}
-            className={styles.idleHint}
-            // Measured geometry (px runtime rect), exempt from the rem-only rule — see the
-            // content-box note above; the hint overlays the empty-canvas region's union rect.
-            style={{
-              top: emptyRegionBox.top,
-              left: emptyRegionBox.left,
-              width: emptyRegionBox.width,
-              height: emptyRegionBox.height,
-            }}
-          >
-            {typeof idleHint === "function" ? idleHint(targetRect) : idleHint}
-          </div>
-        ) : null}
+        <Presence<HTMLDivElement, typeof vacancy>
+          value={dragState ? vacancy : null}
+        >
+          {({ ref, exitProps }, shownVacancy) => (
+            <div
+              ref={ref}
+              {...exitProps}
+              className={styles.vacancy}
+              data-dock-vacancy={true}
+              // Measured geometry (px runtime rect), exempt from the rem-only rule — see the
+              // content-box note above; the hole overlays the dragged pane's own slot.
+              style={{
+                top: shownVacancy.top,
+                left: shownVacancy.left,
+                width: shownVacancy.width,
+                height: shownVacancy.height,
+              }}
+              aria-hidden={true}
+            />
+          )}
+        </Presence>
+        <Presence<HTMLDivElement, typeof emptyRegionBox>
+          value={idleHint ? emptyRegionBox : null}
+        >
+          {({ ref, exitProps }, shownRegionBox) => (
+            <div
+              ref={(element) => {
+                idleRegionRef.current = element;
+                ref.current = element;
+              }}
+              {...exitProps}
+              className={styles.idleHint}
+              // Measured geometry (px runtime rect), exempt from the rem-only rule — see the
+              // content-box note above; the hint overlays the empty-canvas region's union rect.
+              style={{
+                top: shownRegionBox.top,
+                left: shownRegionBox.left,
+                width: shownRegionBox.width,
+                height: shownRegionBox.height,
+              }}
+            >
+              {typeof idleHint === "function" ? idleHint(targetRect) : idleHint}
+            </div>
+          )}
+        </Presence>
         {dragState ? (
           <div
             className={styles.dragShield}

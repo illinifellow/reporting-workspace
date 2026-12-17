@@ -13,7 +13,8 @@
  *   (`report/VERSION_CONFLICT` carries the server's latest version to the merge in `conflict.ts`);
  *   a 423 turns the report read-only;
  * - unsaved copy: written `draftWriteDebounceMs` after the last change, removed once saved;
- * - key images: `keyImage/CAPTURED` inserts the frame at the remembered caret or the drop position
+ * - key images: `keyImage/CAPTURED` inserts the frame at the remembered caret, the drop position or,
+ *   with no caret placed, after the `keyImageSection` section (else at the end), once per request,
  *   with its caption, keeps its bytes and hands the upload to the journal; a request unanswered for
  *   `CAPTURE_TIMEOUT_MS` fails;
  * - editor commands: `report/EDITOR_COMMAND { name }` runs on the registered editor;
@@ -62,11 +63,17 @@ import {
   resolveConflictSaga,
 } from "@/modules/report/sagas/conflict";
 import { plainTextOf } from "@/modules/report/merge";
+import { checksPanelSaga } from "@/modules/report/sagas/checksPanel";
+import {
+  applyAllChecksSaga,
+  dismissAllChecksSaga,
+} from "@/modules/report/sagas/checksBulk";
 import { reportOutboxEffects } from "@/modules/report/sagas/outbox";
 import { reopenSaga, signSaga } from "@/modules/report/sagas/sign";
 import { caseLockSaga } from "@/modules/report/sagas/tasklock";
 import {
   forgetDrop,
+  claimKeyImageRequest,
   insertKeyImage,
   replaceDocument,
   runEditorCommand,
@@ -183,6 +190,15 @@ export function* loadReportSaga(
       // a conflict, and the local text is never overwritten.
       seq = draft.baseSeq;
     }
+    // A sign the server refused has nothing left to send and would hold the lane: it leaves.
+    const refusedSigns: OutboxRow[] = yield call(
+      discardRows,
+      (row: OutboxRow) =>
+        row.lane === reportLane(caseId) &&
+        row.kind === REPORT_WRITE_KINDS.sign &&
+        row.state === "failed",
+    );
+    if (refusedSigns.length) yield put(outboxActions.KICK());
     const journal: OutboxRow[] = yield call(listRows);
     const lane = journal.filter((row) => row.lane === reportLane(caseId));
     const signQueued = lane.some(
@@ -459,12 +475,7 @@ export function* capturedSaga(
   // Every window hears a capture; the one showing the editor inserts it.
   if (!state.report.ui.mounted) return;
   const caseId = state.case.data.openId;
-  const editBlock = selectReportEditBlock(state);
-  const block =
-    editBlock ??
-    (target.kind === "caret" && !state.report.ui.hasCaret
-      ? "placeCaretFirst"
-      : null);
+  const block = selectReportEditBlock(state);
   if (!caseId || block) {
     if (target.kind === "drop") yield call(forgetDrop, requestId);
     logger.warn("key image refused", {
@@ -482,6 +493,15 @@ export function* capturedSaga(
     );
     return;
   }
+  const claimed: boolean = yield call(claimKeyImageRequest, requestId);
+  if (!claimed) {
+    logger.warn("key image request answered again", {
+      caseId,
+      requestId,
+      target: target.kind,
+    });
+    return;
+  }
   const id = uuidv7();
   yield put(reportActions.KEY_IMAGE_URL_SET({ id, url: image.blobUrl }));
   let inserted = false;
@@ -492,6 +512,7 @@ export function* capturedSaga(
       caption: buildCaption(meta),
       target,
       requestId,
+      caretPlaced: state.report.ui.hasCaret,
     });
   } catch (error) {
     logger.error(
@@ -682,6 +703,9 @@ export const reportEffects = (): ForkEffect[] => [
   takeLatest(reportActions.VERSION_CONFLICT.type, conflictSaga),
   takeLatest(reportActions.RESOLVE_CONFLICT.type, resolveConflictSaga),
   fork(reportChannelSaga),
+  fork(checksPanelSaga),
+  takeLatest(reportActions.APPLY_ALL_CHECKS.type, applyAllChecksSaga),
+  takeLatest(reportActions.DISMISS_ALL_CHECKS.type, dismissAllChecksSaga),
   takeLatest(reportActions.POST_SIGN_REQUESTED.type, signSaga),
   takeLatest(reportActions.POST_REOPEN_REQUESTED.type, reopenSaga),
   takeLatest(reportActions.COPY_REQUESTED.type, copySaga),

@@ -41,7 +41,7 @@ export const UserLine = () => {
   if (!profile || !role)
     return (
       <p className={styles.user}>
-        {request === "pending" ? <Spinner label={strings.loading} /> : null}
+        <Spinner label={strings.loading} shown={request === "pending"} />
         <span>{strings.loading}</span>
       </p>
     );

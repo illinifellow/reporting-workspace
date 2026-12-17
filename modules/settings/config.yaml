@@ -51,6 +51,13 @@ sections:
             }
           - { kind: readout, label: handle, control: profileHandle }
           - {
+              kind: action,
+              label: title,
+              description: titleDescription,
+              control: profileTitle,
+            }
+          - { kind: readout, label: organization, control: profileOrganization }
+          - {
               kind: readout,
               label: role,
               description: roleDescription,

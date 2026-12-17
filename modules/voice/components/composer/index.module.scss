@@ -6,7 +6,7 @@
   --composerWash: color-mix(in srgb, var(--accentColor) 22%, transparent);
   display: grid;
   gap: var(--s2);
-  padding: var(--s3);
+  padding: var(--s4);
   border: 1px solid var(--lineColor);
   border-radius: var(--radiusTile);
   background: var(--fieldColor);
@@ -50,6 +50,8 @@
     margin: 0;
     color: var(--textColor);
     font-size: var(--textBody);
+    /* Its cap top stands on the plate's inset, as the sides do. */
+    text-box: trim-start cap alphabetic;
 
     &::after {
       content: "";
@@ -101,9 +103,12 @@
     width: var(--controlHeight);
     height: var(--controlHeight);
     flex: none;
+    /* A bare glyph aligns by the glyph, not its larger hit box: the box reaches past the inset by
+       the difference, so the glyph stands on it. */
+    margin-inline-end: calc((var(--iconSize) * 1.5 - var(--controlHeight)) / 2);
     padding: 0;
     border: 0;
-    border-radius: var(--radiusRound);
+    border-radius: var(--radiusControl);
     /* A bare glyph, no plate under it in any state, as the side bar's microphone. */
     background: none;
     color: var(--mutedTextColor);
@@ -137,14 +142,15 @@
     }
   }
 
-  // The key hint at the plate's foot: quieter than the muted text, tucked toward the bottom-left
-  // corner by half the plate's inset.
-  /* The hint line: the hint, and at its right end the optional control. */
+  /* The hint line: the hint, quieter than the muted text, and at its right end the optional
+     control. The line is as tall as the hint's capitals, so its baseline stands on the plate's
+     inset and the control centres on the letters, reaching past the line on both sides alike. */
   .foot {
     display: flex;
     align-items: center;
     gap: var(--s2);
-    margin: 0 0 calc(var(--s3) / -2) calc(var(--s3) / -2);
+    height: 1cap;
+    font-size: var(--textCaption);
   }
 
   .hint {
@@ -154,6 +160,7 @@
     color: var(--mutedTextColor);
     opacity: var(--opacityQuiet);
     font-size: var(--textCaption);
+    text-box: trim-both cap alphabetic;
   }
 }
 

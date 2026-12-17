@@ -1,7 +1,8 @@
 /**
  * Speed: was the reader slower, or were the cases heavier? Actual minutes per case against the
- * minutes expected from the reader's own case mix (per day or week), minutes per case by hour of day
- * and by minutes without a break, and what interruptions cost.
+ * minutes expected from the reader's own case mix (per day or week), minutes per case by hour of day,
+ * by minutes without a break and by region (to nine cases in ten), cases per active hour against the
+ * usual rate, cases set aside and finished later, and what interruptions cost.
  */
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { Card } from "@/modules/stats/components/card";
@@ -13,6 +14,7 @@ import styles from "@/modules/stats/sections/index.module.scss";
 import { LOADING, useViews, valueText } from "@/modules/stats/sections/views";
 import { resolveStatsStrings } from "@/modules/stats/strings";
 import {
+  casesPerHour,
   clockLabel,
   dateX,
   dayFrame,
@@ -42,6 +44,9 @@ export const Speed = () => {
   const speed = views.speed ?? LOADING;
   const common = { failedText: strings.failed, emptyText: strings.empty };
   const minutes = (ms: number) => formatMinutes(ms);
+  const rate = (reads: number, activeMs: number) =>
+    casesPerHour(reads, activeMs).toFixed(1);
+  const hours = (ms: number) => (toMinutes(ms) / 60).toFixed(1);
   return (
     <>
       {speed.status === "ready" && speed.value.sittings.reads > 0 ? (
@@ -55,6 +60,18 @@ export const Speed = () => {
               mark: null,
               caption: valueText(copy.sittingsCaption, {
                 reads: speed.value.sittings.reads,
+              }),
+            },
+            {
+              key: "setAside",
+              label: copy.setAside,
+              value: `${percent(speed.value.setAside.setAside, speed.value.setAside.reads)} ${strings.units.percent}`,
+              fill: null,
+              mark: null,
+              caption: valueText(copy.setAsideCaption, {
+                count: speed.value.setAside.setAside,
+                reads: speed.value.setAside.reads,
+                away: minutes(speed.value.setAside.medianAwayMs),
               }),
             },
             ...(speed.value.sittings.costMs === null
@@ -260,6 +277,145 @@ export const Speed = () => {
             );
           }}
         />
+      </div>
+      <div className={styles.pair}>
+        <Card
+          {...common}
+          title={copy.regionTitle}
+          note={copy.regionNote}
+          view={speed}
+          height={`${HEIGHTS.ranges}px`}
+          isEmpty={(value) => value.byRegion.length === 0}
+          render={(value) => {
+            const label = (region: string) =>
+              strings.reporting.regions[region] ?? region;
+            const ticks = niceTicks(
+              Math.max(
+                ...value.byRegion.map((group) => toMinutes(group.p90Ms)),
+              ),
+              STATS_CONFIG.chart.valueTicks,
+            );
+            return (
+              <Ranges
+                groups={value.byRegion.map((group) => ({
+                  key: group.region,
+                  label: label(group.region),
+                  caption: formatUiString(copy.regionCaption, {
+                    reads: group.reads,
+                    high: minutes(group.p90Ms),
+                  }),
+                  low: toMinutes(group.p25Ms),
+                  middle: toMinutes(group.medianMs),
+                  high: toMinutes(group.p90Ms),
+                  middleLabel: isThin(group.reads)
+                    ? ""
+                    : `${minutes(group.medianMs)} ${strings.units.min}`,
+                  tone: "data",
+                }))}
+                ticks={ticks}
+                height={HEIGHTS.ranges}
+                describe={(group) => {
+                  const spread = value.byRegion.find(
+                    (entry) => entry.region === group.key,
+                  );
+                  return spread
+                    ? valueText(copy.regionTooltip, {
+                        label: group.label,
+                        median: minutes(spread.medianMs),
+                        high: minutes(spread.p90Ms),
+                        low: minutes(spread.p25Ms),
+                        reads: spread.reads,
+                      })
+                    : "";
+                }}
+                ariaLabel={copy.regionTitle}
+              />
+            );
+          }}
+        />
+        {drawnFor("trend", range) ? (
+          <Card
+            {...common}
+            title={copy.perHourTitle}
+            note={
+              speed.status === "ready" && speed.value.perHour.reads
+                ? valueText(copy.perHourNote, {
+                    rate: rate(
+                      speed.value.perHour.reads,
+                      speed.value.perHour.activeMs,
+                    ),
+                    hours: hours(speed.value.perHour.activeMs),
+                    usual: speed.value.perHour.usual.reads
+                      ? rate(
+                          speed.value.perHour.usual.reads,
+                          speed.value.perHour.usual.activeMs,
+                        )
+                      : strings.missing,
+                  })
+                : null
+            }
+            view={speed}
+            height={`${HEIGHTS.lines}px`}
+            isEmpty={(value) => value.perHour.steps.length === 0}
+            render={(value) => {
+              const keys = value.perHour.steps.map((point) => point.key);
+              const x = dateX(keys);
+              const byX = new Map(
+                value.perHour.steps.map((point) => [x(point.key), point]),
+              );
+              const last = Math.max(1, x(keys[keys.length - 1] ?? ""));
+              const usual = casesPerHour(
+                value.perHour.usual.reads,
+                value.perHour.usual.activeMs,
+              );
+              return (
+                <Lines
+                  series={[
+                    ...(value.perHour.usual.reads
+                      ? [
+                          {
+                            id: "usual",
+                            tone: "data" as const,
+                            points: [
+                              { x: 0, y: usual },
+                              { x: last, y: usual },
+                            ],
+                            endLabel: copy.usualRate,
+                          },
+                        ]
+                      : []),
+                    {
+                      id: "rate",
+                      tone: "highlight",
+                      points: value.perHour.steps.map((point) => ({
+                        x: x(point.key),
+                        y: casesPerHour(point.reads, point.activeMs),
+                        hollow: isThin(point.reads),
+                      })),
+                      endLabel: copy.actual,
+                    },
+                  ]}
+                  xDomain={[0, last]}
+                  xTicks={seriesTicks(keys, strings.months, MOST_TICKS)}
+                  yTitle={copy.perHourAxis}
+                  height={HEIGHTS.lines}
+                  tooltip={(position) => {
+                    const point = byX.get(position);
+                    return point
+                      ? valueText(copy.perHourTooltip, {
+                          date: shortDate(point.key, strings.months),
+                          rate: rate(point.reads, point.activeMs),
+                          reads: point.reads,
+                          hours: hours(point.activeMs),
+                        })
+                      : "";
+                  }}
+                  ariaLabel={copy.perHourTitle}
+                />
+              );
+            }}
+          />
+        ) : null}
       </div>
       {drawnFor("stretch", range) ? (
         <Card

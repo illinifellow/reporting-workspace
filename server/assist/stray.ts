@@ -58,6 +58,19 @@ export const isJunkToken = (word: string): boolean => {
 };
 
 /**
+ * Whether a paragraph's text is stray text: one or two lower-case letters alone, or only junk
+ * tokens, with no digit.
+ *
+ * @param text - The paragraph's text.
+ * @returns True when the stray-text check treats the whole paragraph as junk.
+ */
+export const isStrayParagraph = (text: string): boolean => {
+  const words = text.match(/[A-Za-z]+/g) ?? [];
+  if (!words.length || /\d/.test(text)) return false;
+  return /^\s*[a-z]{1,2}\s*$/.test(text) || words.every(isJunkToken);
+};
+
+/**
  * Counts the occurrences of a text.
  *
  * @param haystack - Text searched.
@@ -87,10 +100,8 @@ export const straySuggestions = (
   blocks.forEach((block, blockIndex) => {
     if (block.type !== "paragraph") return;
     const text = textNodes(block).join("");
-    const words = text.match(/[A-Za-z]+/g) ?? [];
-    if (!words.length) return;
-    const lone = /^\s*[a-z]{1,2}\s*$/.test(text);
-    if ((lone || words.every(isJunkToken)) && !/\d/.test(text)) {
+    if (!(text.match(/[A-Za-z]+/g) ?? []).length) return;
+    if (isStrayParagraph(text)) {
       const quote = text.trim();
       suggestions.push(
         once(quote)

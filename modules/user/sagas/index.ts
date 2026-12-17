@@ -11,10 +11,23 @@ import { logger } from "@/modules/logger";
 import { apiRequest, ApiRequestError } from "@/modules/http";
 import { uuidv7 } from "@/modules/keyimage/uuid";
 import { navigateTo } from "@/modules/navigation";
+import { noticesActions } from "@/modules/notices/reducer";
 import { LOGIN_PATH } from "@/modules/routes";
 import { readClientTimezone } from "@/modules/timezone";
-import { userActions, type MeResponse } from "@/modules/user/reducer";
+import {
+  userActions,
+  type MeResponse,
+  type UserProfile,
+} from "@/modules/user/reducer";
+import rawStrings from "@/modules/user/strings.yaml";
+import { DEFAULT_LOCALE, defineStrings } from "@/modules/i18n";
 import type { RequestError } from "@/store/types";
+
+/** Copy of the profile save notices. */
+const resolveProfileStrings = defineStrings<{ profileSaveFailed: string }>(
+  rawStrings,
+  "modules/user/strings.yaml",
+);
 
 /**
  * Maps a thrown value to the slice's error.
@@ -50,6 +63,38 @@ export function* getMeSaga() {
   }
 }
 
+/**
+ * Stores profile fields (`PATCH /api/me`) and takes the profile the server answers with; a refusal
+ * or a lost connection keeps the stored profile, shows a notice and is logged.
+ *
+ * @param action - `PATCH_PROFILE` with the fields to store.
+ */
+export function* patchProfileSaga(
+  action: ReturnType<typeof userActions.PATCH_PROFILE>,
+) {
+  try {
+    const profile: UserProfile = yield call(
+      apiRequest<UserProfile>,
+      "/api/me",
+      { method: "PATCH", body: action.payload, idempotencyKey: uuidv7() },
+    );
+    yield put(userActions.PATCH_PROFILE_SUCCESS(profile));
+  } catch (error) {
+    yield put(userActions.PATCH_PROFILE_FAILURE(toRequestError(error)));
+    yield put(
+      noticesActions.SHOW({
+        kind: "error",
+        message: resolveProfileStrings(DEFAULT_LOCALE).profileSaveFailed,
+      }),
+    );
+    logger.error(
+      "profile save failed",
+      { fields: Object.keys(action.payload).join(",") },
+      error,
+    );
+  }
+}
+
 /** Signs out. */
 export function* deleteSessionSaga() {
   try {
@@ -69,5 +114,6 @@ export function* deleteSessionSaga() {
  */
 export const userEffects = () => [
   takeLatest(userActions.GET_ME.type, getMeSaga),
+  takeLatest(userActions.PATCH_PROFILE.type, patchProfileSaga),
   takeLatest(userActions.DELETE_SESSION.type, deleteSessionSaga),
 ];

@@ -5,8 +5,10 @@
  * `seq = baseSeq + 1`, in the same transaction that moves `cases.latest_seq` and `cases.status`.
  * Status transitions are stored, never derived:
  * - unread → draft: the first version of any kind but `prefill`;
- * - draft (or unread) → on_hold: sign, with `signed_at` and `hold_until = now + report.holdSeconds`;
- * - on_hold → draft: reopen before `hold_until` (the signed version stays in history);
+ * - draft (or unread) → on_hold: sign, with `signed_at`, `hold_until = now + report.holdSeconds` and
+ *   the signed version's HMAC signature (`server/signatures`);
+ * - on_hold → draft: reopen before `hold_until`: the signed version stays in history and a
+ *   `reopened` version with the same document follows it, so the history shows the reopen;
  * - on_hold → signed: `hold_until` passed. There is no background job: every read or write first runs
  *   one indexed UPDATE that finalizes expired holds, so an expired hold is signed everywhere.
  * Writes refuse a case on hold or signed (423), a stale `baseSeq` (409 with the latest version) and a
@@ -34,6 +36,7 @@ import {
   versionStats,
   type VersionStats,
 } from "@/server/report/document";
+import { signVersion } from "@/server/signatures/service";
 import {
   countRefusedSign,
   forgetCaseRead,
@@ -503,10 +506,19 @@ export const signReport = async (
           priorsViewed: 0,
         },
       });
+      const signature = await signVersion(transaction, {
+        caseId: row.id,
+        seq,
+        document: source.document,
+        userId: input.userId,
+        signedAt: now,
+      });
       await transaction.insert(reportVersions).values({
         caseId: row.id,
         seq,
         kind: "signed",
+        signatureId: signature.id,
+        signature: signature.payload,
         stats: {
           ...stats,
           charsDelta: 0,
@@ -545,13 +557,14 @@ export const signReport = async (
 };
 
 /**
- * Reopens a report on hold: back to draft before `hold_until`. The read fact of the reopened sign is
- * removed (the next sign writes a new one, marked as reopened during hold).
+ * Reopens a report on hold: back to draft before `hold_until`, appending a `reopened` version with
+ * the signed document (no words added or removed). The read fact of the reopened sign is removed
+ * (the next sign writes a new one, marked as reopened during hold).
  *
  * @param database - Database.
  * @param input - Case, user, the dataset epoch and the reader's zone (kept as the reader's zone).
  * @param now - Current time.
- * @returns The case status (`draft`).
+ * @returns The case status (`draft`) and the seq of the `reopened` version (the next save's base).
  * @throws ApiError 409 HOLD_EXPIRED after the hold, 409 INVALID_CASE_STATUS when not on hold.
  */
 export const reopenReport = async (
@@ -586,12 +599,48 @@ export const reopenReport = async (
         `Case is ${row.status}, not on hold`,
       );
     await rememberReaderZone(transaction, input.userId, input.clientTimezone);
+    const [source] = await transaction
+      .select()
+      .from(reportVersions)
+      .where(
+        and(
+          eq(reportVersions.caseId, row.id),
+          eq(reportVersions.seq, row.latestSeq),
+        ),
+      );
+    const seq = source ? row.latestSeq + 1 : row.latestSeq;
+    if (source)
+      await transaction.insert(reportVersions).values({
+        caseId: row.id,
+        seq,
+        kind: "reopened",
+        stats: {
+          ...(source.stats as VersionStats),
+          charsDelta: 0,
+          charsAdded: 0,
+          charsRemoved: 0,
+          excerpt: "",
+          keyImagesAdded: 0,
+          keyImagesRemoved: 0,
+        },
+        document: source.document,
+        plainText: source.plainText,
+        documentHash: source.documentHash,
+        authorId: input.userId,
+        createdAt: now,
+      });
     await transaction
       .update(cases)
-      .set({ status: "draft", signedAt: null, holdUntil: null, updatedAt: now })
+      .set({
+        latestSeq: seq,
+        status: "draft",
+        signedAt: null,
+        holdUntil: null,
+        updatedAt: now,
+      })
       .where(eq(cases.id, row.id));
     if (row.signedAt)
       await forgetCaseRead(transaction, row.id, input.userId, row.signedAt);
-    return { status: "draft" as CaseStatus };
+    return { status: "draft" as CaseStatus, seq };
   });
 };

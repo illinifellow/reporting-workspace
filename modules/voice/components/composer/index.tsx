@@ -119,7 +119,7 @@ export const Composer = ({
           className={styles.mic}
           aria-label={micLabel}
           aria-pressed={listening}
-          title={micLabel}
+          data-hint={micLabel}
           {...micHandlers}
         >
           <LuMic aria-hidden={"true"} />

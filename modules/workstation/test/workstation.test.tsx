@@ -161,6 +161,8 @@ describe("side bar", () => {
           id: "u",
           displayName: "John Doe",
           handle: "john.doe",
+          title: null,
+          organization: null,
           avatarSeed: "s",
           timezone: null,
         },

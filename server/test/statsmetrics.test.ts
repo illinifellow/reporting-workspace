@@ -3,16 +3,21 @@
  * own case mix (or stop falling back for thin strata), the interruption cost lets heavy cases pass for
  * interruptions, second looks miss or double-count a kind, factor rows lose their reference or order,
  * the pace band stops being cumulative, the kept-draft count stops respecting word order, or finding
- * levels count normal paragraphs, other sections or one level twice.
+ * levels count normal paragraphs, other sections or one level twice, the 90th percentile by region
+ * stops covering nine reads in ten, cases per active hour mix the period with its history, or a case
+ * set aside for other cases or over a break is missed or counted twice.
  */
 import { findingLevelCount, keptWordCount } from "@/server/stats/document";
 import {
+  casesPerActiveHour,
   expectedModel,
   factorDeltas,
   paceCurves,
   quantile,
   secondLooks,
+  setAside,
   sittings,
+  speedByRegion,
   stratumOf,
   weekStart,
   type ReadRow,
@@ -199,5 +204,88 @@ describe("read-fact counting", () => {
     expect(keptWordCount(["a", "b", "c", "d"], ["a", "x", "c", "d"])).toBe(3);
     expect(keptWordCount(["a", "b"], ["b", "a"])).toBe(1);
     expect(keptWordCount([], ["a"])).toBe(0);
+  });
+});
+
+describe("minutes per case by region", () => {
+  it("reports the 90th percentile next to the median, per region in name order", () => {
+    const lumbar = Array.from({ length: 10 }, (_, index) =>
+      read({ region: "lumbar", activeMs: (index + 1) * MINUTE }),
+    );
+    const rows = speedByRegion([
+      ...lumbar,
+      ...many(4, { region: "cervical", activeMs: 9 * MINUTE }),
+    ]);
+    expect(rows.map((row) => row.region)).toEqual(["cervical", "lumbar"]);
+    expect(rows[1]).toMatchObject({ reads: 10, medianMs: 5.5 * MINUTE });
+    expect(rows[1].p90Ms).toBeCloseTo(9.1 * MINUTE);
+    expect(rows[0].p90Ms).toBe(9 * MINUTE);
+  });
+});
+
+describe("cases per active hour", () => {
+  it("keeps the period, its history and each step apart", () => {
+    const period = [
+      read({ localDate: "2026-12-14", activeMs: 10 * MINUTE }),
+      read({ localDate: "2026-12-15", activeMs: 20 * MINUTE }),
+      read({ localDate: "2026-12-21", activeMs: 30 * MINUTE }),
+    ];
+    const result = casesPerActiveHour(
+      period,
+      many(2, { localDate: "2026-11-02", activeMs: 6 * MINUTE }),
+      "week",
+    );
+    expect(result).toMatchObject({ reads: 3, activeMs: 60 * MINUTE });
+    expect(result.usual).toEqual({ reads: 2, activeMs: 12 * MINUTE });
+    expect(result.steps).toEqual([
+      { key: "2026-12-14", reads: 2, activeMs: 30 * MINUTE },
+      { key: "2026-12-21", reads: 1, activeMs: 30 * MINUTE },
+    ]);
+  });
+});
+
+describe("cases set aside", () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 11, 1, 9, minute));
+
+  it("counts a case left for other cases once, and one left over a break only when away long enough", () => {
+    const aside = read({
+      openedAt: at(0),
+      signedAt: at(30),
+      activeMs: 8 * MINUTE,
+      wallMs: 30 * MINUTE,
+    });
+    const between = [
+      read({ openedAt: at(1), signedAt: at(10), wallMs: 9 * MINUTE }),
+      read({ openedAt: at(11), signedAt: at(20), wallMs: 9 * MINUTE }),
+    ];
+    const overBreak = read({
+      openedAt: at(31),
+      signedAt: at(59),
+      activeMs: 8 * MINUTE,
+      wallMs: 28 * MINUTE,
+    });
+    const shortPause = read({
+      openedAt: at(60),
+      signedAt: at(75),
+      activeMs: 8 * MINUTE,
+      wallMs: 15 * MINUTE,
+    });
+    const result = setAside(
+      [aside, ...between, overBreak, shortPause],
+      15 * MINUTE,
+    );
+    expect(result).toEqual({
+      reads: 5,
+      setAside: 2,
+      forOtherCases: 1,
+      overBreak: 1,
+      medianAwayMs: 21 * MINUTE,
+    });
+  });
+
+  it("does not count a read signed at the very moment another one was opened", () => {
+    const first = read({ openedAt: at(0), signedAt: at(10) });
+    const next = read({ openedAt: at(10), signedAt: at(20) });
+    expect(setAside([first, next], 15 * MINUTE).setAside).toBe(0);
   });
 });

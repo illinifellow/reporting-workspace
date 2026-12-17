@@ -7,7 +7,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { CAPABILITIES, ROLES } from "@/server/config";
-import { users } from "@/server/db/schema";
+import { organizations, users } from "@/server/db/schema";
 import { createEndpoint, defineRoute } from "@/server/http/route";
 import {
   errorResponse,
@@ -17,12 +17,38 @@ import {
 } from "@/server/http/schemas";
 import type { Database } from "@/server/db";
 
-/** A user profile as the API returns it. */
+/**
+ * The professional title as `PATCH /api/me` takes it: trimmed, up to 40 Latin letters, digits,
+ * spaces and `. , ' ( ) & / -` ("MD", "MD, PhD", "DO, FACR"); an empty string clears it.
+ */
+export const TITLE_SCHEMA = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^[A-Za-z0-9 .,'()&/-]*$/);
+
+/** The organization a profile belongs to: read-only, set only by the boot seed. */
+export const ORGANIZATION_SUMMARY_SCHEMA = z
+  .object({
+    id: UUID_SCHEMA,
+    name: z.string(),
+    address: z.string(),
+    email: z.string(),
+    logoUrl: z.string().nullable(),
+  })
+  .strict();
+
+/**
+ * A user profile as the API returns it; `title` is `null` when none is set, `organization` is
+ * `null` until the boot seed has put the user into one.
+ */
 export const PROFILE_SCHEMA = z
   .object({
     id: UUID_SCHEMA,
     displayName: z.string(),
     handle: z.string(),
+    title: z.string().nullable(),
+    organization: ORGANIZATION_SUMMARY_SCHEMA.nullable(),
     avatarSeed: z.string(),
     timezone: z.string().nullable(),
   })
@@ -51,12 +77,27 @@ const readProfile = async (database: Database, userId: string) => {
       id: users.id,
       displayName: users.displayName,
       handle: users.handle,
+      title: users.title,
       avatarSeed: users.avatarSeed,
       timezone: users.timezone,
+      organization: {
+        id: organizations.id,
+        name: organizations.name,
+        address: organizations.address,
+        email: organizations.email,
+        logoUrl: organizations.logoUrl,
+      },
     })
     .from(users)
+    .leftJoin(organizations, eq(organizations.id, users.organizationId))
     .where(eq(users.id, userId));
-  return row;
+  return (
+    row && {
+      ...row,
+      title: row.title || null,
+      organization: row.organization?.id ? row.organization : null,
+    }
+  );
 };
 
 /** `GET /api/me`. */
@@ -89,7 +130,7 @@ export const patchMeRoute = defineRoute({
   method: "PATCH",
   path: "/api/me",
   summary:
-    "Update the profile: name as signed on reports, portrait seed, handle, browser time zone.",
+    "Update the profile: name and title as signed on reports, portrait seed, handle, browser time zone. The organization is read-only: a body naming it is refused.",
   tags: ["me"],
   access: { kind: "session", capability: "settings.own" },
   rateLimit: { routeClass: "write", by: "user" },
@@ -101,6 +142,7 @@ export const patchMeRoute = defineRoute({
         .string()
         .regex(/^[a-z0-9._-]{2,40}$/)
         .optional(),
+      title: TITLE_SCHEMA.optional(),
       avatarSeed: z.string().min(1).max(64).optional(),
       timezone: ZONE_SCHEMA.optional(),
     })
@@ -114,7 +156,10 @@ export const patchMeRoute = defineRoute({
     if (Object.keys(body).length > 0)
       await database
         .update(users)
-        .set({ ...body, updatedAt: now })
+        .set({
+          ...body,
+          updatedAt: now,
+        })
         .where(eq(users.id, session.userId));
     return { status: 200, body: await readProfile(database, session.userId) };
   },

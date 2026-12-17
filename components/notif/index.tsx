@@ -18,6 +18,8 @@
  */
 import { useRef } from "react";
 import classnames from "classnames";
+import { LuCopy, LuExternalLink } from "react-icons/lu";
+import Button, { COMPACT } from "@/components/button";
 import FloatingScrollbar from "@/components/scrollbar";
 import styles from "@/components/notif/index.module.scss";
 
@@ -88,11 +90,11 @@ interface NotifProps {
    *   consumer plays the exit transition before removing the entry;
    * - `type` — appends a `_<type>` modifier class (info/success/warning/error…);
    *   a falsy type adds no modifier and the toast renders in its neutral style;
-   * - `link` — optional `{ href, label }`; when present a trailing anchor is
-   *   rendered, opening in a new tab with `rel="noopener noreferrer"`. Absent or
-   *   `null` renders no anchor;
-   * - `command` — optional `{ label }`; when present a trailing button is rendered whose press
-   *   calls `onCommand` with the entry's `id`;
+   * - `link` — optional `{ href, label }`; when present a trailing small button is
+   *   rendered that opens `href` in a new tab without an opener. Absent or `null`
+   *   renders none;
+   * - `command` — optional `{ label }`; when present a trailing small button is rendered whose
+   *   press calls `onCommand` with the entry's `id`;
    * - `detail` — optional `{ text, label, copyLabel }`; when present a folded block is rendered
    *   last: `label` unfolds `text`, and a `copyLabel` button writes `text` to the clipboard.
    */
@@ -106,6 +108,16 @@ interface NotifProps {
    */
   hidden?: boolean;
 }
+
+/**
+ * Opens a toast's link in a new tab, with no opener and no referrer.
+ *
+ * @param href - The destination.
+ * @returns Nothing.
+ */
+const openLink = (href: string): void => {
+  window.open(href, "_blank", "noopener,noreferrer");
+};
 
 /**
  * Writes a toast's detail to the clipboard. A refusal (no permission, an insecure page) is logged
@@ -138,13 +150,14 @@ const NotifDetail = ({ detail }: { detail: NotifEntryDetail }) => {
         {detail.text}
       </pre>
       <FloatingScrollbar scrollRef={textRef} axes={"vertical"} />
-      <button
-        type={"button"}
-        className={styles.copy}
+      <Button
+        size={COMPACT}
+        Icon={LuCopy}
+        className={styles.action}
         onClick={() => copyText(detail.text)}
       >
         {detail.copyLabel}
-      </button>
+      </Button>
     </details>
   );
 };
@@ -174,23 +187,25 @@ const Notif = ({ notifications, hidden = false, onCommand }: NotifProps) => {
         >
           <span className={styles.message}>{notification.message}</span>
           {notification.link ? (
-            <a
-              className={styles.link}
-              href={notification.link.href}
-              target={"_blank"}
-              rel={"noopener noreferrer"}
+            <Button
+              size={COMPACT}
+              Icon={LuExternalLink}
+              className={styles.action}
+              onClick={() =>
+                notification.link && openLink(notification.link.href)
+              }
             >
               {notification.link.label}
-            </a>
+            </Button>
           ) : null}
           {notification.command ? (
-            <button
-              type={"button"}
-              className={styles.command}
+            <Button
+              size={COMPACT}
+              className={styles.action}
               onClick={() => onCommand?.(notification.id)}
             >
               {notification.command.label}
-            </button>
+            </Button>
           ) : null}
           {notification.detail ? (
             <NotifDetail detail={notification.detail} />

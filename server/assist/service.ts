@@ -8,8 +8,11 @@
  * sent with its layout marked (`reviewText`) to the strongest configured model; each answered
  * `{ kind, quote, problem, replacement }` item becomes a `fix`, `delete` or `remark` suggestion
  * (`filterReview`): only an item that applies at exactly one place keeps Apply, the rest stay as
- * remarks. The deterministic stray-text check (`straySuggestions`) runs first and its findings
- * lead the list; when the model fails (502) they are answered alone, with model `stray-check`. Both count against the deployment-wide daily cap (`llmDaily`).
+ * remarks; a stray paragraph repeated word for word is addressed by its `blockIndex`, one `delete`
+ * per copy. The review has its own time limit (`llm.review.timeoutSeconds`). The deterministic
+ * stray-text check (`straySuggestions`) runs first and its findings lead the list; when the model
+ * fails (502, a timeout included) they are answered alone, with model `stray-check`. Both features
+ * count against the deployment-wide daily cap (`llmDaily`).
  */
 import { and, eq } from "drizzle-orm";
 import { ERROR_CODES } from "@/modules/error/codes";
@@ -21,7 +24,7 @@ import { assertEpoch } from "@/server/epoch";
 import { ApiError } from "@/server/http/errors";
 import { consumeRateLimit } from "@/server/http/rateLimit";
 import { completeStructured, getLlmProvider } from "@/server/llm";
-import { straySuggestions } from "@/server/assist/stray";
+import { isStrayParagraph, straySuggestions } from "@/server/assist/stray";
 
 /** The `model` answered when only the stray-text check ran because the model failed. */
 export const STRAY_CHECK_MODEL = "stray-check";
@@ -231,8 +234,8 @@ export interface ReviewSuggestion {
   problem: string;
   replacement: string;
   /**
-   * The top-level block the quote is in, for a stray paragraph repeated word for word: each copy is
-   * its own deletion, the whole block deleted. Omitted when the quote occurs once.
+   * The top-level block the quote is in, for a stray paragraph repeated word for word (each copy its
+   * own deletion) or the later copy of a repeated real sentence: the whole block deleted. Omitted when the quote occurs once.
    */
   blockIndex?: number;
 }
@@ -258,8 +261,9 @@ const occurrences = (haystack: string, needle: string): number =>
  * found is lost for want of a clean quote: an item that cannot be applied at exactly one place
  * becomes a `remark` (anchored when its quote occurs once, else without a quote). Rules:
  * - `fix`: quote once in the text and inside one text node, replacement Latin and different;
- * - `delete`: quote once inside one text node; a quote repeated as whole top-level blocks becomes one
- *   `delete` per block (`blockIndex`);
+ * - `delete`: quote once inside one text node; stray text repeated as whole top-level blocks becomes
+ *   one `delete` per block (`blockIndex`); a real sentence repeated keeps one `delete`, the later
+ *   copy's whole block when that block is exactly the sentence, else a `remark`;
  * - otherwise `remark`; a quote that occurs once (within one line) is kept as its anchor;
  * - a missing or invalid kind is `delete` for an empty replacement, else `fix`; layout markers the
  *   model copied (`## `, `- `, `1. `) are taken off a quote that is not found with them;
@@ -337,16 +341,34 @@ export const filterReview = (
       continue;
     }
     if (kind === "delete" && inText > 1) {
-      // A stray paragraph repeated word for word cannot be quoted once: each top-level block that
-      // is exactly that text becomes its own deletion, addressed by its index.
-      const matching = blocks
-        .map((block, blockIndex) => ({ block, blockIndex }))
-        .filter(
-          ({ block }) => textNodes(block).join("").trim() === quote.trim(),
-        );
-      for (const { blockIndex } of matching)
-        push({ kind, quote, problem, replacement: "", blockIndex });
-      if (matching.length) continue;
+      const holders = blocks
+        .map((block, blockIndex) => ({
+          blockIndex,
+          text: textNodes(block).join("").trim(),
+        }))
+        .filter(({ text }) => text.includes(quote.trim()));
+      if (!replacement.trim() && isStrayParagraph(quote)) {
+        // Stray text repeated word for word cannot be quoted once: each top-level block that is
+        // exactly that text becomes its own deletion, addressed by its index.
+        const matching = holders.filter(({ text }) => text === quote.trim());
+        for (const { blockIndex } of matching)
+          push({ kind, quote, problem, replacement: "", blockIndex });
+        if (matching.length) continue;
+      } else if (holders.length > 1) {
+        // A real sentence repeated: only the later copy goes, as its whole block when the block is
+        // exactly that sentence, else as a remark the reader acts on.
+        const last = holders[holders.length - 1];
+        if (last.text === quote.trim()) {
+          push({
+            kind,
+            quote,
+            problem,
+            replacement: "",
+            blockIndex: last.blockIndex,
+          });
+          continue;
+        }
+      }
     }
     if (kind !== "remark" && !isLatinText(replacement)) replacement = "";
     push({
@@ -389,6 +411,8 @@ export const reviewReport = async (
     geminiModels,
     thinkingLevel,
     claudeModel,
+    anthropicModel,
+    anthropicEffort,
     timeoutSeconds,
   } = SERVER_CONFIG.llm.review;
   await spendDailyCap(database, now);
@@ -405,6 +429,8 @@ export const reviewReport = async (
         models: geminiModels,
         thinkingLevel,
         claudeModel,
+        anthropicModel,
+        anthropicEffort,
         timeoutSeconds,
       },
     });

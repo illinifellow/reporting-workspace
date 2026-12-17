@@ -28,7 +28,7 @@ While no case is open, a welcome screen stands where the viewer and report will 
 
 ### Arranging panes
 
-Every pane can be resized by dragging the seam between panes (seams snap lightly to quarters, thirds and halves), moved by dragging its header to another place, folded to a thin strip, closed, or popped out into its own browser window (useful on a second monitor). A popped-out pane stays connected: a key image captured in a popped-out viewer lands in the report of the main window. "Return to the workspace" brings it back. The arrangement is remembered and follows you to another computer (see [Settings follow you](#settings-follow-you)). Reset the layout from the palette ("Reset layout") or with the leader keys `Space D L`.
+Every pane can be resized by dragging the seam between panes (seams snap lightly to quarters, thirds and halves), moved by dragging its header to another place, folded to a thin strip, closed, or popped out into its own browser window (useful on a second monitor). A popped-out pane stays connected: a key image captured in a popped-out viewer lands in the report of the main window, and while no case is open a popped-out viewer or report says "No case is open" instead of showing the last case. "Return to the workspace" brings it back. The arrangement is remembered and follows you to another computer (see [Settings follow you](#settings-follow-you)). Reset the layout from the palette ("Reset layout") or with the leader keys `Space D L`.
 
 In a window narrower than 960 px one pane is open at a time (the one in focus) and the others are folded into strips. Click a pane in the side bar to open it; the previous one folds.
 
@@ -95,7 +95,7 @@ The report accepts Latin text only (letters, digits, punctuation and a few medic
 
 ### Saving
 
-There is no Save button. Your text is saved a moment after you stop typing, and the status bar always says where it stands: "Report saved at 14:32", "Saving report…", "Offline — 3 changes waiting", "Report not saved" (with Retry), "Report changed in another window". Every keystroke is also copied to the browser's own storage first, so a crash, a closed tab or a reload never loses text: the report comes back exactly as it was, key images in their places.
+There is no Save button. Your text is saved a moment after you stop typing, and the status bar always says where it stands ("Report saved at 14:32", "Saving report…", "Offline — 3 changes waiting"). Anything the report has to tell you appears in the strip over the bottom bar, one row per message: a past version on view, the check status, the case open in another tab, a save problem, a key image being added. A row that arrives later joins at the bottom; × hides a row until what it says changes. A save that failed for a passing reason (no network, a busy server) is sent again by itself, so there is no Retry button; a save the server refused is settled for you (see [Two windows on one report](#two-windows-on-one-report)) or shown in Sync. Every keystroke is also copied to the browser's own storage first, so a crash, a closed tab or a reload never loses text: the report comes back exactly as it was, key images in their places.
 
 ### Key images
 
@@ -108,47 +108,53 @@ Put the caret where the image should go, then in the viewer:
 You can click into the viewer, scroll to the right slice and press the button: the report remembers where its caret was. The image is the frame as you see it (window, zoom, rotation, your measurements) without the level labels and corner text. Its caption is filled from what it shows, for example "Sag T2, right parasagittal, L4-L5, image 7/15"; a prior adds its date.
 
 - **Edit the caption** — click into it and type; it can be formatted like any text. "Set as caption" turns the selected text into the caption.
-- **Move** — drag the image by its handle, or press `Alt+↑` / `Alt+↓` with the caret in its caption.
+- **Move** — press the image, carry it along the green line that shows between paragraphs, and release; image and caption move together. Or press `Alt+↑` / `Alt+↓` with the caret in its caption.
 - **Remove** — the remove button beside the image, or Backspace/Delete while it is selected. A notice offers Undo.
 
 Deleting text around an image never removes the image.
 
 ### Checks
 
-The **Checks** panel (button on the toolbar) lists everything worth a look before signing, as cards with "Show" (jumps to the place) and an action:
+The **Checks** panel (button on the toolbar, lit while the panel is open) lists everything worth a look before signing, as cards. Point at a card and its place in the text is shown; each card offers up to two proposed actions and Dismiss:
 
-- **Sign checks** (red, they block Sign): the report must have a History section with text and a Conclusion section with text. The count of open checks stands beside the Sign button.
-- **Warnings** (never block): a key image with an empty caption; a key image with no text right before or after it.
-- **Laterality**: places where left and right disagree, for example the Findings say "right foraminal narrowing at L4-L5" and the Conclusion says left; or "bilateral" in one section and one side in another; or a caption whose side disagrees with the text next to it. The flagged phrase is underlined in amber. When the fix is unambiguous, "Fix" applies it; otherwise "Dismiss" hides the remark.
-- **AI review suggestions** (after Review with AI): each quotes a passage and proposes a replacement; "Apply" puts it into the text.
+- **Sign checks** (red, they block Sign): the report must have a History section with text and a Conclusion section with text. The card proposes the edit, such as adding the missing section or filling it. The count of open checks stands beside the Sign button.
+- **Warnings** (never block): a key image with an empty caption (proposes writing one); a key image with no text right before or after it (proposes adding text).
+- **Laterality**: places where left and right disagree, for example the Findings say "right foraminal narrowing at L4-L5" and the Conclusion says left; or "bilateral" in one section and one side in another; or a caption whose side disagrees with the text next to it. The flagged phrase is underlined in amber. When the fix is unambiguous, "Fix" applies it; otherwise the card offers the two sides to keep.
+- **AI review suggestions** (after Review with AI): each quotes a passage, says what is wrong and proposes a replacement or a deletion; "Apply" puts it into the text. A remark with no edit to propose has only Dismiss.
+
+Rest the pointer on a flagged phrase in the text and a note explains it with the proposed edit; a click opens its card. The panel closes by itself once you resolved its last check.
 
 ### AI helpers
 
 The bottom bar holds three icons:
 
 - **Generate conclusion** — writes the Conclusion section from the rest of the report (it replaces the existing Conclusion or adds one). The report is read-only while it runs. The new text is tinted for a moment so you can see what changed.
-- **Review with AI** — reads the report and lists suggestions in the Checks panel.
-- **Download PDF** — the report as a PDF: patient panel, sections, key images and the signature block. A draft carries a draft mark.
+- **Review with AI** — proofreads the report strictly (spelling, grammar, stray or repeated text, missing sections, contradictions, levels, laterality, units, unclear wording and more) and lists every problem it finds in the Checks panel, each with a proposed edit. Keyboard mashing and stray text are found even when the AI does not answer; the review gives up on the AI after a minute.
+- **Download PDF** — the report as a PDF: your organization's header, patient panel, sections, key images and the signature block (see [Signing](#signing)). A draft carries a draft mark.
 
 Both AI helpers work on the latest saved version, so a pending save is finished first.
 
 ### History
 
-The **History** panel lists every saved version, newest first. Each row has its time, the characters added and removed, an excerpt of the changed text, a kind for anything but a plain edit (Prefill, Restored, Signed, Not used, Generate conclusion) and the key images added or removed. Pick one to see it read-only with its difference to the version before it: added text tinted, removed text struck through, added images outlined. "Restore" makes that version the current report (as a new version; nothing is deleted).
+The **History** panel lists every saved version as its own row, newest first; the newest is marked Latest. Each row has two lines: the day and time, the characters added and removed and the key images added or removed; then the kind for anything but a plain edit (Prefill, Restored, Not used, Generate conclusion, Signed, Reopened) and an excerpt of the changed words. Pick one to see it read-only with its difference to the version before it: added text tinted, removed text struck through, added images outlined. "Restore" makes that version the current report (as a new version; nothing is deleted). A Signed or Reopened version is a record and can only be viewed.
+
+In a narrow report pane the History and Checks panels rise from the bottom with the text above them; drag the panel's edge to size it.
 
 ### Two windows on one report
 
-Only one tab in a browser edits a case at a time. If you open the same case in a second tab, the second one edits and the first turns read-only and says so. If the same report is changed on another computer, your next save notices it: when the two texts merge cleanly, you see "Merged with changes made in another window"; when they cannot be merged, a dialog shows both versions with their differences and asks which one stays. The other one stays in History.
+Only one tab in a browser edits a case at a time. If you open the same case in a second tab, the second one edits; in the first, every pane of the case is veiled with "Open in another tab" and **Edit here instead**, which takes the editing back. If the same report is changed on another computer, your next save notices it: when the two texts are the same, nothing is asked; when they merge cleanly, you see "Merged with changes made in another window"; when they cannot be merged, a dialog shows both versions with their differences and asks which one stays. The other one stays in History.
 
 ## Signing
 
 Press **Sign** (violet, in the bottom bar). Sign waits for the last save, checks the sign rules, and signs exactly the text you see (the server compares a fingerprint of the document). The report then goes **on hold** for 10 minutes: the bottom bar shows "Reopen · 9:41" counting down, and the worklist shows a clock with the time left.
 
-- **Reopen** during the hold brings the report back to draft. The signed version stays in History.
+- **Reopen** during the hold brings the report back to draft. The signed version stays in History, followed by a Reopened version with the same text.
 - When the hold ends, the report is signed for good. The bottom bar reads "Sent to the clinic". This is a status label only: the report becomes final and read-only; nothing is sent anywhere.
 - A signed report cannot be changed: the editor is read-only and the server refuses any change.
 
-With "Open the next case automatically" on (Settings → Workflow), the next unread case opens after you sign.
+With "Open the next case automatically" on (Settings → Workflow), the next unread case opens a moment after you sign; the signed case stays on screen with its hold and Reopen until then.
+
+Every signature is sealed: the server computes a signature ID from the case, the version, a fingerprint of the text (the document digest), the signer and the signing moment, with a secret key only the server holds. The PDF of a signed report prints your name with your title ("John Doe, MD"), the Signature ID, the digest and an address to check it. Anyone can open `/api/signatures/<id>` to see whether the signature is valid, who signed and when; it shows no patient data. A changed text no longer matches its ID.
 
 ## Working without a network
 
@@ -159,11 +165,16 @@ Every change you make (report text, key images, Sign, Reopen, settings) is writt
 - the workspace itself opens offline from the browser's cache, and images of studies you already viewed are kept too;
 - when the server answers again, the journal is sent and a notice confirms it.
 
-**Sync** in the side bar shows the journal: "Everything is saved" with the time of the last change that reached the server, or every waiting change with its state and what to do about a failed one.
+**Sync** in the side bar shows the journal: "Everything is saved" with the time of the last change that reached the server, or every waiting change with its state. A change that failed for a passing reason is sent again by itself, so nothing offers a Retry. A change the server refused will be refused again, so it is never resent: Sync lists it with the reason, and you can discard it (it asks first when discarding loses your work) or discard every refused change at once. A report text refused because the report changed elsewhere is settled by itself when both texts are the same, and opens the choice between them when they differ.
 
 ## Voice
 
-Voice (dictation into the report and spoken commands) is being developed on a separate branch and is not part of this version. The Voice pane and Settings → Voice show what will be there, inert.
+Voice lets you dictate into the report and run the workspace by speaking. It has two modes:
+
+- **Control** — what you say runs commands: "open the first unread case", "next series", "click drafts", a series of steps in one phrase. Phrases the workspace knows run at once without the network; anything else goes to the AI, which can only do what a click could.
+- **Dictate** — what you say becomes report text at the caret. Spoken punctuation and breaks are written as such, and spine levels are written the usual way ("L four five" becomes "L4–L5").
+
+Say "control" or "dictate" to switch. Start listening with the microphone in the side bar, or use **push-to-talk**: hold `Alt+Space` (even while typing) or hold `Space` outside a text field; listening stops when you let go. The chord can be changed in Settings → Shortcuts. The Voice pane keeps a log per case, plus one general log for what you said with no case open; a floating transcript shows what was heard while the pane is closed.
 
 ## Shortcuts
 
@@ -172,19 +183,20 @@ Shortcuts come in two tiers:
 - **Chords** — one key combination for a frequent action, such as `Mod+K` for the palette or `Shift+K` for a key image. A pane's chord works while that pane has the focus.
 - **Leader keys** — tap `Space` (outside a text field), then an area letter, then the action letter. Areas: `W` worklist, `V` viewer, `R` report, `D` dock, `P` profile, `S` settings. While you type the sequence, the status bar shows the choices.
 
-| Action                                   | Chord                                | Leader                        |
-| ---------------------------------------- | ------------------------------------ | ----------------------------- |
-| Command palette                          | `Mod+K`                              |                               |
-| Focus worklist / viewer / report / voice | `Mod+1` … `Mod+4`                    | `Space D W` / `V` / `R` / `O` |
-| Next / previous case                     | `↓` / `↑`                            | `Space W N` / `Space W P`     |
-| Open the selected case                   | `Enter`                              | `Space W O`                   |
-| Open the first unread case               | `Mod+Shift+Enter`                    | `Space W U`                   |
-| Refresh the worklist                     |                                      | `Space W R`                   |
-| Patient details                          | `Mod+.`                              | `Space W I`                   |
-| Show or hide the side bar                | `Mod+\`            | `Space D S` | | |                               |
-| Settings                                 | `Mod+,`                              | `Space S G`                   |
-| Close settings                           | `Escape`                             |                               |
-| Move a key image up / down               | `Alt+↑` / `Alt+↓`                    |                               |
+| Action                                   | Chord             | Leader                        |
+| ---------------------------------------- | ----------------- | ----------------------------- |
+| Command palette                          | `Mod+K`           |                               |
+| Focus worklist / viewer / report / voice | `Mod+1` … `Mod+4` | `Space D W` / `V` / `R` / `O` |
+| Next / previous case                     | `↓` / `↑`         | `Space W N` / `Space W P`     |
+| Open the selected case                   | `Enter`           | `Space W O`                   |
+| Open the first unread case               | `Mod+Shift+Enter` | `Space W U`                   |
+| Refresh the worklist                     |                   | `Space W R`                   |
+| Patient details                          | `Mod+.`           | `Space W I`                   |
+| Show or hide the side bar                | `Mod+\`           | `Space D S`                   |
+| Push-to-talk (hold)                      | `Alt+Space`       | hold `Space`                  |
+| Settings                                 | `Mod+,`           | `Space S G`                   |
+| Close settings                           | `Escape`          |                               |
+| Move a key image up / down               | `Alt+↑` / `Alt+↓` |                               |
 
 Viewer shortcuts are in the [Viewer](#viewer) table. Every command and its keys are in Settings → Shortcuts, shown three ways: a drawn **Keyboard** (one modifier layer at a time), the **Leader map** (areas × letters; drag a command onto a free cell to bind it) and a searchable **List** with "Modified" and "Conflicts" filters, where you record a new chord by pressing it. The browser's own chords (close tab, reload, new window and similar) can never be taken.
 
@@ -192,12 +204,12 @@ Viewer shortcuts are in the [Viewer](#viewer) table. Every command and its keys 
 
 Settings open full screen (`Mod+,`, or the gear in the side bar). Sections:
 
-- **Profile** — your name as signed on reports, handle, role, your picture (a generated portrait or initials; click it to draw a new one). Sign out is in the avatar menu.
+- **Profile** — your name as signed on reports, your professional title (for example "MD", printed after your name on signed reports), handle, role, your organization (read-only; it heads every report PDF with its logo, address and email), your picture (a generated portrait or initials; click it to draw a new one). Sign out is in the avatar menu.
 - **Display** — theme (Graphite, dark; Milk, light), text size (Small, Medium, Large), bionic reading (the start of each word in bold).
 - **Workflow** — pin the active case to the top of the worklist, open the next case automatically after signing, fix look-alike letters, the worklist table's columns.
 - **Viewer** — Multiviewer, the layout of the target viewer and of prior viewers, the series order (plane and weighting, for example sagittal T2 first), compare with the prior automatically, sync scrolling automatically, and resets for each.
 - **Shortcuts** — see [Shortcuts](#shortcuts).
-- **Voice** — microphone, default mode, push-to-talk key, end-of-speech pause, AI provider; inert in this version.
+- **Voice** — microphone, a microphone test (watch the level, record a few seconds and hear it back), default mode, how long a pause ends a phrase, language.
 - **Data** — reset what this computer keeps (worklist view, layout, popped-out panes, shortcuts, unsaved drafts, everything), and **Reset demo data**.
 
 ### Settings follow you
@@ -218,4 +230,4 @@ A period switch picks the range. Time counts as reading while a case is open, th
 
 ## Resetting the demo data
 
-The demo set is finite: cases get read and signed. To walk through it again, a tester or admin opens Settings → Data → **Reset demo data** and confirms. In one step the server puts every case back to Unread with its prefilled draft, removes reports, versions and key images made since, regenerates the statistics history, and (when asked) clears your settings. Any other open tab notices the reset and reloads its data instead of writing old changes into the fresh set.
+The demo set is finite: cases get read and signed. To walk through it again, a tester or admin opens Settings → Data → **Reset demo data** and confirms. In one step the server puts every case back to Unread with its prefilled draft, removes reports, versions, key images (their image files too) and voice logs made since, regenerates the statistics history, and clears every user's settings. Any other open tab notices the reset and reloads its data instead of writing old changes into the fresh set.

@@ -30,6 +30,11 @@ import {
 } from "@/modules/workstation/selectors";
 import styles from "@/modules/workstation/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { ErrorScreen } from "@/modules/error/screen";
+import { useStrings } from "@/modules/i18n";
+import { userActions } from "@/modules/user/reducer";
+import { selectReaderFailed } from "@/modules/user/selectors";
+import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 
 /** Props of {@link Workstation}. */
 export interface WorkstationProps {
@@ -76,6 +81,8 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   // The global preloader (`modules/boot`) covers the window until the workspace is ready; the shell
   // stays hidden under it, so no half-drawn frame is ever painted.
   const ready = useAppSelector(selectWorkspaceReady);
+  const readerFailed = useAppSelector(selectReaderFailed);
+  const strings = useStrings(resolveWorkstationStrings);
   const caseOpen = useAppSelector(selectOpenCaseId) !== null;
   const dockRef = useRef<HTMLDivElement>(null);
   useKeyboardLayer();
@@ -87,6 +94,17 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   useEffect(() => {
     dispatch(workstationActions.START());
   }, [dispatch]);
+  // Nothing of the workspace shows before the reader is known: until `GET /api/me` answers the
+  // preloader covers it, and a failed answer shows only its error with a retry.
+  if (readerFailed)
+    return (
+      <ErrorScreen
+        heading={strings.reader.heading}
+        message={strings.reader.message}
+        actionLabel={strings.reader.retry}
+        onAction={() => dispatch(userActions.GET_ME())}
+      />
+    );
   return (
     <div
       className={styles.workstation}

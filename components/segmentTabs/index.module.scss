@@ -29,7 +29,7 @@
     height: var(--controlHeightCompact);
     padding: 0 var(--s2);
     border: 0.0625rem solid transparent;
-    border-radius: var(--radiusSmall);
+    border-radius: var(--radiusControl);
     background-color: color-mix(
       in srgb,
       var(--toneColor) var(--segmentTabsTint),
@@ -127,7 +127,7 @@
       white-space: nowrap;
     }
 
-    // The count: the same tone, one more tint under it, on a pill.
+    // The count: the same tone, one more tint under it, on a plate at the control radius.
     .count {
       display: inline-flex;
       flex-shrink: 0;
@@ -137,7 +137,7 @@
       height: 1rem;
       padding: 0 0.3rem;
       line-height: 1rem;
-      border-radius: var(--radiusRound);
+      border-radius: var(--radiusControl);
       background-color: color-mix(
         in srgb,
         var(--toneColor) var(--segmentTabsTint),

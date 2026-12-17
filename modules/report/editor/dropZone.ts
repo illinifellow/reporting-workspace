@@ -1,11 +1,13 @@
 /**
- * Frames dragged from a viewer onto the report, and key images dragged by their frame inside it.
+ * Frames dragged from a viewer onto the report, and key images moved inside it.
  *
- * While a drag carrying the frame MIME type (`KEY_IMAGE_DRAG_MIME`), or a key image of the report, is
- * over the editor, a line marks the boundary between top-level blocks where the image would land:
- * before or after the block under the pointer, by the half of it the pointer is in (`dropBoundaryAt`),
+ * While a drag carrying the frame MIME type (`KEY_IMAGE_DRAG_MIME`) is over the editor, or a key
+ * image of the report is carried by the pointer (`followKeyImagePointer`, outside the browser's drag
+ * and drop), a line marks the boundary between top-level blocks where the image would land: before
+ * or after the block under the pointer, by the half of it the pointer is in (`dropBoundaryAt`),
  * never inside a block. On a frame's drop the extension asks for the capture (`onDropFrame`) with
- * that position; on a key image's drop it moves the node (image and caption) there (`moveTopBlock`). The position of every capture in flight is kept here and
+ * that position; on a key image's release it moves the node (image and caption) there
+ * (`moveTopBlock`). The position of every capture in flight is kept here and
  * moved along with later edits, so the image lands where it was dropped even if the text above
  * changed meanwhile. Over a read-only report the drop is refused (`dropEffect = none`).
  */
@@ -205,6 +207,14 @@ export const followKeyImagePointer = (
   from: number,
   press: PointerPoint,
 ): void => {
+  // The pressed image is selected at once, so its ring shows from the press, not only after a move.
+  if (!(
+    view.state.selection instanceof NodeSelection &&
+    view.state.selection.from === from
+  ))
+    view.dispatch(
+      view.state.tr.setSelection(NodeSelection.create(view.state.doc, from)),
+    );
   let moving = false;
   let target: number | null = null;
   const showLine = (indicator: number | null) => {

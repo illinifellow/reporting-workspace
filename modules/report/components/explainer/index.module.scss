@@ -1,0 +1,32 @@
+// The note's copy, in the Checks card's order: the proposed edit first and strongest, then the
+// problem and its explanation in the secondary tone, the "click to open" line quiet at the foot.
+.explainer {
+  .title {
+    color: var(--secondaryTextColor);
+    line-height: var(--leadSnug);
+  }
+
+  .body {
+    margin: 0;
+    color: var(--secondaryTextColor);
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .proposal {
+    margin: 0;
+    font-weight: 600;
+    line-height: var(--leadSnug);
+  }
+
+  .open {
+    margin: 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textCaption);
+  }
+}

@@ -9,13 +9,16 @@
     flex-direction: column;
     gap: var(--s2);
     min-width: 0;
-    padding: var(--s3) var(--s4);
+    padding: var(--s4);
     border-radius: var(--radiusTile);
     background: var(--chartCardColor);
   }
 
+  /* The label's cap top and the caption's baseline stand on the tile's inset, as its sides do: their
+     lines are trimmed to the letters, clipped across only, so no glyph is cut. */
   .label {
-    overflow: hidden;
+    overflow: clip visible;
+    text-box: trim-start cap alphabetic;
     color: var(--secondaryTextColor);
     font-size: var(--textMeta);
     text-overflow: ellipsis;
@@ -72,7 +75,8 @@
   }
 
   .caption {
-    overflow: hidden;
+    overflow: clip visible;
+    text-box: trim-end cap alphabetic;
     color: var(--mutedTextColor);
     font-size: var(--textMeta);
     text-overflow: ellipsis;

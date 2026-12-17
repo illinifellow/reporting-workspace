@@ -42,6 +42,7 @@ const VERSION_KIND_SCHEMA = z.enum([
   "conflict",
   "conclusion",
   "signed",
+  "reopened",
 ]);
 
 /** Path params of case routes. */

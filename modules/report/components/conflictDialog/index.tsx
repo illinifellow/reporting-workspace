@@ -4,6 +4,7 @@
  * much it holds; Compare shows both side by side with their differences. Whatever is not chosen
  * stays in the report history.
  */
+import { Presence } from "@/components/presence";
 import { useState } from "react";
 import { LuFileText } from "react-icons/lu";
 import Button from "@/components/button";
@@ -139,38 +140,40 @@ export const ConflictDialog = () => {
             </span>
           </label>
         </div>
-        {comparing ? (
-          <div className={styles.compare}>
-            <div className={styles.side}>
-              <h3 className={styles.sideTitle}>
-                {strings.conflict.thisWindow}
-              </h3>
-              <Scroller className={styles.text} casts>
-                {runs
-                  .filter((run) => run.kind !== "removed")
-                  .map((run, index) => (
-                    <span key={index} data-run={run.kind}>
-                      {run.text}
-                    </span>
-                  ))}
-              </Scroller>
+        <Presence<HTMLDivElement> open={comparing}>
+          {({ ref, exitProps }) => (
+            <div ref={ref} {...exitProps} className={styles.compare}>
+              <div className={styles.side}>
+                <h3 className={styles.sideTitle}>
+                  {strings.conflict.thisWindow}
+                </h3>
+                <Scroller className={styles.text} casts>
+                  {runs
+                    .filter((run) => run.kind !== "removed")
+                    .map((run, index) => (
+                      <span key={index} data-run={run.kind}>
+                        {run.text}
+                      </span>
+                    ))}
+                </Scroller>
+              </div>
+              <div className={styles.side}>
+                <h3 className={styles.sideTitle}>
+                  {strings.conflict.otherWindow}
+                </h3>
+                <Scroller className={styles.text} casts>
+                  {runs
+                    .filter((run) => run.kind !== "added")
+                    .map((run, index) => (
+                      <span key={index} data-run={run.kind}>
+                        {run.text}
+                      </span>
+                    ))}
+                </Scroller>
+              </div>
             </div>
-            <div className={styles.side}>
-              <h3 className={styles.sideTitle}>
-                {strings.conflict.otherWindow}
-              </h3>
-              <Scroller className={styles.text} casts>
-                {runs
-                  .filter((run) => run.kind !== "added")
-                  .map((run, index) => (
-                    <span key={index} data-run={run.kind}>
-                      {run.text}
-                    </span>
-                  ))}
-              </Scroller>
-            </div>
-          </div>
-        ) : null}
+          )}
+        </Presence>
       </div>
     </Modal>
   );

@@ -9,11 +9,13 @@ import { reportActions, reportSlice } from "@/modules/report/reducer";
 import {
   stripStackOf,
   type StripStackInput,
+  VIEW_ONLY_VERSION_KINDS,
 } from "@/modules/report/stripStack";
 
 const ORDER = REPORT_CONFIG.stripOrder;
 const QUIET: StripStackInput = {
   versionAt: null,
+  versionViewOnly: false,
   capturing: false,
   notice: null,
   save: "idle",
@@ -46,7 +48,20 @@ describe("stripStackOf", () => {
       actions: ["restore", "backToLatest"],
       opens: "history",
     });
-    expect(rows[1]).toMatchObject({ key: "checksFound", opens: "checks" });
+    expect(rows[1]).toMatchObject({
+      key: "checksFound",
+      opens: "checks",
+      actions: ["applyAll", "dismissAll", "review"],
+    });
+  });
+
+  /** Fix all, Dismiss all and Review ride only on a row that counts open checks. */
+  it("offers the bulk actions only while checks are open", () => {
+    const [clean] = stripStackOf(
+      { ...QUIET, checks: { key: "checksClean", tone: "done" } },
+      ORDER,
+    );
+    expect(clean.actions).toEqual([]);
   });
 
   /** Every message coexists; a transient notice no longer hides the save failure or the lock. */
@@ -65,7 +80,7 @@ describe("stripStackOf", () => {
       ORDER,
     );
     expect(rows.map((row) => row.id)).toEqual([...ORDER]);
-    expect(rows.find((row) => row.id === "save")?.actions).toEqual(["retry"]);
+    expect(rows.find((row) => row.id === "save")?.actions).toEqual([]);
     expect(rows.find((row) => row.id === "lock")?.actions).toEqual([
       "takeOver",
     ]);
@@ -88,6 +103,19 @@ describe("stripStackOf", () => {
       [...ORDER].reverse(),
     );
     expect(rows.map((row) => row.id)).toEqual(["checks", "version"]);
+  });
+
+  /** A signed or reopened version is a record: viewing it offers only the way back. */
+  it("offers no Restore for a view-only version", () => {
+    const at = "2026-12-17T15:37:00.000Z";
+    const [editable] = stripStackOf({ ...QUIET, versionAt: at }, ORDER);
+    expect(editable.actions).toEqual(["restore", "backToLatest"]);
+    const [record] = stripStackOf(
+      { ...QUIET, versionAt: at, versionViewOnly: true },
+      ORDER,
+    );
+    expect(record.actions).toEqual(["backToLatest"]);
+    expect(VIEW_ONLY_VERSION_KINDS).toEqual(["signed", "reopened"]);
   });
 });
 

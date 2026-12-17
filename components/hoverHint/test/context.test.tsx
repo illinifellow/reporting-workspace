@@ -173,3 +173,95 @@ describe("a target that goes away", () => {
     expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent("NONE");
   });
 });
+
+/**
+ * Elements without a component of their own (table cells, chips drawn in a loop) carry their hint
+ * as `data-hint`, caught by the provider's delegated listener. Breaks when such an element falls
+ * back to nothing (the hint never shows), when the hint outlives the pointer leaving it, or when a
+ * hint meant for cut text shows while the text is whole.
+ */
+describe("HoverHintProvider data-hint attribute", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    act(() => jest.runOnlyPendingTimers());
+    jest.useRealTimers();
+  });
+
+  /** Pins the delegated path: dwell shows it, moving inside keeps it, leaving clears it. */
+  it("shows an element's data-hint after the dwell and clears it on leave", () => {
+    render(
+      <HoverHintProvider>
+        <span data-testid={"cell"} data-hint={"Received at 09:12"}>
+          <b data-testid={"inner"}>{"3h"}</b>
+        </span>
+        <ActiveHint />
+      </HoverHintProvider>,
+    );
+    fireEvent.pointerOver(screen.getByTestId("inner"));
+    act(() => jest.advanceTimersByTime(HOVER_HINT_DWELL_MS));
+    expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent(
+      "Received at 09:12",
+    );
+    act(() => {
+      screen.getByTestId("inner").dispatchEvent(
+        new MouseEvent("pointerout", {
+          bubbles: true,
+          relatedTarget: screen.getByTestId("cell"),
+        }),
+      );
+    });
+    expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent(
+      "Received at 09:12",
+    );
+    act(() => {
+      screen.getByTestId("cell").dispatchEvent(
+        new MouseEvent("pointerout", {
+          bubbles: true,
+          relatedTarget: document.body,
+        }),
+      );
+    });
+    expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent("NONE");
+  });
+
+  /** Pins `data-hint-clipped`: whole text gives no hint, cut text gives one. */
+  it("shows a clipped-only hint just while the text overflows its box", () => {
+    render(
+      <HoverHintProvider>
+        <span
+          data-testid={"line"}
+          data-hint={"MRI lumbar spine WO contrast"}
+          data-hint-clipped={""}
+        >
+          {"MRI lumbar spine WO contrast"}
+        </span>
+        <ActiveHint />
+      </HoverHintProvider>,
+    );
+    const line = screen.getByTestId("line");
+    fireEvent.pointerOver(line);
+    act(() => jest.advanceTimersByTime(HOVER_HINT_DWELL_MS));
+    expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent("NONE");
+    act(() => {
+      line.dispatchEvent(
+        new MouseEvent("pointerout", {
+          bubbles: true,
+          relatedTarget: document.body,
+        }),
+      );
+    });
+    Object.defineProperty(line, "scrollWidth", {
+      configurable: true,
+      value: 300,
+    });
+    Object.defineProperty(line, "clientWidth", {
+      configurable: true,
+      value: 120,
+    });
+    fireEvent.pointerOver(line);
+    act(() => jest.advanceTimersByTime(HOVER_HINT_DWELL_MS));
+    expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent(
+      "MRI lumbar spine WO contrast",
+    );
+  });
+});

@@ -3,8 +3,9 @@
  * (`selectStripStack`, `modules/report/stripStack.ts`) — the past version on view (Restore this
  * version, Back to the latest), the check status ("Checking the report…", the Checks panel's count
  * with the time of the check), the case edited in another tab (Edit here instead), a save that
- * failed or waits for the network (Retry), a key image being added, a transient notice. Each row
- * slides in and out on its own; the last one sits nearest the footer. A click on a row's text opens
+ * failed or waits for the network (no action: the journal resends it by itself), a key image being
+ * added, a transient notice. Each row slides in and out on its own; rows on screen keep their
+ * place and a new row joins at the bottom, nearest the footer. A click on a row's text opens
  * its side panel (Checks, History); its × closes the row until what it says changes. "Nothing to
  * check" and transient notices close by themselves after a moment. Errors are reddish. The text is
  * always shown whole, wrapping onto more lines in a narrow pane. The stack reports its height so the
@@ -13,10 +14,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   LuCheck,
+  LuCheckCheck,
   LuHistory,
+  LuListChecks,
+  LuListX,
   LuLoaderCircle,
   LuPencil,
-  LuRotateCcw,
   LuTriangleAlert,
   LuInfo,
   LuUndo2,
@@ -31,7 +34,12 @@ import { REPORT_CONFIG } from "@/modules/report/config";
 import { reportActions } from "@/modules/report/reducer";
 import { selectStripStack } from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
-import type { StripAction, StripEntry } from "@/modules/report/stripStack";
+import {
+  reasonKeyOf,
+  type StripAction,
+  type StripEntry,
+} from "@/modules/report/stripStack";
+import { selectSyncOpen } from "@/modules/workstation/selectors";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 /** How long a transient message stays, in milliseconds. */
@@ -79,8 +87,16 @@ const iconOf = (entry: StripEntry) =>
 const ACTION_ICONS: Record<StripAction, typeof LuInfo> = {
   restore: LuUndo2,
   backToLatest: LuHistory,
-  retry: LuRotateCcw,
   takeOver: LuPencil,
+  applyAll: LuCheckCheck,
+  dismissAll: LuListX,
+  review: LuListChecks,
+};
+
+/** The look of each action button: Back to the latest leads, Fix all in the positive green. */
+const ACTION_VARIANTS: Partial<Record<StripAction, string>> = {
+  backToLatest: "primary",
+  applyAll: "positive",
 };
 
 /**
@@ -108,10 +124,12 @@ const StripRow = ({
   useEffect(() => {
     if (!presence.mounted) onGone(entry.id);
   }, [presence.mounted, onGone, entry.id]);
+  const syncOpen = useAppSelector(selectSyncOpen);
   const params: Record<string, string | number> = { ...entry.params };
   if (typeof params.reasonKey === "string")
     params.reason =
-      strings.reasons[params.reasonKey] ?? strings.reasons.unknown;
+      strings.reasons[reasonKeyOf(params.reasonKey, syncOpen)] ??
+      strings.reasons.unknown;
   const text = formatUiString(strings.strip[entry.key], params);
   // A message may carry a quiet tail (`<key>Meta` in the strings): set after a dot, smaller and dimmer.
   const metaKey = `${entry.key}Meta`;
@@ -129,14 +147,18 @@ const StripRow = ({
   const labels: Record<StripAction, string> = {
     restore: strings.history.restore,
     backToLatest: strings.strip.backToLatest,
-    retry: strings.strip.retry,
     takeOver: strings.strip.takeOver,
+    applyAll: strings.strip.applyAll,
+    dismissAll: strings.strip.dismissAll,
+    review: strings.strip.review,
   };
   const run: Record<StripAction, () => void> = {
     restore: () => dispatch(historyActions.RESTORE_REQUESTED()),
     backToLatest: () => dispatch(historyActions.CLOSE_PREVIEW()),
-    retry: () => dispatch(reportActions.RETRY_SAVE()),
     takeOver: () => caseId && dispatch(reportActions.TAKE_LOCK({ caseId })),
+    applyAll: () => dispatch(reportActions.APPLY_ALL_CHECKS()),
+    dismissAll: () => dispatch(reportActions.DISMISS_ALL_CHECKS()),
+    review: () => dispatch(reportActions.SET_PANEL("checks")),
   };
   const Icon = iconOf(entry);
   const opens = entry.opens;
@@ -175,21 +197,27 @@ const StripRow = ({
               <span className={styles.actions}>
                 {entry.actions.map((action) => {
                   const ActionIcon = ACTION_ICONS[action];
-                  const blocked = action === "restore" && signed;
+                  // A signed report takes no edits: neither Restore nor Fix all.
+                  const blocked =
+                    (action === "restore" || action === "applyAll") && signed;
                   return (
                     <Button
                       key={action}
-                      variant={
-                        action === "backToLatest" ? "primary" : "secondary"
-                      }
+                      variant={ACTION_VARIANTS[action] ?? "secondary"}
                       size={COMPACT}
                       Icon={ActionIcon}
                       disabled={blocked}
                       state={
                         action === "restore" && restoring ? "loading" : null
                       }
-                      title={
-                        blocked ? strings.history.restoreSigned : undefined
+                      data-hint={
+                        blocked
+                          ? action === "restore"
+                            ? strings.history.restoreSigned
+                            : strings.strip.applyAllSigned
+                          : action === "applyAll"
+                            ? strings.strip.applyAllHint
+                            : undefined
                       }
                       onClick={run[action]}
                     >
@@ -204,7 +232,7 @@ const StripRow = ({
             type={"button"}
             className={styles.dismiss}
             aria-label={strings.strip.dismiss}
-            title={strings.strip.dismiss}
+            data-hint={strings.strip.dismiss}
             onClick={() =>
               dispatch(
                 reportActions.DISMISS_STRIP({

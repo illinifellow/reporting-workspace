@@ -24,6 +24,7 @@ export const REPORT_CONFIG = parseConfig(
           subsection: z.number().int().min(1).max(6),
         })
         .strict(),
+      keyImageSection: z.string().min(1),
       toolbar: z
         .array(
           z
@@ -56,6 +57,9 @@ export const REPORT_CONFIG = parseConfig(
           captureTimeoutMs: z.number().int().positive(),
           signFlushTimeoutMs: z.number().int().positive(),
           signFlushPollMs: z.number().int().positive(),
+          autoNextDelayMs: z.number().int().nonnegative(),
+          reopenGuardMs: z.number().int().nonnegative(),
+          highlightHoverMs: z.number().int().nonnegative(),
         })
         .strict(),
       historySketchRows: z.number().int().positive(),

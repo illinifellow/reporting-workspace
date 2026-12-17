@@ -13,6 +13,8 @@ export interface OutboxStrings {
     backOnlineNothingSent: string;
     refused: string;
     refusedNoSubject: string;
+    refusedInSync: string;
+    refusedNoSubjectInSync: string;
     openSync: string;
     dropped: string;
   };

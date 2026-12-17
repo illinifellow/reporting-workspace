@@ -65,7 +65,7 @@ export const ResetControl = ({
       size={COMPACT}
       state={pending ? "loading" : null}
       disabled={Boolean(blockedReason)}
-      title={blockedReason}
+      data-hint={blockedReason}
       aria-label={`${strings.reset} ${label}`}
       aria-describedby={describedById}
       onClick={() => (confirm ? setAsking(true) : run())}
@@ -93,7 +93,7 @@ export const ResetControl = ({
                 variant={"secondary"}
                 size={COMPACT}
                 className={styles.failed}
-                title={`${strings.failed} ${strings.retry}`}
+                data-hint={`${strings.failed} ${strings.retry}`}
                 aria-label={`${strings.failed} ${strings.retry}: ${label}`}
                 onClick={run}
               >

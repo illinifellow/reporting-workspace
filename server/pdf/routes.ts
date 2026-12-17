@@ -1,6 +1,8 @@
 /**
- * `GET /api/cases/{id}/report/pdf`: the PDF of a report version.
+ * `GET /api/cases/{id}/report/pdf`: the PDF of a report version; a signed one prints where its
+ * signature is verified, on the origin the request came to.
  */
+import type { IncomingMessage } from "node:http";
 import { z } from "zod";
 import { createEndpoint, defineRoute } from "@/server/http/route";
 import {
@@ -9,6 +11,22 @@ import {
   CASE_ID_SCHEMA,
 } from "@/server/http/schemas";
 import { renderReportPdf } from "@/server/pdf/service";
+
+/**
+ * The origin a request reached the server on, for addresses printed in the PDF.
+ *
+ * @param request - Incoming request.
+ * @returns `<proto>://<host>`: the proxy's `x-forwarded-proto` (first value) or `https`, and the
+ *   `x-forwarded-host` or `host` header.
+ */
+const requestOrigin = (request: IncomingMessage): string => {
+  const first = (value: string | string[] | undefined) =>
+    (Array.isArray(value) ? value[0] : value)?.split(",")[0].trim();
+  const protocol = first(request.headers["x-forwarded-proto"]) || "https";
+  const host =
+    first(request.headers["x-forwarded-host"]) || request.headers.host;
+  return `${protocol}://${host}`;
+};
 
 /** `GET /api/cases/{id}/report/pdf`. */
 export const pdfRoute = defineRoute({
@@ -38,10 +56,15 @@ export const pdfRoute = defineRoute({
       "Another user's case (CASE_FORBIDDEN) or the role lacks the capability (FORBIDDEN_ROLE).",
     ),
   },
-  handler: async ({ params, query, session, database, now }) => {
+  handler: async ({ params, query, session, database, now, request }) => {
     const { bytes, fileName } = await renderReportPdf(
       database,
-      { caseId: params.id, userId: session.userId, seq: query.seq },
+      {
+        caseId: params.id,
+        userId: session.userId,
+        seq: query.seq,
+        origin: requestOrigin(request),
+      },
       now,
     );
     return {

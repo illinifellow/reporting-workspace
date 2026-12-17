@@ -14,6 +14,11 @@ headings:
   section: 2
   subsection: 3
 
+# The section a key image goes to when no caret was placed in the report: after the section's last
+# block (its heading matched without case or a trailing colon); a report without it takes the image
+# at its end.
+keyImageSection: Findings
+
 # Toolbar groups, left to right; a divider separates groups. A group the pane cannot hold folds
 # into the toolbar's three-dot menu as one unit: `foldRank` 1 leaves first. A `pinned` group stays
 # at every width, at the toolbar's trailing end.
@@ -80,6 +85,13 @@ timings:
   captureTimeoutMs: 15000
   signFlushTimeoutMs: 15000
   signFlushPollMs: 250
+  # How long a signed case stays on screen with its hold (and Reopen) before Auto Next opens the
+  # next unread case.
+  autoNextDelayMs: 2500
+  # Reopen replaces Sign under the same pointer: a press this soon after the sign landed is ignored.
+  reopenGuardMs: 1000
+  # How long the pointer rests on a highlighted phrase before its explanation shows.
+  highlightHoverMs: 300
 
 # Session rows the history panel sketches while the first page of versions loads.
 historySketchRows: 3

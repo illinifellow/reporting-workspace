@@ -9,7 +9,9 @@ import {
   IdentityControl,
   ProfileHandleControl,
   ProfileNameControl,
+  ProfileOrganizationControl,
   ProfileRoleControl,
+  ProfileTitleControl,
 } from "@/modules/settings/controls/profile";
 import type { SettingsControlProps } from "@/modules/settings/controls/types";
 import {
@@ -34,6 +36,8 @@ export const SETTINGS_CONTROLS: Readonly<
   identity: IdentityControl,
   profileName: ProfileNameControl,
   profileHandle: ProfileHandleControl,
+  profileTitle: ProfileTitleControl,
+  profileOrganization: ProfileOrganizationControl,
   profileRole: ProfileRoleControl,
   theme: ThemeControl,
   targetLayout: TargetLayoutControl,

@@ -10,8 +10,10 @@
  *   the sign waits in the journal: the report reads "Signed — waiting for connection" and the hold
  *   starts when the server takes it. A 422 lists the sign checks the report breaks (shown red by
  *   Sign and in the Checks panel); a 409 with the server's latest goes through the conflict flow; a
- *   423 reloads (signed elsewhere). After a sign the worklist refreshes and, when the reader was
- *   waiting for it with Auto Next on, the next unread case opens;
+ *   423 or any other 409 reloads (signed or reopened elsewhere). After a sign the worklist
+ *   refreshes and, when the reader was waiting for it with Auto Next on, the signed case stays on
+ *   screen with its hold for `autoNextDelayMs`, then the next unread case opens; a Reopen, a reload
+ *   or another case opened in that pause cancels the move;
  * - reopen: a sign still waiting in the journal is withdrawn from it; otherwise
  *   `POST …/report/reopen` goes through the journal and needs the connection (a hold has a deadline);
  *   a 409 HOLD_EXPIRED means the hold ran out: the report is signed.
@@ -51,6 +53,12 @@ import { toRequestError } from "@/modules/user/sagas";
 import { worklistActions } from "@/modules/worklist/reducer";
 import type { RootState } from "@/store/state";
 import { REPORT_CONFIG } from "@/modules/report/config";
+
+/** How long a signed case stays on screen with its hold before Auto Next opens the next one. */
+export const AUTO_NEXT_DELAY_MS = REPORT_CONFIG.timings.autoNextDelayMs;
+
+/** How long after a sign lands a Reopen is ignored (a repeated press meant for Sign). */
+export const REOPEN_GUARD_MS = REPORT_CONFIG.timings.reopenGuardMs;
 
 /** How long a sign waits for the pending save to land. */
 export const SIGN_FLUSH_TIMEOUT_MS = REPORT_CONFIG.timings.signFlushTimeoutMs;
@@ -208,13 +216,27 @@ export function* signLandedSaga(caseId: string, answer: CaseStateResponse) {
       caseStatus: answer.status,
       holdUntil: answer.holdUntil ?? null,
       signedAt: answer.signedAt ?? null,
+      ...(answer.seq !== undefined && { seq: answer.seq }),
+      ...(waited && { landedAt: Date.now() }),
     }),
   );
   yield put(
     statusActions.POST({ source: "report", key: "reportSigned", tone: "ok" }),
   );
   const autoNext: boolean = yield select(selectAutoNext);
-  if (waited && autoNext) yield put(worklistActions.OPEN_FIRST_UNREAD());
+  if (!waited || !autoNext) return;
+  // The reader sees the sign land (the hold and its Reopen) before the next case replaces it.
+  const { cancelled } = yield race({
+    pause: delay(AUTO_NEXT_DELAY_MS),
+    cancelled: take([
+      reportActions.POST_REOPEN.type,
+      reportActions.GET_REPORT.type,
+    ]),
+  });
+  if (cancelled) return;
+  const now: ReportState = yield select(selectReportState);
+  if (now.data.caseId !== caseId || now.data.caseStatus !== "on_hold") return;
+  yield put(worklistActions.OPEN_FIRST_UNREAD());
 }
 
 /**
@@ -261,7 +283,13 @@ export function* signFailedSaga(caseId: string, error: unknown) {
       return;
     }
   }
-  if (status === 423 || code === "REPORT_LOCKED" || isEpochStale(error)) {
+  // Any other 409 means the case moved on the server (signed or reopened elsewhere): read it again.
+  if (
+    status === 409 ||
+    status === 423 ||
+    code === "REPORT_LOCKED" ||
+    isEpochStale(error)
+  ) {
     yield put(reportActions.RELOAD({ caseId }));
     return;
   }
@@ -300,6 +328,12 @@ export function* reopenSaga() {
   }
   if (report.data.caseStatus !== "on_hold") return;
   if (report.requests.reopen === "pending") return;
+  // Reopen takes Sign's place in the footer: a press right after the sign landed was meant for Sign.
+  if (
+    report.ui.signLandedAt !== null &&
+    Date.now() - report.ui.signLandedAt < REOPEN_GUARD_MS
+  )
+    return;
   yield put(reportActions.POST_REOPEN());
   try {
     const subject: string | null = yield select(selectCaseSubject(caseId));
@@ -330,6 +364,7 @@ export function* reopenLandedSaga(caseId: string, answer: CaseStateResponse) {
       caseStatus: answer.status,
       holdUntil: answer.holdUntil ?? null,
       signedAt: answer.signedAt ?? null,
+      ...(answer.seq !== undefined && { seq: answer.seq }),
     }),
   );
   yield put(

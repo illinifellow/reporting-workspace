@@ -12,6 +12,7 @@ import {
   UUID_SCHEMA,
 } from "@/server/http/schemas";
 import { generateConclusion, reviewReport } from "@/server/assist/service";
+import { LLM_PROVIDER_NAMES } from "@/server/llm/names";
 
 /** Path params. */
 const PARAMS = z.object({ id: CASE_ID_SCHEMA }).strict();
@@ -29,7 +30,7 @@ const BODY = z
 
 /** Provider and model that answered. */
 const ORIGIN = {
-  provider: z.enum(["gemini", "fake", "claude-local"]),
+  provider: z.enum(LLM_PROVIDER_NAMES),
   model: z.string(),
 };
 

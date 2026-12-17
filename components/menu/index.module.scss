@@ -105,7 +105,7 @@
   min-height: var(--controlHeightCompact);
   padding: 0 var(--s3);
   border: none;
-  border-radius: var(--radiusSmall);
+  border-radius: var(--radiusControl);
   background: none;
   color: var(--textColor);
   font: inherit;
@@ -166,6 +166,15 @@
     svg {
       width: var(--iconSize);
       height: var(--iconSize);
+    }
+
+    /* A swapped glyph (the spinner giving way to the icon) fades in. */
+    > * {
+      transition: opacity var(--motionEnter) var(--easeStandard);
+
+      @starting-style {
+        opacity: 0;
+      }
     }
   }
 

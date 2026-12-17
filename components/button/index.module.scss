@@ -37,19 +37,48 @@
     font-size: var(--textControl);
   }
 
-  &._iconOnly {
-    width: var(--controlHeight);
-    padding: 0;
+  /* A chip's height and type: actions inside a card or beside a line of text. */
+  &._mini {
+    height: var(--chipHeight);
+    padding: 0 var(--s2);
+    gap: var(--s1);
+    font-size: var(--textCaption);
 
-    &._small {
-      width: calc(var(--u) * 14);
+    .icon {
+      width: var(--infoChipGlyph);
+      height: var(--infoChipGlyph);
     }
+  }
+
+  /* A glyph alone is square: its width follows whatever height the size or the variant sets, so a
+     size's width never outweighs a variant's box (the icon variant's 28, a call site's own box). */
+  &._iconOnly {
+    width: auto;
+    aspect-ratio: 1;
+    padding: 0;
   }
 
   .icon {
     width: calc(var(--u) * 8);
     height: calc(var(--u) * 8);
     flex: none;
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    /* Held while the spinner turns in its place. */
+    &[data-held] {
+      opacity: 0;
+    }
+  }
+
+  /* The glyph's box, shared by the glyph and the spinner that replaces it. */
+  .glyph {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+
+    > * {
+      grid-area: 1 / 1;
+    }
   }
 
   /* The shared Spinner, in the glyph's box so a pending button keeps its size. */
@@ -57,14 +86,33 @@
     --spinnerSize: calc(var(--u) * 8);
   }
 
-  /* No glyph to replace: the label keeps its room unseen and the spinner sits over its centre. */
+  /* Holds the spinner: fades in when the button starts waiting and out before it unmounts. */
+  .spinnerBox {
+    display: inline-flex;
+    flex: none;
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
+  }
+
+  /* No glyph to replace: the spinner sits over the label's centre, the label keeping its room
+     unseen while it turns. */
   &._overlaid {
     position: relative;
 
-    .spinner {
+    .spinnerBox {
       position: absolute;
       inset: 0;
       margin: auto;
+      width: fit-content;
+      height: fit-content;
     }
 
     .held {
@@ -87,6 +135,21 @@
 
     &:hover:not(:disabled) {
       background: color-mix(in srgb, var(--textColor) 8%, var(--pressedColor));
+    }
+  }
+
+  /* The positive action of a choice (apply a fix): the positive green on its wash, a touch
+     stronger on hover. */
+  &[data-variant="positive"] {
+    background: var(--infoSurfaceColor);
+    color: var(--infoColor);
+
+    &:hover:not(:disabled) {
+      background: color-mix(
+        in srgb,
+        var(--infoColor) 12%,
+        var(--infoSurfaceColor)
+      );
     }
   }
 

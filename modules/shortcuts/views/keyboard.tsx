@@ -4,6 +4,7 @@
  * free keys are dimmed. A key opens its details beside the keyboard: assign a command, remove
  * the binding, and see a conflict with the choice of which command keeps the key.
  */
+import { Presence } from "@/components/presence";
 import classnames from "classnames";
 import { useMemo, useState } from "react";
 import Button from "@/components/button";
@@ -116,7 +117,7 @@ export const KeyboardView = () => {
                       [styles._conflict]: clash,
                       [styles._reserved]: isReservedChord(chord, mac),
                     })}
-                    title={
+                    data-hint={
                       command ? commandStrings.titles[command.id] : strings.free
                     }
                     onClick={() => setSelected(code)}
@@ -164,90 +165,101 @@ export const KeyboardView = () => {
           </Button>
         </div>
       </div>
-      {selected && selectedChord ? (
-        <aside className={styles.details} aria-live={"polite"}>
-          <KeyBadge keys={chordKeys(selectedChord, mac)} />
-          {isReservedChord(selectedChord, mac) ? (
-            <p className={styles.caption}>{strings.reserved}</p>
-          ) : null}
-          {selectedCommands.length === 0 ? (
-            <p className={`${styles.caption} wrap`}>
-              {strings.keyDetails.unbound}
-            </p>
-          ) : null}
-          {selectedCommands.map((id) => (
-            <div key={id} className={styles.detailCommand}>
-              <p className={styles.detailTitle}>{commandStrings.titles[id]}</p>
-              <Button
-                variant={"ghost"}
-                size={"small"}
-                onClick={() =>
-                  dispatch(
-                    shortcutsActions.SET_BINDING({
-                      command: id,
-                      binding: { chord: null },
-                    }),
-                  )
-                }
-              >
-                {strings.keyDetails.remove}
-              </Button>
-            </div>
-          ))}
-          {selectedCommands.length > 1 ? (
-            <div className={`${styles.conflictBox} wrap`}>
-              {formatUiString(strings.keyDetails.conflict, {
-                other: commandStrings.titles[selectedCommands[1]],
-              })}
-              <div className={styles.conflictActions}>
-                {selectedCommands.map((keep) => (
-                  <Button
-                    key={keep}
-                    variant={"secondary"}
-                    size={"small"}
-                    onClick={() =>
-                      selectedCommands
-                        .filter((id) => id !== keep)
-                        .forEach((id) =>
-                          dispatch(
-                            shortcutsActions.SET_BINDING({
-                              command: id,
-                              binding: { chord: null },
-                            }),
-                          ),
-                        )
-                    }
-                  >
-                    {formatUiString(strings.keyDetails.keep, {
-                      command: commandStrings.short[keep],
-                    })}
-                  </Button>
-                ))}
+      <Presence<HTMLElement, typeof selectedChord>
+        value={selected ? selectedChord : null}
+      >
+        {({ ref, exitProps }, shownChord) => (
+          <aside
+            ref={ref}
+            {...exitProps}
+            className={styles.details}
+            aria-live={"polite"}
+          >
+            <KeyBadge keys={chordKeys(shownChord, mac)} />
+            {isReservedChord(shownChord, mac) ? (
+              <p className={styles.caption}>{strings.reserved}</p>
+            ) : null}
+            {selectedCommands.length === 0 ? (
+              <p className={`${styles.caption} wrap`}>
+                {strings.keyDetails.unbound}
+              </p>
+            ) : null}
+            {selectedCommands.map((id) => (
+              <div key={id} className={styles.detailCommand}>
+                <p className={styles.detailTitle}>
+                  {commandStrings.titles[id]}
+                </p>
+                <Button
+                  variant={"ghost"}
+                  size={"small"}
+                  onClick={() =>
+                    dispatch(
+                      shortcutsActions.SET_BINDING({
+                        command: id,
+                        binding: { chord: null },
+                      }),
+                    )
+                  }
+                >
+                  {strings.keyDetails.remove}
+                </Button>
               </div>
-            </div>
-          ) : null}
-          <Select
-            value={""}
-            label={strings.keyDetails.assign}
-            options={[
-              { value: "", label: strings.keyDetails.assignPlaceholder },
-              ...COMMANDS.map((command) => ({
-                value: command.id,
-                label: commandStrings.titles[command.id],
-              })),
-            ]}
-            onChange={(id) =>
-              id &&
-              dispatch(
-                shortcutsActions.SET_BINDING({
-                  command: id,
-                  binding: { chord: selectedChord },
-                }),
-              )
-            }
-          />
-        </aside>
-      ) : null}
+            ))}
+            {selectedCommands.length > 1 ? (
+              <div className={`${styles.conflictBox} wrap`}>
+                {formatUiString(strings.keyDetails.conflict, {
+                  other: commandStrings.titles[selectedCommands[1]],
+                })}
+                <div className={styles.conflictActions}>
+                  {selectedCommands.map((keep) => (
+                    <Button
+                      key={keep}
+                      variant={"secondary"}
+                      size={"small"}
+                      onClick={() =>
+                        selectedCommands
+                          .filter((id) => id !== keep)
+                          .forEach((id) =>
+                            dispatch(
+                              shortcutsActions.SET_BINDING({
+                                command: id,
+                                binding: { chord: null },
+                              }),
+                            ),
+                          )
+                      }
+                    >
+                      {formatUiString(strings.keyDetails.keep, {
+                        command: commandStrings.short[keep],
+                      })}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <Select
+              value={""}
+              label={strings.keyDetails.assign}
+              options={[
+                { value: "", label: strings.keyDetails.assignPlaceholder },
+                ...COMMANDS.map((command) => ({
+                  value: command.id,
+                  label: commandStrings.titles[command.id],
+                })),
+              ]}
+              onChange={(id) =>
+                id &&
+                dispatch(
+                  shortcutsActions.SET_BINDING({
+                    command: id,
+                    binding: { chord: shownChord },
+                  }),
+                )
+              }
+            />
+          </aside>
+        )}
+      </Presence>
     </div>
   );
 };

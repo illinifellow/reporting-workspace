@@ -6,7 +6,13 @@
  * button), shaped by props. Breaks if a skeleton becomes announceable or interactive.
  */
 import { renderToStaticMarkup } from "react-dom/server";
-import { Skeleton, SkeletonGrid } from "@/components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonGrid,
+  SkeletonStrip,
+  SkeletonText,
+} from "@/components/skeleton";
 
 describe("skeleton", () => {
   it("renders an inert shape with its size as custom properties", () => {
@@ -28,5 +34,34 @@ describe("skeleton", () => {
       <SkeletonGrid count={3} shape={"plate"} />,
     );
     expect(markup.match(/data-skeleton="plate"/g)).toHaveLength(3);
+  });
+});
+
+describe("skeleton parts", () => {
+  it("draws a button plate holding its label unseen, with no button inside", () => {
+    const markup = renderToStaticMarkup(
+      <SkeletonButton word={"Restore"} glyph size={"small"} />,
+    );
+    expect(markup).toContain(">Restore<");
+    expect(markup).toContain('data-size="small"');
+    expect(markup).toContain('aria-hidden="true"');
+    expect(markup).not.toMatch(/title=|<button|<a /);
+  });
+
+  it("draws a pane header strip with a title bar and the requested icon buttons", () => {
+    const markup = renderToStaticMarkup(
+      <SkeletonStrip title={"6rem"} tools={2} />,
+    );
+    expect(markup).toContain("--skeletonWidth:6rem");
+    expect(markup.match(/data-skeleton="square"/g)).toHaveLength(2);
+  });
+
+  it("draws a run of text with its words kept for width and hidden from assistive technology", () => {
+    const markup = renderToStaticMarkup(
+      <SkeletonText>{"Latest"}</SkeletonText>,
+    );
+    expect(markup).toContain(">Latest<");
+    expect(markup).toContain('data-skeleton="text"');
+    expect(markup).toContain('aria-hidden="true"');
   });
 });

@@ -19,6 +19,8 @@ const signIn = (store: ReturnType<typeof createStore>, role: string) =>
         id: "u1",
         displayName: "Ann Lee",
         handle: "ann",
+        title: null,
+        organization: null,
         avatarSeed: "base",
         timezone: null,
       },

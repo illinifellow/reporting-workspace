@@ -162,7 +162,7 @@ export const paceRoute = defineRoute({
 /** `GET /api/stats/speed`. */
 export const speedRoute = rangedRoute(
   "speed",
-  "Median actual against expected minutes per day or week (expected = the reader's own median for the read's case mix), active time by local hour and by minutes of continuous work, and reads in one sitting against interrupted ones.",
+  "Median actual against expected minutes per day or week (expected = the reader's own median for the read's case mix), active time by local hour, by minutes of continuous work and by region (to the 90th percentile), reads in one sitting against interrupted ones, cases set aside and finished later, and cases per active hour against the reader's earlier history.",
   z
     .object({
       range: WINDOW,
@@ -192,6 +192,36 @@ export const speedRoute = rangedRoute(
           interrupted: SPREAD,
           costMs: z.number().nullable(),
           medianIdleMs: AMOUNT,
+        })
+        .strict(),
+      byRegion: z.array(
+        z
+          .object({
+            region: z.string(),
+            reads: AMOUNT,
+            p25Ms: AMOUNT,
+            medianMs: AMOUNT,
+            p90Ms: AMOUNT,
+          })
+          .strict(),
+      ),
+      setAside: z
+        .object({
+          reads: AMOUNT,
+          setAside: AMOUNT,
+          forOtherCases: AMOUNT,
+          overBreak: AMOUNT,
+          medianAwayMs: AMOUNT,
+        })
+        .strict(),
+      perHour: z
+        .object({
+          reads: AMOUNT,
+          activeMs: AMOUNT,
+          usual: z.object({ reads: AMOUNT, activeMs: AMOUNT }).strict(),
+          steps: z.array(
+            z.object({ key: DATE, reads: AMOUNT, activeMs: AMOUNT }).strict(),
+          ),
         })
         .strict(),
     })

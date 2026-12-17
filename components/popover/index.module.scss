@@ -1,0 +1,39 @@
+// Top level: a portalled subtree. The note is rendered into `body` by `FloatingPortal` and placed
+// by @floating-ui through inline styles; this owns only its look: the floating surface every
+// popover uses (plate, blur, hairline, lift, radius) and the shared enter and exit motion.
+.popover {
+  z-index: var(--layerPopover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  max-width: calc(var(--u) * 160);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radiusTile);
+  background-color: var(--floatingColor);
+  backdrop-filter: var(--floatingBlur);
+  border: 0.0625rem solid var(--lineColor);
+  box-shadow: var(--elevationLg);
+  color: var(--textColor);
+  font-size: var(--textBody);
+  line-height: var(--lineHeight);
+  overflow-wrap: anywhere;
+  // The note explains what is under the pointer; it never takes the hover from it.
+  pointer-events: none;
+  transition:
+    opacity var(--motionEnter) var(--easeStandard),
+    translate var(--motionEnter) var(--easeStandard),
+    scale var(--motionEnter) var(--easeStandard);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 var(--motionRise);
+    scale: var(--motionScale);
+  }
+
+  &[data-exiting] {
+    opacity: 0;
+    translate: 0 var(--motionRise);
+    scale: var(--motionScale);
+    transition-duration: var(--motionExit);
+  }
+}

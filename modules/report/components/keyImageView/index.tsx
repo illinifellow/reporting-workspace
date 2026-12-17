@@ -3,8 +3,10 @@
  * text column, never upscaled, cropped or distorted), its caption below and a remove button in the
  * field's end gutter, on the copy button's axis.
  *
- * The frame is the block's drag grip: dragging it moves the whole node (image and caption) to the
- * boundary between top-level blocks the report's drop line shows (`DropZone`). The image comes from
+ * The frame is the block's grip: a press on it, carried by the pointer and released, moves the whole
+ * node (image and caption) to the boundary between top-level blocks the report's drop line shows
+ * (`followKeyImagePointer` in `editor/dropZone.ts`); the browser's drag and drop is off on it. A
+ * read-only report offers no move. The image comes from
  * `report.data.keyImageUrls[id]`: the local object URL right after a capture, the stored file's URL
  * after a reload. The caption is the node's editable content.
  */

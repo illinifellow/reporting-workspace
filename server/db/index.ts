@@ -103,6 +103,38 @@ const foldVoiceSessions = async (
 };
 
 /**
+ * Seeds the organization, its logo key and users' membership on open; a failure is logged and the
+ * next sign-in (which runs the same seed) tries again.
+ *
+ * @param database - The open database.
+ */
+const seedOrganization = async (database: Database): Promise<void> => {
+  const { ensureDefaultOrganization } =
+    await import("@/server/organizations/seed");
+  await ensureDefaultOrganization(database).catch((error: unknown) =>
+    logger.error("organization seeding failed", {}, error),
+  );
+};
+
+/**
+ * Seals signed versions stored without a signature (signed before signatures existed), so every
+ * signed PDF prints an id that verifies; a failure (no `SIGNATURE_SECRET`, say) is logged and the
+ * next process start tries again.
+ *
+ * @param database - The open database.
+ */
+const sealSignedVersions = async (database: Database): Promise<void> => {
+  const { sealUnsignedVersions } = await import("@/server/signatures/service");
+  await sealUnsignedVersions(database)
+    .then((sealed) => {
+      if (sealed) logger.info("signed versions sealed", { sealed });
+    })
+    .catch((error: unknown) =>
+      logger.error("sealing signed versions failed", {}, error),
+    );
+};
+
+/**
  * Brings the tables of `database` in line with `schema.ts`, the way `database.schemaApply` says,
  * then makes sure the single `meta` row exists.
  *
@@ -223,12 +255,18 @@ const openNeonDatabase = async (
  */
 const openConfiguredDatabase = async (): Promise<Database> => {
   const connectionString = process.env.DATABASE_URL;
-  if (connectionString) return openNeonDatabase(connectionString);
+  if (connectionString) {
+    const database = await openNeonDatabase(connectionString);
+    await seedOrganization(database);
+    await sealSignedVersions(database);
+    return database;
+  }
   const dataDir = path.resolve(
     process.cwd(),
     SERVER_CONFIG.database.pgliteDataDir,
   );
   const { database } = await openPgliteDatabase(dataDir);
+  await seedOrganization(database);
   if (SERVER_CONFIG.database.seedPhantomWhenEmpty) {
     // A failed fill leaves a working, empty database; the next process start tries again.
     const { seedPhantomIfEmpty } = await import("@/server/demo/bootstrap");
@@ -236,6 +274,7 @@ const openConfiguredDatabase = async (): Promise<Database> => {
       logger.error("phantom seeding failed", {}, error),
     );
   }
+  await sealSignedVersions(database);
   return database;
 };
 

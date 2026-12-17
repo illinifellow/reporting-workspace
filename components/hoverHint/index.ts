@@ -7,13 +7,17 @@
  *
  * How an element opts in: spread the hook onto it —
  * `<Button {...useHoverHint(s["undoHint"])} aria-label={...} />`. The hint copy
- * lives in the consuming module's own `strings.yaml`, never a central dictionary.
+ * lives in the consuming module's own `strings.yaml`, never a central dictionary. An element
+ * drawn in a loop or without a component of its own carries `data-hint={text}` instead (plus
+ * `data-hint-clipped` for a hint shown only while its text is cut); never a native `title`.
  */
 export {
   HoverHintProvider,
   useHoverHint,
   useActiveHoverHint,
   HOVER_HINT_DWELL_MS,
+  HINT_ATTRIBUTE,
+  HINT_CLIPPED_ATTRIBUTE,
 } from "@/components/hoverHint/context";
 export type {
   HoverHintProviderProps,

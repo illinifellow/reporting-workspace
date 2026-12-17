@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawServerConfig from "@/server/config.yaml";
+import { ANTHROPIC_EFFORTS, LLM_PROVIDER_NAMES } from "@/server/llm/names";
 import {
   ROLE_RULES,
   ROLES,
@@ -75,7 +76,16 @@ const SERVER_CONFIG_SCHEMA = z
       .object({
         displayName: z.string(),
         handle: z.string(),
+        /** Professional title after the name on signed reports; empty: none. */
+        title: z.string(),
         avatarSeed: z.string(),
+      })
+      .strict(),
+    organization: z
+      .object({
+        name: z.string().min(1),
+        address: z.string().min(1),
+        email: z.string().email(),
       })
       .strict(),
     report: z
@@ -137,13 +147,20 @@ const SERVER_CONFIG_SCHEMA = z
       .strict(),
     llm: z
       .object({
-        provider: z.enum(["gemini", "fake", "claude-local"]),
+        provider: z.enum(LLM_PROVIDER_NAMES),
         timeoutSeconds: z.number().positive(),
         gemini: z
           .object({
             endpoint: z.url(),
             models: z.array(z.string().min(1)).min(1),
             retryMs: z.array(z.number().int().positive()),
+          })
+          .strict(),
+        anthropic: z
+          .object({
+            model: z.string().min(1),
+            effort: z.enum(ANTHROPIC_EFFORTS),
+            maxTokens: z.number().int().positive(),
           })
           .strict(),
         claudeLocal: z
@@ -161,6 +178,8 @@ const SERVER_CONFIG_SCHEMA = z
             geminiModels: z.array(z.string().min(1)).min(1),
             thinkingLevel: z.enum(["low", "medium", "high"]),
             claudeModel: z.string().min(1),
+            anthropicModel: z.string().min(1).optional(),
+            anthropicEffort: z.enum(ANTHROPIC_EFFORTS),
             timeoutSeconds: z.number().positive(),
             maxSuggestions: z.number().int().positive(),
             maxQuoteChars: z.number().int().positive(),

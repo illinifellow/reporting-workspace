@@ -2,4 +2,6 @@
 .help {
   --iconButtonBox: calc(var(--textCaption) * var(--leadSnug));
   --iconButtonGlyph: var(--textCaption);
+  /* A bare glyph at the line's end: the box reaches past the plate's inset so the glyph stands on it. */
+  margin-inline-end: calc((var(--iconButtonGlyph) - var(--iconButtonBox)) / 2);
 }

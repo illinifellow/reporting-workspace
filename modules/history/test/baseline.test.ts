@@ -1,8 +1,9 @@
 /**
  * The change highlight's starting point: the version before the reader's current editing sitting.
  * Breaks if the highlight starts at the prefill and so shows other people's or older edits as the
- * reader's, if a pause longer than the configured gap does not start a new sitting, or if the
- * command title stops naming the configured gap.
+ * reader's, if a pause longer than the configured gap does not start a new sitting, if a sign, a
+ * reopen or a restore does not close the sitting (edits after a reopen would then be highlighted
+ * against the text before the sign), or if the command title stops naming the configured gap.
  */
 import commandStrings from "@/modules/command/strings.yaml";
 import { diffBaselineOf } from "@/modules/history/baseline";
@@ -76,8 +77,8 @@ describe("diff baseline", () => {
     expect(diffBaselineOf(versions, ME, GAP, NOW)?.seq).toBe(2);
   });
 
-  /** A signing or a restore closes the sitting even when I made it. */
-  it.each<VersionMeta["kind"]>(["signed", "restore"])(
+  /** A signing, a reopen or a restore closes the sitting even when I made it. */
+  it.each<VersionMeta["kind"]>(["signed", "reopened", "restore"])(
     "starts at my own %s version",
     (kind) => {
       const versions = [
@@ -88,6 +89,19 @@ describe("diff baseline", () => {
       expect(diffBaselineOf(versions, ME, GAP, NOW)?.seq).toBe(2);
     },
   );
+
+  /** Sign, reopen, edit: the highlight starts at the reopened text, not at the edits before the sign. */
+  it("starts at the reopened version after a sign and a reopen", () => {
+    const versions = [
+      version(6, "edit", ME, 1),
+      version(5, "reopened", ME, 2),
+      version(4, "signed", ME, 3),
+      version(3, "edit", ME, 4),
+      version(2, "edit", ME, 5),
+      version(1, "prefill", null, 6),
+    ];
+    expect(diffBaselineOf(versions, ME, GAP, NOW)?.seq).toBe(5);
+  });
 
   /** A whole page of my sitting: the oldest version on it is the best known start. */
   it("falls back to the oldest version on the page", () => {

@@ -32,6 +32,13 @@
       width: var(--iconSize);
       height: calc(var(--textBody) * var(--leadSnug));
     }
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   .actions {

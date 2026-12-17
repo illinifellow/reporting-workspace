@@ -55,10 +55,6 @@ export const outboxSlice = createSlice({
     },
     /** Send now: a module appended a write, or the reader asked. */
     KICK: () => undefined,
-    /** Every failed or waiting write goes again now (the sync centre's "Retry now"). */
-    RETRY_ALL: () => undefined,
-    /** One refused write goes again now (its row's "Retry"). */
-    RETRY: (_state, _action: PayloadAction<{ seq: number }>) => undefined,
     /** The reader gave up on one write. */
     DISCARD: (_state, _action: PayloadAction<{ seq: number }>) => undefined,
     /** The reader gave up on every refused write ("Discard all refused"). */

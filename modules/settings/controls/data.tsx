@@ -29,7 +29,7 @@ export const DemoResetControl = ({ disabledReason }: SettingsControlProps) => {
         variant={"danger"}
         size={"small"}
         disabled={Boolean(disabledReason)}
-        title={disabledReason}
+        data-hint={disabledReason}
         state={resettingDemo ? "loading" : null}
         onClick={() => setAskingDemo(true)}
       >

@@ -108,7 +108,7 @@ export const StatsScreen = () => {
             role={"radiogroup"}
             aria-label={strings.rangeLabel}
             aria-disabled={todayOnly}
-            title={todayOnly ? strings.rangeTodayOnly : undefined}
+            data-hint={todayOnly ? strings.rangeTodayOnly : undefined}
           >
             {STATS_CONFIG.ranges.map((id) => (
               <button

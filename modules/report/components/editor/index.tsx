@@ -6,8 +6,8 @@
  *
  * One editor per open case and load (`loadId`, raised by a reload): it starts from the unsaved local
  * text when there is one, else from the loaded version. Mounting it asks for the case's
- * single-editor lock (`report/EDITOR_MOUNTED`); a click on a "please re-check" phrase opens its
- * remark in the Checks panel. Every change of the document goes to the store (`report/CHANGED`), where the
+ * single-editor lock (`report/EDITOR_MOUNTED`); resting the pointer on a "please re-check" phrase
+ * explains its remark in a note under the pointer, a click opens the remark in the Checks panel. Every change of the document goes to the store (`report/CHANGED`), where the
  * autosave picks it up. The editor tells the store whether a caret was placed (key images go
  * there), why "Set as caption" is unavailable for the current selection, and when a key image left
  * the document (a toast offers Undo).
@@ -24,6 +24,10 @@ import { commandActions } from "@/modules/command/reducer";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { keyImageActions } from "@/modules/keyimage/reducer";
 import { uuidv7 } from "@/modules/keyimage/uuid";
+import {
+  HighlightExplainer,
+  useHighlightHover,
+} from "@/modules/report/components/explainer";
 import { KeyImageView } from "@/modules/report/components/keyImageView";
 import styles from "@/modules/report/components/editor/index.module.scss";
 import { ReportToolbar } from "@/modules/report/components/toolbar";
@@ -72,12 +76,15 @@ export const ReportEditor = ({
   const [bionic] = usePreference("display", "bionicReading");
   const captionBlock = useRef<string | null>(null);
   const [textLength, setTextLength] = useState(0);
-  // A click on a "please re-check" phrase opens its remark in the Checks panel.
+  const highlightHover = useHighlightHover();
+  // A click on a "please re-check" phrase opens its remark in the Checks panel (the note gives way).
   const openCheck = (event: MouseEvent<HTMLDivElement>) => {
     const marked = (event.target as HTMLElement).closest("[data-highlight-id]");
     const id = marked?.getAttribute("data-highlight-id");
-    if (id && marked?.getAttribute("data-highlight") === "recheck")
+    if (id && marked?.getAttribute("data-highlight") === "recheck") {
+      highlightHover.handlers.onPointerLeave();
       dispatch(reportActions.FOCUS_CHECK(id));
+    }
   };
   const stringsRef = useRef(strings);
   stringsRef.current = strings;
@@ -134,6 +141,9 @@ export const ReportEditor = ({
         Diff.configure({
           addedClassName: styles.diffAdded,
           removedClassName: styles.diffRemoved,
+          addedImageClassName: styles.diffImageAdded,
+          removedImageClassName: styles.diffImageRemoved,
+          imageUrlOf: (id) => store.getState().report.data.keyImageUrls[id],
         }),
         Highlights.configure({
           classNames: {
@@ -245,12 +255,14 @@ export const ReportEditor = ({
           <Scroller
             className={classnames(styles.scroller, controlClassName)}
             onClick={openCheck}
+            {...highlightHover.handlers}
             casts
           >
             <EditorContent editor={editor} />
           </Scroller>
         )}
       </FieldArea>
+      <HighlightExplainer hovered={highlightHover.hovered} />
     </div>
   );
 };

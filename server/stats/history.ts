@@ -13,7 +13,9 @@
  *   priors, so actual and expected minutes move together there; the two weeks after a week of leave
  *   are slower and cervical reads get faster over the months, where actual and expected part;
  * - interruptions: a second sitting is more likely mid-morning and mid-afternoon and adds wall and
- *   active time; a few heavy reads, mostly interrupted ones;
+ *   active time; some interrupted cases are set aside (opened before one or two other cases, signed
+ *   after them), more often at the midday peaks and in the overloaded week; a few heavy reads, mostly
+ *   interrupted ones;
  * - second looks rise with minutes into a stretch and in the last 45 minutes of a day, when the
  *   reader also speeds up; laterality remarks become rarer over the months;
  * - priors are opened less often late in a stretch;
@@ -311,6 +313,7 @@ export const buildDemoHistory = (
       const boutId = random.uuid();
       const boutStart = minute;
       let position = 0;
+      const boutOpenings: Date[] = [];
       while (minute - boutStart < boutLength && minute < LAST_MINUTE) {
         position += 1;
         const minutesIntoBout = minute - boutStart;
@@ -346,6 +349,12 @@ export const buildDemoHistory = (
         const interrupted = random.next() < (middayPeak ? 0.3 : 0.18);
         const sittings = interrupted ? (random.next() < 0.2 ? 3 : 2) : 1;
         const heavy = random.next() < (interrupted ? 0.06 : 0.012);
+        const setAsideBack =
+          interrupted &&
+          boutOpenings.length >= 2 &&
+          random.next() < (overload ? 0.6 : middayPeak ? 0.45 : 0.25)
+            ? 1 + Math.floor(random.next() * 2)
+            : 0;
         let activeMinutes =
           5.4 *
           1.09 ** findingLevels *
@@ -367,12 +376,21 @@ export const buildDemoHistory = (
         }
         if (heavy) activeMinutes *= random.between(2.5, 4);
         const activeMs = Math.round(activeMinutes * 60_000);
-        const wallMs = Math.round(
+        const workMs = Math.round(
           activeMs * random.between(1.05, 1.25) + extraWallMinutes * 60_000,
         );
-        const openedAt = localMoment(date, minute, timeZone);
-        const signedAt = new Date(openedAt.getTime() + wallMs);
+        const resumedAt = localMoment(date, minute, timeZone);
+        const signedAt = new Date(resumedAt.getTime() + workMs);
         if (signedAt > now) break;
+        // A set-aside case was opened just before an earlier case of the stretch and finished now.
+        const openedAt = setAsideBack
+          ? new Date(
+              boutOpenings[boutOpenings.length - setAsideBack].getTime() -
+                30_000,
+            )
+          : resumedAt;
+        const wallMs = signedAt.getTime() - openedAt.getTime();
+        boutOpenings.push(resumedAt);
         const risk =
           0.06 + 0.07 * Math.min(1, minutesIntoBout / 120) + (rush ? 0.03 : 0);
         const flagged = random.next() < risk;
@@ -443,7 +461,7 @@ export const buildDemoHistory = (
         day.activeMs += activeMs;
         day.firstActivityAt ??= openedAt;
         day.lastActivityAt = signedAt;
-        minute += wallMs / 60_000 + random.between(0.5, 2);
+        minute += workMs / 60_000 + random.between(0.5, 2);
       }
       if (minute === boutStart) continue;
       day.boutCount += 1;

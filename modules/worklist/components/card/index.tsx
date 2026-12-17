@@ -3,11 +3,12 @@
  * - the patient's name, then their age and sex, quieter;
  * - the study: region and description, the region left out when the description names it;
  * - value chips, in the order a case is named by: the accession (copied on a press), the study
- *   date, and the number of priors (absent without priors; the latest one's date in its title);
+ *   date, and the number of priors (absent without priors; the latest one's date in its hint);
  * - the status chip (a hold counts down in it), how long the case has waited in the queue (for the
  *   statuses of `waitingShownFor`) and when the report was last edited (`editedShownFor`).
- * Codes and dates sit in monospace chips; everything else is text. Narrow cards drop the priors
- * chip, then the date and the edit time. The patient sheet under the open card holds only what the
+ * Codes and dates sit in monospace chips; everything else is text. A chip that does not fit whole
+ * leaves the row (the priors first, then the date); the accession alone ends in an ellipsis when
+ * even it does not fit. Very narrow cards drop the edit time. The patient sheet under the open card holds only what the
  * card does not show. The patient's name is the button that opens the case; it stretches over the
  * whole card, so the card is one target, and the accession stands above it as a control of its
  * own. {@link CaseCardSketch} is the card's skeleton, line for line.
@@ -62,6 +63,10 @@ export interface CaseCardProps {
 export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
   function CaseCard({ item, current, open, now, onOpen, onCopyFailed }, ref) {
     const strings = useStrings(resolveWorklistStrings);
+    const study = formatStudyLine(
+      strings.regions[item.region],
+      readableDescription(item.description),
+    );
     const patientStrings = useStrings(resolvePatientStrings);
     const waiting = WORKLIST_CONFIG.waitingShownFor.includes(item.status);
     const edited = WORKLIST_CONFIG.editedShownFor.includes(item.status);
@@ -94,12 +99,10 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
         </div>
         <span
           className={classnames(styles.exam, "truncate")}
-          title={item.description}
+          data-hint={study}
+          data-hint-clipped={""}
         >
-          {formatStudyLine(
-            strings.regions[item.region],
-            readableDescription(item.description),
-          )}
+          {study}
         </span>
         <div className={styles.caseinfo}>
           <InfoChip
@@ -117,7 +120,7 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
           </InfoChip>
           <InfoChip
             className={styles.chipDate}
-            title={formatUiString(strings.scanned, {
+            data-hint={formatUiString(strings.scanned, {
               date: formatStudyDate(item.studyDate, true),
             })}
           >
@@ -127,7 +130,7 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
             <InfoChip
               className={styles.chipPriors}
               glyph={<LuHistory aria-hidden={"true"} />}
-              title={formatPriorsSummary(
+              data-hint={formatPriorsSummary(
                 item.priorsCount,
                 item.lastPriorDate,
                 strings,
@@ -146,7 +149,7 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
           {waiting ? (
             <span
               className={classnames(styles.time, "truncate")}
-              title={formatUiString(strings.receivedAt, {
+              data-hint={formatUiString(strings.receivedAt, {
                 time: formatExactTime(item.receivedAt),
               })}
             >
@@ -158,7 +161,7 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
           {edited ? (
             <span
               className={classnames(styles.time, styles.edited, "truncate")}
-              title={formatExactTime(item.updatedAt)}
+              data-hint={formatExactTime(item.updatedAt)}
             >
               {formatUiString(strings.edited, {
                 when: formatEdited(item.updatedAt, now, strings),

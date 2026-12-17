@@ -77,6 +77,7 @@ import { statusActions } from "@/modules/status/reducer";
 import { toRequestError } from "@/modules/user/sagas";
 import { isPaneId, paneFamily, type PaneId } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
+import { runToastAction } from "@/modules/ohifext/toastBridge";
 
 /** A study as `GET /api/cases/{id}` returns it (the fields the viewer reads). */
 interface CaseStudyResponse {
@@ -577,6 +578,12 @@ export const viewerEffects = (): ForkEffect[] => [
     publishStudiesSaga,
   ),
   takeEvery(viewerActions.RUN.type, runSaga),
+  takeEvery(
+    viewerActions.TOAST_ACTION_PRESSED.type,
+    function* (action: ReturnType<typeof viewerActions.TOAST_ACTION_PRESSED>) {
+      yield call(runToastAction, action.payload.id);
+    },
+  ),
   takeEvery(viewerActions.COMPARE_TOGGLED.type, compareSaga),
   takeEvery(viewerActions.COMPARE_REQUESTED.type, compareRequestSaga),
   fork(compareFollowSaga),

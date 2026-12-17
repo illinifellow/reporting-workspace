@@ -10,6 +10,7 @@
  * and a question waiting for an answer (a confirmation before a command that cannot be taken
  * back) with its choices, answered by voice or a click.
  */
+import { Presence } from "@/components/presence";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useStrings } from "@/modules/i18n";
 import { Composer } from "@/modules/voice/components/composer";
@@ -134,39 +135,53 @@ export const VoiceFloating = () => {
           : {})}
         className={styles.composer}
       >
-        {chain && !partial ? <VoiceChain {...chain.props} /> : null}
-        {question ? (
-          <div className={styles.question} role={"group"}>
-            <p className={styles.questionText}>
-              <span className={styles.questionTitle}>
-                {question.confirm
-                  ? strings.confirm.title
-                  : strings.questionTitle}
-              </span>
-              {question.text || strings.question}
-            </p>
-            <div className={styles.choices}>
-              {question.choices.map((choice, index) => (
-                <button
-                  key={choice.label}
-                  type={"button"}
-                  className={`${styles.choice} mono`}
-                  data-confirm={
-                    question.confirm && index === 0 ? true : undefined
-                  }
-                  onClick={() =>
-                    dispatch(voiceActions.ANSWERED({ choice: index }))
-                  }
-                >
-                  {choice.label}
-                </button>
-              ))}
+        {/* Always drawn, empty while there is no chain, so the chain fades out when it goes. */}
+        <VoiceChain
+          steps={chain && !partial ? chain.props.steps : []}
+          missed={chain && !partial ? chain.props.missed : null}
+          label={chain?.props.label ?? ""}
+        />
+        <Presence<HTMLDivElement, typeof question> value={question}>
+          {({ ref, exitProps }, shownQuestion) => (
+            <div
+              ref={ref}
+              {...exitProps}
+              className={styles.question}
+              role={"group"}
+            >
+              <p className={styles.questionText}>
+                <span className={styles.questionTitle}>
+                  {shownQuestion.confirm
+                    ? strings.confirm.title
+                    : strings.questionTitle}
+                </span>
+                {shownQuestion.text || strings.question}
+              </p>
+              <div className={styles.choices}>
+                {shownQuestion.choices.map((choice, index) => (
+                  <button
+                    key={choice.label}
+                    type={"button"}
+                    className={`${styles.choice} mono`}
+                    data-confirm={
+                      shownQuestion.confirm && index === 0 ? true : undefined
+                    }
+                    onClick={() =>
+                      dispatch(voiceActions.ANSWERED({ choice: index }))
+                    }
+                  >
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+              <p className={styles.questionHint}>
+                {shownQuestion.confirm
+                  ? strings.confirm.hint
+                  : strings.questionHint}
+              </p>
             </div>
-            <p className={styles.questionHint}>
-              {question.confirm ? strings.confirm.hint : strings.questionHint}
-            </p>
-          </div>
-        ) : null}
+          )}
+        </Presence>
       </Composer>
     </div>
   );

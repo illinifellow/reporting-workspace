@@ -1,13 +1,15 @@
 /**
  * The History panel: every version of the report on its own row. The first line holds the time,
- * characters added (green) and removed (red) and a Current or On view mark; the second line holds an
- * excerpt of the changed text, the kind label for anything but a plain edit (Prefill, Restored,
- * Signed, Not used, Generate conclusion) and the key images added or removed, cut with an ellipsis.
+ * characters added (green) and removed (red), each naming its count in the hover hint, and a Current
+ * or On view mark; the second line holds an excerpt of the changed text, the kind label for
+ * anything but a plain edit (Prefill, Restored, Signed, Reopened, Not used, Generate conclusion) and
+ * the key images added or removed, cut with an ellipsis.
  * The newest version is tinted and marked Current; the one on view is ringed and marked On view. Picking a version shows it read-only with its difference
  * to the one before; the strip's row for it offers "Restore this version", which saves it as a new version.
  */
 import Button from "@/components/button";
-import { Skeleton } from "@/components/skeleton";
+import { SkeletonText } from "@/components/skeleton";
+import { useSkeletonFit } from "@/components/skeleton/fit";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { historyActions } from "@/modules/history/reducer";
 import {
@@ -32,8 +34,12 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { formatDateTime } from "@/modules/datetime";
 
-/** Rows the panel sketches while the first page of versions loads. */
+/** Rows the panel sketches before it has measured how many fill it. */
 const HISTORY_SKETCH_ROWS = REPORT_CONFIG.historySketchRows;
+/** Unseen stand-in for a row's word counts in the sketch: as wide as a short count. */
+const SKETCH_STATS = "\u2007".repeat(4);
+/** Unseen stand-in for a row's second line in the sketch: as wide as a short excerpt. */
+const SKETCH_DETAIL = "\u2007".repeat(24);
 /**
  * Formats a version time: the day, then the clock time. The day carries no year in the current year.
  *
@@ -119,6 +125,12 @@ export const HistoryPanel = ({
   const caseId = report.data.caseId;
   const selected = history.ui.selectedSeq;
   const latestSeq = versions[0]?.seq ?? null;
+  // The sketch fills the panel with whole rows, the newest carrying its mark, as the list will.
+  const sketch = useSkeletonFit<HTMLDivElement>(
+    HISTORY_SKETCH_ROWS,
+    history.requests.list === "pending" && !history.data.versions.length,
+  );
+  const sketchTime = timeLabel(new Date().toISOString());
   const row = (version: VersionMeta) => {
     const words = changeCountsOf(version.stats);
     const images = imagesOf(version.stats, strings);
@@ -148,12 +160,22 @@ export const HistoryPanel = ({
           <span className={styles.time}>{timeLabel(version.createdAt)}</span>
           <span className={styles.stats}>
             {words.added ? (
-              <span className={styles.added}>
+              <span
+                className={styles.added}
+                data-hint={formatUiString(summary.addedHint, {
+                  count: words.added,
+                })}
+              >
                 {formatUiString(summary.added, { count: words.added })}
               </span>
             ) : null}
             {words.removed ? (
-              <span className={styles.removed}>
+              <span
+                className={styles.removed}
+                data-hint={formatUiString(summary.removedHint, {
+                  count: words.removed,
+                })}
+              >
                 {formatUiString(summary.removed, { count: words.removed })}
               </span>
             ) : null}
@@ -194,14 +216,31 @@ export const HistoryPanel = ({
     >
       {history.requests.list === "pending" && !history.data.versions.length ? (
         <div
+          ref={sketch.ref}
           aria-busy={"true"}
           aria-label={strings.history.loading}
           className={SIDE_PANEL_ROW.list}
         >
-          {Array.from({ length: HISTORY_SKETCH_ROWS }, (_unused, index) => (
+          {Array.from({ length: sketch.count }, (_unused, index) => (
             <span key={index} className={styles.sketchRow}>
-              <Skeleton shape={"bar"} className={styles.sketchTime} />
-              <Skeleton shape={"bar"} className={styles.sketchSummary} />
+              <span className={styles.line}>
+                <span className={styles.time}>
+                  <SkeletonText>{sketchTime}</SkeletonText>
+                </span>
+                <span className={styles.stats}>
+                  <span className={styles.added}>
+                    <SkeletonText>{SKETCH_STATS}</SkeletonText>
+                  </span>
+                </span>
+                {index === 0 ? (
+                  <span className={styles.mark}>
+                    <SkeletonText>{strings.history.current}</SkeletonText>
+                  </span>
+                ) : null}
+                <span className={styles.detail}>
+                  <SkeletonText>{SKETCH_DETAIL}</SkeletonText>
+                </span>
+              </span>
             </span>
           ))}
         </div>

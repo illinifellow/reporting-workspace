@@ -68,7 +68,6 @@ en:
     hourNote: median line, middle half of cases shaded
     hourTooltip: "{hour} · median {median} min · middle half {low}–{high} min · {reads, plural, one {# case} other {# cases}}"
     stretchTitle: Minutes per case by minutes without a break
-    stretchAxis: minutes of continuous work
     stretchTooltip: "{from}–{to} min · median {minutes} min per case · {reads, plural, one {# case} other {# cases}}"
     sittingsTitle: Interruptions
     oneShare: Read in one sitting
@@ -80,6 +79,17 @@ en:
     interrupted: Interrupted
     sittingsCaption: "{reads, plural, one {# case} other {# cases}}"
     sittingsTooltip: "{label} · median {median} min · middle half {low}–{high} min · {reads, plural, one {# case} other {# cases}}"
+    setAside: Set aside, finished later
+    setAsideCaption: "{count} of {reads, plural, one {# case} other {# cases}} · back after {away} min"
+    regionTitle: Minutes per case by region
+    regionNote: median marked, bar from the fastest quarter to nine cases in ten
+    regionCaption: "{reads, plural, one {# case} other {# cases}} · 9 in 10 within {high} min"
+    regionTooltip: "{label} · median {median} min · 9 in 10 within {high} min · fastest quarter under {low} min · {reads, plural, one {# case} other {# cases}}"
+    perHourTitle: Cases per active hour
+    perHourNote: "{rate} in this period over {hours} h active · usual {usual}"
+    perHourAxis: cases per hour
+    perHourTooltip: "{date} · {rate} per hour · {reads, plural, one {# case} other {# cases}} in {hours} h active"
+    usualRate: Usual
   secondlooks:
     share: Cases with a second look
     perHundred: per 100 cases
@@ -97,7 +107,6 @@ en:
       conflict: Version conflict
     kindTooltip: "{kind} · {count, plural, one {# case} other {# cases}}"
     stretchTitle: Second looks by minutes without a break
-    stretchAxis: minutes of continuous work
     stretchAxisValue: per 100 cases
     stretchTooltip: "{from}–{to} min · {rate} per 100 · {reads, plural, one {# case} other {# cases}}"
   reporting:

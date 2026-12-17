@@ -83,7 +83,7 @@
     // own text.
     padding: var(--s3);
     border: 0.0625rem solid transparent;
-    border-radius: var(--radiusSmall);
+    border-radius: var(--radiusControl);
     background-color: var(--notifSurfaceBgColor);
     // A TOAST FLOATS ABOVE EVERYTHING, including a dialog, so it takes the ladder's topmost
     // rung. Its plate is opaque and saturated, and against that colour the shallower casts
@@ -167,8 +167,6 @@
       .summary {
         width: fit-content;
         font-weight: 600;
-        text-decoration: underline;
-        text-underline-offset: 0.13rem;
         opacity: var(--opacityQuiet);
         cursor: pointer;
         transition: opacity var(--durationFast) ease;
@@ -192,33 +190,15 @@
       }
     }
 
-    // The in-app button reads as the link does: the same trailing, underlined label.
-    .link,
-    .command,
-    .copy {
+    // A toast's actions (its link, its in-app button, the detail's copy) are small buttons on a
+    // plate of the toast's own text colour, so they read on every toast colour in both themes.
+    .action {
       flex: none;
-      color: inherit;
-      font-weight: 600;
-      text-decoration: underline;
-      text-underline-offset: 0.13rem;
-      opacity: var(--opacityQuiet);
-      transition: opacity var(--durationFast) ease;
+      background: color-mix(in srgb, currentColor 14%, transparent);
 
-      &:hover,
-      &:focus-visible {
-        opacity: 1;
+      &:hover:not(:disabled) {
+        background: color-mix(in srgb, currentColor 22%, transparent);
       }
-    }
-
-    .command,
-    .copy {
-      padding: 0;
-      border: 0;
-      background: none;
-      font-family: inherit;
-      font-size: inherit;
-      line-height: inherit;
-      cursor: pointer;
     }
   }
 }

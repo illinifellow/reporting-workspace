@@ -4,7 +4,9 @@
  * sign transaction, reading intervals with their work stretches, reopening, and the dataset-epoch
  * header, the reader's zone kept from each sign and reopen. Breaks if a report without a Conclusion can be signed, a sign of a document the
  * radiologist did not see goes through, a signed read is missing from the statistics or counted
- * twice after a reopen, a replayed interval batch doubles time, or a stale tab writes after a reset.
+ * twice after a reopen, an edit made on the reopened version cannot be signed, a sign citing the signed
+ * version instead of the reopened one goes through, a replayed interval batch doubles time, or a
+ * stale tab writes after a reset.
  */
 import { randomUUID } from "node:crypto";
 import { hash } from "@node-rs/argon2";
@@ -277,7 +279,7 @@ describe("signing", () => {
     expect(fact.findingLevels).toBe(0);
   });
 
-  it("removes the read fact on reopen and marks the next sign as reopened during hold", async () => {
+  it("removes the read fact on reopen, signs an edit made on the reopened version and marks it as reopened during hold", async () => {
     const [caseId] = await caseIds();
     const reopened = await callEndpoint(reopenEndpoint, {
       method: "POST",
@@ -287,13 +289,26 @@ describe("signing", () => {
       cookie,
     });
     expect(reopened.status).toBe(200);
+    const { seq: reopenedSeq } = reopened.json as { seq: number };
+    expect(reopenedSeq).toBe(5);
     expect(
       await database
         .select()
         .from(caseReads)
         .where(eq(caseReads.caseId, caseId)),
     ).toHaveLength(0);
-    expect((await sign(caseId, { seq: 4 })).status).toBe(200);
+    expect((await sign(caseId, { seq: 4 })).status).toBe(409);
+    const edited = await save(
+      caseId,
+      reopenedSeq,
+      report([
+        ["History", "Pain."],
+        ["Findings", "Normal."],
+        ["Conclusion", "Normal study, no change."],
+      ]),
+    );
+    expect(edited.status).toBe(201);
+    expect((await sign(caseId, { seq: reopenedSeq + 1 })).status).toBe(200);
     const facts = await database
       .select()
       .from(caseReads)
@@ -339,7 +354,7 @@ describe("signing", () => {
       versions: { seq: number }[];
       nextCursor: number;
     };
-    expect(page.versions.map((version) => version.seq)).toEqual([5, 4]);
+    expect(page.versions.map((version) => version.seq)).toEqual([7, 6]);
     const second = await callEndpoint(versionsEndpoint, {
       method: "GET",
       url: `/api/cases/${caseId}/report/versions`,
@@ -350,7 +365,7 @@ describe("signing", () => {
       (second.json as { versions: { seq: number }[] }).versions.map(
         (version) => version.seq,
       ),
-    ).toEqual([3, 2]);
+    ).toEqual([5, 4]);
   });
 
   it("keeps the zone a reopen or sign was sent with as the reader's zone and refuses an unknown one", async () => {
@@ -371,11 +386,12 @@ describe("signing", () => {
           .where(eq(users.id, userId))
       )[0].timezone;
     expect((await reopen("Mars/Olympus_Mons")).status).toBe(422);
-    expect((await reopen("Asia/Tokyo")).status).toBe(200);
+    const reopened = await reopen("Asia/Tokyo");
+    expect(reopened.status).toBe(200);
     expect(await readerZone()).toBe("Asia/Tokyo");
+    const { seq } = reopened.json as { seq: number };
     expect(
-      (await sign(caseId, { seq: 5, clientTimezone: "America/Chicago" }))
-        .status,
+      (await sign(caseId, { seq, clientTimezone: "America/Chicago" })).status,
     ).toBe(200);
     expect(await readerZone()).toBe("America/Chicago");
   });

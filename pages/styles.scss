@@ -8,9 +8,11 @@
  * - milk (light): the warm light family.
  *
  * Spacing is ONE scale: a 2 px unit and its multiples (`--s1`…`--s6`); every inset, gap and padding
- * comes from it, so neighbours sharing an edge keep equal insets. Radii are one family: tiles and
- * controls `--radiusTile` (14 px), inner items `--radiusControl` (10 px), `--radiusRound` for pills and
- * avatars. Focus is a 1.5 px violet ring. Motion uses three durations and two easings.
+ * comes from it, so neighbours sharing an edge keep equal insets. Radii are two: `--radiusTile`
+ * (14 px) for panes, tiles, dialogs, popovers and menus; `--radiusControl` (6 px) for everything
+ * inside them (chips, status chips, badges, buttons, inputs, menu items, rows, cards, toasts).
+ * `--radiusRound` only for dots, avatars, circular marks, toggles and scrollbar grips. Focus is a
+ * 1.5 px violet ring. Motion uses three durations and two easings.
  */
 
 @use "scroll";
@@ -256,7 +258,7 @@
   --s6: calc(var(--u) * 16); /* 32 */
   /* Radii. */
   --radiusTile: 14px;
-  --radiusControl: 10px;
+  --radiusControl: 6px;
   --radiusRound: 999px;
   /* Focus ring. */
   --focusRingWidth: 1.5px;
@@ -325,7 +327,6 @@
   --durationSpin: 800ms;
   --easeStandard: cubic-bezier(0.2, 0, 0, 1);
   --easeEmphasized: cubic-bezier(0.3, 0, 0, 1.2);
-  --radiusSmall: 6px;
   /* Shell geometry: the black base layer (rail + bezel), the pane tiles on it, the status bar. */
   --railWidth: calc(var(--u) * 32); /* 64 */
   --railExpandedWidth: calc(var(--u) * 116); /* 232 */
@@ -443,7 +444,6 @@
   --chipGap: var(--s1);
   /* A quiet value chip (accession, date) and its glyph. */
   --chipPaddingX: var(--s2);
-  --chipRadius: var(--radiusSmall);
   --infoChipGlyph: calc(var(--u) * 6); /* 12 */
   /* The dashed leader between a label and its value (a form's question and answer), and the
      same line under the pointer: only denser, never tinted. */

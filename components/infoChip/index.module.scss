@@ -7,7 +7,7 @@
   max-width: 100%;
   height: var(--chipHeight);
   padding: 0 var(--chipPaddingX);
-  border-radius: var(--chipRadius);
+  border-radius: var(--radiusControl);
   background: var(--infoChipColor, var(--hoverColor));
   color: var(--mutedTextColor);
   font-family: var(--chipFont);

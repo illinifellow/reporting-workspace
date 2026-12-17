@@ -39,7 +39,7 @@ en:
       saved: All your changes are saved
       sending: Sending your changes to the server
       waiting: Your changes are waiting to be sent
-      failed: Some changes could not be saved. Open Sync to see them.
+      failed: Some changes could not be saved. They are listed in Sync with the reason.
       offline: The server cannot be reached. Your changes wait on this computer.
     states:
       open: open
@@ -95,10 +95,6 @@ en:
     waiting: "{count, plural, one {# change is} other {# changes are}} waiting to be sent"
     failed: "We couldn't send {count, plural, one {# change} other {# changes}}"
     offline: You're offline. Your changes are kept on this computer and sent when the connection returns.
-    retryNow: Send now
-    retryHint: Send every waiting change now.
-    retryAll: Retry all
-    retryAllHint: Send every change the server didn't accept again now.
     discardRefused: Discard all refused
     discardRefusedHint: Remove every change the server didn't accept from this computer.
     close: Close
@@ -106,8 +102,6 @@ en:
     madeToday: "made today at {time}"
     madeOn: "made {day} at {time}"
     attempts: "tried {attempts, plural, one {# time} other {# times}}"
-    retry: Retry
-    retryOneHint: Send this change again now.
     discard: Discard
     discardHint: Remove this change from this computer. It will not be sent.
     openCase: Open the case
@@ -136,14 +130,14 @@ en:
     reasons:
       network: The server could not be reached. We'll send it as soon as the connection is back.
       status5xx: The server ran into a problem. We'll keep trying on our own.
-      status4xx: The server didn't accept this change. You can retry it, or discard it if it's no longer needed.
-      REPORT_VERSION_CONFLICT: The report was changed in another window. Open the case to choose which text to keep.
+      status4xx: The server didn't accept this change, and sending it again would not help. You can discard it.
+      REPORT_VERSION_CONFLICT: The report was changed in another window. Opening the case asks which text to keep.
       SIGN_HASH_MISMATCH: The report changed after it was signed. Open the case and sign it again.
       REPORT_LOCKED: The report is already signed, so this change can't be applied. You can discard it.
       REPORT_VALIDATION_FAILED: The report doesn't pass the sign checks yet. Open the case to see what needs attention.
       HOLD_EXPIRED: The time to change your mind after signing had already ended. You can discard this change.
-      VALIDATION_FAILED: The server couldn't read this change, so retrying won't help. You can discard it.
-      UNKNOWN_KEY_IMAGE: A key image of the report hasn't reached the server yet. Retry once it has been sent.
+      VALIDATION_FAILED: The server couldn't read this change, so sending it again would not help. You can discard it.
+      UNKNOWN_KEY_IMAGE: A key image of the report hasn't reached the server yet. This change goes on its own once it has.
       NOT_FOUND: This case is no longer on the server. You can discard this change.
       CASE_FORBIDDEN: This case is now assigned to someone else. You can discard this change.
   # The veil over the case's panes while the case is being edited in another tab.
@@ -151,6 +145,11 @@ en:
     title: Open in another tab
     body: This case is being edited in another tab. You can edit it here instead, and the other tab will become read-only.
     takeOver: Edit here instead
+  # Shown alone when the signed-in reader could not be read.
+  reader:
+    heading: We couldn't load your account
+    message: Without it nothing here can be shown. Please check your connection and try again.
+    retry: Try again
   window:
     returnPane: Return to the workspace
     noCase: No case is open. Pick one from the worklist to see it here.

@@ -5,7 +5,9 @@ en:
     backOnline: "Back online. {count, plural, one {# change was} other {# changes were}} sent."
     backOnlineSigned: "Back online. {count, plural, one {# change} other {# changes}} and your signature were sent."
     backOnlineNothingSent: You're back online. Nothing was waiting to be sent.
-    refused: "The server didn't accept a change for {subject}. Open Sync to see why and retry or discard it."
-    refusedNoSubject: "The server didn't accept one of your changes. Open Sync to see why and retry or discard it."
+    refused: "The server didn't accept a change for {subject}. Open Sync to see why and discard it."
+    refusedNoSubject: "The server didn't accept one of your changes. Open Sync to see why and discard it."
+    refusedInSync: "The server didn't accept a change for {subject}. The reason is in its row below."
+    refusedNoSubjectInSync: "The server didn't accept one of your changes. The reason is in its row below."
     openSync: Open Sync
     dropped: "The demo data was reset, so {count, plural, one {# change waiting on this computer was} other {# changes waiting on this computer were}} dropped."

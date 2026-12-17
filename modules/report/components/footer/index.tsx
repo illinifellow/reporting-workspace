@@ -1,14 +1,16 @@
 /**
  * The report's bottom bar: on the left three bare icons — Generate conclusion, Review with AI,
- * Download PDF (name and chord in the hover hint from the command registry); on the right the sign
+ * Download PDF; on the right the sign
  * state — the violet Sign (the count of open checks lives in the strip above), the white "Reopen · m:ss" (the
  * one place the hold's countdown shows) while the hold runs, and "Signed" with the green "Sent to the clinic" once it
  * ended; "Signed — waiting for connection" with "Reopen" (it withdraws the sign) while a sign waits
  * in the outbound journal. The countdown ticks on the client from the server's `holdUntil`; when it
- * runs out the report looks signed at once (the server treats it so).
+ * runs out the report looks signed at once (the server treats it so). Every button's name, chord or
+ * the reason it cannot run shows in the app's hover hint, never as the browser's native tooltip.
  */
 import { LuCheck } from "react-icons/lu";
 import Button from "@/components/button";
+import { useHoverHint } from "@/components/hoverHint";
 import { CommandButton } from "@/modules/command/commandButton";
 import { useCommand } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -34,6 +36,8 @@ export const ReportFooter = () => {
   const hold = holdStateOf(report.data.caseStatus, report.data.holdUntil, now);
   const sign = useCommand("report.sign");
   const reopen = useCommand("report.reopen");
+  const signHint = useHoverHint(sign.hint);
+  const reopenHint = useHoverHint(reopen.hint);
   return (
     <footer className={styles.footer}>
       <div className={styles.helpers}>
@@ -54,7 +58,7 @@ export const ReportFooter = () => {
               Icon={reopen.icon}
               className={styles.reopen}
               disabled={reopen.blocked !== null}
-              title={reopen.hint}
+              {...reopenHint}
               data-command={"report.reopen"}
               onClick={() => reopen.invoke("pointer")}
             >
@@ -69,7 +73,7 @@ export const ReportFooter = () => {
               Icon={sign.icon}
               state={report.requests.sign === "pending" ? "loading" : null}
               disabled={sign.blocked !== null}
-              title={sign.hint}
+              {...signHint}
               data-command={"report.sign"}
               onClick={() => sign.invoke("pointer")}
             >
@@ -85,7 +89,7 @@ export const ReportFooter = () => {
               className={styles.reopen}
               state={report.requests.reopen === "pending" ? "loading" : null}
               disabled={reopen.blocked !== null}
-              title={reopen.hint}
+              {...reopenHint}
               data-command={"report.reopen"}
               onClick={() => reopen.invoke("pointer")}
             >

@@ -15,7 +15,13 @@ export type ReportCaseStatus = "unread" | "draft" | "on_hold" | "signed";
 
 /** Kind of a stored version. */
 export type ReportVersionKind =
-  "prefill" | "edit" | "restore" | "conflict" | "conclusion" | "signed";
+  | "prefill"
+  | "edit"
+  | "restore"
+  | "conflict"
+  | "conclusion"
+  | "signed"
+  | "reopened";
 
 /**
  * Saving state, shown in the report strip and the status bar's report segment:
@@ -131,6 +137,8 @@ export interface ReportState {
     focusedCheck: string | null;
     /** The latest toast a saga asked for (copy key in `strings.yaml` → `toasts`), or `null`. */
     notice: { key: string; at: number } | null;
+    /** When the sign the reader pressed landed (ms), or `null`: Reopen sits under the same pointer. */
+    signLandedAt: number | null;
   };
   requests: {
     load: RequestState;
@@ -182,6 +190,7 @@ export const REPORT_INITIAL_STATE: ReportState = {
     panelSize: { x: null, y: null },
     signIssues: [],
     notice: null,
+    signLandedAt: null,
     focusedCheck: null,
   },
   requests: { load: "idle", save: "idle", sign: "idle", reopen: "idle" },
@@ -221,6 +230,10 @@ export interface ReportCaseStatePayload {
   caseStatus: ReportCaseStatus;
   holdUntil: string | null;
   signedAt: string | null;
+  /** The `signed` version a sign appended: the base every later write of the report names. */
+  seq?: number;
+  /** When a sign the reader waited for landed (ms). */
+  landedAt?: number;
 }
 
 /** The slice. */
@@ -382,7 +395,7 @@ export const reportSlice = createSlice({
       state.ui.save = "failed";
       state.ui.saveReason = "locked";
     },
-    /** Retry a failed or offline save now (the strip's "Retry"). */
+    /** Saves the unsaved text again now (Sign before it signs, a settled conflict, `report.retrySave`). */
     RETRY_SAVE: (state) => {
       state.ui.saveReason = null;
     },
@@ -396,6 +409,10 @@ export const reportSlice = createSlice({
     SET_STRIP: (state, action: PayloadAction<ReportStripMessage | null>) => {
       state.ui.strip = action.payload;
     },
+    /** Applies every open check with one clear edit, as one editor transaction (the saga runs it). */
+    APPLY_ALL_CHECKS: () => undefined,
+    /** Dismisses every open laterality remark and AI suggestion (the saga runs it). */
+    DISMISS_ALL_CHECKS: () => undefined,
     /** Closes one strip row until what it says changes. */
     DISMISS_STRIP: (
       state,
@@ -501,6 +518,11 @@ export const reportSlice = createSlice({
       state.data.holdUntil = action.payload.holdUntil;
       state.data.signedAt = action.payload.signedAt;
       state.data.signQueued = false;
+      if (action.payload.seq !== undefined) {
+        state.data.baseSeq = action.payload.seq;
+        state.data.baseKind = "signed";
+      }
+      state.ui.signLandedAt = action.payload.landedAt ?? null;
       state.requests.sign = "success";
     },
     /** The sign waits in the outbound journal for the connection; the report reads as signed. */
@@ -541,6 +563,10 @@ export const reportSlice = createSlice({
       state.data.caseStatus = action.payload.caseStatus;
       state.data.holdUntil = action.payload.holdUntil;
       state.data.signedAt = action.payload.signedAt;
+      if (action.payload.seq !== undefined) {
+        state.data.baseSeq = action.payload.seq;
+        state.data.baseKind = "reopened";
+      }
       state.requests.reopen = "success";
     },
     POST_REOPEN_FAILED: (

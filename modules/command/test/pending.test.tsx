@@ -3,6 +3,7 @@
  * inert, read from its slice's `requests`. Catches a button that can be pressed twice while its
  * request runs, a spinner that changes the button's size, and a spinner that outlives the request.
  */
+import type { SVGProps } from "react";
 import { render, screen } from "@testing-library/react";
 import Button from "@/components/button";
 import { CommandButton } from "@/modules/command/commandButton";
@@ -30,14 +31,18 @@ describe("Button pending state", () => {
     expect(screen.getByText("Sign out")).toBeInTheDocument();
   });
 
-  it("puts the spinner where the glyph was, so the button keeps its size", () => {
-    const Glyph = () => <svg data-testid={"glyph"} />;
+  it("turns the spinner in the glyph's own box, the glyph held unseen, so the button keeps its size", () => {
+    const Glyph = (props: SVGProps<SVGSVGElement>) => (
+      <svg data-testid={"glyph"} {...props} />
+    );
     render(
       <Button Icon={Glyph} state={"loading"}>
         {"Save"}
       </Button>,
     );
-    expect(screen.queryByTestId("glyph")).toBeNull();
+    const glyph = screen.getByTestId("glyph");
+    expect(glyph).toHaveAttribute("data-held");
+    expect(glyph.parentElement?.children).toHaveLength(2);
     expect(screen.getByRole("button")).toHaveTextContent("Save");
   });
 });
@@ -72,5 +77,14 @@ describe("command pending", () => {
       storeWithSignOut("idle"),
     );
     expect(screen.getByRole("button")).not.toHaveAttribute("aria-busy");
+  });
+
+  /** The hint goes through the app's hover hint: a native tooltip would show a second one. */
+  it("gives a command's button no native tooltip", () => {
+    renderWithStore(
+      <CommandButton id={"profile.signOut"} />,
+      storeWithSignOut("idle"),
+    );
+    expect(screen.getByRole("button")).not.toHaveAttribute("title");
   });
 });

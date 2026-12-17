@@ -456,6 +456,7 @@ export const WORKSTATION_COMMANDS: readonly CommandDescriptor[] = [
     id: "sync.retryAll",
     area: "general",
     icon: LuRotateCw,
-    run: () => outboxActions.RETRY_ALL(),
+    // Sends the waiting changes now; a refused change is never sent again as it is.
+    run: () => outboxActions.KICK(),
   },
 ];

@@ -1,0 +1,131 @@
+{
+ "0a3e6a9ae7fc1ab1ee140c735299014e": {
+  "provider": "claude-local",
+  "model": "opus",
+  "answer": {
+   "suggestions": [
+    {
+     "kind": "fix",
+     "quote": "MRI of 2020.asdsad",
+     "problem": "In the Comparison section, stray keyboard junk 'asdsad' is attached to the end of the date.",
+     "replacement": "MRI of 2020."
+    }
+   ]
+  }
+ },
+ "7206f0cc4080ef8fe55c04dad2ab661a": {
+  "provider": "claude-local",
+  "model": "opus",
+  "answer": {
+   "suggestions": [
+    {
+     "kind": "delete",
+     "quote": "asd",
+     "problem": "Stray keyboard text on its own line in the Findings section, after the L4-L5 finding.",
+     "replacement": ""
+    },
+    {
+     "kind": "delete",
+     "quote": "sdfg",
+     "problem": "Stray keyboard text on its own line in the Findings section, after the L4-L5 finding.",
+     "replacement": ""
+    },
+    {
+     "kind": "delete",
+     "quote": "qwe",
+     "problem": "Stray keyboard text on its own line in the Findings section, just before the Conclusion heading.",
+     "replacement": ""
+    }
+   ]
+  }
+ },
+ "76500752837fe570287cb36d6a1f4745": {
+  "provider": "claude-local",
+  "model": "opus",
+  "answer": {
+   "suggestions": [
+    {
+     "kind": "fix",
+     "quote": "L4-L5. Mild disc desiccation at L4-L5. No stenosis.",
+     "problem": "In Findings, the sentence 'Mild disc desiccation at L4-L5.' is written twice in a row.",
+     "replacement": "L4-L5. No stenosis."
+    }
+   ]
+  }
+ },
+ "7b7555ea6c6836e26638642ce81b41f7": {
+  "provider": "claude-local",
+  "model": "opus",
+  "answer": {
+   "suggestions": [
+    {
+     "kind": "remark",
+     "quote": "Mild disc bulge at L5-S1 without nerve root contact.",
+     "problem": "The required Conclusion section is missing: the report ends after Findings and has no impression summarizing the L5-S1 disc bulge.",
+     "replacement": "## Conclusion\nMild disc bulge at L5-S1 without nerve root contact."
+    },
+    {
+     "kind": "remark",
+     "quote": "",
+     "problem": "The required History section is missing: the report starts with Technique and gives no clinical indication.",
+     "replacement": "## History\n[Clinical indication, e.g. low back pain.]"
+    }
+   ]
+  }
+ },
+ "9746a41cf534f18797b0eab336dd6db1": {
+  "provider": "claude-local",
+  "model": "opus",
+  "answer": {
+   "suggestions": [
+    {
+     "kind": "delete",
+     "quote": "Mild disc desiccation at L4-L5 without stenosis.",
+     "problem": "In Findings, the sentence about mild disc desiccation at L4-L5 without stenosis appears twice word for word. Delete the second copy, the line after 'Normal alignment of the lumbar spine.'",
+     "replacement": ""
+    }
+   ]
+  }
+ },
+ "addb123e1594c0ae0ed85eb7e95dd660": {
+  "provider": "claude-local",
+  "model": "opus",
+  "answer": {
+   "suggestions": [
+    {
+     "kind": "remark",
+     "quote": "Mild disc bulge at L6-S1 without stenosis",
+     "problem": "Findings name level L6-S1, which does not exist in a standard lumbar spine, and the report does not describe transitional anatomy (lumbarized S1) or how the vertebrae were counted.",
+     "replacement": "Mild disc bulge at L5-S1 without stenosis. (If a transitional lumbosacral vertebra is present, describe it and the numbering method instead, e.g. 'Transitional lumbosacral anatomy with six lumbar-type vertebrae; mild disc bulge at L6-S1 without stenosis.')"
+    },
+    {
+     "kind": "remark",
+     "quote": "bulge at L6-S1.",
+     "problem": "The Conclusion repeats the nonexistent level L6-S1 without any stated transitional anatomy. It must use the same level that is corrected in the Findings.",
+     "replacement": "bulge at L5-S1 without stenosis."
+    }
+   ]
+  }
+ },
+ "cb83afddf25c7821958877dbdf757050": {
+  "provider": "claude-local",
+  "model": "opus",
+  "answer": {
+   "suggestions": [
+    {
+     "kind": "fix",
+     "quote": "Left foraminal disc protrusion at L4-L5.",
+     "problem": "Side contradiction: the Findings place the L4-L5 foraminal disc protrusion on the right, contacting the right L4 nerve root, and the history is right leg pain, but the Conclusion says left.",
+     "replacement": "Right foraminal disc protrusion at L4-L5."
+    }
+   ]
+  }
+ },
+ "f405942659045df261aec9b12886841e": {
+  "provider": "claude-local",
+  "model": "opus",
+  "answer": {
+   "suggestions": []
+  }
+ }
+}

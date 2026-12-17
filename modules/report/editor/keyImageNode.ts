@@ -3,8 +3,9 @@
  *
  * `keyImage { attrs: { id } }` is a top-level block holding exactly one `caption` (inline text, so it
  * can be formatted and edited like any text). The document holds only the id: the pixels are a
- * stored file the editor shows by URL (`report.data.keyImageUrls`). The block is draggable by its
- * handle, selectable as a whole, and guarded by the rules of `keyImageRules`: Alt+↑ / Alt+↓ move it,
+ * stored file the editor shows by URL (`report.data.keyImageUrls`). The block moves by the pointer
+ * from its frame (`followKeyImagePointer`), is selectable as a whole, and guarded by the rules of
+ * `keyImageRules`: Alt+↑ / Alt+↓ move it,
  * Backspace or Delete beside it select it first and remove it on the second press.
  */
 import { Extension, Node, mergeAttributes } from "@tiptap/core";

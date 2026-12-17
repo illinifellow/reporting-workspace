@@ -5,7 +5,7 @@
  * a document with foreign characters or unknown images is stored.
  */
 import { hash } from "@node-rs/argon2";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { SERVER_CONFIG } from "@/server/config";
 import { sessionEndpoint } from "@/server/auth/routes";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@/server/cases/routes";
 import { getCaseDetail, reopenReport } from "@/server/cases/service";
 import type { Database } from "@/server/db";
-import { cases } from "@/server/db/schema";
+import { cases, reportVersions } from "@/server/db/schema";
 import { seedPhantomIfEmpty } from "@/server/demo/bootstrap";
 import {
   callEndpoint,
@@ -202,8 +202,22 @@ describe("cases", () => {
       body: { epoch: 1 },
       cookie,
     });
-    expect(reopened.json).toEqual({ status: "draft" });
-    expect((await sign(latestSeq + 1)).status).toBe(200);
+    expect(reopened.json).toEqual({ status: "draft", seq: latestSeq + 2 });
+    const [reopenedVersion] = await database
+      .select({ kind: reportVersions.kind, stats: reportVersions.stats })
+      .from(reportVersions)
+      .where(
+        and(
+          eq(reportVersions.caseId, caseId),
+          eq(reportVersions.seq, latestSeq + 2),
+        ),
+      );
+    expect(reopenedVersion.kind).toBe("reopened");
+    expect(reopenedVersion.stats).toMatchObject({
+      charsAdded: 0,
+      charsRemoved: 0,
+    });
+    expect((await sign(latestSeq + 2)).status).toBe(200);
   });
 
   it("finalizes an expired hold lazily and refuses reopening it", async () => {

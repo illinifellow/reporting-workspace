@@ -78,6 +78,30 @@ export interface StatsSpeed {
     costMs: number | null;
     medianIdleMs: number;
   };
+  /** Active time per read by region, to the 90th percentile (the time nine reads in ten stay within). */
+  byRegion: {
+    region: string;
+    reads: number;
+    p25Ms: number;
+    medianMs: number;
+    p90Ms: number;
+  }[];
+  /** Reads opened, left unsigned (for other cases or over a break) and signed on a return. */
+  setAside: {
+    reads: number;
+    setAside: number;
+    forOtherCases: number;
+    overBreak: number;
+    /** Median time away from a set-aside read between its open and its Sign. */
+    medianAwayMs: number;
+  };
+  /** Cases per active hour: the period, the reader's history before it, and each step. */
+  perHour: {
+    reads: number;
+    activeMs: number;
+    usual: { reads: number; activeMs: number };
+    steps: { key: string; reads: number; activeMs: number }[];
+  };
 }
 
 export { SECOND_LOOK_KINDS, type SecondLookKind } from "@/modules/stats/shared";

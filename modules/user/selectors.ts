@@ -28,4 +28,8 @@ export const selectGetMeRequest = (state: RootState) =>
  * says what failed instead of waiting forever).
  */
 export const selectReaderSettled = (state: RootState) =>
-  state.user.data.profile !== null || state.user.requests.getMe === "failure";
+  state.user.data.profile !== null;
+
+/** @returns Whether reading the signed-in reader failed (nothing but its error may show then). */
+export const selectReaderFailed = (state: RootState) =>
+  state.user.data.profile === null && state.user.requests.getMe === "failure";

@@ -30,7 +30,6 @@ en:
     captureFailed: The key image could not be added. Please try again.
     captureRefused: "The key image could not be added: {reason}"
     uploadFailed: "The key image could not be uploaded yet. It stays in the report and we'll keep trying."
-    retry: Retry
     otherTab: This case is being edited in another tab, so it is read-only here. You can edit it here instead, and the other tab will become read-only.
     takeOver: Edit here instead
     signBlocked: "The report could not be signed yet: {reason}"
@@ -66,6 +65,14 @@ en:
     # Closes one row until what it says changes.
     dismiss: Close this message
     suggestionStale: That part of the report changed since the review, so the suggestion was removed.
+    applyAll: Fix all
+    applyAllHint: Fixes every check that has one clear fix, in one step; one undo takes them all back.
+    applyAllSigned: A signed report can't be changed.
+    dismissAll: Dismiss all
+    review: Review
+    checksApplied: "Fixed {applied}"
+    checksAppliedLeft: "Fixed {applied} · {left} left to review"
+    checksDismissed: "Dismissed {count}"
     pdfFailed: "The PDF could not be downloaded: {reason}"
   reasons:
     network: the server could not be reached
@@ -75,7 +82,6 @@ en:
     noCase: open a case first
     reportLoading: the report is still loading
     reportSigned: the report is signed
-    placeCaretFirst: place the cursor in the report first
     editorUnavailable: the report is not open for editing in this window
     captureNoViewer: no viewer is showing an image
     captureNoImage: the viewer has not drawn the image yet. Please wait a moment and try again
@@ -86,7 +92,8 @@ en:
     llmFailed: the language model did not answer in time. Please try again
     llmDailyCap: the daily limit of AI requests is reached. It resets tomorrow
     conflict: it was changed in another window
-    held: an earlier change of this report wasn't accepted. Open Sync to retry or discard it
+    held: an earlier change of this report wasn't accepted. Open Sync to see why and discard it
+    heldInSync: an earlier change of this report wasn't accepted. Its reason is in the Sync list
   segment:
     prefilled: Prefilled draft
     saved: "Report saved at {time}"
@@ -129,9 +136,19 @@ en:
     fix: Fix
     apply: Apply
     dismiss: Dismiss
+    kindTypo: Typo
+    kindStray: Stray text
+    kindWording: Wording
+    kindRemark: Remark
+    kindSide: Side
+    kindContradiction: Contradiction
+    kindTerminology: Terminology
+    kindMissing: Missing section
+    kindImage: Key image
     replaceWith: "Replace with “{text}”"
     removeText: "Remove “{text}”"
     suggestedWording: "Suggested wording: “{text}”"
+    openInChecks: Click to open in Checks
     errorsGroup: Needed before signing
     warningsGroup: Worth checking before you sign
   history:
@@ -156,6 +173,7 @@ en:
       conflict: Not used
       conclusion: Generate conclusion
       signed: Signed
+      reopened: Reopened
     summary:
       words: "{sign}{count, plural, one {# word} other {# words}}"
       added: "+{count}"

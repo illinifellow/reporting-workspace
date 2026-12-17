@@ -17,6 +17,7 @@ export interface WorkstationStrings {
   panes: Record<BasePaneId, string>;
   paneHints: Record<BasePaneId, string>;
   lock: { title: string; body: string; takeOver: string };
+  reader: { heading: string; message: string; retry: string };
   dock: {
     dragToMoveHint: string;
     minifyPane: string;
@@ -81,10 +82,6 @@ export interface WorkstationStrings {
     waiting: string;
     failed: string;
     offline: string;
-    retryNow: string;
-    retryHint: string;
-    retryAll: string;
-    retryAllHint: string;
     discardRefused: string;
     discardRefusedHint: string;
     close: string;
@@ -95,8 +92,6 @@ export interface WorkstationStrings {
     madeOn: string;
     /** How many times a change was tried. */
     attempts: string;
-    retry: string;
-    retryOneHint: string;
     discard: string;
     discardHint: string;
     openCase: string;

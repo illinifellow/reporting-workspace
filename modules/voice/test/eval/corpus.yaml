@@ -11031,37 +11031,37 @@
     "expect": [{ "command": "sync.open" }],
   }
 - {
-    "say": "send every waiting change again",
+    "say": "send the waiting changes now",
     "screen": "case",
     "category": "paraphrase",
     "expect": [{ "command": "sync.retryAll" }],
   }
 - {
-    "say": "please send every waiting change again",
+    "say": "please send the waiting changes now",
     "screen": "case",
     "category": "paraphrase",
     "expect": [{ "command": "sync.retryAll" }],
   }
 - {
-    "say": "can you send every waiting change again for me",
+    "say": "can you send the waiting changes now for me",
     "screen": "case",
     "category": "paraphrase",
     "expect": [{ "command": "sync.retryAll" }],
   }
 - {
-    "say": "retry",
+    "say": "send now",
     "screen": "case",
     "category": "paraphrase",
     "expect": [{ "command": "sync.retryAll" }],
   }
 - {
-    "say": "please retry",
+    "say": "please send now",
     "screen": "case",
     "category": "paraphrase",
     "expect": [{ "command": "sync.retryAll" }],
   }
 - {
-    "say": "can you retry for me",
+    "say": "can you send now for me",
     "screen": "case",
     "category": "paraphrase",
     "expect": [{ "command": "sync.retryAll" }],

@@ -36,6 +36,7 @@ import {
   selectViewerStudies,
 } from "@/modules/ohifext/selectors";
 import { resolveViewerPaneStrings } from "@/modules/ohifext/strings";
+import { ToastBridge } from "@/modules/ohifext/toastBridge";
 import { selectPreferences } from "@/modules/settings/selectors";
 import { Viewer } from "@/modules/viewer";
 import { selectCases } from "@/modules/worklist/selectors";
@@ -211,6 +212,7 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
         dispatch(viewerActions.INSTANCE_FOCUSED({ instanceId: pane }))
       }
     >
+      <ToastBridge />
       <div
         ref={stageRef}
         className={styles.stage}

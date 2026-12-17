@@ -37,6 +37,8 @@ const readInside = (role: string | null) => {
           id: "1",
           displayName: "A",
           handle: "a",
+          title: null,
+          organization: null,
           avatarSeed: "a",
           timezone: null,
         },

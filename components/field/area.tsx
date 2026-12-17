@@ -17,6 +17,7 @@
  *
  * Impersonal: every word arrives as a prop from the consumer's `strings.yaml`.
  */
+import { Presence } from "@/components/presence";
 import classnames from "classnames";
 import type { ReactNode } from "react";
 import { FaCheck, FaRegCopy } from "react-icons/fa6";
@@ -173,9 +174,15 @@ export const FieldArea = ({
             {counter.count}/{counter.limit}
           </span>
         ) : null}
-        {statusAdornment ? (
-          <span className={styles.status}>{statusAdornment}</span>
-        ) : null}
+        <Presence<HTMLSpanElement, typeof statusAdornment>
+          value={statusAdornment}
+        >
+          {({ ref, exitProps }, status) => (
+            <span ref={ref} {...exitProps} className={styles.status}>
+              {status}
+            </span>
+          )}
+        </Presence>
         {copy ? <CopyButton {...copy} /> : null}
       </div>
     </div>

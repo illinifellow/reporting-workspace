@@ -34,6 +34,8 @@ export const CONTROL_NAMES = [
   "identity",
   "profileName",
   "profileHandle",
+  "profileTitle",
+  "profileOrganization",
   "profileRole",
   "theme",
   "targetLayout",

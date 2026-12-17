@@ -96,7 +96,7 @@ const ShortcutRow = ({ id }: { id: string }) => {
       type={"button"}
       className={styles.row}
       disabled={view.blocked !== null}
-      title={view.hint}
+      data-hint={view.hint}
       onClick={() => view.invoke("pointer")}
     >
       <span className={"truncate"}>{view.title}</span>

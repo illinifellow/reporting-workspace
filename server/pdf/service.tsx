@@ -1,13 +1,16 @@
 /**
- * Builds the PDF of one report version: loads the case, patient, study, version, key image files
- * and signer, picks the variant and renders the page to bytes.
+ * Builds the PDF of one report version: loads the case, patient, study, version, key image files,
+ * the signer and the signer's organization (header logo, name, address, email), picks the variant and
+ * renders the page to bytes.
  *
  * The variant follows the case when the latest version is drawn: signed (hold over), on hold (with
- * until when it may be reopened) or draft; an older version is always a draft. Key images are read
- * from storage, converted to PNG (the PDF format has no WebP) and drawn at their natural size (one
- * pixel = 0.75 pt, CSS pixels on paper) scaled down to the column width; a landscape or square image
- * fills the column. The portrait is the
- * profile's DiceBear avatar rasterised to PNG.
+ * until when it may be reopened) or draft; an older version is always a draft. A signed or on-hold
+ * page prints the signer as "name, title", the signing moment in the reader's zone and the
+ * version's signature: its id, the first 16 hex digits of the document digest and the public
+ * verification address on `origin`. Key images are read from storage, converted to PNG (the PDF
+ * format has no WebP) and drawn at their natural size (one pixel = 0.75 pt, CSS pixels on paper)
+ * scaled down to the column width; a landscape or square image fills the column. The portrait is
+ * the profile's DiceBear avatar rasterised to PNG.
  */
 import { renderToBuffer } from "@react-pdf/renderer";
 import { and, eq, inArray } from "drizzle-orm";
@@ -15,7 +18,12 @@ import sharp from "sharp";
 import { ERROR_CODES } from "@/modules/error/codes";
 import { finalizeExpiredHolds, getCaseDetail } from "@/server/cases/service";
 import type { Database } from "@/server/db";
-import { keyImages, reportVersions, users } from "@/server/db/schema";
+import {
+  keyImages,
+  organizations,
+  reportVersions,
+  users,
+} from "@/server/db/schema";
 import { ApiError } from "@/server/http/errors";
 import {
   COLUMN_WIDTH,
@@ -23,10 +31,12 @@ import {
   type PdfImage,
   type ReportPdfProps,
 } from "@/server/pdf/document";
+import { formatSignerName } from "@/server/pdf/signer";
 import {
   collectKeyImageIds,
   type DocumentNode,
 } from "@/server/report/document";
+import type { SignaturePayload } from "@/server/signatures/service";
 import { getStorage } from "@/server/storage";
 import { userTimezone } from "@/server/stats/facts";
 import { formatDateTime } from "@/modules/datetime";
@@ -113,7 +123,8 @@ const loadImages = async (
  * Renders the PDF of a report version.
  *
  * @param database - Database.
- * @param input - Case, user and the version (`seq`; the latest when omitted).
+ * @param input - Case, user, the version (`seq`; the latest when omitted) and the origin the
+ *   verification address is printed on (`https://host`).
  * @param now - Current time.
  * @returns The PDF bytes and a download file name.
  * @throws ApiError 404 (case or version), 403 (another user's case), 409 INVALID_CASE_STATUS when the
@@ -121,7 +132,7 @@ const loadImages = async (
  */
 export const renderReportPdf = async (
   database: Database,
-  input: { caseId: string; userId: string; seq?: number },
+  input: { caseId: string; userId: string; seq?: number; origin: string },
   now: Date,
 ): Promise<{ bytes: Buffer; fileName: string }> => {
   await finalizeExpiredHolds(database, now, input.caseId);
@@ -148,16 +159,46 @@ export const renderReportPdf = async (
         ? "onHold"
         : "draft";
   const [author] = await database
-    .select({ displayName: users.displayName, avatarSeed: users.avatarSeed })
+    .select({
+      displayName: users.displayName,
+      title: users.title,
+      avatarSeed: users.avatarSeed,
+      organization: {
+        id: organizations.id,
+        name: organizations.name,
+        address: organizations.address,
+        email: organizations.email,
+        logoKey: organizations.logoKey,
+      },
+    })
     .from(users)
+    .leftJoin(organizations, eq(organizations.id, users.organizationId))
     .where(eq(users.id, version.authorId ?? input.userId));
-  const signedAt = detail.case.signedAt;
-  const signedLine =
-    variant === "signed" && signedAt
-      ? `Electronically signed ${formatDate(signedAt, timeZone)}, ${formatTime(signedAt, timeZone)}`
-      : variant === "onHold" && detail.case.holdUntil
-        ? `Signed, may be reopened until ${formatTime(detail.case.holdUntil, timeZone)}`
-        : null;
+  const organization = author?.organization?.id ? author.organization : null;
+  const organizationLogo = organization?.logoKey
+    ? await readObject(organization.logoKey)
+    : null;
+  const payload = version.signature as SignaturePayload | null;
+  const signedAt = payload ? new Date(payload.signedAt) : detail.case.signedAt;
+  const holdLine =
+    variant === "onHold" && detail.case.holdUntil
+      ? `May be reopened until ${formatTime(detail.case.holdUntil, timeZone)}`
+      : null;
+  const signedLines =
+    variant !== "draft" && signedAt
+      ? [
+          `Electronically signed ${formatDate(signedAt, timeZone)}, ${formatTime(signedAt, timeZone)}`,
+          ...(holdLine ? [holdLine] : []),
+        ]
+      : [];
+  const signature =
+    variant !== "draft" && payload && version.signatureId
+      ? {
+          id: version.signatureId,
+          digest: payload.documentDigest.slice(0, 16),
+          verifyUrl: `${input.origin}/api/signatures/${version.signatureId}`,
+        }
+      : null;
   // Loaded on use: the avatar library is ES-module only and the PDF is the one server user of it.
   const { createLikeness } = await import("@/components/userpic/likeness");
   const portrait =
@@ -185,13 +226,29 @@ export const renderReportPdf = async (
       }}
       document={version.document as DocumentNode}
       images={await loadImages(database, input.caseId, version.document)}
-      signer={author ? { name: author.displayName, portrait } : null}
-      signedLine={signedLine}
+      signer={
+        author
+          ? {
+              name: formatSignerName(author.displayName, author.title),
+              portrait,
+            }
+          : null
+      }
+      signedLines={signedLines}
+      signature={signature}
+      organization={
+        organization && {
+          name: organization.name,
+          address: organization.address,
+          email: organization.email,
+          logo: organizationLogo,
+        }
+      }
       footerNote={
         variant === "draft"
           ? "Draft. This report has not been signed."
           : variant === "onHold"
-            ? (signedLine ?? "")
+            ? (holdLine ?? "")
             : "Final report."
       }
     />,

@@ -10,12 +10,15 @@
  * - `selectByQuote(quote, block?)` — selects the first occurrence of a phrase (optionally in one
  *   top-level block); `rangeOfQuote` finds it without selecting;
  * - `replaceQuote(quote, replacement, highlight?, block?)` — replaces it, optionally highlighting the
- *   result;
+ *   result; `applyEdits(edits)` replaces several quotes (or removes stray blocks) in one transaction,
+ *   so one undo takes them all back;
  * - `replaceDocument(caseId, document)` — swaps the whole text (a merge, a server version);
  * - `adoptDocument(caseId, document, selection?)` — makes a past version the live text as the
  *   reader's edit (saved as a new version); `registerPreviewEditor` / `previewSelection` know the
  *   read-only editor of the version on view;
- * - `insertKeyImage(...)` — inserts a captured frame at the caret or at a drop position;
+ * - `insertKeyImage(...)` — inserts a captured frame at the caret, at a drop position, or (no caret
+ *   placed) after the Findings section; `claimKeyImageRequest(requestId)` lets one capture request
+ *   take one image in this window however many times its answer arrives;
  * - `insertBlocksAt(block, nodes)` — inserts sections or paragraphs and puts the caret in the last;
  *   `focusCaption(block)` — puts the caret in a key image's caption;
  * - `highlight(...)` / `removeHighlights(...)` — text highlights by kind (see `highlights.ts`);
@@ -30,6 +33,7 @@ import type { DocumentNode } from "@/modules/report/schema";
 import { pendingDropPos, settleDrop } from "@/modules/report/editor/dropZone";
 import {
   KEY_IMAGE_NODE,
+  keyImageFallbackPoint,
   keyImageInsertPoint,
   moveKeyImage,
   setSelectionAsCaption,
@@ -37,6 +41,27 @@ import {
 import type { KeyImageTarget } from "@/modules/keyimage/types";
 
 let current: { editor: Editor; caseId: string } | null = null;
+
+/** Capture requests each editor already took an image for. */
+const claimedRequests = new WeakMap<Editor, Set<string>>();
+
+/**
+ * Claims a capture request for the registered editor, so one request inserts one image in this
+ * window however many times its answer arrives (a mirrored answer heard twice, a second store left
+ * running by a hot reload in development).
+ *
+ * @param requestId - The capture request.
+ * @returns `false` when the registered editor took this request before, else `true` (without an
+ *   editor too: the insert then reports the editor unavailable).
+ */
+export const claimKeyImageRequest = (requestId: string): boolean => {
+  if (!current || current.editor.isDestroyed) return true;
+  const claimed = claimedRequests.get(current.editor) ?? new Set<string>();
+  claimedRequests.set(current.editor, claimed);
+  if (claimed.has(requestId)) return false;
+  claimed.add(requestId);
+  return true;
+};
 
 /**
  * Registers the mounted editor.
@@ -426,6 +451,76 @@ export const removeStrayBlock = (
     .run();
 };
 
+/** One edit of {@link applyEdits}. */
+export interface QuoteEdit {
+  /** Exact phrase to replace, or the whole text of the block to remove. */
+  quote: string;
+  replacement: string;
+  /** Index of the top-level block to search (the block to remove), or omitted for the whole text. */
+  blockIndex?: number;
+  /** Removes the whole top-level block `blockIndex` when its text is `quote`. */
+  wholeBlock?: boolean;
+  /** Highlight kind to put over the new text, or omitted. */
+  highlightKind?: string;
+}
+
+/**
+ * Applies several edits as one editor transaction (one undo step). Every edit is found in the text
+ * as it stands before any of them; they are applied from the end of the document backwards, so
+ * none moves another's place.
+ *
+ * @param edits - The edits.
+ * @returns Per edit, whether it was applied: `false` when its quote is no longer in the text, it
+ *   overlaps an edit after it, no editable editor is registered or the editor refused the change.
+ */
+export const applyEdits = (edits: QuoteEdit[]): boolean[] => {
+  const applied = edits.map(() => false);
+  const editor = editableEditor();
+  if (!editor) return applied;
+  const { doc } = editor.state;
+  const placed = edits
+    .map((edit, index) => {
+      if (!edit.wholeBlock)
+        return { index, range: findQuote(editor, edit.quote, edit.blockIndex) };
+      const blockIndex = edit.blockIndex ?? doc.childCount;
+      if (blockIndex >= doc.childCount) return { index, range: null };
+      const block = doc.child(blockIndex);
+      if (block.textContent.trim() !== edit.quote.trim())
+        return { index, range: null };
+      const from = positionOfChild(doc, blockIndex);
+      return { index, range: { from, to: from + block.nodeSize } };
+    })
+    .filter(
+      (
+        entry,
+      ): entry is { index: number; range: { from: number; to: number } } =>
+        entry.range !== null,
+    )
+    .sort((first, second) => second.range.from - first.range.from);
+  const { tr } = editor.state;
+  const done: { index: number; from: number; steps: number }[] = [];
+  let floor = Infinity;
+  for (const { index, range } of placed) {
+    if (range.to > floor) continue;
+    const edit = edits[index];
+    if (edit.wholeBlock) tr.delete(range.from, range.to);
+    else tr.insertText(edit.replacement, range.from, range.to);
+    done.push({ index, from: range.from, steps: tr.steps.length });
+    floor = range.from;
+  }
+  if (!tr.docChanged) return applied;
+  editor.view.dispatch(tr);
+  if (editor.state.doc === doc) return applied;
+  for (const { index, from, steps } of done) {
+    applied[index] = true;
+    const edit = edits[index];
+    if (edit.wholeBlock || !edit.highlightKind || !edit.replacement) continue;
+    const start = tr.mapping.slice(steps).map(from);
+    highlight(edit.highlightKind, start, start + edit.replacement.length);
+  }
+  return applied;
+};
+
 /**
  * Highlights a range of the document.
  *
@@ -433,7 +528,6 @@ export const removeStrayBlock = (
  * @param from - Start position.
  * @param to - End position.
  * @param givenId - Id to use (a check's issue id, so a click finds the issue), or omitted.
- * @param title - Hover text of the highlight, or omitted.
  * @returns The highlight id, or `null` without an editor or for an unknown kind.
  */
 export const highlight = (
@@ -441,7 +535,6 @@ export const highlight = (
   from: number,
   to: number,
   givenId?: string,
-  title?: string,
 ): string | null => {
   if (!current || current.editor.isDestroyed) return null;
   const config = REPORT_CONFIG.highlights[kind];
@@ -450,9 +543,7 @@ export const highlight = (
     givenId ??
     `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const { editor } = current;
-  editor.commands.addHighlights([
-    { id, kind, from, to, ...(title ? { title } : {}) },
-  ]);
+  editor.commands.addHighlights([{ id, kind, from, to }]);
   if (config.fadeMs > 0)
     setTimeout(() => {
       if (!editor.isDestroyed) editor.commands.removeHighlights([id]);
@@ -478,6 +569,9 @@ export interface KeyImageInsert {
   target: KeyImageTarget;
   /** The capture request (a drop's position is kept under it). */
   requestId: string;
+  /** Whether the reader placed a caret in the report; without one a caret capture goes after the
+   * `keyImageSection` section (else at the end). */
+  caretPlaced: boolean;
 }
 
 /**
@@ -501,6 +595,13 @@ export const insertKeyImage = (insert: KeyImageInsert): boolean => {
   if (insert.target.kind === "drop") {
     pos = pendingDropPos(state, insert.requestId) ?? insert.target.pos;
     pos = Math.max(0, Math.min(pos, state.doc.content.size));
+    tr.insert(pos, image);
+  } else if (!insert.caretPlaced) {
+    pos = keyImageFallbackPoint(
+      state.doc,
+      REPORT_CONFIG.headings.section,
+      REPORT_CONFIG.keyImageSection,
+    );
     tr.insert(pos, image);
   } else {
     const point = keyImageInsertPoint(state);

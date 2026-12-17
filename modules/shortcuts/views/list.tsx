@@ -138,7 +138,7 @@ export const ListView = () => {
                 variant={"icon"}
                 size={COMPACT}
                 Icon={LuCircleDot}
-                title={strings.list.record}
+                data-hint={strings.list.record}
                 aria-label={strings.list.record}
                 onClick={() => setRecording(binding.command)}
               />
@@ -147,7 +147,7 @@ export const ListView = () => {
                 size={COMPACT}
                 Icon={LuX}
                 disabled={!binding.chord}
-                title={strings.list.clear}
+                data-hint={strings.list.clear}
                 aria-label={strings.list.clear}
                 onClick={() =>
                   dispatch(
@@ -168,12 +168,14 @@ export const ListView = () => {
                   ref={(element) => element?.focus()}
                   onKeyDown={record(binding.command)}
                   onBlur={() => setRecording(null)}
-                  title={strings.list.recordHint}
+                  data-hint={strings.list.recordHint}
                 >
                   {strings.list.recording}
                 </span>
               ) : (
-                <KeyBadge keys={binding.chord ? chordKeys(binding.chord) : []} />
+                <KeyBadge
+                  keys={binding.chord ? chordKeys(binding.chord) : []}
+                />
               )}
             </span>
             <span className={styles.keysCell}>
@@ -187,7 +189,7 @@ export const ListView = () => {
                 size={COMPACT}
                 Icon={LuRotateCcw}
                 disabled={!binding.modified}
-                title={strings.list.reset}
+                data-hint={strings.list.reset}
                 aria-label={strings.list.reset}
                 onClick={() =>
                   dispatch(shortcutsActions.RESET_BINDINGS([binding.command]))

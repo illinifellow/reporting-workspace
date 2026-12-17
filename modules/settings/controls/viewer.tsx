@@ -51,7 +51,7 @@ const LayoutPicker = ({
         className={classnames(styles.layoutChoice, {
           [styles._current]: id === value,
         })}
-        title={labels[id]}
+        data-hint={labels[id]}
         onClick={() => onChange(id)}
       >
         <GridGlyph

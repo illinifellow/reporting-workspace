@@ -315,6 +315,38 @@ export const keyImageInsertPoint = (
 };
 
 /**
+ * Where a key image goes when no caret was placed in the report: after the last block of the named
+ * section (from its heading to the next heading of the same or a higher level), else at the end of
+ * the document.
+ *
+ * @param doc - The document.
+ * @param sectionLevel - Heading level of a section (`headings.section` of the report config).
+ * @param sectionTitle - The section's title (`keyImageSection`); matched without case, surrounding
+ *   spaces or a trailing colon.
+ * @returns A position at depth 0.
+ */
+export const keyImageFallbackPoint = (
+  doc: ProseMirrorNode,
+  sectionLevel: number,
+  sectionTitle: string,
+): number => {
+  const titleOf = (text: string) =>
+    text.trim().replace(/:$/, "").trim().toLowerCase();
+  const wanted = titleOf(sectionTitle);
+  let inSection = false;
+  let end: number | null = null;
+  doc.forEach((node, offset) => {
+    if (node.type.name === "heading" && node.attrs.level <= sectionLevel) {
+      if (inSection) inSection = false;
+      else if (end === null && titleOf(node.textContent) === wanted)
+        inSection = true;
+    }
+    if (inSection) end = offset + node.nodeSize;
+  });
+  return end ?? doc.content.size;
+};
+
+/**
  * Enter in a caption or on a selected image: the caret moves to the start of the block after the
  * image (a new paragraph when none follows). A split would copy the image with its id, and the
  * server refuses a report holding one image twice.

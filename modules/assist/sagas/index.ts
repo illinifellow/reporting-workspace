@@ -44,6 +44,7 @@ import {
   type ConflictingVersion,
   type ReportState,
 } from "@/modules/report/reducer";
+import { CHECK_ID_PREFIX } from "@/modules/report/checkIds";
 import type { DocumentNode } from "@/modules/report/schema";
 import {
   postConclusion,
@@ -55,9 +56,6 @@ import { sameDocument } from "@/modules/report/sagas";
 import { flushSaga } from "@/modules/report/sagas/sign";
 import { toRequestError } from "@/modules/user/sagas";
 import type { RootState } from "@/store/state";
-
-/** Prefix of AI review highlight ids. */
-export const ASSIST_HIGHLIGHT_PREFIX = "assist:";
 
 /** Section titles Generate conclusion writes under (case-insensitive). */
 const CONCLUSION_TITLES = /^(conclusion|impression)[.:]?$/i;
@@ -253,10 +251,7 @@ export const syncSuggestionHighlights = (
       "recheck",
       range.from,
       range.to,
-      `${ASSIST_HIGHLIGHT_PREFIX}${suggestion.id}`,
-      suggestion.replacement
-        ? `${suggestion.problem}\n→ ${suggestion.replacement}`
-        : suggestion.problem,
+      `${CHECK_ID_PREFIX.assist}${suggestion.id}`,
     );
     if (id) shown.push(id);
   }
@@ -424,6 +419,8 @@ export const assistEffects = (): ForkEffect[] => [
     [
       assistActions.SUGGESTION_APPLIED.type,
       assistActions.DISMISS_SUGGESTION.type,
+      assistActions.SUGGESTIONS_APPLIED.type,
+      assistActions.DISMISS_SUGGESTIONS.type,
     ],
     resyncSaga,
   ),

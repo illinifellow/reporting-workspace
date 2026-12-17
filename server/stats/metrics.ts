@@ -2,7 +2,8 @@
  * The statistics metrics, computed from read facts in memory (six months are a few thousand rows):
  * percentiles, expected minutes from the reader's own case mix, speed by period, hour and stretch
  * length, sittings, second looks, the share of the prefilled draft kept, what adds minutes, the
- * slowest reads, priors opened, the pace of a day against the usual one, and the shape of the days.
+ * slowest reads, priors opened, the pace of a day against the usual one, the shape of the days, minutes
+ * per case by region (to the 90th percentile), cases per active hour and cases set aside and finished later.
  * Pure: the service loads the rows and passes them in.
  */
 
@@ -559,3 +560,104 @@ export const hourCounts = (reads: ReadRow[]): number[] => {
  * @returns The same duration in minutes, fractional.
  */
 export const toMinutes = (ms: number) => ms / MINUTE_MS;
+
+/** Active time per read by region: count, 25th percentile, median and 90th percentile (ms). */
+export interface RegionSpread {
+  region: string;
+  reads: number;
+  p25Ms: number;
+  medianMs: number;
+  p90Ms: number;
+}
+
+/**
+ * Minutes per case by region, with the 90th percentile: the time nine reads in ten stay within.
+ *
+ * @param reads - Reads of the period.
+ * @returns Regions with reads, in name order.
+ */
+export const speedByRegion = (reads: ReadRow[]): RegionSpread[] =>
+  [...groupBy(reads, (read) => read.region)]
+    .sort(([first], [second]) => first.localeCompare(second))
+    .map(([region, group]) => {
+      const values = group.map((read) => read.activeMs);
+      return {
+        region,
+        reads: group.length,
+        p25Ms: quantile(values, 0.25),
+        medianMs: median(values),
+        p90Ms: quantile(values, 0.9),
+      };
+    });
+
+/**
+ * Cases per active hour: signed reads and the active time they took, for the period, for the reader's
+ * history before it (the usual rate) and per step.
+ *
+ * @param reads - Reads of the period.
+ * @param earlier - Reads before the period the usual rate is taken from.
+ * @param step - Day or week.
+ * @returns Reads and active ms of the period, of the history and of each step in order.
+ */
+export const casesPerActiveHour = (
+  reads: ReadRow[],
+  earlier: ReadRow[],
+  step: PeriodStep,
+) => {
+  const total = (group: ReadRow[]) => ({
+    reads: group.length,
+    activeMs: group.reduce((sum, read) => sum + read.activeMs, 0),
+  });
+  return {
+    ...total(reads),
+    usual: total(earlier),
+    steps: [...groupBy(reads, (read) => stepKey(read.localDate, step))]
+      .sort(([first], [second]) => first.localeCompare(second))
+      .map(([key, group]) => ({ key, ...total(group) })),
+  };
+};
+
+/**
+ * Cases set aside and finished later: opened, left unsigned, then signed on a return. A read was set
+ * aside when another read was signed between its open and its Sign (left for other cases), or when
+ * the time away from it (open-to-Sign span minus active time) reaches a break (left over a break).
+ *
+ * @param reads - Reads of the period.
+ * @param breakMs - Time away that counts as a break.
+ * @returns Reads, set-aside reads, how many were left for other cases and how many over a break
+ *   only, and the median time away of the set-aside reads (ms).
+ */
+export const setAside = (reads: ReadRow[], breakMs: number) => {
+  const signs = reads
+    .map((read) => read.signedAt.getTime())
+    .sort((first, second) => first - second);
+  /** Signs strictly before a moment (binary search). */
+  const signedBefore = (moment: number) => {
+    let low = 0;
+    let high = signs.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (signs[middle] < moment) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  const awayOf = (read: ReadRow) => Math.max(0, read.wallMs - read.activeMs);
+  const forOtherCases = reads.filter(
+    (read) =>
+      signedBefore(read.signedAt.getTime()) >
+      signedBefore(read.openedAt.getTime() + 1),
+  );
+  const leftFor = new Set(forOtherCases);
+  const overBreak = reads.filter(
+    (read) => !leftFor.has(read) && awayOf(read) >= breakMs,
+  );
+  const all = [...forOtherCases, ...overBreak];
+  return {
+    reads: reads.length,
+    setAside: all.length,
+    forOtherCases: forOtherCases.length,
+    overBreak: overBreak.length,
+    medianAwayMs: median(all.map(awayOf)),
+  };
+};

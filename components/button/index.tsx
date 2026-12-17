@@ -7,7 +7,7 @@
  * button. While loading the button keeps its size: the spinner takes the glyph's place, or, with no
  * glyph, sits centred over the label, which keeps its room unseen; the button is disabled and
  * `aria-busy`. Callers bind `state` to their slice's request status, never to local state.
- * A disabled button stays in place, dimmed, and its `title` says why (the caller's words).
+ * A disabled button stays in place, dimmed, and its hint (`data-hint`) says why (the caller's words).
  */
 import classnames from "classnames";
 import { forwardRef } from "react";
@@ -18,21 +18,25 @@ import type {
   SVGProps,
 } from "react";
 import styles from "@/components/button/index.module.scss";
+import { usePresence } from "@/components/presence";
 import { Spinner } from "@/components/spinner";
 
 /** The compact size key. */
 export const COMPACT = "small";
 
+/** The smallest size key: a button at a chip's height, for actions inside a card or a row of text. */
+export const MINI = "mini";
+
 /** Props of {@link Button}. */
 export interface ButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
-  "type"
+  "type" | "title"
 > {
   /** Leading glyph component (react-icons). */
   Icon?: ComponentType<SVGProps<SVGSVGElement>>;
-  /** `primary` (accent fill), `secondary` (card fill), `ghost`, `icon`, `dashed`, `danger`; absent = bare. */
+  /** `primary` (accent fill), `secondary` (card fill), `positive` (the positive green on its wash), `ghost`, `icon`, `dashed`, `danger`; absent = bare. */
   variant?: string;
-  /** `small` for the compact height; absent = the control height. */
+  /** `small` ({@link COMPACT}) for the compact height, `mini` ({@link MINI}) for a chip's height; absent = the control height. */
   size?: string;
   /** `loading` shows a spinner in place and blocks presses; `done` is the settled look. */
   state?: "loading" | "done" | null;
@@ -65,6 +69,13 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const loading = state === "loading";
+    // The spinner stays while it fades out, and so does the box that places it over the label.
+    const spin = usePresence<HTMLSpanElement>(loading);
+    const spinnerBox = spin.mounted ? (
+      <span ref={spin.ref} className={styles.spinnerBox} {...spin.exitProps}>
+        <Spinner className={styles.spinner} />
+      </span>
+    ) : null;
     return (
       <button
         ref={ref}
@@ -72,8 +83,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         className={classnames(styles.button, className, {
           [styles._small]: size === COMPACT,
+          [styles._mini]: size === MINI,
           [styles._iconOnly]: !!Icon && !children,
-          [styles._overlaid]: loading && !Icon,
+          [styles._overlaid]: spin.mounted && !Icon,
         })}
         data-variant={variant}
         data-state={state ?? undefined}
@@ -81,11 +93,20 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || loading}
         aria-busy={loading || undefined}
       >
-        {loading ? (
-          <Spinner className={styles.spinner} />
-        ) : Icon ? (
-          <Icon className={styles.icon} aria-hidden={"true"} />
-        ) : null}
+        {/* A glyph and the spinner share one box and cross-fade; without a glyph the spinner
+            fades in and out over the label. */}
+        {Icon ? (
+          <span className={styles.glyph}>
+            <Icon
+              className={styles.icon}
+              aria-hidden={"true"}
+              data-held={loading || undefined}
+            />
+            {spinnerBox}
+          </span>
+        ) : (
+          spinnerBox
+        )}
         {loading && !Icon ? (
           <span className={styles.held}>{children}</span>
         ) : (

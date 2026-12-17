@@ -17,6 +17,7 @@ import {
   LuSparkles,
   LuX,
 } from "react-icons/lu";
+import { Presence } from "@/components/presence";
 import styles from "@/modules/voice/components/log/index.module.scss";
 
 /** A step's state. */
@@ -165,65 +166,76 @@ export const VoiceLog = ({
             </div>
           </div>
         ) : null}
-        {entry.steps.length && (!entry.summary || entry.summary.expanded) ? (
-          <ol className={styles.steps}>
-            {entry.steps.map((step) => {
-              const StateIcon = STATE_ICONS[step.state];
-              const StepIcon = step.Icon;
-              return (
-                <li
-                  key={step.id}
-                  className={styles.step}
-                  data-state={step.state}
-                  data-expanded={step.expanded || undefined}
-                >
-                  <div className={styles.stepRow}>
-                    <StateIcon
-                      className={styles.stateIcon}
-                      aria-label={step.stateLabel}
-                      role={"img"}
-                    />
-                    {StepIcon ? (
-                      <StepIcon
-                        className={styles.stepIcon}
-                        aria-hidden={"true"}
+        {/* The steps unfold under a folded summary and fold back before they unmount. */}
+        <Presence<HTMLOListElement>
+          open={
+            !!entry.steps.length && (!entry.summary || entry.summary.expanded)
+          }
+        >
+          {({ ref, exitProps }) => (
+            <ol ref={ref} className={styles.steps} {...exitProps}>
+              {entry.steps.map((step) => {
+                const StateIcon = STATE_ICONS[step.state];
+                const StepIcon = step.Icon;
+                return (
+                  <li
+                    key={step.id}
+                    className={styles.step}
+                    data-state={step.state}
+                    data-expanded={step.expanded || undefined}
+                  >
+                    <div className={styles.stepRow}>
+                      <StateIcon
+                        className={styles.stateIcon}
+                        aria-label={step.stateLabel}
+                        role={"img"}
                       />
-                    ) : (
-                      <span className={styles.stepIcon} />
-                    )}
-                    <span className={`${styles.label} wrap`}>{step.label}</span>
-                    {step.facts.map((fact) => (
-                      <span key={fact} className={`${styles.fact} mono`}>
-                        {fact}
+                      {StepIcon ? (
+                        <StepIcon
+                          className={styles.stepIcon}
+                          aria-hidden={"true"}
+                        />
+                      ) : (
+                        <span className={styles.stepIcon} />
+                      )}
+                      <span className={`${styles.label} wrap`}>
+                        {step.label}
                       </span>
-                    ))}
-                    <button
-                      type={"button"}
-                      className={styles.toggle}
-                      aria-expanded={step.expanded}
-                      onClick={() => onToggle(step.id)}
-                    >
-                      {step.expanded ? hideLabel : showLabel}
-                    </button>
-                  </div>
-                  {step.reason ? (
-                    <p className={`${styles.reason} wrap`}>{step.reason}</p>
-                  ) : null}
-                  {step.expanded ? (
-                    <dl className={styles.details}>
-                      {step.details.map((detail) => (
-                        <div key={detail.label} className={styles.detail}>
-                          <dt>{detail.label}</dt>
-                          <dd className={"wrap"}>{detail.value}</dd>
-                        </div>
+                      {step.facts.map((fact) => (
+                        <span key={fact} className={`${styles.fact} mono`}>
+                          {fact}
+                        </span>
                       ))}
-                    </dl>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ol>
-        ) : null}
+                      <button
+                        type={"button"}
+                        className={styles.toggle}
+                        aria-expanded={step.expanded}
+                        onClick={() => onToggle(step.id)}
+                      >
+                        {step.expanded ? hideLabel : showLabel}
+                      </button>
+                    </div>
+                    {step.reason ? (
+                      <p className={`${styles.reason} wrap`}>{step.reason}</p>
+                    ) : null}
+                    <Presence<HTMLDListElement> open={step.expanded}>
+                      {({ ref, exitProps }) => (
+                        <dl ref={ref} className={styles.details} {...exitProps}>
+                          {step.details.map((detail) => (
+                            <div key={detail.label} className={styles.detail}>
+                              <dt>{detail.label}</dt>
+                              <dd className={"wrap"}>{detail.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                    </Presence>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </Presence>
       </li>
     ))}
     {busy ? (

@@ -93,6 +93,13 @@
         flex: none;
         color: var(--warnColor);
       }
+
+      /* Fades in when it appears. */
+      transition: opacity var(--motionEnter) var(--easeStandard);
+
+      @starting-style {
+        opacity: 0;
+      }
     }
 
     // The acts in one row on the right; a row that does not fit wraps whole buttons.
@@ -101,6 +108,13 @@
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: var(--s2);
+
+      /* Fades in when it appears. */
+      transition: opacity var(--motionEnter) var(--easeStandard);
+
+      @starting-style {
+        opacity: 0;
+      }
     }
   }
 }

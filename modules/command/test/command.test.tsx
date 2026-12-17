@@ -124,16 +124,14 @@ describe("a command of a pane in another window", () => {
 });
 
 describe("CommandButton", () => {
-  it("is disabled with the reason as its title when the command cannot run", () => {
+  it("is disabled without a native tooltip when the command cannot run", () => {
     renderWithStore(<CommandButton id={"dock.focus.report"} />);
     const button = screen.getByRole("button", {
       name: "Show or hide the report",
     });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute(
-      "title",
-      expect.stringContaining("Open a case"),
-    );
+    // The reason shows in the app's hover hint, which Chromium feeds from a disabled button too.
+    expect(button).not.toHaveAttribute("title");
   });
 
   it("invokes its command from the pointer", () => {

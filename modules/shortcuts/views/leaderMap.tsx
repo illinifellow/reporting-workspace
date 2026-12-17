@@ -99,7 +99,7 @@ export const LeaderMapView = () => {
                   aria-label={formatUiString(strings.leaderMap.resetRow, {
                     area: commandStrings.areas[area],
                   })}
-                  title={formatUiString(strings.leaderMap.resetRow, {
+                  data-hint={formatUiString(strings.leaderMap.resetRow, {
                     area: commandStrings.areas[area],
                   })}
                   onClick={() =>
@@ -122,7 +122,7 @@ export const LeaderMapView = () => {
                     className={classnames(styles.cell, {
                       [styles._bound]: Boolean(id),
                     })}
-                    title={
+                    data-hint={
                       id
                         ? commandStrings.titles[id]
                         : strings.leaderMap.dropHint
@@ -141,7 +141,7 @@ export const LeaderMapView = () => {
                           type={"button"}
                           className={styles.cellRemove}
                           aria-label={strings.leaderMap.remove}
-                          title={strings.leaderMap.remove}
+                          data-hint={strings.leaderMap.remove}
                           onClick={() =>
                             dispatch(
                               shortcutsActions.SET_BINDING({
@@ -183,7 +183,7 @@ export const LeaderMapView = () => {
               className={styles.unplacedItem}
               draggable
               onDragStart={dragStart(command.id)}
-              title={strings.leaderMap.dropHint}
+              data-hint={strings.leaderMap.dropHint}
             >
               <span className={`${styles.rowLetter} mono`}>
                 {

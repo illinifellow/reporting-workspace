@@ -1,6 +1,8 @@
 /**
- * The language-model adapter: one interface, three providers.
+ * The language-model adapter: one interface, four providers.
  *
+ * - `anthropic` — the Claude API through the official SDK (`ANTHROPIC_API_KEY`), structured
+ *   outputs, the model and effort of `llm.anthropic` or the task's own.
  * - `gemini` — the deployed stand: Gemini API free tier over REST (`x-goog-api-key` from
  *   `GEMINI_API_KEY`), structured JSON output, the configured models tried in order when one is
  *   missing, overloaded or out of quota.
@@ -8,16 +10,19 @@
  * - `claude-local` — Claude Code (`claude -p`) on the developer's own machine, through his
  *   subscription. Local only: a subscription cannot serve a deployed server.
  *
- * The provider is `LLM_PROVIDER` when set, else `llm.provider` from the server config. Every call
+ * The provider is `LLM_PROVIDER` when set, else `llm.provider` from the server config: this one
+ * variable switches every model call (conclusion, review, voice planner). Every call
  * has the `llm.timeoutSeconds` limit, or its task's own (`request.tuning`). A failure becomes 502 LLM_FAILED; a provider without its key
  * becomes 503 LLM_NOT_CONFIGURED.
  */
 import { ERROR_CODES } from "@/modules/error/codes";
 import { SERVER_CONFIG } from "@/server/config";
 import { ApiError } from "@/server/http/errors";
+import { anthropicProvider } from "@/server/llm/anthropic";
 import { claudeLocalProvider } from "@/server/llm/claudeLocal";
 import { fakeProvider } from "@/server/llm/fake";
 import { geminiProvider } from "@/server/llm/gemini";
+import type { ANTHROPIC_EFFORTS, LlmProviderName } from "@/server/llm/names";
 
 /** A JSON schema of the structured answer, in the subset every provider understands. */
 export interface AnswerSchema {
@@ -42,20 +47,23 @@ export interface LlmRequest {
   schema: AnswerSchema;
   /**
    * Model settings of this task, overriding the provider's defaults: `models` (Gemini, tried in
-   * order), `thinkingLevel` (Gemini 3 models), `claudeModel` (claude-local) and `timeoutSeconds`.
+   * order), `thinkingLevel` (Gemini 3 models), `claudeModel` (claude-local), `anthropicModel` and `anthropicEffort` (anthropic) and
+   * `timeoutSeconds`.
    * Omitted fields keep the defaults.
    */
   tuning?: {
     models?: string[];
     thinkingLevel?: "low" | "medium" | "high";
     claudeModel?: string;
+    anthropicModel?: string;
+    anthropicEffort?: (typeof ANTHROPIC_EFFORTS)[number];
     timeoutSeconds?: number;
   };
 }
 
 /** A provider. */
 export interface LlmProvider {
-  name: "gemini" | "fake" | "claude-local";
+  name: LlmProviderName;
   /**
    * Runs one request.
    *
@@ -91,6 +99,7 @@ export const getLlmProvider = (): LlmProvider => {
   if (overrideProvider) return overrideProvider;
   const name = process.env.LLM_PROVIDER || SERVER_CONFIG.llm.provider;
   const provider = {
+    anthropic: anthropicProvider,
     gemini: geminiProvider,
     fake: fakeProvider,
     "claude-local": claudeLocalProvider,

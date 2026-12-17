@@ -14,7 +14,7 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
-import type { Presence } from "@/components/presence";
+import { Presence } from "@/components/presence";
 import { LuX } from "react-icons/lu";
 import Button from "@/components/button";
 import styles from "@/modules/report/components/sidePanel/index.module.scss";
@@ -115,15 +115,19 @@ export const SidePanel = ({
     ) : null}
     <header className={styles.header}>
       <span className={styles.title}>{title}</span>
-      {badge !== undefined ? (
-        <span className={styles.badge}>{badge}</span>
-      ) : null}
+      <Presence<HTMLSpanElement, typeof badge> value={badge}>
+        {({ ref, exitProps }, shownBadge) => (
+          <span ref={ref} {...exitProps} className={styles.badge}>
+            {shownBadge}
+          </span>
+        )}
+      </Presence>
       <Button
         variant={"icon"}
         size={"small"}
         Icon={LuX}
         aria-label={closeLabel}
-        title={closeLabel}
+        data-hint={closeLabel}
         onClick={onClose}
       />
     </header>

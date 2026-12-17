@@ -105,6 +105,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--s2);
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   .text {
@@ -134,11 +141,6 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-
-    &:hover {
-      text-decoration: underline;
-      text-underline-offset: var(--s1);
-    }
   }
 
   /* Closes the row: a bare glyph, as a panel's close. */

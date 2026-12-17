@@ -116,7 +116,7 @@ const ToDefault = ({
         !isModified(path, preferenceAt(preferences, path)) ||
         Boolean(blockedReason)
       }
-      title={resets.toDefault}
+      data-hint={resets.toDefault}
       aria-label={`${resets.toDefault}: ${label}`}
       onClick={() =>
         dispatch(
@@ -396,7 +396,7 @@ export const SectionRows = ({
     ) : null,
   );
   return disabledReason ? (
-    <div className={styles.later} title={disabledReason}>
+    <div className={styles.later} data-hint={disabledReason}>
       <p className={`${styles.note} wrap`}>{disabledReason}</p>
       {blocks}
     </div>

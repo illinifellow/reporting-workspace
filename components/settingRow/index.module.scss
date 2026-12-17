@@ -48,6 +48,18 @@
     border-radius: 50%;
     background: var(--accentColor);
     vertical-align: 0.15em;
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
   }
 
   .icon {
@@ -149,8 +161,7 @@
 
     a {
       color: var(--accentColor);
-      text-decoration: underline;
-      text-underline-offset: 0.13rem;
+      text-decoration: none;
 
       &:hover {
         color: var(--accentHoverColor);

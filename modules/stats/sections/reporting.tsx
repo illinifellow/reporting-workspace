@@ -227,7 +227,7 @@ export const Reporting = () => {
                       <button
                         type={"button"}
                         className={styles.listLink}
-                        title={copy.openCase}
+                        data-hint={copy.openCase}
                         onClick={() => openCase(caseId)}
                       >
                         {words}

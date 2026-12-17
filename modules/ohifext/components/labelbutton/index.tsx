@@ -39,7 +39,7 @@ export const LabelButton = ({
     className={styles.labelButton}
     data-cy={id}
     data-label-button={""}
-    title={tooltip ?? label}
+    data-hint={tooltip ?? label}
     disabled={disabled}
     onClick={() => onInteraction?.({ itemId: id, commands })}
   >

@@ -1,13 +1,15 @@
 /**
  * The report PDF page, drawn with `@react-pdf/renderer` from the report's JSON document.
  *
- * Reproduces the approved design: a logo placeholder and the "Radiology report" title block, the
+ * Reproduces the approved design: the organization's logo, name, address and email (a logo
+ * placeholder when the report's author has no organization) and the "Radiology report" title block, the
  * study title, a grey patient panel, the report sections (sans small-caps headings, serif text, key
  * images at their natural size up to the column width with the caption below), and a footer with the
  * patient, accession and page numbers. Variants: draft (diagonal "DRAFT — NOT SIGNED" watermark and
- * a red footer note), on hold (signature block noting until when it may be reopened) and signed
- * (signature block with the radiologist's portrait, name and signing time). Fonts: the PDF base
- * fonts Helvetica and Times. The product's Decima Mono X is not embedded: the renderer draws its
+ * a red footer note), on hold and signed (signature block with the radiologist's portrait, name, the
+ * signing moment with its zone, on hold also until when it may be reopened, and the signature id,
+ * document digest and verification address in small Courier). Fonts: the PDF base fonts Helvetica,
+ * Times and Courier. The product's Decima Mono X is not embedded: the renderer draws its
  * WOFF2 files (the only form in `public/fonts`) as blank glyphs.
  */
 import {
@@ -65,6 +67,29 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   logoText: { fontFamily: "Helvetica", fontSize: 8.5, color: MUTED },
+  // The logo as tall as the three text lines beside it, parted from them by a hairline in the
+  // frame colour; name over address over email, one rhythm.
+  organization: { flexDirection: "row", alignItems: "center" },
+  organizationLogo: { height: 34, objectFit: "contain" },
+  organizationText: {
+    marginLeft: 10,
+    paddingLeft: 10,
+    borderLeftWidth: 0.75,
+    borderLeftColor: PALETTE.logoFrame,
+    justifyContent: "center",
+  },
+  organizationName: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 10,
+    lineHeight: 1.25,
+    color: INK,
+  },
+  organizationContact: {
+    fontFamily: "Helvetica",
+    fontSize: 7.5,
+    lineHeight: 1.35,
+    color: MUTED,
+  },
   titleBlock: { alignItems: "flex-end" },
   kicker: {
     fontFamily: "Helvetica-Bold",
@@ -138,6 +163,13 @@ const styles = StyleSheet.create({
     color: PALETTE.signed,
     marginTop: 1,
   },
+  proofLine: {
+    fontFamily: "Courier",
+    fontSize: 6.5,
+    color: MUTED,
+    marginTop: 1,
+  },
+  proofFirst: { marginTop: 4 },
   footer: {
     position: "absolute",
     top: PAGE.height - 38,
@@ -188,10 +220,19 @@ export interface ReportPdfProps {
   document: DocumentNode;
   images: Record<string, PdfImage>;
   signer: { name: string; portrait: Buffer | null } | null;
-  /** "Electronically signed 16 Dec 2026, 14:32 CET" or the on-hold sentence. */
-  signedLine: string | null;
+  /** Lines under the name: "Electronically signed 16 Dec 2026, 14:32 CET", on hold also "May be reopened until 14:42 CET". */
+  signedLines: string[];
+  /** Proof lines under the signed lines: signature id, digest and where to verify; `null`: unsigned or none stored. */
+  signature: { id: string; digest: string; verifyUrl: string } | null;
   /** Left footer note. */
   footerNote: string;
+  /** The author's organization: logo (PNG bytes, `null`: none), name and contacts in the header. */
+  organization: {
+    name: string;
+    address: string;
+    email: string;
+    logo: Buffer | null;
+  } | null;
 }
 
 /**
@@ -344,9 +385,31 @@ export const ReportPdf = (props: ReportPdfProps) => {
           </View>
         ) : null}
         <View style={styles.top}>
-          <View style={styles.logo}>
-            <Text style={styles.logoText}>{"Your logo here"}</Text>
-          </View>
+          {props.organization ? (
+            <View style={styles.organization}>
+              {props.organization.logo ? (
+                <Image
+                  src={{ data: props.organization.logo, format: "png" }}
+                  style={styles.organizationLogo}
+                />
+              ) : null}
+              <View style={styles.organizationText}>
+                <Text style={styles.organizationName}>
+                  {props.organization.name}
+                </Text>
+                <Text style={styles.organizationContact}>
+                  {props.organization.address}
+                </Text>
+                <Text style={styles.organizationContact}>
+                  {props.organization.email}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.logo}>
+              <Text style={styles.logoText}>{"Your logo here"}</Text>
+            </View>
+          )}
           <View style={styles.titleBlock}>
             <Text style={styles.kicker}>{"RADIOLOGY REPORT"}</Text>
             <Text
@@ -376,8 +439,23 @@ export const ReportPdf = (props: ReportPdfProps) => {
             ) : null}
             <View>
               <Text style={styles.signer}>{props.signer.name}</Text>
-              {props.signedLine ? (
-                <Text style={styles.signedLine}>{props.signedLine}</Text>
+              {props.signedLines.map((line) => (
+                <Text key={line} style={styles.signedLine}>
+                  {line}
+                </Text>
+              ))}
+              {props.signature ? (
+                <>
+                  <Text
+                    style={[styles.proofLine, styles.proofFirst]}
+                  >{`Signature ID: ${props.signature.id}`}</Text>
+                  <Text
+                    style={styles.proofLine}
+                  >{`Document digest: ${props.signature.digest}`}</Text>
+                  <Text
+                    style={styles.proofLine}
+                  >{`Verify at ${props.signature.verifyUrl}`}</Text>
+                </>
               ) : null}
             </View>
           </View>

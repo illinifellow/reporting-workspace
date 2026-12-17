@@ -8,6 +8,7 @@
  * "?" at the end of the composer's hint line (which shows the list of what voice understands instead of the log), a
  * question's choices and each step's Show.
  */
+import { Presence } from "@/components/presence";
 import { useLayoutEffect, useRef } from "react";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { useStrings } from "@/modules/i18n";
@@ -100,9 +101,13 @@ export const VoicePane = () => {
         </div>
       </header>
       <div ref={scroller} className={styles.scroller} onScroll={onScroll}>
-        {olderLoading && !helpOpen ? (
-          <p className={styles.older}>{strings.older}</p>
-        ) : null}
+        <Presence<HTMLParagraphElement> open={olderLoading && !helpOpen}>
+          {({ ref, exitProps }) => (
+            <p ref={ref} {...exitProps} className={styles.older}>
+              {strings.older}
+            </p>
+          )}
+        </Presence>
         {helpOpen ? (
           <VoiceHelp
             title={strings.help.title}

@@ -45,7 +45,9 @@ export const applyHeldEdit = (
 
 /** Where a toolbar action takes its base from while a past version is on view. */
 export type CommandBase =
-  { kind: "shown" } | { kind: "empty" } | { kind: "version"; seq: number };
+  | { kind: "shown" }
+  | { kind: "empty" }
+  | { kind: "version"; seq: number };
 
 /**
  * @param name - Editor command name (`undo`, `redo`, `clear`, `bold`, …).

@@ -1,7 +1,8 @@
 /**
  * Statistics, user state and the demo reset on phantom data. Breaks if the generated history is not
  * repeatable or loses its built-in patterns (weekly rhythm, morning peak, fatigue, complexity, second
- * looks late in a stretch, the kept draft by region), a statistics
+ * looks late in a stretch, the kept draft by region, cases set aside more at the midday peaks), a
+ * statistics
  * route answers outside its schema, a stale settings change overwrites a newer one or a replayed
  * queue doubles a revision, or the reset leaves work data behind, empties the statistics, keeps the
  * old epoch, clears settings unasked, or leaves orphaned key image files in storage (or touches
@@ -27,6 +28,7 @@ import { seedPhantomIfEmpty } from "@/server/demo/bootstrap";
 import { resetEndpoint } from "@/server/demo/routes";
 import { stateBatchEndpoint, stateEndpoint } from "@/server/state/routes";
 import { buildDemoHistory } from "@/server/stats/history";
+import { setAside, type ReadRow } from "@/server/stats/metrics";
 import { statsEndpoints } from "@/server/stats/routes";
 import { createLocalStorage, setStorage } from "@/server/storage";
 import {
@@ -106,6 +108,23 @@ describe("generated history", () => {
     expect(history.reads.every((read) => read.signedAt <= now)).toBe(true);
     expect(dates[0] >= "2026-06-16").toBe(true);
     expect(history.reads.length).toBeGreaterThan(1500);
+  });
+
+  it("sets interrupted cases aside, more often at the midday peaks", () => {
+    const reads = history.reads.map((read) => ({
+      ...read,
+      caseId: read.caseId ?? null,
+      boutId: read.boutId ?? null,
+      reopenedDuringHold: false,
+    })) as ReadRow[];
+    const shareAt = (hours: number[]) => {
+      const group = reads.filter((read) => hours.includes(read.localHour));
+      return setAside(group, 15 * 60_000).setAside / group.length;
+    };
+    const all = setAside(reads, 15 * 60_000);
+    expect(all.forOtherCases).toBeGreaterThan(50);
+    expect(all.medianAwayMs).toBeGreaterThan(5 * 60_000);
+    expect(shareAt([10, 11, 14, 15])).toBeGreaterThan(shareAt([8, 9, 12, 13]));
   });
 
   it("works weekdays far more than weekends", () => {

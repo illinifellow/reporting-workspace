@@ -50,6 +50,30 @@
     list-style: none;
   }
 
+  /* The steps under a summary and a step's details unfold to their height and fold back to
+     nothing before they unmount. */
+  .steps,
+  .details {
+    interpolate-size: allow-keywords;
+    height: auto;
+    overflow-y: clip;
+    overflow-clip-margin: var(--focusRingWidth);
+    transition:
+      height var(--motionEnter) var(--easeStandard),
+      opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      height: 0;
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      height: 0;
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
+  }
+
   .step {
     display: grid;
     gap: var(--s1);
@@ -156,7 +180,7 @@
   .suggestion {
     padding: 0 var(--chipInset);
     border: 1px solid var(--lineColor);
-    border-radius: var(--radiusRound);
+    border-radius: var(--radiusControl);
     color: var(--textColor);
     font-family: var(--chipFont);
     font-size: var(--textChip);
@@ -281,7 +305,7 @@
     height: var(--chipHeight);
     padding: 0 var(--chipInset);
     border: 1px solid var(--lineColor);
-    border-radius: var(--radiusRound);
+    border-radius: var(--radiusControl);
     background: var(--fieldColor);
     color: var(--textColor);
     /* The button's own font gives way to the page's; the mono face stays, so the narrow

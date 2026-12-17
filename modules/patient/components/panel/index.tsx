@@ -14,6 +14,7 @@ import classnames from "classnames";
 import type { ReactNode } from "react";
 import { LuChevronRight } from "react-icons/lu";
 import Button from "@/components/button";
+import { Presence } from "@/components/presence";
 import { Skeleton } from "@/components/skeleton";
 import { formatUiString } from "@/modules/i18n";
 import { Copy2Clipboard } from "@/components/copy2clipboard";
@@ -188,7 +189,7 @@ export const PatientPanel = ({
                 <span className={classnames(styles.accession, "mono")}>
                   {copy(studyShortId(study))}
                 </span>
-                <Leader />
+                <Leader className={styles.leader} />
                 <span className={classnames(styles.value, "mono")}>
                   {copy(formatStudyDate(study.studyDate))}
                 </span>
@@ -196,7 +197,8 @@ export const PatientPanel = ({
               <span className={styles.row}>
                 <span
                   className={classnames(styles.description, "truncate")}
-                  title={study.description}
+                  data-hint={readableDescription(study.description)}
+                  data-hint-clipped={""}
                 >
                   {readableDescription(study.description)}
                 </span>
@@ -259,15 +261,29 @@ export const PatientPanel = ({
           >
             <LuChevronRight className={styles.chevron} aria-hidden={"true"} />
             <span className={"truncate"}>{strings.sections[id]}</span>
-            {!open[id] && info && (
-              <span className={classnames(styles.count, "mono")}>
-                {formatUiString(strings.count, {
-                  count: String(bodies[id].count),
-                })}
-              </span>
-            )}
+            {/* The count shows while folded; it fades in and out with the fold. */}
+            <Presence<HTMLSpanElement> open={!open[id] && !!info}>
+              {({ ref, exitProps }) => (
+                <span
+                  ref={ref}
+                  className={classnames(styles.count, "mono")}
+                  {...exitProps}
+                >
+                  {formatUiString(strings.count, {
+                    count: String(bodies[id].count),
+                  })}
+                </span>
+              )}
+            </Presence>
           </button>
-          {open[id] && <div className={styles.body}>{bodies[id].body}</div>}
+          {/* The body unfolds from nothing to its height and folds back before it unmounts. */}
+          <Presence<HTMLDivElement> open={open[id]}>
+            {({ ref, exitProps }) => (
+              <div ref={ref} className={styles.body} {...exitProps}>
+                {bodies[id].body}
+              </div>
+            )}
+          </Presence>
         </section>
       ))}
     </div>

@@ -12,6 +12,7 @@
  * keyboard cursor moves past the last loaded row), and while a batch loads, skeletons stand in
  * for exactly the rows it will bring. A failed first load says so and offers to try again.
  */
+import { Presence } from "@/components/presence";
 import { NotAvailable } from "@/components/na";
 import classnames from "classnames";
 import { SexMark } from "@/components/sexmark";
@@ -172,16 +173,25 @@ export const Worklist = () => {
             : "descending"
           : undefined
       }
-      title={formatUiString(strings.sortBy, { column: strings.columns[key] })}
+      data-hint={formatUiString(strings.sortBy, {
+        column: strings.columns[key],
+      })}
       {...commandMark("worklist.sortBy", { column: key })}
       onClick={() => invoke("worklist.sortBy", { column: key })}
     >
       <span className={"truncate"}>{strings.columns[key]}</span>
-      {sort.key === key ? (
-        <span className={styles.sortMark} aria-hidden={"true"}>
-          {sort.direction === "asc" ? "↑" : "↓"}
-        </span>
-      ) : null}
+      <Presence<HTMLSpanElement> open={sort.key === key}>
+        {({ ref, exitProps }) => (
+          <span
+            ref={ref}
+            {...exitProps}
+            className={styles.sortMark}
+            aria-hidden={"true"}
+          >
+            {sort.direction === "asc" ? "↑" : "↓"}
+          </span>
+        )}
+      </Presence>
     </button>
   );
   const columnsById: Record<SortKey, DataGridColumn<WorklistCase, SortKey>> = {
@@ -225,7 +235,11 @@ export const Worklist = () => {
       heading: sortHeader("description"),
       ...WORKLIST_COLUMNS.description,
       cell: (item) => (
-        <span className={"truncate"} title={item.description}>
+        <span
+          className={"truncate"}
+          data-hint={readableDescription(item.description)}
+          data-hint-clipped={""}
+        >
           {readableDescription(item.description)}
         </span>
       ),
@@ -252,7 +266,10 @@ export const Worklist = () => {
       heading: sortHeader("studyDate"),
       ...WORKLIST_COLUMNS.studyDate,
       cell: (item) => (
-        <span className={"mono"} title={formatStudyDate(item.studyDate, true)}>
+        <span
+          className={"mono"}
+          data-hint={formatStudyDate(item.studyDate, true)}
+        >
           {formatStudyDate(item.studyDate)}
         </span>
       ),
@@ -264,7 +281,7 @@ export const Worklist = () => {
       cell: (item) => (
         <span
           className={styles.muted}
-          title={formatUiString(strings.receivedAt, {
+          data-hint={formatUiString(strings.receivedAt, {
             time: formatExactTime(item.receivedAt),
           })}
         >
@@ -279,7 +296,7 @@ export const Worklist = () => {
       cell: (item) => (
         <span
           className={styles.muted}
-          title={formatUiString(strings.receivedAt, {
+          data-hint={formatUiString(strings.receivedAt, {
             time: formatExactTime(item.receivedAt),
           })}
         >
@@ -298,7 +315,7 @@ export const Worklist = () => {
       cell: (item) => (
         <span
           className={"truncate"}
-          title={formatPriorsSummary(
+          data-hint={formatPriorsSummary(
             item.priorsCount,
             item.lastPriorDate,
             strings,
@@ -340,7 +357,10 @@ export const Worklist = () => {
       heading: sortHeader("updatedAt"),
       ...WORKLIST_COLUMNS.updatedAt,
       cell: (item) => (
-        <span className={styles.muted} title={formatExactTime(item.updatedAt)}>
+        <span
+          className={styles.muted}
+          data-hint={formatExactTime(item.updatedAt)}
+        >
           {WORKLIST_CONFIG.editedShownFor.includes(item.status) ? (
             valueRuns(formatEdited(item.updatedAt, now, strings))
           ) : (

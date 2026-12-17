@@ -1,4 +1,4 @@
-/* A status chip: a pill with a word and a glyph, tinted by status in the brand's own palette (an
+/* A status chip: a plate at the control radius with a word and a glyph, tinted by status in the brand's own palette (an
    unread case in the soft violet); the word always carries the meaning. */
 .chip {
   display: inline-flex;
@@ -6,8 +6,8 @@
   gap: var(--chipGap);
   max-width: 100%;
   height: var(--chipHeight);
-  padding: 0 var(--chipInset) 0 calc(var(--chipInset) - var(--u));
-  border-radius: var(--radiusRound);
+  padding: 0 var(--chipPaddingX);
+  border-radius: var(--radiusControl);
   background: var(--hoverColor);
   color: var(--secondaryTextColor);
   font-family: var(--chipFont);
@@ -17,6 +17,21 @@
   word-spacing: var(--monoWordSpacing);
   font-weight: 500;
   white-space: nowrap;
+  /* A changed status retints the plate in place; its glyph, word and countdown, drawn anew, fade in. */
+  transition:
+    background-color var(--durationBase) var(--easeStandard),
+    color var(--durationBase) var(--easeStandard);
+
+  .glyph,
+  .dot,
+  .word,
+  .countdown {
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
 
   .glyph {
     width: 12px;

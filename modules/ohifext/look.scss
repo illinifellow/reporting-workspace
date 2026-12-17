@@ -66,12 +66,6 @@
   --viewerHighlightLight: #8ebaff;
   --viewerHighlightRgb: 102 163 255;
   --viewerPurple: #b277c6;
-  --viewerRoundXs: 2.94px;
-  --viewerRoundSm: 4.06px;
-  --viewerRoundMd: 6.02px;
-  --viewerRoundLg: 8.96px;
-  --viewerRoundXl: 12.04px;
-  --viewerRoundCapsule: 875px;
   --viewerSpacingXs: 3.5px;
   --viewerSpacingSm: 7px;
   --viewerSpacingMd: 10.5px;
@@ -279,8 +273,10 @@
 :where(.ohifViewer) samp {
   font-family: var(--viewerFixedFont) !important;
 }
+/* OHIF's toasts are posted as the workspace's notices (`toastBridge.tsx`); its own toaster stays
+   hidden, so no toast stands anywhere else or in another look. */
 :where(.ohifViewer) [data-sonner-toaster] {
-  font-family: var(--viewerTypeFont) !important;
+  display: none !important;
 }
 :where(.ohifViewer) .bg-background,
 :where(.ohifViewer) .bg-bkg-low,
@@ -1271,7 +1267,7 @@
   > button {
   padding: 0 var(--viewerSpacingSm) !important;
   border: 1px solid transparent !important;
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
   background-color: var(--viewerSubtleFill) !important;
   transition:
     background-color var(--viewerTransitionTime) ease,
@@ -1485,7 +1481,7 @@
   h3
   > button {
   padding: var(--viewerExamHeadPad) !important;
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
 }
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableLeftPanel"]
@@ -1516,8 +1512,8 @@
   padding: var(--viewerExamHeadPad) !important;
   border-start-start-radius: 0 !important;
   border-start-end-radius: 0 !important;
-  border-end-start-radius: var(--viewerRoundMd) !important;
-  border-end-end-radius: var(--viewerRoundMd) !important;
+  border-end-start-radius: var(--radiusControl) !important;
+  border-end-end-radius: var(--radiusControl) !important;
   box-shadow: var(--viewerDepthSm) !important;
 }
 :where(.ohifViewer)
@@ -1730,8 +1726,8 @@
   padding: var(--viewerExamHeadPad) !important;
   border-start-start-radius: 0 !important;
   border-start-end-radius: 0 !important;
-  border-end-start-radius: var(--viewerRoundMd) !important;
-  border-end-end-radius: var(--viewerRoundMd) !important;
+  border-end-start-radius: var(--radiusControl) !important;
+  border-end-end-radius: var(--radiusControl) !important;
   box-shadow: var(--viewerDepthSm) !important;
 }
 :where(.ohifViewer)
@@ -1987,7 +1983,7 @@
   justify-content: space-between !important;
   gap: var(--viewerSpacingXs) !important;
   padding-inline: var(--viewerSpacingSm) !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   font-family: var(--viewerTypeFont) !important;
   font-size: var(--viewerTypeSmall) !important;
   line-height: 1 !important;
@@ -2461,7 +2457,7 @@
   gap: 0.7px !important;
   min-width: 140px !important;
   padding: var(--viewerSpacingSm) !important;
-  border-radius: var(--viewerRoundLg) !important;
+  border-radius: var(--radiusTile) !important;
   background-color: var(--viewerMenuSheet) !important;
   border: 1px solid var(--viewerMenuEdge) !important;
   box-shadow: var(--viewerDepthLg) !important;
@@ -2482,7 +2478,7 @@
   width: 100% !important;
   padding: var(--viewerSpacingSm) var(--viewerSpacingMd) !important;
   border: none !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   background: none !important;
   color: var(--viewerTypePrimary) !important;
   font: 400 var(--viewerTypeBody)/1.2 var(--viewerTypeFont) !important;
@@ -2632,7 +2628,7 @@
   background-color: var(--viewerScrollbarGrip) !important;
   background-clip: padding-box;
   border: 3.5px solid transparent;
-  border-radius: var(--viewerRoundCapsule);
+  border-radius: var(--radiusRound);
 }
 :where(.ohifViewer) *::-webkit-scrollbar-thumb:vertical {
   min-height: 24px;
@@ -2659,7 +2655,7 @@
   background-color: var(--viewerScrollbarGrip) !important;
   background-clip: padding-box !important;
   border: 3.5px solid transparent !important;
-  border-radius: var(--viewerRoundCapsule) !important;
+  border-radius: var(--radiusRound) !important;
 }
 :where(.ohifViewer) .ohif-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: var(--viewerScrollbarGripHover) !important;
@@ -2681,7 +2677,7 @@
   background-color: var(--viewerScrollbarGrip) !important;
   background-clip: padding-box !important;
   border: 3.5px solid transparent !important;
-  border-radius: var(--viewerRoundCapsule) !important;
+  border-radius: var(--radiusRound) !important;
 }
 :where(.ohifViewer)
   .customSelect__menu-portal
@@ -2698,7 +2694,7 @@
   background-color: var(--viewerSliceIndicatorGrip) !important;
   height: 5px !important;
   margin-top: 0 !important;
-  border-radius: var(--viewerRoundCapsule) !important;
+  border-radius: var(--radiusRound) !important;
   transition:
     height var(--viewerTransitionTime) ease,
     margin-top var(--viewerTransitionTime) ease,
@@ -2752,7 +2748,7 @@
 :where(.ohifViewer) div.bg-popover\/90 {
   background-color: var(--viewerMenuSheet) !important;
   border: 1px solid var(--viewerMenuEdge) !important;
-  border-radius: var(--viewerRoundLg) !important;
+  border-radius: var(--radiusTile) !important;
   box-shadow: var(--viewerDepthLg) !important;
   padding: var(--viewerSpacingSm) !important;
 }
@@ -2760,7 +2756,7 @@
   height: auto !important;
   min-height: 0 !important;
   padding: var(--viewerSpacingSm) var(--viewerSpacingMd) !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   font-size: var(--viewerTypeBody) !important;
   font-weight: 400 !important;
   color: var(--viewerTypePrimary) !important;
@@ -2768,7 +2764,7 @@
 }
 :where(.ohifViewer) div.bg-popover\/90 .cursor-pointer:hover {
   background-color: var(--viewerMenuStripHover) !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
 }
 :where(.ohifViewer) div.bg-popover\/90 .bg-background.h-\[2px\] {
   height: 1px !important;
@@ -2808,7 +2804,7 @@
   button.h-\[26px\].bg-background {
   background-color: var(--viewerFieldFill) !important;
   border: 1px solid var(--viewerFieldEdge) !important;
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
   color: var(--viewerTypePrimary) !important;
   font-size: var(--viewerTypeSmall) !important;
   box-shadow: none !important;
@@ -2865,7 +2861,7 @@
 :where(.ohifViewer) .customSelect__control {
   background-color: var(--viewerFieldFill) !important;
   border: 1px solid var(--viewerFieldEdge) !important;
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
   box-shadow: none !important;
   min-height: 0 !important;
 }
@@ -2885,12 +2881,12 @@
 :where(.ohifViewer) .customSelect__menu {
   background-color: var(--viewerMenuSheet) !important;
   border: 1px solid var(--viewerMenuEdge) !important;
-  border-radius: var(--viewerRoundLg) !important;
+  border-radius: var(--radiusTile) !important;
   box-shadow: var(--viewerDepthLg) !important;
 }
 :where(.ohifViewer) .customSelect__option {
   padding: var(--viewerSpacingSm) var(--viewerSpacingMd) !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   font-size: var(--viewerTypeBody) !important;
   font-family: var(--viewerTypeFont) !important;
   color: var(--viewerTypePrimary) !important;
@@ -2946,7 +2942,7 @@
   background-color: var(--viewerModalSheet) !important;
   color: var(--viewerTypePrimary) !important;
   border: 1px solid var(--viewerModalEdge) !important;
-  border-radius: var(--viewerRoundXl) !important;
+  border-radius: var(--radiusTile) !important;
   box-shadow: var(--viewerDepthLg) !important;
   padding: var(--viewerSpacingXl) !important;
   gap: 17.5px !important;
@@ -2957,7 +2953,7 @@
 :where(.ohifViewer) .border-input.bg-muted.rounded-md {
   background-color: var(--viewerMenuSheet) !important;
   border: 1px solid var(--viewerMenuEdge) !important;
-  border-radius: var(--viewerRoundLg) !important;
+  border-radius: var(--radiusControl) !important;
   box-shadow: var(--viewerDepthLg) !important;
 }
 :where(.ohifViewer) [role="dialog"] h2 {
@@ -3004,7 +3000,7 @@
 :where(.ohifViewer) [role="dialog"] input#dialog-input {
   background-color: var(--viewerFieldFill) !important;
   border: 1px solid var(--viewerFieldEdge) !important;
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
   box-shadow: none !important;
   color: var(--viewerTypePrimary) !important;
   font-size: var(--viewerTypeBody) !important;
@@ -3065,7 +3061,7 @@
 :where(.ohifViewer) [role="dialog"] button.bg-primary\/60,
 :where(.ohifViewer) .border-input.bg-muted.rounded-md button.bg-primary\/40,
 :where(.ohifViewer) .border-input.bg-muted.rounded-md button.bg-primary\/60 {
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
   padding: 2.8px 8.4px !important;
   margin: 0 0 0 3.5px !important;
   min-height: var(--viewerControlHeight) !important;
@@ -3140,7 +3136,7 @@
   background: none !important;
   background-color: var(--viewerToastSheet) !important;
   border: 1px solid var(--viewerToastEdge) !important;
-  border-radius: var(--viewerRoundLg) !important;
+  border-radius: var(--radiusControl) !important;
   padding: var(--viewerSpacingSm) var(--viewerSpacingMd) !important;
   width: auto !important;
   max-width: 336px !important;
@@ -3185,7 +3181,7 @@
   background: none !important;
   background-color: var(--viewerButtonPrimaryFill) !important;
   border: 1px solid var(--viewerButtonPrimaryFill) !important;
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
   height: auto !important;
   padding: var(--viewerSpacingXs) var(--viewerSpacingSm) !important;
   color: var(--viewerButtonPrimaryType) !important;
@@ -3502,7 +3498,7 @@
   [id^="thumbnail-"] {
   background-color: transparent !important;
   border: 1px solid var(--viewerMenuEdge) !important;
-  border-radius: var(--viewerRoundLg) !important;
+  border-radius: var(--radiusControl) !important;
   box-shadow: none !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
@@ -3845,7 +3841,7 @@
 }
 :where(.ohifViewer) div:has(> .drag-handle) {
   padding: var(--viewerSpacingXl) !important;
-  border-radius: var(--viewerRoundXl) !important;
+  border-radius: var(--radiusTile) !important;
 }
 :where(.ohifViewer) div:has(> .drag-handle) > .drag-handle {
   display: flex !important;
@@ -3864,7 +3860,7 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
 }
 :where(.ohifViewer) .dicom-tag-browser-content,
 :where(.ohifViewer) .dicom-tag-browser-content .bg-secondary-dark {
@@ -3964,7 +3960,7 @@
   button.h-\[26px\].bg-background {
   background-color: var(--viewerControlFill) !important;
   border: 1px solid var(--viewerControlEdge) !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   color: var(--viewerTypePrimary) !important;
   font-family: var(--viewerTypeFont) !important;
   font-size: var(--viewerTypeSmall) !important;
@@ -4013,7 +4009,7 @@
   min-height: var(--viewerControlHeight) !important;
   background-color: var(--viewerControlFill) !important;
   border: 1px solid var(--viewerControlEdge) !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   color: var(--viewerTypePrimary) !important;
   font-family: var(--viewerTypeFont) !important;
   font-size: var(--viewerTypeSmall) !important;
@@ -4052,7 +4048,7 @@
   > span:first-child {
   height: var(--viewerSpacingXs) !important;
   background-color: var(--viewerEdgeNeutral) !important;
-  border-radius: var(--viewerRoundCapsule) !important;
+  border-radius: var(--radiusRound) !important;
 }
 :where(.ohifViewer)
   .dicom-tag-browser-content
@@ -4098,7 +4094,7 @@
 :where(.ohifViewer) .dicom-tag-browser-content div.relative.border-2 {
   border-width: 1px !important;
   border-color: var(--viewerEdgeNeutral) !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   margin-bottom: var(--viewerSpacingSm) !important;
 }
 :where(.ohifViewer)
@@ -4414,7 +4410,7 @@
   padding: 0 var(--viewerSpacingSm) !important;
   background-color: var(--viewerFieldFill) !important;
   border: 1px solid var(--viewerFieldEdge) !important;
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
   box-shadow: none !important;
   color: var(--viewerTypePrimary) !important;
   font: 400 var(--viewerTypeBody)/1.2 var(--viewerTypeFont) !important;
@@ -4444,7 +4440,7 @@
   gap: var(--viewerSpacingSm) !important;
   width: 100% !important;
   padding: var(--viewerSpacingSm) var(--viewerSpacingMd) !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   background: none !important;
   color: var(--viewerTypePrimary) !important;
   font: 400 var(--viewerTypeBody)/1.2 var(--viewerTypeFont) !important;
@@ -4493,7 +4489,7 @@
   margin: 0 !important;
   padding: 0 var(--viewerSpacingSm) !important;
   border: none !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   background: none !important;
   color: var(--viewerHighlight) !important;
   font: 400 var(--viewerTypeBody)/1.2 var(--viewerTypeFont) !important;
@@ -4567,7 +4563,7 @@
   height: var(--viewerControlHeightCompact) !important;
   padding: var(--viewerSpacingSm) var(--viewerSpacingMd) !important;
   border: none !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   background: none !important;
   color: var(--viewerTypePrimary) !important;
   font: 400 var(--viewerTypeBody)/1.2 var(--viewerTypeFont) !important;
@@ -4599,7 +4595,7 @@
 }
 :where(.ohifViewer) .rounded-2xl.bg-black\/80,
 :where(.ohifViewer) .rounded-2xl.bg-background\/80 {
-  border-radius: var(--viewerRoundMd) !important;
+  border-radius: var(--radiusControl) !important;
   padding: var(--viewerSpacingSm) !important;
 }
 :where(.ohifViewer) [role="dialog"] .space-y-5 > * + * {
@@ -4617,7 +4613,7 @@
   padding: var(--viewerSpacingXs) var(--viewerSpacingSm) !important;
   background-color: var(--viewerMenuSheet) !important;
   border: 1px solid var(--viewerMenuEdge) !important;
-  border-radius: var(--viewerRoundLg) !important;
+  border-radius: var(--radiusControl) !important;
   box-shadow: var(--viewerDepthLg) !important;
 }
 :where(.ohifViewer) [data-cy="cine-player-play-pause"],
@@ -4627,7 +4623,7 @@
   height: var(--viewerControlHeight) !important;
   padding: 0 !important;
   border: none !important;
-  border-radius: var(--viewerRoundSm) !important;
+  border-radius: var(--radiusControl) !important;
   background: none !important;
   color: var(--viewerTypePrimary) !important;
   opacity: var(--iconIdleOpacity) !important;
@@ -5041,8 +5037,17 @@
   padding: 0 var(--s2) 0 var(--glyphAllowance) !important;
   color: var(--accentSoftColor) !important;
   background: transparent !important;
-  /* The one labelled action of the bar reads at full strength, never at the idle glyphs' dim. */
+}
+/* The one labelled action of the bar reads at full strength, never at the idle glyphs' dim: the
+   selector carries both `:not()` of the idle rule above so it outweighs it; disabled, it dims as
+   every disabled control does. */
+:where(.ohifViewer)
+  .bg-popover.z-20
+  button[data-label-button]:not(:disabled):not([aria-disabled="true"]) {
   opacity: 1 !important;
+}
+:where(.ohifViewer) .bg-popover.z-20 button[data-label-button]:disabled {
+  opacity: var(--opacityDimmed) !important;
 }
 :where(.ohifViewer)
   .bg-popover.z-20

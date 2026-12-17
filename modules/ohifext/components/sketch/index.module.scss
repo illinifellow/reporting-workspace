@@ -311,7 +311,7 @@
       --skeletonColor: var(--viewerViewportStageFill);
       --skeletonHighlightColor: var(--viewerViewportStageFill);
       height: auto;
-      border-radius: var(--viewerRoundSm);
+      border-radius: var(--radiusControl);
     }
   }
 
@@ -335,7 +335,7 @@
     .glyph {
       width: calc(var(--iconButtonGlyph) * 0.75);
       height: calc(var(--iconButtonGlyph) * 0.75);
-      border-radius: calc(var(--radiusSmall) * 0.75);
+      border-radius: calc(var(--radiusControl) * 0.75);
     }
   }
 }

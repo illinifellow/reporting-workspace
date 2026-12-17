@@ -147,7 +147,7 @@
     height: var(--controlHeightCompact);
     padding: 0 var(--s3);
     border: none;
-    border-radius: calc(var(--radiusControl) - 3px);
+    border-radius: var(--radiusControl);
     background: transparent;
     color: var(--secondaryTextColor);
     font: inherit;

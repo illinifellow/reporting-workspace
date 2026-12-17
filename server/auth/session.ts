@@ -17,6 +17,7 @@ import {
 } from "@/server/config";
 import type { Database } from "@/server/db";
 import { sessions, users, userState } from "@/server/db/schema";
+import { ensureDefaultOrganization } from "@/server/organizations/seed";
 
 /** The `user_state` key the browser stores its preferences under. */
 export const PREFERENCES_STATE_KEY = "settings.preferences";
@@ -55,8 +56,25 @@ const findDefaultUserId = async (
 };
 
 /**
+ * Gives the default user the config's title while their profile has never had one (`null`); a title
+ * the user set, or cleared (`""`), is kept.
+ *
+ * @param database - Database.
+ * @param userId - The default user.
+ */
+const seedDefaultTitle = async (database: Database, userId: string) => {
+  const { title } = SERVER_CONFIG.defaultUser;
+  if (title)
+    await database
+      .update(users)
+      .set({ title })
+      .where(and(eq(users.id, userId), isNull(users.title)));
+};
+
+/**
  * Returns the user every sign-in opens as. While a default user exists that is them; otherwise the
- * config's user is created (or found by handle) and marked default.
+ * config's user is created (or found by handle) and marked default. Either way a default user who
+ * never had a title gets the config's one.
  *
  * @param database - Database.
  * @returns The default user's id.
@@ -64,17 +82,29 @@ const findDefaultUserId = async (
 export const ensureDefaultUser = async (
   database: Database,
 ): Promise<string> => {
+  const organizationId = await ensureDefaultOrganization(database);
   const existing = await findDefaultUserId(database);
-  if (existing) return existing;
-  const { displayName, handle, avatarSeed } = SERVER_CONFIG.defaultUser;
+  if (existing) {
+    await seedDefaultTitle(database, existing);
+    return existing;
+  }
+  const { displayName, handle, title, avatarSeed } = SERVER_CONFIG.defaultUser;
   await database
     .insert(users)
-    .values({ displayName, handle, avatarSeed, isDefault: true })
+    .values({
+      displayName,
+      handle,
+      title: title || null,
+      organizationId,
+      avatarSeed,
+      isDefault: true,
+    })
     .onConflictDoUpdate({ target: users.handle, set: { isDefault: true } });
   const [row] = await database
     .select({ id: users.id })
     .from(users)
     .where(eq(users.handle, handle));
+  await seedDefaultTitle(database, row.id);
   return row.id;
 };
 

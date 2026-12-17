@@ -59,7 +59,7 @@ export const StudyHeader = ({
       <span className={styles.identifier}>{identifier}</span>
       <span className={styles.date}>{date}</span>
     </div>
-    <div className={styles.description} title={description}>
+    <div className={styles.description} data-hint={description}>
       {description}
     </div>
   </div>

@@ -35,7 +35,9 @@ Interface text lives in `strings.yaml` per module, one block per locale (`en:` f
 
 Redux Toolkit with redux-saga. Domain redux lives in its module (`modules/<name>/reducer.ts`, `sagas/`, `selectors.ts`); `store/registry.ts` is the one list of modules, and the root reducer and root saga are built from it. Every slice has four sections: `data` (domain payload), `ui` (transient view state), `requests` (idle, pending, success, failure per request kind) and `errors` (last error code per request kind).
 
-Registered modules: `assist`, `case`, `chunk`, `command`, `history`, `keyImage`, `laterality`, `notices`, `outbox`, `patient`, `report`, `settings`, `shortcuts`, `statesync`, `stats`, `status`, `tracker`, `user`, `viewer` (from `modules/ohifext`), `winsync`, `worklist`, `workstation`.
+Registered modules: `assist`, `attention`, `boot`, `case`, `chunk`, `command`, `history`, `keyImage`, `laterality`, `notices`, `outbox`, `patient`, `report`, `settings`, `shortcuts`, `statesync`, `stats`, `status`, `tracker`, `uimap`, `user`, `viewer` (from `modules/ohifext`), `voice`, `winsync`, `worklist`, `workstation`.
+
+Nothing of the workspace is drawn before the reader is known: the preloader (`modules/boot`) stays until the fonts are in and `GET /api/me` has answered; when that request fails, the page shows only "We couldn't load your account" with Try again.
 
 In development every store change is written to the console with the whole state.
 
@@ -49,12 +51,13 @@ In development every store change is written to the console with the whole state
 - **`viewer`** — the embedded OHIF viewer as one impersonal component
 - **`ohifext`** — the workspace's OHIF extension and the bridge between OHIF and the store
 - **`keyimage`** — the capture contract between the report and the viewer
-- **`report`** — the editor, autosave, conflicts, tab lock, sign and reopen, key image nodes, Checks and History panels
-- **`history`** — version list, editing-session grouping, structural difference between versions
+- **`report`** — the editor, autosave, conflicts, tab lock, sign and reopen, key image nodes, the strip over the footer, the side panel with Checks and History
+- **`history`** — version list (one row per version), the baseline of the change highlight, structural difference between versions
 - **`validator`** — client side of sign checks plus non-blocking warnings
 - **`signcheck`** — the sign rules, shared by client and server
 - **`laterality`** — the deterministic laterality check and its fixes
 - **`assist`** — Generate conclusion, Review with AI, Download PDF
+- **`voice`** — recognition, the fast phrase grammar, the planner client, the Voice pane, the floating transcript and the microphone test
 - **`outbox`** — the outbound journal in IndexedDB, its drain loop and the service worker registration
 - **`statesync`** — mirrors settings, layout, shortcuts and worklist view to the server's `user_state`
 - **`settings`** — preferences and the settings screen
@@ -63,6 +66,9 @@ In development every store change is written to the console with the whole state
 - **`stats`** — the Stats screen and its charts
 - **`tracker`** — measures active reading per case and sends intervals
 - **`winsync`** — the window family: panes popped out into browser windows, mirrored actions over `BroadcastChannel`
+- **`attention`** — marks a pane out of sight (folded or closed) that has something to show, such as a background check result
+- **`uimap`** — the live map of controls on screen, which voice uses to press a control by its name
+- **`boot`** — the preloader and what every page waits for before it paints
 - **`guard`** — the one place an access decision is made, from `modules/guard/config.yaml`
 - **`reauth`** — renews a lapsed session in place over the workspace
 - **`status`** — the status bar's message bus
@@ -92,7 +98,7 @@ The arrangement, closed panes and popped-out panes persist in IndexedDB under `w
 
 ### Popped-out panes
 
-`modules/winsync` runs a window family over one `BroadcastChannel`. The main window opens a pane in a browser window of its own (`/pane/<id>`), raises it when the pane is focused and learns from the channel when it returns or closes. Selected actions are mirrored to every window (preferences, shortcuts, the open case, the key-image contract), so a viewer in its own window captures frames for the report in the main window.
+`modules/winsync` runs a window family over one `BroadcastChannel`. The main window opens a pane in a browser window of its own (`/pane/<id>`), raises it when the pane is focused and learns from the channel when it returns or closes. Selected actions are mirrored to every window (preferences, shortcuts, the open case, the key-image contract), so a viewer in its own window captures frames for the report in the main window. Closing a case is mirrored too: a popped-out pane that needs a case shows "No case is open" while no case is open in the window family, instead of the last case.
 
 ## Commands: one path for every input
 
@@ -104,7 +110,7 @@ Every input sends the same action, `command/INVOKE { id, args, source }`:
 - the keyboard layer (`modules/shortcuts/layer.ts`): chords and leader sequences;
 - the command palette (`⌘K`);
 - menus;
-- voice (on the `voice` branch);
+- voice (see [Voice](#voice));
 - tests.
 
 The command saga looks the command up, validates the arguments against its schema, checks availability and either runs the handler's actions or records a refusal (`command/REFUSED`) that the status bar explains. A button therefore never disagrees with its chord or its spoken phrase. An unavailable command's button is disabled, never hidden, and says why.
@@ -131,17 +137,28 @@ The editor is TipTap over a schema shared with the server (`modules/report/schem
 
 - **Autosave.** Every change reaches the store as `report/CHANGED`; after `changeDebounceMs` of quiet the settled document becomes one version (`POST …/report/versions` with `baseSeq`), sent through the outbox. The unsaved text is copied to IndexedDB after `draftWriteDebounceMs`, so a reload starts from it and saves it at once.
 - **Conflicts.** A 409 brings the server's latest version. `modules/report/merge.ts` merges three ways (base, ours, theirs) over the canonical JSON with diff-match-patch. A clean merge is saved; otherwise the conflict dialog offers both texts with a side-by-side comparison.
-- **Tab lock.** `modules/report/sagas/tasklock.ts` takes one Web Lock per case with `steal: true`, so the tab that opened a case last edits it; a tab whose lock was taken turns read-only.
-- **Sign and reopen.** `modules/report/sagas/sign.ts` waits for the pending save, then queues `POST …/report/sign` with the seq, the SHA-256 of the document and the read signals. Offline, the sign waits in the journal. Reopen withdraws a queued sign or posts `…/reopen`.
+- **Tab lock.** `modules/report/sagas/tasklock.ts` takes one Web Lock per case with `steal: true`, so the tab that opened a case last edits it. In a tab whose lock was taken every pane of that case is veiled ("Open in another tab") with "Edit here instead", which takes the lock back; the pane headers stay within reach.
+- **Sign and reopen.** `modules/report/sagas/sign.ts` waits for the pending save, then queues `POST …/report/sign` with the seq, the SHA-256 of the document and the read signals. Offline, the sign waits in the journal. Reopen withdraws a queued sign or posts `…/reopen`; the server then adds a `reopened` version carrying the signed text unchanged, so History shows when the report went back to draft.
 - **The editor bridge** (`modules/report/editor/bridge.ts`) lets sagas, commands, checks, AI and voice act on the open editor without holding it.
-- **Highlights** (added text, re-check phrases) are decorations, never stored in the document.
+- **Highlights** (added text, re-check phrases) are decorations, never stored in the document. Added text is measured from the version before the reader's current editing sitting (`modules/history/baseline.ts`: the reader's own versions with no pause longer than `sittingGapMinutes`), so a reload keeps it. Resting the pointer on a re-check phrase for `highlightHoverMs` opens a note (`components/explainer`) with the remark and its proposed edits; a click opens its card in Checks.
+- **Key image move.** A key image moves by the pointer, not the browser's drag and drop (the viewer's drag layer cancels a drop): press the frame, carry it along the drop line between top-level blocks, release (`followKeyImagePointer` in `editor/dropZone.ts`). Image and caption move as one block.
+
+### The strip and the side panel
+
+The **strip** over the footer (`modules/report/stripStack.ts`, `components/strip`) holds every message the report has at once, one row each: the past version on view, the check status, the case edited in another tab, a save problem, a key image being added, a passing notice. Rows that arrive together are ordered by `stripOrder` in `modules/report/config.yaml`; after that a row on screen keeps its place and a new row joins at the bottom, next to the footer. Text wraps instead of being cut, a click on a row's text opens its panel, and × hides a row until what it says changes.
+
+The **side panel** (`components/sidePanel`) holds History or Checks. In a wide pane it stands at the right edge beside the text; in a narrow pane it sits at the foot, rising from below, with the text and the strip above it and the text field ending on its top edge. Its seam resizes it in both places. The toolbar and the footer cast the scroll shadows across the whole body, side panel and strip included; at the foot the panel also casts over the text while text remains below. Opening another case closes the panel.
+
+- **History** (`modules/history`, `components/history`) lists every version as its own row, newest first, the newest marked Latest. Each row has two lines: the day and time, the characters added and removed and the key images; then the kind (Prefill, Restored, Not used, Generate conclusion, Signed, Reopened; a plain edit has none) and an excerpt of the changed words. A signed or reopened version is a record: viewing it offers Back to the latest, never Restore.
+- **Checks** (`components/checks`) groups sign checks, validator warnings, laterality remarks and AI review suggestions as cards. Pointing at a card shows its place in the text. A card offers up to two proposed actions (`components/checks/proposals.ts`: add or fill a missing section, write a caption, add text beside an image; for laterality one Fix or the two sides to keep; for the review Apply) and Dismiss. Card and hover note read the same copy (`modules/report/explain.ts`) and are tied by one id (`checkIds.ts`). The panel closes by itself once its last check is resolved; a panel opened on an empty list stays open.
 
 ## Outbox: writes that survive the network
 
 `modules/outbox` is the outbound journal. Every write the client makes (report versions, key image uploads, sign, reopen, reading intervals, `user_state` changes, voice log entries) is appended to an IndexedDB journal first and sent from there.
 
 - **Lanes.** Each write belongs to a lane (one case's report, or one kind of state). Writes of one lane go strictly in order; lanes are independent. A write with a `supersedeKey` replaces earlier ones of the same key.
-- **Drain.** One pass at boot, on every `outbox/KICK`, on the browser's `online` event and on a timer while something waits. A 2xx removes the write; a refusal (4xx) stops its lane and is shown in the sync centre; no answer, 5xx or 429 retries with a growing pause (`retry` in `modules/outbox/config.yaml`), honouring `Retry-After`.
+- **Drain.** One pass at boot, on every `outbox/KICK`, on the browser's `online` event and on a timer while something waits. A 2xx removes the write.
+- **Failures** (`modules/outbox/failure.ts`). A transient failure (no answer, 408, 429, 5xx, or a code in `transientCodes` such as a key image still on its way up) is sent again by the journal with a growing pause (`retry` in `modules/outbox/config.yaml`), honouring `Retry-After`; no Retry button is offered anywhere. Any other refusal is permanent: sending it again would get the same answer, so it stops its lane and is never offered again. Its owner settles it or the reader discards it in the Sync panel. A report version refused as a conflict re-bases by itself when its text equals the server's latest, and opens the conflict decision when it differs (`modules/report/sagas/outbox.ts`). A notice of a refusal points to Sync only while the Sync panel is closed. Background writes (`backgroundKinds`, reading time) refused as invalid are dropped with a log line.
 - **Idempotency.** Each write carries its journal id as `Idempotency-Key`; the server stores the answer and replays it on a retry, so a write sent twice applies once.
 - **One sender.** A Web Lock keeps one tab of the browser sending at a time; a `BroadcastChannel` tells the other tabs the journal changed.
 - **Offline detection.** While offline the client probes `GET /api/health`.
@@ -169,26 +186,29 @@ Next's body parser is off on every API route; `server/http/body.ts` reads the ra
 
 ### Services
 
-| Folder             | Responsibility                                                                         |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `server/auth`      | password check (argon2id per role), sessions (hashed tokens, idle and absolute expiry) |
-| `server/cases`     | worklist query, case detail, report versions, sign, reopen, hold finalisation          |
-| `server/keyimages` | key image upload checks, WebP re-encoding, storage                                     |
-| `server/dicomweb`  | static DICOMweb from storage after the session check                                   |
-| `server/levelmaps` | vertebra and disc labels per series                                                    |
-| `server/assist`    | Generate conclusion and Review with AI                                                 |
-| `server/llm`       | the language-model adapter: `gemini`, `fake`, `claude-local`                           |
-| `server/pdf`       | the report PDF (`@react-pdf/renderer`)                                                 |
-| `server/signcheck` | the sign rules as data for the editor                                                  |
-| `server/state`     | `user_state` with revisions                                                            |
-| `server/intervals` | reading intervals in batches, bout assignment                                          |
-| `server/stats`     | read facts, daily roll-ups, metrics, generated demo history                            |
-| `server/voice`     | the voice log: sessions, utterances, steps                                             |
-| `server/demo`      | phantom generator, snapshot conversion, seed copy, demo reset                          |
-| `server/db`        | Drizzle schema, migrations, the Neon or PGlite driver                                  |
-| `server/storage`   | R2 or local-folder object storage                                                      |
-| `server/epoch`     | the dataset epoch                                                                      |
-| `server/openapi`   | OpenAPI document and Swagger UI                                                        |
+| Folder                 | Responsibility                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `server/auth`          | password check (argon2id per role), sessions (hashed tokens, idle and absolute expiry) |
+| `server/cases`         | worklist query, case detail, report versions, sign, reopen, hold finalisation          |
+| `server/keyimages`     | key image upload checks, WebP re-encoding, storage                                     |
+| `server/dicomweb`      | static DICOMweb from storage after the session check                                   |
+| `server/levelmaps`     | vertebra and disc labels per series                                                    |
+| `server/assist`        | Generate conclusion and Review with AI                                                 |
+| `server/llm`           | the language-model adapter: `anthropic`, `gemini`, `fake`, `claude-local`              |
+| `server/pdf`           | the report PDF (`@react-pdf/renderer`): organization header, signer line, signature    |
+| `server/signatures`    | the report signature (HMAC) and its public verification                                |
+| `server/organizations` | the seeded organization and its public logo                                            |
+| `server/me`            | the profile: name, handle, title, read-only organization, time zone                    |
+| `server/signcheck`     | the sign rules as data for the editor                                                  |
+| `server/state`         | `user_state` with revisions                                                            |
+| `server/intervals`     | reading intervals in batches, bout assignment                                          |
+| `server/stats`         | read facts, daily roll-ups, metrics, generated demo history                            |
+| `server/voice`         | the voice log: sessions, utterances, steps                                             |
+| `server/demo`          | phantom generator, snapshot conversion, seed copy, demo reset                          |
+| `server/db`            | Drizzle schema, migrations, the Neon or PGlite driver                                  |
+| `server/storage`       | R2 or local-folder object storage                                                      |
+| `server/epoch`         | the dataset epoch                                                                      |
+| `server/openapi`       | OpenAPI document and Swagger UI                                                        |
 
 ### Database drivers
 
@@ -196,11 +216,20 @@ Next's body parser is off on every API route; `server/http/body.ts` reads the ra
 
 ### Storage
 
-`server/storage` is one adapter over Cloudflare R2 (S3 API, private bucket) or a local folder. DICOMweb files live under `dicom-web/studies/<study>/series/...` (the series list as `series/index.json`), key images under `key-images/<sha256>.webp`. Nothing in the bucket is public; files reach the browser only through session-checked routes.
+`server/storage` is one adapter over Cloudflare R2 (S3 API, private bucket) or a local folder, with get, put, list and delete. DICOMweb files live under `dicom-web/studies/<study>/series/...` (the series list as `series/index.json`), key images under `key-images/<sha256>.webp`, organization logos under `organization-logos/`. Nothing in the bucket is public; files reach the browser only through routes: session-checked ones, and the public logo route `GET /api/organizations/{id}/logo`. A demo reset, once its transaction commits, deletes every key image file no row points at; DICOM files stay.
+
+### Organizations, profile and signatures
+
+- **Organization.** On boot `server/organizations/seed.ts` creates the organization when none exists with its logo key `organization-logos/<id>.png`, and puts every user without one into it. The logo file lives only in storage, put there once by hand; the repository holds no copy. Without it the public logo route answers 404 and the PDF header has no logo. No route writes organizations; the profile shows it read-only.
+- **Profile.** `GET /api/me` gives the user (name, handle, professional title, organization, picture seed, time zone), the role and its capabilities; `PATCH /api/me` changes the name, handle, title (up to 40 characters, "MD", "MD, PhD"), picture seed and time zone, and refuses a body naming the organization. The default user's title is seeded from the config.
+- **Signature.** On sign the server computes an HMAC-SHA256 keyed by `SIGNATURE_SECRET` (at least 32 characters) over the case id, version seq, SHA-256 of the canonical document, signer id, signer name with title and the signing moment. The payload and the signature id (the first 16 hex digits of the HMAC, `XXXX-XXXX-XXXX-XXXX`) are stored on the signed version. `GET /api/signatures/{id}` is public: it recomputes both and answers valid (signer, moment, organization, version) or not valid, with no patient data.
+- **PDF.** The header carries the organization's logo (read from storage, left out when the file is missing), name, address and email (a placeholder when the author has none). A signed or on-hold PDF prints the signer as "John Doe, MD", then the Signature ID, the first 16 hex digits of the document digest and "Verify at <origin>/api/signatures/<id>".
 
 ### Language model
 
-`server/llm` is one interface with three providers: `gemini` (Gemini API over REST with a JSON response schema; the configured models are tried in order when one is missing, overloaded or out of quota), `fake` (deterministic answers from the request text, for tests) and `claude-local` (runs `claude -p` on a developer's own machine; it fails on a deployment). Prompts keep the report text in a separate `<report>` block so nothing in it reads as an instruction. Answers are validated (length, Latin-only, quotes must exist in the report).
+`server/llm` is one interface over several providers: `anthropic` (the Claude API, key in `ANTHROPIC_API_KEY`), `gemini` (Gemini API over REST with a JSON response schema, key in `GEMINI_API_KEY`; the configured models are tried in order when one is missing, overloaded or out of quota), `fake` (deterministic answers from the request text, for tests) and `claude-local` (runs `claude -p` on a developer's own machine; it fails on a deployment). The environment variable `LLM_PROVIDER` picks the provider for every model call (conclusion, review, voice planner); unset, `llm.provider` in `server/config.yaml` decides. Every call has the `llm.timeoutSeconds` limit unless its task sets its own. A failure answers 502 `LLM_FAILED`, a provider without its key 503 `LLM_NOT_CONFIGURED`. Prompts keep the report text in a separate `<report>` block so nothing in it reads as an instruction. Answers are validated (length, Latin-only, quotes must exist in the report).
+
+**Review with AI** (`server/assist`) is a strict proofread. The prompt (`prompts.ts`) is a checklist of 14 problem classes of a spine MRI report: spelling, grammar, stray text, duplicated text, empty or missing sections, content in the wrong section, contradictions, levels that do not exist, a significant finding missing from the Conclusion (or a Conclusion item with no finding), laterality, units, unclear wording, inconsistent terms, formatting. Every instance is its own item, of kind `fix` (a replacement), `delete` (stray or duplicated text, empty replacement) or `remark` (no edit possible). A stray paragraph repeated word for word is addressed by its `blockIndex`, one deletion per copy, and Apply removes the whole block. Before the model, a deterministic stray-text check (`stray.ts`: keyboard mashing, vowel-less runs, repeated chunks, junk glued to a word) runs, and its findings lead the list. The review waits for the model at most `llm.review.timeoutSeconds` (60 s); when the model fails, the stray-text findings are answered alone. An item that applies at more than one place keeps no Apply.
 
 ## Statistics
 
@@ -208,17 +237,18 @@ The tracker (`modules/tracker`) measures active reading: time counts while a cas
 
 On sign, the server writes one `case_reads` fact in the sign transaction (active and wall time, bout position, local hour and date in the reader's time zone, case mix, word counts, how much of the prefill survived, finding levels, second-look signals) and recomputes the `user_daily_stats` row of that date. `GET /api/stats/*` reads only facts and roll-ups; metrics are computed in memory (six months are a few thousand rows). A demo reset regenerates a deterministic six-month history (`server/stats/history.ts`).
 
-## Voice (branch `voice`)
+## Voice
 
-Voice is developed on the `voice` branch and merged into `master` only on the owner's word. What `master` already holds: the voice log tables and API (`/api/voice/sessions`, `/api/voice/utterances`, `/api/voice/steps/{id}`), the Voice pane slot, the inert Settings → Voice rows, and the leader key's hold (push-to-talk) reserved in `modules/shortcuts/config.yaml`.
+Voice is part of the product. `modules/voice` holds it on the client; the server keeps the voice log (`/api/voice/sessions`, `/api/voice/utterances`, `/api/voice/steps/{id}`) and the planner (`/api/voice/plan`). Its parts:
 
-On the branch, `modules/voice` adds:
-
-- recognition through the browser's Web Speech API (`recognition.engine: webSpeech`, `en-US`), with end of phrase by the recogniser's final mark or a pause below a loudness threshold;
-- two modes: dictation (a normaliser turns spoken punctuation, breaks and spine levels into report text, "L four five" → "L4–L5") and command;
+- recognition through the browser's Web Speech API (`recognition.engine: webSpeech`, `en-US` or `en-GB`), with end of phrase by the recogniser's final mark or a pause below a loudness threshold; the pause is the reader's end-of-speech setting;
+- two modes, named Control and Dictate everywhere (ids `command` and `dictation`; Control by default). In Dictate a normaliser turns spoken punctuation, breaks and spine levels into report text ("L four five" → "L4–L5"); in Control phrases run commands. The mode phrases, old names and new, are understood in both;
+- push-to-talk: the `voice.listen` chord (`Alt+Space` by default, rebindable in Settings → Shortcuts) listens while held and stops on release, in a text field too; holding the leader key (`Space`) outside a text field does the same;
+- sessions follow the case: one voice session per case, reused on every open, and one general session without a case, chosen by themselves;
 - a fast deterministic path (`grammar.yaml` plus every command's own title and short name) that understands control phrases, spoken edits and command names without the network;
 - a planner (`POST /api/voice/plan`) for everything else: the language model gets the commands available now as tools with their argument schemas and answers with ordered steps or a question. Every step is checked on the server against the offered tools and again on the client against the command's schema and availability, then runs through `command/INVOKE`. Voice can only do what a click could;
-- a Voice pane with the session log, a floating transcript, a loudness meter and a microphone test in Settings → Voice.
+- a control can be pressed by its spoken name through the live screen map (`modules/uimap`);
+- a Voice pane with the session log, a floating transcript that glides into the pane and back, a loudness meter and a microphone test in Settings → Voice.
 
 ## Logging
 

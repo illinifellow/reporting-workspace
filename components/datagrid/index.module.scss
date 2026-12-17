@@ -139,6 +139,13 @@
 // Top level, so the consumer's empty class overrides it.
 .empty {
   width: 100%;
+
+  /* Fades in when the list turns empty; rows replace it in place, so it does not linger. */
+  transition: opacity var(--motionEnter) var(--easeStandard);
+
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 // Top level, so a host outside the grid (the worklist, deciding table or cards) can place it too:

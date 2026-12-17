@@ -26,7 +26,8 @@ export interface CommandButtonProps {
 
 /**
  * @param props - {@link CommandButtonProps}.
- * @returns The button, disabled with its reason as the title when the command cannot run.
+ * @returns The button, disabled when the command cannot run; its name, chord or the reason it
+ *   cannot run shows in the app's hover hint, never as the browser's native tooltip.
  */
 export const CommandButton = ({
   id,
@@ -50,7 +51,6 @@ export const CommandButton = ({
       state={view.pending ? "loading" : null}
       disabled={view.blocked !== null}
       aria-label={view.title}
-      title={view.hint}
       data-command={id}
       onClick={() => view.invoke("pointer")}
     >

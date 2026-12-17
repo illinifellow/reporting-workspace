@@ -8,7 +8,10 @@ import { selectOpenLateralityIssues } from "@/modules/laterality/selectors";
 import { validateReport, type ValidationResult } from "@/modules/validator";
 import { checkStatusOf } from "@/modules/report/checkStatus";
 import { REPORT_CONFIG } from "@/modules/report/config";
-import { stripStackOf } from "@/modules/report/stripStack";
+import {
+  stripStackOf,
+  VIEW_ONLY_VERSION_KINDS,
+} from "@/modules/report/stripStack";
 import type { RootState } from "@/store/state";
 
 /**
@@ -78,16 +81,15 @@ export const selectReportEditable = (state: RootState): boolean =>
   selectReportEditBlock(state) === null;
 
 /**
- * Why this window's report editor would not insert a key image at the caret now.
+ * Why this window's report editor would not insert a key image now (without a caret it goes after
+ * the `keyImageSection` section, else at the end).
  *
  * @param state - Root state.
- * @returns `null` when it would (the report is editable and a caret was placed in it), else a
- *   reason key of the command strings: those of {@link selectReportEditBlock}, or
- *   `placeCaretFirst`.
+ * @returns `null` when it would (the report is editable), else a reason key of the command strings
+ *   ({@link selectReportEditBlock}).
  */
 export const selectLocalKeyImageBlock = (state: RootState): string | null =>
-  selectReportEditBlock(state) ??
-  (state.report.ui.hasCaret ? null : "placeCaretFirst");
+  selectReportEditBlock(state);
 
 /**
  * Why a key image cannot be inserted at the caret now, wherever the report editor is: this
@@ -269,14 +271,22 @@ export const selectStripStack = createSelector(
   [
     selectReport,
     (state: RootState) => state.history.data.preview?.createdAt ?? null,
+    (state: RootState) => {
+      const seq = state.history.data.preview?.seq;
+      const kind = state.history.data.versions.find(
+        (version) => version.seq === seq,
+      )?.kind;
+      return !!kind && VIEW_ONLY_VERSION_KINDS.includes(kind);
+    },
     (state: RootState) => Object.keys(state.keyImage.ui.pending).length > 0,
     (state: RootState) => state.assist.ui.auto,
     selectOpenChecks,
   ],
-  (report, versionAt, capturing, auto, openChecks) =>
+  (report, versionAt, versionViewOnly, capturing, auto, openChecks) =>
     stripStackOf(
       {
         versionAt,
+        versionViewOnly,
         capturing,
         notice: report.ui.strip,
         save: report.ui.save,

@@ -24,6 +24,7 @@ import { readingIntervalsEndpoint } from "@/server/intervals/routes";
 import { keyImageEndpoint } from "@/server/keyimages/routes";
 import { levelMapsEndpoint } from "@/server/levelmaps/routes";
 import { meEndpoint } from "@/server/me/routes";
+import { organizationLogoEndpoint } from "@/server/organizations/routes";
 import {
   docsAssetEndpoint,
   docsPageEndpoint,
@@ -31,6 +32,7 @@ import {
 } from "@/server/openapi/routes";
 import { pdfEndpoint } from "@/server/pdf/routes";
 import { signRulesEndpoint } from "@/server/signcheck/routes";
+import { signatureEndpoint } from "@/server/signatures/routes";
 import { stateBatchEndpoint, stateEndpoint } from "@/server/state/routes";
 import { statsEndpoints } from "@/server/stats/routes";
 import {
@@ -54,10 +56,12 @@ export const ENDPOINTS_BY_FILE: Readonly<Record<string, Endpoint>> = {
   "pages/api/cases/[id]/report/reopen.ts": reopenEndpoint,
   "pages/api/cases/[id]/level-maps.ts": levelMapsEndpoint,
   "pages/api/key-images/[id].ts": keyImageEndpoint,
+  "pages/api/organizations/[id]/logo.ts": organizationLogoEndpoint,
   "pages/api/dicom-web/[...path].ts": dicomwebEndpoint,
   "pages/api/cases/[id]/report/conclusion.ts": conclusionEndpoint,
   "pages/api/cases/[id]/report/review.ts": reviewEndpoint,
   "pages/api/cases/[id]/report/pdf.ts": pdfEndpoint,
+  "pages/api/signatures/[id].ts": signatureEndpoint,
   "pages/api/report/sign-rules.ts": signRulesEndpoint,
   "pages/api/reading-intervals.ts": readingIntervalsEndpoint,
   "pages/api/state/index.ts": stateEndpoint,

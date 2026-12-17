@@ -24,6 +24,7 @@
  * Impersonal: every string arrives as a prop, it knows nothing of the setting it carries, and every
  * visual deviation comes through `className`.
  */
+import { Presence } from "@/components/presence";
 import classnames from "classnames";
 import {
   useId,
@@ -122,9 +123,17 @@ export const SettingRow = ({
     >
       <div className={styles.text}>
         <span className={styles.label}>
-          {mark ? (
-            <span className={styles.modified} title={mark} aria-label={mark} />
-          ) : null}
+          <Presence<HTMLSpanElement, typeof mark> value={mark}>
+            {({ ref, exitProps }, shownMark) => (
+              <span
+                ref={ref}
+                {...exitProps}
+                className={styles.modified}
+                data-hint={shownMark}
+                aria-label={shownMark}
+              />
+            )}
+          </Presence>
           {Icon ? (
             <span
               className={styles.icon}

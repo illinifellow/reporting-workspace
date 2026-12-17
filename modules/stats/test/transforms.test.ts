@@ -2,7 +2,7 @@
  * Stats transforms: the data the charts draw. Breaks if the calendar puts a day under the wrong
  * weekday or month, the colour steps stop growing with the value, the day's stretches land at the
  * wrong clock time, the pace line stops being a cumulative step from the frame start to now, the
- * thin-bin and rate rules move, a date series lands at the wrong x, or a sub-screen asks for other
+ * thin-bin and rate rules move, cases per active hour stop dividing by hours, a date series lands at the wrong x, or a sub-screen asks for other
  * answers than it draws.
  */
 import type { StatsPace } from "@/modules/stats/services";
@@ -10,6 +10,7 @@ import rawStrings from "@/modules/stats/strings.yaml";
 import {
   addDays,
   buildCalendar,
+  casesPerHour,
   compare,
   dateTicks,
   dateX,
@@ -383,5 +384,12 @@ describe("rest and rhythm", () => {
       highlight: true,
     });
     expect(columns.find((column) => column.key === "9")?.highlight).toBe(false);
+  });
+});
+
+describe("cases per active hour", () => {
+  it("divides cases by active hours and answers 0 with no active time", () => {
+    expect(casesPerHour(9, 90 * 60_000)).toBe(6);
+    expect(casesPerHour(3, 0)).toBe(0);
   });
 });
