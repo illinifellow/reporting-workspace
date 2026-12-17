@@ -3,7 +3,8 @@
  * after another from the latest base, an offline save stays in the journal and goes once the server
  * answers again, a conflict stops saving and keeps the text. Breaks if every keystroke becomes a
  * version, two saves race from one base, an offline save is lost instead of replayed, a 409
- * overwrites the reader's text, or the worklist keeps showing a case as unread after its first save.
+ * overwrites the reader's text, the worklist keeps showing a case as unread after its first save, or
+ * a save of the text already waiting moves it behind a sign queued after it.
  */
 import { configureStore } from "@reduxjs/toolkit";
 import createSagaMiddleware, { type Task } from "redux-saga";
@@ -14,6 +15,7 @@ import * as http from "@/modules/http";
 import { ApiRequestError } from "@/modules/http";
 import { keyImageSlice } from "@/modules/keyimage/reducer";
 import { lateralitySlice } from "@/modules/laterality/reducer";
+import { appendWrite, listRows } from "@/modules/outbox";
 import { OUTBOX_CONFIG } from "@/modules/outbox/config";
 import { outboxSlice } from "@/modules/outbox/reducer";
 import { drainLoopSaga } from "@/modules/outbox/sagas";
@@ -22,6 +24,7 @@ import { reportActions, reportSlice } from "@/modules/report/reducer";
 import type { DocumentNode } from "@/modules/report/schema";
 import { autosaveSaga } from "@/modules/report/sagas";
 import { reportOutboxEffects } from "@/modules/report/sagas/outbox";
+import { REPORT_WRITE_KINDS, reportLane } from "@/modules/report/services";
 import { getWorkspaceDatabase } from "@/modules/storage";
 import { worklistActions, worklistSlice } from "@/modules/worklist/reducer";
 
@@ -253,5 +256,35 @@ describe("autosave", () => {
     await advance(changeDebounceMs + 1);
     expect(postedVersions()).toEqual([]);
     expect(store.getState().report.ui.save).toBe("prefilled");
+  });
+
+  // After an offline sign, saving the same text again put a new write of it behind the sign: the
+  // sign went out first, named a version that did not exist yet and was refused.
+  it("keeps the waiting text ahead of a sign queued after it when the same text is saved again", async () => {
+    apiRequest.mockImplementation(async () => {
+      throw new ApiRequestError(0, null, null, null, null);
+    });
+    const store = startStore();
+    store.dispatch(
+      reportActions.CHANGED({ caseId: CASE, document: docOf("offline") }),
+    );
+    await advance(changeDebounceMs + 1);
+    await appendWrite({
+      lane: reportLane(CASE),
+      kind: REPORT_WRITE_KINDS.sign,
+      caseId: CASE,
+      epoch: 1,
+      request: {
+        path: `/api/cases/${CASE}/report/sign`,
+        method: "POST",
+        body: {},
+      },
+    });
+    store.dispatch(reportActions.RETRY_SAVE());
+    await advance(changeDebounceMs + 1);
+    expect((await listRows()).map((row) => row.kind)).toEqual([
+      REPORT_WRITE_KINDS.version,
+      REPORT_WRITE_KINDS.sign,
+    ]);
   });
 });

@@ -1140,6 +1140,10 @@
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]
   .bg-bkg-med
+  [data-cy="panelMeasurement-btn"],
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .bg-muted
   [data-cy="panelMeasurement-btn"] {
   width: 28px !important;
   transform: translateY(1px) !important;
@@ -3197,6 +3201,73 @@
   .measurement-table-body
   .whitespace-pre-wrap {
   line-height: 1.5 !important;
+}
+/* The measurement panel keeps the side pane's inset on both edges: the study summary and its
+   actions, the section heading, the plate-less row numbers (set at the start of their column) and
+   the values on the right. */
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .measurement-table-body {
+  padding-inline: var(--viewerSidePaneInset) !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .measurement-table-body
+  [data-cy="data-row"]
+  .h-7.max-h-7.w-7 {
+  justify-content: flex-start !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .measurement-table-body
+  .ml-7.px-2 {
+  padding-right: 0 !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  h3:has(+ * .measurement-table-body)
+  > button,
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  [data-state]:has(> * .measurement-table-body)
+  > h3
+  > button {
+  padding-inline: var(--viewerSidePaneInset) !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  h3
+  > div.px-2 {
+  padding-inline: var(--viewerSidePaneInset) !important;
+}
+:where(.ohifViewer) [data-panel-id="viewerLayoutResizableRightPanel"] h3 .mx-2 {
+  margin-inline: 0 !important;
+}
+/* A measurement (its line and its value) is one row from edge to edge of the pane: the pointer
+   over it gives the subtle fill, the selected one the calm accent of every chosen surface. */
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .measurement-table-body
+  div:has(> [data-cy="data-row"]) {
+  margin-inline: calc(-1 * var(--viewerSidePaneInset)) !important;
+  padding-inline: var(--viewerSidePaneInset) !important;
+  transition: background-color var(--viewerTransitionTime) ease !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .measurement-table-body
+  div:has(> [data-cy="data-row"]):hover {
+  background-color: var(--viewerSubtleFill) !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+  .measurement-table-body
+  div:has(> [data-cy="data-row"] > .bg-primary\/20:not(.opacity-0)) {
+  background-color: color-mix(
+    in srgb,
+    var(--accentSoftColor) 4%,
+    transparent
+  ) !important;
 }
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableRightPanel"]

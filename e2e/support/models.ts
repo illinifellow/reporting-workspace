@@ -14,6 +14,7 @@
 import { randomUUID } from "node:crypto";
 import type { BrowserContext, Route } from "@playwright/test";
 import { E2E_CONFIG } from "@/e2e/config";
+import { getOrRetry } from "@/e2e/support/api";
 
 /** How long a stand-in's own call to the server may take. */
 const TIMEOUT = { timeout: E2E_CONFIG.timeouts.navigation };
@@ -140,9 +141,9 @@ export const installModelStandIns = async (
     caseId: string,
     seq: number,
   ): Promise<DocNode> => {
-    const response = await request.get(
+    const response = await getOrRetry(
+      request,
       `/api/cases/${caseId}/report/versions/${seq}`,
-      TIMEOUT,
     );
     const body = (await response.json()) as { document: DocNode };
     return body.document;
@@ -182,7 +183,7 @@ export const installModelStandIns = async (
     const datasetEpoch =
       epoch ??
       (
-        (await (await request.get("/api/cases?limit=1", TIMEOUT)).json()) as {
+        (await (await getOrRetry(request, "/api/cases?limit=1")).json()) as {
           datasetEpoch: number;
         }
       ).datasetEpoch;

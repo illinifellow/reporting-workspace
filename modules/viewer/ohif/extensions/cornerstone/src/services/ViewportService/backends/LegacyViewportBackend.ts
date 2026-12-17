@@ -1,4 +1,4 @@
-import { Enums as csEnums, Types, metaData } from '@cornerstonejs/core';
+import { Enums as csEnums, Types, metaData, utilities as csUtils } from '@cornerstonejs/core';
 import {
   getLegacyViewportType,
   isStackViewportType,
@@ -19,6 +19,28 @@ import { DataIdRegistry } from './dataIdRegistry';
 // Mirrors WITH_ORIENTATION in CornerstoneViewportService (inlined to avoid a
 // value import that would create a backend -> service circular dependency).
 const WITH_ORIENTATION = { withNavigation: true, withOrientation: true };
+
+/**
+ * The slice of a stack a view reference points at.
+ *
+ * @param viewport - The stack viewport.
+ * @param viewRef - The view reference to restore.
+ * @returns The slice index, or `undefined` when the reference names an image the
+ *   stack does not hold or carries no slice at all.
+ */
+const stackSliceOf = (
+  viewport: Types.IStackViewport,
+  viewRef: Types.ViewReference
+): number | undefined => {
+  if (!viewRef.referencedImageId) {
+    return viewRef.sliceIndex;
+  }
+  const uri = csUtils.imageIdToURI(viewRef.referencedImageId);
+  const index = viewport
+    .getImageIds()
+    .findIndex(imageId => csUtils.imageIdToURI(imageId) === uri);
+  return index < 0 ? undefined : index;
+};
 
 /**
  * Legacy (default) viewport backend. Selected when `appConfig.useNextViewports`
@@ -217,7 +239,19 @@ export class LegacyViewportBackend implements IViewportBackend {
       // measurement or previous item, but this will not switch to volume
       // or to stack from the other type
       if (vp.isReferenceViewable(viewRef, WITH_ORIENTATION)) {
-        vp.setViewReference(viewRef);
+        // EMBEDDING: a stack goes to its slice at once. Cornerstone's
+        // setViewReference scrolls through a 40 ms debounce whose timer outlives
+        // a viewport disabled by a layout change in that window and then throws
+        // "The stack viewport has been destroyed".
+        const sliceIndex = isStackViewportType(vp) ? stackSliceOf(vp, viewRef) : undefined;
+        if (sliceIndex === undefined) {
+          vp.setViewReference(viewRef);
+        } else {
+          (vp as Types.IStackViewport).scroll(
+            sliceIndex - (vp as Types.IStackViewport).getTargetImageIdIndex(),
+            false
+          );
+        }
       } else {
         console.warn('Unable to apply reference viewable', viewRef);
       }

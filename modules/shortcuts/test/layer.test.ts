@@ -2,13 +2,15 @@
  * The keyboard layer: the leader sequence (tap, area, action) with its status-bar hint, the hold
  * reserved for push-to-talk, and tier-1 chords. Breaks if a tap stops arming the leader, if a hold
  * arms it, if typing in a text field fires single-key commands, if the hint stays behind, or if
- * Escape with nothing to dismiss is swallowed and told as a refusal.
+ * Escape with nothing to dismiss is swallowed and told as a refusal, or if a key meant for an open
+ * dialog or menu also runs a workspace command behind it (Escape closing Settings with the menu).
  */
 import {
   createKeyboardLayer,
   type LayerKeyEvent,
 } from "@/modules/shortcuts/layer";
 import { createStore } from "@/store/configureStore";
+import { workstationActions } from "@/modules/workstation/reducer";
 
 const key = (
   code: string,
@@ -90,5 +92,44 @@ describe("keyboard layer", () => {
     layer.onKeyUp(key("Space", 50, { target: input }));
     expect(press.preventDefault).not.toHaveBeenCalled();
     expect(store.getState().status.ui.leaderHint).toBeNull();
+  });
+
+  it("leaves Escape to an open menu or popover instead of closing Settings behind it", () => {
+    const store = createStore();
+    store.dispatch(workstationActions.OPEN_SCREEN("settings"));
+    const layer = createKeyboardLayer(store, true);
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    document.body.appendChild(menu);
+    const press = key("Escape", 0);
+    layer.onKeyDown(press);
+    menu.remove();
+    expect(press.preventDefault).not.toHaveBeenCalled();
+    expect(store.getState().command.data.last).toBeNull();
+  });
+
+  it("closes Settings on Escape once no floating surface is open", () => {
+    const store = createStore();
+    store.dispatch(workstationActions.OPEN_SCREEN("settings"));
+    const layer = createKeyboardLayer(store, true);
+    const press = key("Escape", 0);
+    layer.onKeyDown(press);
+    expect(press.preventDefault).toHaveBeenCalled();
+    expect(store.getState().command.data.last).not.toBeNull();
+  });
+
+  it("gives every key inside a modal dialog to the dialog", () => {
+    const store = createStore();
+    const layer = createKeyboardLayer(store, true);
+    const dialog = document.createElement("div");
+    dialog.setAttribute("aria-modal", "true");
+    const button = document.createElement("button");
+    dialog.appendChild(button);
+    document.body.appendChild(dialog);
+    const press = key("KeyK", 0, { metaKey: true, target: button });
+    layer.onKeyDown(press);
+    dialog.remove();
+    expect(press.preventDefault).not.toHaveBeenCalled();
+    expect(store.getState().command.ui.paletteOpen).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { diffDocuments } from "@/modules/history/diff";
 import { groupSessions } from "@/modules/history/group";
 import { historyActions } from "@/modules/history/reducer";
-import { selectSaga } from "@/modules/history/sagas";
+import { restoreSaga, selectSaga } from "@/modules/history/sagas";
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
 import type { DocumentNode } from "@/modules/report/schema";
 import type { VersionMeta } from "@/modules/report/services";
@@ -135,5 +135,25 @@ describe("selectSaga", () => {
     expect(baseOf({ seq: 9, baseSeq: 5 })).toBe(5);
     expect(baseOf({ seq: 9 })).toBe(8);
     expect(baseOf({ seq: 1 })).toBeNull();
+  });
+});
+
+describe("restoreSaga", () => {
+  // Restore pressed right after picking another row restored the version on view before it.
+  it("waits for the picked version and restores nothing that was not picked", () => {
+    const saga = restoreSaga();
+    saga.next();
+    const waiting = saga.next(true as never).value as { type: string };
+    expect(waiting.type).toBe("TAKE");
+    saga.next(historyActions.PREVIEW_LOADED({ seq: 3 } as never) as never);
+    saga.next(false as never);
+    const stale = {
+      history: {
+        data: { preview: { seq: 7 } },
+        ui: { selectedSeq: 3 },
+      },
+      report: { data: { caseId: "case-1" } },
+    };
+    expect(saga.next(stale as never).done).toBe(true);
   });
 });

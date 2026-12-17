@@ -335,15 +335,30 @@ export function* saveSaga(options: { force?: boolean } = {}) {
         (row.kind === REPORT_WRITE_KINDS.sign ||
           row.kind === REPORT_WRITE_KINDS.reopen),
     );
-    const subject: string | null = yield select(selectCaseSubject(caseId));
-    const row: OutboxRow = yield call(
-      appendWrite,
-      versionWrite(caseId, subject, {
-        baseSeq: current.data.baseSeq,
-        epoch: current.data.epoch,
-        document,
-      }),
+    // The same text already waiting in the journal is not written again: a newer write of the
+    // text joins the end of the lane and would go out after a sign queued behind the waiting one.
+    const journal: OutboxRow[] = yield call(listRows);
+    const waiting = journal.find(
+      (row) =>
+        row.lane === reportLane(caseId) &&
+        row.kind === REPORT_WRITE_KINDS.version &&
+        row.state !== "failed" &&
+        sameDocument(
+          (row.request.body as { document: DocumentNode }).document,
+          document,
+        ),
     );
+    const subject: string | null = yield select(selectCaseSubject(caseId));
+    const row: OutboxRow =
+      waiting ??
+      (yield call(
+        appendWrite,
+        versionWrite(caseId, subject, {
+          baseSeq: current.data.baseSeq,
+          epoch: current.data.epoch,
+          document,
+        }),
+      ));
     yield put(outboxActions.KICK());
     const fate: WriteFate = yield call(waitForWriteSaga, row.id);
     if (fate === "held")

@@ -41,6 +41,27 @@ const ORIGIN_HEADERS = { origin: BASE_URL };
 /** How long one call may take: the development server can be busy compiling. */
 const TIMEOUT = { timeout: E2E_CONFIG.timeouts.navigation };
 
+/**
+ * Reads an address, once more when the connection breaks under the request: the server closes an
+ * idle kept-alive connection at the moment the next request reuses it (`ECONNRESET`).
+ *
+ * @param request - The request context (its session).
+ * @param path - Address to read.
+ * @returns The answer.
+ * @throws The second failure, or any failure other than a broken connection.
+ */
+export const getOrRetry = async (
+  request: APIRequestContext,
+  path: string,
+): Promise<APIResponse> => {
+  try {
+    return await request.get(path, TIMEOUT);
+  } catch (error) {
+    if (!String(error).includes("ECONNRESET")) throw error;
+    return request.get(path, TIMEOUT);
+  }
+};
+
 /** The workspace API bound to one browser context's session. */
 export class WorkspaceApi {
   constructor(private readonly request: APIRequestContext) {}
@@ -64,7 +85,7 @@ export class WorkspaceApi {
   /** @returns Every case of the worklist (one page of the largest size). */
   async cases(): Promise<CaseRow[]> {
     const body = await this.json<{ cases: CaseRow[] }>(
-      await this.request.get("/api/cases?limit=50", TIMEOUT),
+      await getOrRetry(this.request, "/api/cases?limit=50"),
       "GET /api/cases",
     );
     return body.cases;
@@ -73,7 +94,7 @@ export class WorkspaceApi {
   /** @returns The number of cases per status. */
   async totals(): Promise<Record<CaseRow["status"], number>> {
     const body = await this.json<{ totals: Record<CaseRow["status"], number> }>(
-      await this.request.get("/api/cases?limit=1", TIMEOUT),
+      await getOrRetry(this.request, "/api/cases?limit=1"),
       "GET /api/cases totals",
     );
     return body.totals;
@@ -98,7 +119,7 @@ export class WorkspaceApi {
    */
   async caseDetail(id: string): Promise<CaseDetail> {
     return this.json<CaseDetail>(
-      await this.request.get(`/api/cases/${id}`, TIMEOUT),
+      await getOrRetry(this.request, `/api/cases/${id}`),
       `GET /api/cases/${id}`,
     );
   }
@@ -109,9 +130,9 @@ export class WorkspaceApi {
    */
   async versions(id: string): Promise<VersionRow[]> {
     const body = await this.json<{ versions: VersionRow[] }>(
-      await this.request.get(
+      await getOrRetry(
+        this.request,
         `/api/cases/${id}/report/versions?limit=50`,
-        TIMEOUT,
       ),
       `GET versions of ${id}`,
     );

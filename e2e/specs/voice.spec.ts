@@ -28,11 +28,7 @@ const startListening = async (
 ): Promise<void> => {
   await installScriptedSpeech(page);
   await workspace.openCase(caseOwnedBy("voice"));
-  await workspace.showPane("voice");
-  await workspace
-    .paneBody("voice")
-    .getByRole("button", { name: "Start listening" })
-    .click();
+  await workspace.startListening();
   await expect.poll(() => isListening(page)).toBe(true);
 };
 

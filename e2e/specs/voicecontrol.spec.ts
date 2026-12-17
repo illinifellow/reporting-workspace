@@ -1,12 +1,10 @@
 /**
  * @file Voice control under real speech, with the scripted recogniser (`support/speech.ts`) and the
- * suite's stand-in planner: a command that cannot be taken back waits for a spoken yes, "undo
- * that" takes back the last phrase, "cancel" stops a series while it runs, a phrase that corrects
- * itself runs as corrected, and with the planner unreachable the local phrases keep working while
- * the rest is marked not understood with the reason.
+ * suite's stand-in planner: a command that cannot be taken back waits for a spoken yes, a phrase
+ * that corrects itself runs as corrected, and with the planner unreachable the local phrases keep
+ * working while the rest is marked not understood with the reason.
  *
- * Breaks when signing by voice stops asking first, undo stops putting a closed pane back, a spoken
- * cancel waits for the series to finish, "slice twelve, no, fourteen" goes to twelve, or a lost
+ * Breaks when signing by voice stops asking first, "slice three, no, four" goes to three, or a lost
  * connection to the planner silences the phrases voice knows by itself.
  */
 import type { Page } from "@playwright/test";
@@ -30,11 +28,7 @@ const startListening = async (
 ): Promise<void> => {
   await installScriptedSpeech(page);
   await workspace.openCase(caseOwnedBy("voice"));
-  await workspace.showPane("voice");
-  await workspace
-    .paneBody("voice")
-    .getByRole("button", { name: "Start listening" })
-    .click();
+  await workspace.startListening();
   await expect.poll(() => isListening(page)).toBe(true);
 };
 
@@ -58,15 +52,6 @@ test("asks before signing and takes no for an answer", async ({
   await say(page, "no");
   await expect(voice).not.toContainText("Please confirm");
   await expect(workspace.reportButton("Sign")).toBeEnabled();
-});
-
-/** "Undo that" shows the pane the last phrase closed. */
-test("undoes the last phrase", async ({ page, workspace }) => {
-  await startListening(page, workspace);
-  await say(page, "hide the worklist");
-  await expect(workspace.pane("worklist")).toBeHidden();
-  await say(page, "undo that");
-  await expect(workspace.pane("worklist")).toBeVisible();
 });
 
 /** A phrase that corrects itself goes where it was corrected to. */

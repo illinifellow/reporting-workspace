@@ -24,6 +24,9 @@ const PANE_TITLES: Record<PaneId, string> = {
 /** Narrower than this, a pane is folded to a strip, px. */
 const MIN_PANE_WIDTH = 200;
 
+/** How long a pane gets to show after its rail button is pressed before it is pressed again, ms. */
+const SETTLE_TIMEOUT = 5000;
+
 /** The workstation of one page. */
 export class Workspace {
   constructor(
@@ -113,14 +116,18 @@ export class Workspace {
    */
   async open(path = "/"): Promise<void> {
     await this.page.goto(path);
-    await expect(this.page.locator("[data-panel-box]").first()).toBeVisible({
+    await expect(
+      this.page.locator("[data-panel-box]:visible").first(),
+    ).toBeVisible({
       timeout: E2E_CONFIG.timeouts.navigation,
     });
-    const box = await this.pane("worklist").boundingBox();
-    if (!box || box.width < MIN_PANE_WIDTH) await this.resetLayout();
-    await expect(this.caseButtons.first()).toBeVisible({
-      timeout: E2E_CONFIG.timeouts.navigation,
-    });
+    // The user's saved layout lands a moment after the dock's defaults and may hide the worklist.
+    await expect(async () => {
+      if (!(await this.usable("worklist"))) await this.resetLayout();
+      await expect(this.caseButtons.first()).toBeVisible({
+        timeout: SETTLE_TIMEOUT,
+      });
+    }).toPass({ timeout: E2E_CONFIG.timeouts.navigation });
   }
 
   /**
@@ -133,7 +140,9 @@ export class Workspace {
   async openCase(patientName: string): Promise<CaseRow> {
     const row = await this.api.caseOf(patientName);
     await this.page.goto(`/case/${row.id}`);
-    await expect(this.page.locator("[data-panel-box]").first()).toBeVisible({
+    await expect(
+      this.page.locator("[data-panel-box]:visible").first(),
+    ).toBeVisible({
       timeout: E2E_CONFIG.timeouts.navigation,
     });
     await this.ensureCasePanes();
@@ -146,14 +155,22 @@ export class Workspace {
    * may have closed or folded the case's panes: then the default layout is put back.
    */
   async ensureCasePanes(): Promise<void> {
-    const usable = async (pane: PaneId) => {
-      const box = await this.pane(pane).boundingBox();
-      return box !== null && box.width >= MIN_PANE_WIDTH;
-    };
-    if ((await usable("viewer")) && (await usable("report"))) return;
-    await this.resetLayout();
-    await expect(this.pane("viewer")).toBeVisible();
-    await expect(this.pane("report")).toBeVisible();
+    // The user's saved layout lands a moment after the dock's defaults: checked until it holds.
+    await expect(async () => {
+      if (!(await this.usable("viewer")) || !(await this.usable("report")))
+        await this.resetLayout();
+      await expect(this.editor).toBeVisible({ timeout: SETTLE_TIMEOUT });
+      expect(await this.usable("viewer")).toBe(true);
+    }).toPass({ timeout: E2E_CONFIG.timeouts.navigation });
+  }
+
+  /**
+   * @param pane - The pane.
+   * @returns Whether the pane is on screen and wide enough to work in.
+   */
+  async usable(pane: PaneId): Promise<boolean> {
+    const box = await this.pane(pane).boundingBox();
+    return box !== null && box.width >= MIN_PANE_WIDTH;
   }
 
   /** Waits until the report pane shows the open case's report (loaded, whatever its text). */
@@ -205,16 +222,35 @@ export class Workspace {
   }
 
   /**
+   * Shows the Voice pane and presses Start listening; again when the user's synced layout, still
+   * settling from another browser's last write, closes the pane on the way.
+   */
+  async startListening(): Promise<void> {
+    await expect(async () => {
+      await this.showPane("voice");
+      await this.paneBody("voice")
+        .getByRole("button", { name: "Start listening" })
+        .click({ timeout: SETTLE_TIMEOUT });
+    }).toPass({ timeout: E2E_CONFIG.timeouts.expect });
+  }
+
+  /**
    * Shows a pane from the side bar if it is not on screen.
    *
    * @param pane - The pane.
    */
   async showPane(pane: PaneId): Promise<void> {
-    if (await this.paneBody(pane).isVisible()) return;
-    await this.rail
-      .getByRole("button", { name: PANE_TITLES[pane], exact: true })
-      .click();
-    await expect(this.paneBody(pane)).toBeVisible();
+    const body = this.paneBody(pane);
+    // The rail button toggles, and the user's synced layout may open the pane just as it is
+    // pressed: pressing again until the pane stays open settles either order.
+    await expect(async () => {
+      if (!(await body.isVisible())) {
+        await this.rail
+          .getByRole("button", { name: PANE_TITLES[pane], exact: true })
+          .click();
+      }
+      await expect(body).toBeVisible({ timeout: SETTLE_TIMEOUT });
+    }).toPass({ timeout: E2E_CONFIG.timeouts.expect });
   }
 
   /**
@@ -276,8 +312,12 @@ export class Workspace {
     const dialog = this.page.getByRole("dialog", { name: "Commands" });
     // A palette still playing its closing motion holds the last query; the next one opens fresh.
     await expect(dialog).toBeHidden();
-    await this.page.keyboard.press("ControlOrMeta+k");
-    await expect(dialog).toBeVisible();
+    // A press before the page's shortcuts are listening is lost: pressed again until it opens.
+    await expect(async () => {
+      if (!(await dialog.isVisible()))
+        await this.page.keyboard.press("ControlOrMeta+k");
+      await expect(dialog).toBeVisible({ timeout: SETTLE_TIMEOUT });
+    }).toPass({ timeout: E2E_CONFIG.timeouts.expect });
     await dialog.getByRole("textbox").fill(title);
     await dialog
       .getByRole("option", { name: new RegExp(`^${escapeRegExp(title)}`) })

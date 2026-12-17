@@ -4,6 +4,8 @@
  * Tier 1: a chord bound to a command invokes it (a pane's command only while that pane has the
  * focus). Inside a text field only chords with a modifier count; single keys belong to the text.
  * A dismiss chord (`dismissChords`, Escape) whose command cannot run now is left to the page untold.
+ * Keys pressed inside a modal dialog or a shortcut recorder are theirs and never reach a command;
+ * a dismiss chord pressed while a floating surface (dialog, popover, menu) is open closes it alone.
  * Tier 2: a tap of the leader key (shorter than `holdMs`) arms the leader; the next letter picks
  * an area, the one after it the command. While armed, the status bar shows a short mono hint
  * ("Space · W V R D P S", then "Space W · F M C …"); Escape, an unknown letter or the
@@ -84,6 +86,38 @@ export const isRecorderTarget = (target: EventTarget | null): boolean =>
   (target as Element).closest("[data-shortcut-recorder]") !== null;
 
 /**
+ * Whether a key event is aimed inside a modal dialog, a question answered before the workspace
+ * goes on: its keys (Escape, Enter, Tab) are the dialog's alone.
+ *
+ * @param target - The event target.
+ * @returns True inside an element marked `aria-modal="true"`.
+ */
+export const isModalTarget = (target: EventTarget | null): boolean =>
+  typeof (target as Element | null)?.closest === "function" &&
+  (target as Element).closest('[aria-modal="true"]') !== null;
+
+/** Floating surfaces that close on a dismiss chord of their own. */
+const FLOATING_SURFACES =
+  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
+/**
+ * Whether a floating surface (a dialog, a popover, a menu, a list of options) is open in the
+ * window a key event happens in: a dismiss chord then closes that surface alone, never the
+ * workspace behind it, wherever the focus is (a popover may leave it on its trigger).
+ *
+ * @param target - The event target.
+ * @returns True when the target's document holds an element whose role is `dialog`,
+ *   `alertdialog`, `menu` or `listbox`; false for a target outside any document.
+ */
+export const isFloatingOpen = (target: EventTarget | null): boolean => {
+  const root = (target as Node | null)?.getRootNode?.();
+  return (
+    typeof (root as ParentNode | undefined)?.querySelector === "function" &&
+    (root as ParentNode).querySelector(FLOATING_SURFACES) !== null
+  );
+};
+
+/**
  * Creates the keyboard layer over a store.
  *
  * @param store - `getState` and `dispatch`.
@@ -122,7 +156,7 @@ export const createKeyboardLayer = (
   };
 
   const onKeyDown = (event: LayerKeyEvent): void => {
-    if (isRecorderTarget(event.target)) return;
+    if (isRecorderTarget(event.target) || isModalTarget(event.target)) return;
     const inText = isTextTarget(event.target);
     const plain =
       !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
@@ -163,6 +197,11 @@ export const createKeyboardLayer = (
     }
     const chord = chordFromEvent(event, mac);
     if (!chord) return;
+    if (
+      SHORTCUTS_CONFIG.dismissChords.includes(chord) &&
+      isFloatingOpen(event.target)
+    )
+      return;
     if (inText && !event.metaKey && !event.ctrlKey && event.code !== "Escape")
       return;
     const state = store.getState();

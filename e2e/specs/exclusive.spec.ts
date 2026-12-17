@@ -7,4 +7,5 @@
 import "@/e2e/specs/exclusive/worklist";
 import "@/e2e/specs/exclusive/settings";
 import "@/e2e/specs/exclusive/dock";
+import "@/e2e/specs/exclusive/voice";
 import "@/e2e/specs/exclusive/demo";

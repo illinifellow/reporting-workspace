@@ -14,6 +14,7 @@ import {
   call,
   put,
   select,
+  take,
   takeEvery,
   takeLatest,
   type ForkEffect,
@@ -117,14 +118,28 @@ export function* selectSaga(action: ReturnType<typeof historyActions.SELECT>) {
   }
 }
 
-/** Restores the version on view. */
+/**
+ * Restores the version the reader picked. Pressed while that version still loads, it waits for
+ * the version to arrive, so the one restored is the one picked, never the one on view before.
+ */
 export function* restoreSaga() {
+  while (
+    (yield select(
+      (state: RootState) => state.history.requests.preview === "pending",
+    )) as boolean
+  ) {
+    yield take([
+      historyActions.PREVIEW_LOADED.type,
+      historyActions.PREVIEW_FAILED.type,
+      historyActions.CLOSE_PREVIEW.type,
+    ]);
+  }
   const { history, report }: RootState = yield select(
     (state: RootState) => state,
   );
   const preview = history.data.preview;
   const { caseId } = report.data;
-  if (!preview || !caseId) return;
+  if (!preview || preview.seq !== history.ui.selectedSeq || !caseId) return;
   yield put(historyActions.POST_RESTORE());
   const stop: string | null = yield call(flushSaga);
   if (stop) {

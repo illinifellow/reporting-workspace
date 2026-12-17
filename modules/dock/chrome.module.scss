@@ -94,7 +94,8 @@
   // by a few pixels.
   // The controls' glyphs end as far from the right edge as they stand from the top (the
   // header's height centres them there), so the last button's box sits `--glyphAllowance` closer.
-  padding: 0 calc(var(--panePadding) - var(--glyphAllowance)) 0 var(--panePadding);
+  padding: 0 calc(var(--panePadding) - var(--glyphAllowance)) 0
+    var(--panePadding);
   background: transparent;
   // The two corners this bar owns, matching the plate's own behind it.
   border-top-left-radius: var(--radiusTile);
@@ -558,7 +559,9 @@
   flex-direction: column;
   align-items: center;
   gap: var(--s1);
-  padding: var(--s1) 0;
+  // NO TOP INSET: the expand cue's own band is the header's height (see `.railExpandCue`), so
+  // its glyph sits on the same line as the controls of the expanded panes beside it.
+  padding: 0 0 var(--s1);
   background-color: var(--plateColor);
   backdrop-filter: var(--surfaceBlur);
   border-radius: var(--radiusTile);
@@ -631,6 +634,9 @@
       box-shadow: none;
       background: transparent;
       padding: 0;
+      // THE HEADER'S BAND, glyph centred in it: the cue is the rail's counterpart of an
+      // expanded pane's controls, so it stands on their horizontal line at the same size.
+      height: var(--paneHead, var(--paneHeaderHeight));
       font-size: var(--iconButtonGlyph);
       color: var(--secondaryTextColor);
       cursor: pointer;
@@ -715,9 +721,14 @@
   //
   // 1. The expand cue goes first: acting anywhere on the rail already restores the pane,
   //    so the cue is a hint rather than the only way in.
+  //    Without its band the line takes back the rail's ordinary top inset.
   @container (max-height: 9rem) {
-    .railTitle .railExpandCue {
-      display: none;
+    .railTitle {
+      padding-top: var(--s1);
+
+      .railExpandCue {
+        display: none;
+      }
     }
   }
 

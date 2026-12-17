@@ -3,9 +3,10 @@
  *
  * Drives the running workspace (`e2e.yaml` → `baseUrl`, or `E2E_BASE_URL`) in headless Chrome. The
  * global setup waits for the sign-in page, signs every role in once and resets the demo data, so
- * every run starts from the seed. Two projects: `parallel` holds the tests that own their case and
- * may run side by side; `exclusive` holds the tests that change what every test shares (the user's
- * settings, the layout, the demo data) and runs after it, one test at a time. Results of a run land in
+ * every run starts from the seed. Three projects: `parallel` holds the tests that own their case and
+ * may run side by side; `voice` runs the voice specs one at a time beside them; `exclusive` holds
+ * the tests that change what every test shares (the user's settings, the layout, the demo data) and
+ * runs after both, one test at a time. Results of a run land in
  * `e2e-results/<run stamp>/`: the HTML report, a trace and screenshot of every failure, and
  * `summary.md` with every test's result, steps, console errors and failed requests.
  */
@@ -20,6 +21,9 @@ import {
 } from "@/e2e/config";
 
 const { timeouts } = E2E_CONFIG;
+
+/** The specs that show the voice pane and speak into it. */
+const VOICE_SPECS = /voice(control)?\.spec\.ts$/;
 
 export default defineConfig({
   testDir: path.join(__dirname, "..", "specs"),
@@ -53,7 +57,20 @@ export default defineConfig({
     locale: "en-US",
   },
   projects: [
-    { name: "parallel", testIgnore: /exclusive/, teardown: "exclusive" },
+    {
+      name: "parallel",
+      testIgnore: [/exclusive/, VOICE_SPECS],
+      teardown: "exclusive",
+    },
+    // The voice pane is one for every browser of the user and its rail button toggles it, so two
+    // voice tests side by side close each other's pane: they run one at a time, beside the rest.
+    {
+      name: "voice",
+      testMatch: VOICE_SPECS,
+      workers: 1,
+      fullyParallel: false,
+      teardown: "exclusive",
+    },
     // Runs after the parallel project whatever its result (a teardown project has no
     // dependencies to fail), alone and in file order.
     {
