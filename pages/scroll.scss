@@ -139,6 +139,9 @@ html::-webkit-scrollbar,
       visibility: visible;
     }
 
+    /* A scroller whose foot meets a bar that always casts over it drops only this strip. */
+    display: var(--scrollCastFootDisplay, var(--scrollCastStripDisplay, block));
+
     bottom: calc(-1 * var(--scrollCastInsetBottom, 0rem));
     margin-top: calc(
       -1 * (var(--scrollCastDepth) + var(--scrollCastGap, 0rem))
@@ -168,8 +171,11 @@ html::-webkit-scrollbar,
   right: 0;
   height: var(--scrollCastDepth);
   pointer-events: none;
-  opacity: 0;
+  /* A bar that always casts sets `--castFade: none` and `--castRestOpacity: 1`: the fade does not
+     run and the cast stands at rest. */
+  opacity: var(--castRestOpacity, 0);
   animation: scrollCastFade linear both;
+  animation-name: var(--castFade, scrollCastFade);
   animation-timeline: var(--castTimeline, scroll(nearest block));
 }
 

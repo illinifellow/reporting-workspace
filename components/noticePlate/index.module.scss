@@ -99,6 +99,24 @@
     flex-wrap: wrap;
     gap: var(--s2);
 
+    /* A plain action wears the plate's own tone a step stronger than the plate, never the grey of
+       the bare surface, so it reads as part of this plate; the positive and primary ones keep theirs. */
+    [data-variant="secondary"] {
+      background: color-mix(
+        in srgb,
+        var(--noticeToneColor) calc(var(--noticeTintShare) + 8%),
+        var(--panelColor)
+      );
+
+      &:hover:not(:disabled) {
+        background: color-mix(
+          in srgb,
+          var(--noticeToneColor) calc(var(--noticeTintShare) + 16%),
+          var(--panelColor)
+        );
+      }
+    }
+
     /* Fades in when it appears. */
     transition: opacity var(--motionEnter) var(--easeStandard);
 

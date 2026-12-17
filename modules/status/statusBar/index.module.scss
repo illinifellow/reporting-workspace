@@ -12,7 +12,9 @@
   gap: var(--s4);
   min-width: 0;
   height: var(--statusBarHeight);
-  padding: 0 calc(var(--dockGap) + var(--s1));
+  /* The line starts on the panes' left edge (the dock adds no inset after the side bar) and ends on
+     the last pane's right edge (the dock's gap to the window). */
+  padding: 0 var(--dockGap) 0 0;
   // Ambient: the muted text step, one below the secondary.
   color: var(--mutedTextColor);
   font-family: var(--monoFont);
@@ -163,10 +165,12 @@
     flex: none;
   }
 
-  /* The running activity's spinner: the busy tone of the bar's dots, a size step above a dot so
-     its open quarter reads; then how far it got. */
+  /* The running activity's spinner, in the busy tone of the bar's dots; then how far it got. */
   .spinner {
-    --spinnerSize: calc(var(--u) * 8);
+    // Sized to the line's text: the cap height, with a stroke as thin as the text's.
+    --spinnerSize: 1cap;
+    box-sizing: border-box;
+    border-width: 0.0625rem;
     color: var(--accentColor);
   }
 
@@ -185,6 +189,11 @@
     align-items: center;
     flex: 0 1 auto;
     min-width: 0;
+
+    /* A host segment with nothing to show takes no place, so the status line starts at the edge. */
+    &:empty {
+      display: none;
+    }
   }
 
   .segment {

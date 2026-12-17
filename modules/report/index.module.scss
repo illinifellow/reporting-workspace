@@ -91,6 +91,8 @@
     // The panel takes the lower part; the text field and the strip end above it.
     // The panel's height plus the step it stands above the body's foot: the field ends on its top edge.
     --reportPanelBottom: calc(var(--sidePanelHeight) + var(--s2));
+    // The text ends on the panel, not on the bar: it lifts its own foot there.
+    --reportTextFootCast: block;
 
     padding-right: 0;
 

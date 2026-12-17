@@ -3,6 +3,12 @@
  * at the control height. The icons are the shared icon buttons, the same as the toolbar's.
  */
 .footer {
+  /* Always casts over the whole body above it, the side panel and the strip included, above
+     everything in it. */
+  composes: castsAbove from global;
+  --castFade: none;
+  --castRestOpacity: 1;
+  --castLayer: var(--layerPaneCast);
   display: flex;
   align-items: center;
   justify-content: space-between;

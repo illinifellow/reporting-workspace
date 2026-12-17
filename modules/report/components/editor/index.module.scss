@@ -31,6 +31,10 @@
   .scroller {
     position: relative;
     overflow-y: auto;
+    /* The toolbar and the bar always cast over the text's top and foot; the text draws neither,
+       except a foot that ends on the side panel at the foot of a narrow pane. */
+    --scrollCastStripDisplay: none;
+    --scrollCastFootDisplay: var(--reportTextFootCast, none);
     --scrollCastInsetX: var(--panePadding);
     --scrollCastInsetTop: var(--s2);
     --scrollCastInsetBottom: var(--s2);

@@ -1,6 +1,6 @@
 /*
  * The side panel: a column with no fill, a hairline on its start edge, flush with the pane's right inner edge, from the lower edge of the pane's
- * toolbar (`--reportToolbar` anchor; the body's top without one) down to the info strip's foot line,
+ * toolbar (`--reportToolbar` anchor; the body's top without one) down to the bar's top edge,
  * square at every corner. The pane reserves its column (`--sidePanelWidth`) beside the text; a
  * narrow pane puts it at the foot instead (see the container query at the end).
  * It slides in from the pane edge and fades, and leaves the same way, faster (`data-exiting`, kept
@@ -13,8 +13,9 @@
   position: absolute;
   top: anchor(--reportToolbar bottom, 0px);
   right: 0;
-  // Its foot on the same line as the info strip's foot (the strip stands this far above the bar).
-  bottom: var(--s2);
+  // Its foot on the text column's foot, the bar's top edge, so both columns' bottom casts meet on
+  // one line.
+  bottom: 0;
   display: flex;
   flex-direction: column;
   width: var(--sidePanelWidth);
@@ -111,6 +112,14 @@
     --paneScrollName: none;
     --scrollCastInsetX: var(--s3);
     --scrollCastInsetBottom: var(--s3);
+    /* Its foot is on the bar, which always casts over it. */
+    --scrollCastFootDisplay: none;
+  }
+
+  /* Over a pinned footer (a legend) its foot is not on the bar: the list casts above the footer
+     while more of it lies below. */
+  .body:has(+ .footer) {
+    --scrollCastFootDisplay: block;
   }
 
   /* Pinned under the list and parted from it: a hairline across the body's inset, a full step above
@@ -262,6 +271,8 @@
     }
 
     top: auto;
+    // Its foot on the info strip's foot line (the strip stands this far above the bar).
+    bottom: var(--s2);
     left: 0;
     width: auto;
     height: var(--sidePanelHeight);

@@ -57,6 +57,8 @@
   .change {
     margin: 0;
     font-weight: 400;
+    // A step under the body size: the monospaced face reads larger than the sans around it.
+    font-size: calc(var(--textBody) - 1px);
     font-family: var(--monoFont);
     letter-spacing: var(--monoTracking);
     word-spacing: var(--monoWordSpacing);
