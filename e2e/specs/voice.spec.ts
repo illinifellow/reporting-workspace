@@ -4,6 +4,9 @@
  * writes into the report at the cursor, and an ambiguous request asks "Which one?" and runs the
  * picked choice.
  *
+ * Around the chain: voice is a second way to drive the same steps (open, read, dictate). The tests
+ * prove that a spoken step does what the pressed one does.
+ *
  * Breaks when heard commands stop running, dictated words stop reaching the report, or the
  * workspace stops asking when a request has several meanings.
  */

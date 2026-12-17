@@ -26,12 +26,6 @@ en:
     redrawHint: Draws a new picture for this account and role.
     likeness: Use the generated portrait
   display:
-    reportTheme: Report theme
-    reportThemeDescription: Shows the report in a theme of its own, for example light while the rest of the workspace stays dark.
-    reportThemes:
-      follow: Same as the app
-      light: Light
-      dark: Dark
     textSize: Text size
     textSizeDescription: The size of the text across the workspace.
     textSizes:

@@ -2,6 +2,10 @@
  * @file Working without a network: edits and a signature made offline wait on this computer (the
  * Sync popover lists them), survive a reload, and reach the server once the connection returns.
  *
+ * Resilience: the network is cut in the middle of the chain. The condition imposed is an offline
+ * browser; the chain must still complete, the edit and the signature delivered once the connection
+ * returns, nothing lost on the way.
+ *
  * Breaks when an offline edit or signature is lost, the Sync popover stops showing the real queue,
  * the workspace no longer opens offline, or the queue does not drain when the network is back.
  */

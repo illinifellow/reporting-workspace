@@ -68,12 +68,6 @@ sections:
     width: reading
     blocks:
       - rows:
-          - {
-              kind: action,
-              label: reportTheme,
-              description: reportThemeDescription,
-              control: reportTheme,
-            }
           - kind: choice
             preference: display.textSize
             label: textSize

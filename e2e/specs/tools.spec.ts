@@ -2,6 +2,9 @@
  * @file The workspace's tools around the panes: the command palette finds and runs a command,
  * keyboard shortcuts open and close screens, and every Stats screen renders its charts.
  *
+ * Around the chain: these tools speed the radiologist up but no step of the chain needs them. A
+ * failure here is a broken convenience, never a blocked report.
+ *
  * Breaks when the palette stops listing or running commands, a default shortcut stops working, or
  * a Stats screen fails to load or draws no chart.
  */

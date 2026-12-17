@@ -3,6 +3,10 @@
  * shows and hides the level labels (Shift+O), fills itself with one viewport and back, and puts the
  * prior beside the study or takes it away.
  *
+ * Chain step: reading the case. The viewer is where the radiologist forms the findings the report
+ * states; a study that does not load, or a prior that cannot be put beside it, leaves the report
+ * without its basis.
+ *
  * Breaks when the viewer stops loading a case's studies, the slice counter stops following the
  * keyboard, the level labels no longer draw or hide, the layout toggle stops changing the
  * viewports, or compare stops showing the prior.
@@ -71,7 +75,8 @@ test.describe("viewer", () => {
 
   /**
    * The viewports show the target study (its accession in their corner text), and a case with
-   * priors offers to compare with them.
+   * priors offers to compare with them. Reading starts here: fails when the viewer loads another
+   * study, none, or hides that priors exist.
    */
   test("loads the target and offers its priors", async ({ workspace }) => {
     const viewer = workspace.paneBody("viewer");
@@ -86,7 +91,10 @@ test.describe("viewer", () => {
     ).toHaveCount(detail.priors.length ? 1 : 0);
   });
 
-  /** Shift+J and Shift+U move one slice forward and back; the pane title follows. */
+  /**
+   * Shift+J and Shift+U move one slice forward and back; the pane title follows. The radiologist
+   * reads a series slice by slice; fails when the keys stop moving the slice or the counter lies.
+   */
   test("steps through slices from the keyboard", async ({
     page,
     workspace,
@@ -101,7 +109,10 @@ test.describe("viewer", () => {
     await expect(workspace.viewerTitle).toContainText(/image 2\//);
   });
 
-  /** Shift+O hides the level labels and shows them again. */
+  /**
+   * Shift+O hides the level labels and shows them again. The labels name the spine levels the
+   * findings refer to; fails when they stop drawing or cannot be hidden from an image.
+   */
   test("toggles the level labels", async ({ page, workspace }) => {
     await expect
       .poll(() => labelPixels(page), { timeout: E2E_CONFIG.timeouts.viewer })
@@ -113,7 +124,10 @@ test.describe("viewer", () => {
     await expect.poll(() => labelPixels(page)).toBeGreaterThan(0);
   });
 
-  /** Shift+M fills the viewer with the active viewport and brings the layout back. */
+  /**
+   * Shift+M fills the viewer with the active viewport and brings the layout back. Fails when the
+   * toggle stops changing the viewports or leaves the layout changed.
+   */
   test("fills the viewer with one viewport and back", async ({
     page,
     workspace,
@@ -134,7 +148,10 @@ test.describe("viewer", () => {
     await expect(viewports(viewer)).toHaveCount(before);
   });
 
-  /** Compare puts the latest prior beside the study and takes it away again. */
+  /**
+   * Compare puts the latest prior beside the study and takes it away again. Change since the prior
+   * is part of most reports; fails when compare shows no prior or cannot be turned off.
+   */
   test("compares with the prior", async ({ workspace }) => {
     const viewer = workspace.paneBody("viewer");
     const compare = viewer.getByRole("button", {

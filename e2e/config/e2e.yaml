@@ -1,5 +1,7 @@
 # End-to-end suite configuration, read through e2e/config/index.ts. Secrets never live here:
 # the sign-in passwords come from the environment variables named under `roles`.
+# The workspace under test may share its data with a live server: tests touch only the cases
+# listed under `cases`, never those under `protectedCases`.
 
 # The running workspace the suite drives. `E2E_BASE_URL` overrides it.
 baseUrl: https://localhost:3000

@@ -73,7 +73,7 @@ export const flippedPaneMode = (
   (paneThemes[family] ?? modeOfTheme(appTheme)) === "light" ? "dark" : "light";
 
 /**
- * The action that sets a pane's mode, as the Settings row would.
+ * The action that sets a pane's mode.
  *
  * @param paneThemes - The stored modes.
  * @param family - The pane family.

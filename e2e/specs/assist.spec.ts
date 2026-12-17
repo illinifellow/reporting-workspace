@@ -4,6 +4,10 @@
  * text, and Download PDF hands over the report as a PDF file. The language model is replaced by
  * the suite's deterministic stand-ins (`support/models.ts`).
  *
+ * Chain step: preparing the report. The helpers save time and sit beside the chain, never in it:
+ * the radiologist can type the same text and sign without them, so the language model is replaced
+ * by stand-ins and these tests prove only that a helper's result reaches the report.
+ *
  * Breaks when the conclusion stops reaching the report or the server's history, a review remark
  * cannot be applied, or the PDF download stops producing a PDF of the report.
  */

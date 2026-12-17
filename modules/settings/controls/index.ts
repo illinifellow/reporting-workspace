@@ -4,7 +4,6 @@
 import type { ComponentType } from "react";
 import type { ControlName } from "@/modules/settings/config";
 import { DemoResetControl } from "@/modules/settings/controls/data";
-import { ReportThemeControl } from "@/modules/settings/controls/display";
 import {
   IdentityControl,
   ProfileHandleControl,
@@ -39,7 +38,6 @@ export const SETTINGS_CONTROLS: Readonly<
   profileTitle: ProfileTitleControl,
   profileOrganization: ProfileOrganizationControl,
   profileRole: ProfileRoleControl,
-  reportTheme: ReportThemeControl,
   targetLayout: TargetLayoutControl,
   priorLayout: PriorLayoutControl,
   seriesOrder: SeriesOrderControl,

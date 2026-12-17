@@ -1,9 +1,32 @@
 /**
  * @file Playwright configuration of the end-to-end suite (`yarn e2e`).
  *
- * Drives the running workspace (`e2e.yaml` → `baseUrl`, or `E2E_BASE_URL`) in headless Chrome. The
- * global setup waits for the sign-in page, signs every role in once and resets the demo data, so
- * every run starts from the seed. Three projects: `parallel` holds the tests that own their case and
+ * Purpose: prove that a radiologist's ordinary day works end to end, and that a failure anywhere
+ * else never blocks the core chain: opening a task (`case.spec`), reading the case (`viewer.spec`),
+ * editing and preparing the report (`report.spec`, `history.spec`, `assist.spec`) and signing it
+ * (`sign.spec`). Resilience specs impose one degraded condition each (no network in `offline.spec`,
+ * no planner in `voicecontrol.spec`, a stand-in instead of the language model everywhere) and
+ * require the chain to complete anyway. The tools, voice and exclusive specs cover what sits around
+ * the chain. Not covered: the server's own logic beyond what the screen shows, the clinic's side of
+ * a delivered report, real speech and real model output, browsers other than Chrome.
+ *
+ * Data rules: the workspace under test may share its database and file storage with a live
+ * server, so every write is real. Tests work only in the cases `e2e.yaml` assigns them
+ * (`cases`); every request naming a case under `protectedCases` is aborted by the fixtures;
+ * the demo reset, which rewrites every case and every user's settings, runs only with
+ * `E2E_RESET=1`.
+ *
+ * Workers: the ordered runs use one worker (`--workers=1`). Tests of one user share the server's
+ * settings, presence and the next-unread order, and a slow machine turns parallel waits into
+ * timeouts; one worker makes a failure mean a broken workspace, not a race between tests.
+ *
+ * Sign-in: the server allows a limited number of sign-ins per address and period. The global setup
+ * signs each role in once, from an address of its own, and stores the session as a storage state;
+ * every test starts from it (as `defaultRole`), and only `signin.spec` signs in for real.
+ *
+ * Drives the running workspace (`e2e.yaml` → `baseUrl`, or `E2E_BASE_URL`) in headless Chrome.
+ * The global setup waits for the sign-in page and signs every role in once (the demo reset only
+ * with `E2E_RESET=1`). Three projects: `parallel` holds the tests that own their case and
  * may run side by side; `voice` runs the voice specs one at a time beside them; `exclusive` holds
  * the tests that change what every test shares (the user's settings, the layout, the demo data) and
  * runs after both, one test at a time. Results of a run land in

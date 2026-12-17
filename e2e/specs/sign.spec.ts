@@ -3,6 +3,9 @@
  * draft, signs again, and the next unread case opens by itself; a report failing the sign checks
  * cannot be signed and the reader is told why.
  *
+ * Chain step: signing, the last one. The signature is what the clinic receives; a report that
+ * cannot be signed, or that can be signed while it fails the sign checks, breaks the whole chain.
+ *
  * Breaks when Sign stops putting the case on hold, the countdown or Reopen disappear, a reopened
  * report stays locked, the next case stops opening after a signature, or a report without its
  * required sections can be signed.
@@ -12,6 +15,8 @@ import { expect, test } from "@/e2e/support/fixtures";
 
 /**
  * Sign → on hold with a countdown → Reopen → editable again → Sign → the next unread case opens.
+ * The last step of the chain and the way back from a mistake: fails when Sign stops holding the
+ * case, a reopened report stays locked, or the next case does not open after a signature.
  */
 test("signs, reopens during the hold and signs again", async ({
   page,
@@ -55,7 +60,8 @@ test("signs, reopens during the hold and signs again", async ({
 
 /**
  * A report whose required sections are gone cannot be signed: Sign is disabled and says why, and
- * Undo brings the text back.
+ * Undo brings the text back. Fails when a report without its required sections can be signed, or
+ * the disabled Sign hides the reason in the status-bar hint.
  */
 test("refuses to sign a report that fails the sign checks", async ({
   workspace,
@@ -68,8 +74,8 @@ test("refuses to sign a report that fails the sign checks", async ({
   await workspace.reportButton("Clear the report").click();
   await expect(workspace.editor.getByRole("heading")).toHaveCount(0);
   await expect(sign).toBeDisabled();
-  await expect(sign).toHaveAttribute(
-    "data-hint",
+  await sign.hover();
+  await expect(workspace.statusBar).toContainText(
     /needs a fix before it can be signed/,
   );
   await expect(workspace.reportButton(/things? to check/)).toBeVisible();

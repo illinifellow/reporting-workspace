@@ -2,6 +2,9 @@
  * @file The report editor: the prefilled draft, saving as the reader types (each save a version on
  * the server), the Latin-only filter, section headings and bold from the keyboard and the palette.
  *
+ * Chain step: editing the report. The draft opens prefilled and every keystroke ends up as a
+ * version on the server; this is the text the radiologist signs.
+ *
  * Breaks when a case stops opening with its prefilled report, typed text stops reaching the server
  * as a new version, letters outside Latin get into the report, or formatting stops changing the
  * document's structure.
@@ -16,7 +19,10 @@ const PATIENT = caseOwnedBy("report");
 test.describe.configure({ mode: "default" });
 
 test.describe("report editor", () => {
-  /** The report opens prefilled with its sections, marked as a prefilled draft. */
+  /**
+   * The report opens prefilled with its sections, marked as a prefilled draft. The radiologist edits
+   * the draft rather than typing from nothing; fails when a case opens with an empty or foreign text.
+   */
   test("opens the prefilled report", async ({ workspace, api }) => {
     const row = await workspace.openCase(PATIENT);
     for (const section of ["Exam", "History", "Findings", "Conclusion"])
@@ -27,7 +33,10 @@ test.describe("report editor", () => {
     expect(versions.at(-1)?.kind).toBe("prefill");
   });
 
-  /** Typed text is saved without a Save button: a new version holds it and the case is a draft. */
+  /**
+   * Typed text is saved without a Save button: a new version holds it and the case is a draft. The
+   * radiologist never presses Save, so fails when typed text does not reach the server as a version.
+   */
   test("saves typed text as a new version", async ({ workspace, api }) => {
     const row = await workspace.openCase(PATIENT);
     const before = (await api.versions(row.id)).length;
@@ -42,7 +51,10 @@ test.describe("report editor", () => {
     expect(detail.case.status).toBe("draft");
   });
 
-  /** Letters outside Latin never enter the report; the strip says why. */
+  /**
+   * Letters outside Latin never enter the report; the strip says why. The clinic receives the text
+   * as typed; fails when a stray keyboard layout gets letters into it, or the refusal is silent.
+   */
   test("keeps the report in Latin characters", async ({ page, workspace }) => {
     await workspace.openCase(PATIENT);
     await workspace.typeAtEnd(" Latin");
@@ -54,7 +66,10 @@ test.describe("report editor", () => {
     await expect(workspace.editor).toContainText("Latin");
   });
 
-  /** A paragraph becomes a section heading from the palette; a selected word becomes bold. */
+  /**
+   * A paragraph becomes a section heading from the palette; a selected word becomes bold. The sign
+   * checks read the headings; fails when formatting stops changing the document's structure.
+   */
   test("formats headings and bold text", async ({ page, workspace, api }) => {
     const row = await workspace.openCase(PATIENT);
     const title = `Addendum ${Date.now() % 100000}`;

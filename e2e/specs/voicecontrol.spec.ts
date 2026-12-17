@@ -4,6 +4,10 @@
  * that corrects itself runs as corrected, and with the planner unreachable the local phrases keep
  * working while the rest is marked not understood with the reason.
  *
+ * Resilience: the condition imposed in the last test is an unreachable planner. Voice must keep the
+ * phrases it knows by itself, so a broken model service never takes the hands-free chain away;
+ * signing by voice still waits for a spoken yes.
+ *
  * Breaks when signing by voice stops asking first, "slice three, no, four" goes to three, or a lost
  * connection to the planner silences the phrases voice knows by itself.
  */

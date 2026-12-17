@@ -3,6 +3,10 @@
  * older version; a report changed in two browsers merges or asks which text to keep; a case open in
  * two tabs of one browser is editable in the newest tab only.
  *
+ * Chain step: editing the report, under the conditions that threaten the text: a second browser, a
+ * second tab, an older version brought back. The core chain holds when no edit is lost and only one
+ * place writes at a time.
+ *
  * Breaks when the history stops showing a version's added text, a restore keeps text of a later
  * version, edits made in two places lose either one silently, or two tabs can both write the same
  * report.

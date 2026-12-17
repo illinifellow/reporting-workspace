@@ -2,6 +2,10 @@
  * @file Sign-in: the password decides the role, a wrong password is refused with a plain message,
  * and repeated failures from one address make the next attempt wait.
  *
+ * Chain step: the door before the chain. Every other spec starts signed in from the stored session;
+ * this spec proves the sign-in itself, with a few real attempts, because the server allows only a
+ * limited number per address.
+ *
  * Breaks when the sign-in page stops opening the workspace, opens it under another role than the
  * password names, accepts a wrong password, or lets an address keep guessing without waiting. Each
  * test signs in from an address of its own, so the server's per-address limits never leak between
