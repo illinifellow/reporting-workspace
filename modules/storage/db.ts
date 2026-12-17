@@ -263,3 +263,17 @@ export const writeSetting = async (
   const target = database ?? (await getWorkspaceDatabase());
   await target.settings.put({ key, value, updatedAt: Date.now() });
 };
+
+/**
+ * Forgets settings.
+ *
+ * @param keys - Setting keys.
+ * @param database - Database (defaults to the workspace one).
+ */
+export const deleteSettings = async (
+  keys: string[],
+  database?: WorkspaceDatabase,
+): Promise<void> => {
+  const target = database ?? (await getWorkspaceDatabase());
+  await target.settings.bulkDelete(keys);
+};

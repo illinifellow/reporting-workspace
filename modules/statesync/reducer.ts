@@ -37,6 +37,11 @@ export const stateSyncSlice = createSlice({
       state.data.hydrated = true;
       state.data.offline = action.payload.offline;
     },
+    /** A synced key changed under the modules (another computer, a merge, a settings reset). */
+    KEY_CHANGED: (
+      _state,
+      _action: PayloadAction<{ key: string; value: unknown }>,
+    ) => {},
     /** The server could not be read; the local values stand. */
     HYDRATE_FAILURE: (state, action: PayloadAction<RequestError>) => {
       state.requests.hydrate = "failure";

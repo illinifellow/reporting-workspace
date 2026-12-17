@@ -2,6 +2,7 @@
  * Public surface of the browser storage module.
  */
 export {
+  deleteSettings,
   getWorkspaceDatabase,
   isIndexedDbAvailable,
   readSetting,

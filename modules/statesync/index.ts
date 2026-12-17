@@ -13,8 +13,15 @@
  * sent up; a key with a change waiting goes out from its revision. Without a connection the local
  * values stand.
  *
- * CONFLICTS. A stale answer is a change made on two computers: the newer one by time wins, the
- * other is kept in the key's history (`history:<key>`), and a notice says which stands.
+ * KEPT IN STEP. While the app runs the keys are read from the server again when the window gains
+ * focus, becomes visible or the network returns: a key another computer changed is taken and its
+ * module reads it again; a key the server no longer holds (a settings reset) is forgotten here.
+ *
+ * CONFLICTS. A stale answer is a change made on two computers: the key is merged field by field
+ * against the server value this computer last held (`base:<key>`, `modules/statesync/merge.ts`);
+ * fields changed on one side keep that change, a field changed on both takes the later one by time
+ * (a tie goes to the server), the losing value is kept in the key's history (`history:<key>`), and a
+ * notice says what happened.
  */
 import { call, put } from "redux-saga/effects";
 import { uuidv7 } from "@/modules/keyimage/uuid";
@@ -48,6 +55,13 @@ export const changedAtKeyOf = (key: string): string => `changedAt:${key}`;
  * @returns The IndexedDB key of the values a conflict set aside, newest first.
  */
 export const historyKeyOf = (key: string): string => `history:${key}`;
+
+/**
+ * @param key - A synced key.
+ * @returns The IndexedDB key of the server value this computer last held (the base of a per-field
+ *   merge when another computer changed the key meanwhile).
+ */
+export const baseKeyOf = (key: string): string => `base:${key}`;
 
 /**
  * @param key - A key.

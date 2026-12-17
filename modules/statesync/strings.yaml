@@ -5,5 +5,7 @@ en:
     workstation.shell: Layout
     shortcuts.overrides: Shortcuts
     worklist.view: Worklist view
-  serverWon: "{what} changed on another computer more recently, so that version is in use now. Your earlier change is kept in its history."
-  localWon: "{what} changed here more recently than on another computer, so your version is kept and sent."
+    voice.floating: Voice transcript position
+  serverWon: "{what} changed on two computers. Where both changed the same option, the more recent change from the other computer is in use; your earlier value is kept in the history."
+  localWon: "{what} changed on two computers. Where both changed the same option, your more recent change is kept and sent; the other value is kept in the history."
+  merged: "{what} also changed on another computer. Both sets of changes are combined and saved."

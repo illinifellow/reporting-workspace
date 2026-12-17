@@ -4,6 +4,7 @@
 #   keys          every synced key; a write of one of them goes to the server through the outbound
 #                 journal from the revision this computer holds
 #   historySize   how many values a conflict set aside are kept per key (newest first)
+#   pullIntervalMs shortest gap between two reads of the server's keys while the app runs
 keys:
   - settings.preferences
   - workstation.shell
@@ -11,3 +12,4 @@ keys:
   - worklist.view
   - voice.floating
 historySize: 5
+pullIntervalMs: 5000

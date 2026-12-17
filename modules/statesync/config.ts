@@ -11,6 +11,7 @@ export const STATESYNC_CONFIG = parseConfig(
     .object({
       keys: z.array(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/)).min(1),
       historySize: z.number().int().min(0),
+      pullIntervalMs: z.number().int().min(0),
     })
     .strict(),
   rawStateSyncConfig,

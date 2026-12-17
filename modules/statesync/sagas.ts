@@ -3,8 +3,8 @@
  * changes, settle conflicts between two computers, and forget the local drafts of signed cases.
  */
 import type { UnknownAction } from "@reduxjs/toolkit";
-import type { SagaIterator } from "redux-saga";
-import { call, put, select, takeEvery } from "redux-saga/effects";
+import { eventChannel, type EventChannel, type SagaIterator } from "redux-saga";
+import { call, fork, put, select, take, takeEvery } from "redux-saga/effects";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { apiRequest, ApiRequestError } from "@/modules/http";
 import { DEFAULT_LOCALE, defineStrings, formatUiString } from "@/modules/i18n";
@@ -14,6 +14,7 @@ import { listRows, outboxActions } from "@/modules/outbox";
 import { settingsActions } from "@/modules/settings/reducer";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import {
+  baseKeyOf,
   changedAtKeyOf,
   historyKeyOf,
   queueStateChangeSaga,
@@ -22,9 +23,11 @@ import {
   STATE_WRITE_KIND,
 } from "@/modules/statesync";
 import { STATESYNC_CONFIG } from "@/modules/statesync/config";
+import { mergeFields, sameValue } from "@/modules/statesync/merge";
 import { stateSyncActions } from "@/modules/statesync/reducer";
 import rawStrings from "@/modules/statesync/strings.yaml";
 import {
+  deleteSettings,
   getWorkspaceDatabase,
   isIndexedDbAvailable,
   readSetting,
@@ -58,6 +61,7 @@ const resolveStateSyncStrings = defineStrings<{
   keys: Record<string, string>;
   serverWon: string;
   localWon: string;
+  merged: string;
 }>(rawStrings, "modules/statesync/strings.yaml");
 
 /**
@@ -69,6 +73,26 @@ const REREAD: Readonly<Record<string, (value: unknown) => UnknownAction>> = {
   "shortcuts.overrides": () => shortcutsActions.READ_OVERRIDES(),
   "worklist.view": (value) => worklistActions.VIEW_READ(parseView(value)),
 };
+
+/**
+ * Tells the module owning a key that its value changed under it: the owner's re-read, and
+ * `statesync/KEY_CHANGED` for any module that follows the key generically.
+ *
+ * @param key - A synced key.
+ * @param value - Its value now (`undefined` once forgotten).
+ */
+function* announceSaga(key: string, value: unknown) {
+  const reread = REREAD[key];
+  if (reread) yield put(reread(value));
+  yield put(stateSyncActions.KEY_CHANGED({ key, value }));
+}
+
+/**
+ * The server revision of each key this window last showed its modules, so a pull tells a window
+ * whose modules still show an older value even when another window of this browser already stored
+ * the newer one.
+ */
+const shownRevisions = new Map<string, number>();
 
 /** @returns The keys a state change waits for in the journal. */
 function* waitingKeysSaga(): SagaIterator<Set<string>> {
@@ -89,6 +113,7 @@ function* waitingKeysSaga(): SagaIterator<Set<string>> {
 function* adoptSaga(entry: Omit<ServerEntry, "key"> & { key: string }) {
   yield call(writeSetting, entry.key, entry.value);
   yield call(writeSetting, revisionKeyOf(entry.key), entry.revision);
+  yield call(writeSetting, baseKeyOf(entry.key), entry.value);
   yield call(
     writeSetting,
     changedAtKeyOf(entry.key),
@@ -115,12 +140,62 @@ function* keepInHistorySaga(key: string, value: unknown, changedAt: number) {
 }
 
 /**
- * Brings every synced key in line with the server before the modules read them:
+ * Brings every synced key in line with the server, by one rule at start and on every later pull:
  * - a change of the key waits in the journal: it goes out from its revision, nothing else;
  * - the server holds the key: its value is taken when this computer's revision differs or it has
  *   no value, so an empty browser never overwrites the server;
- * - only this computer holds it: it is sent up.
- * Without a connection the local values stand (`offline`).
+ * - the server does not hold a key this computer took from it before (it has a revision): the
+ *   server's settings were reset, so the key is forgotten here instead of being sent back up;
+ * - only this computer holds it and it never reached the server: it is sent up.
+ *
+ * @param announce - Whether each key that changed is announced to its module (later pulls; at
+ *   start the modules read after hydration anyway).
+ * @returns The keys that changed here.
+ */
+export function* reconcileSaga(announce: boolean): SagaIterator<string[]> {
+  const { entries }: { entries: ServerEntry[] } = yield call(
+    apiRequest,
+    STATE_PATH,
+  );
+  const server = new Map(entries.map((entry) => [entry.key, entry]));
+  const waiting: Set<string> = yield call(waitingKeysSaga);
+  const changed: string[] = [];
+  for (const key of STATESYNC_CONFIG.keys) {
+    if (waiting.has(key)) continue;
+    const entry = server.get(key);
+    const local: unknown = yield call(readSetting, key);
+    const revision: unknown = yield call(readSetting, revisionKeyOf(key));
+    if (entry) {
+      const shown = shownRevisions.get(key);
+      shownRevisions.set(key, entry.revision);
+      if (revision === entry.revision && local !== undefined) {
+        if (announce && shown !== entry.revision) changed.push(key);
+        continue;
+      }
+      yield call(adoptSaga, entry);
+      if (!sameValue(local, entry.value)) changed.push(key);
+    } else if (typeof revision === "number" && revision > 0) {
+      yield call(deleteSettings, [
+        key,
+        revisionKeyOf(key),
+        changedAtKeyOf(key),
+        baseKeyOf(key),
+      ]);
+      if (local !== undefined) changed.push(key);
+    } else if (local !== undefined)
+      yield call(queueStateChangeSaga, key, local);
+  }
+  if (announce)
+    for (const key of changed) {
+      const value: unknown = yield call(readSetting, key);
+      yield call(announceSaga, key, value);
+    }
+  return changed;
+}
+
+/**
+ * Brings every synced key in line with the server before the modules read them
+ * ({@link reconcileSaga}). Without a connection the local values stand (`offline`).
  */
 export function* hydrateSaga(): SagaIterator {
   yield put(stateSyncActions.HYDRATE());
@@ -129,23 +204,7 @@ export function* hydrateSaga(): SagaIterator {
     return;
   }
   try {
-    const { entries }: { entries: ServerEntry[] } = yield call(
-      apiRequest,
-      STATE_PATH,
-    );
-    const server = new Map(entries.map((entry) => [entry.key, entry]));
-    const waiting: Set<string> = yield call(waitingKeysSaga);
-    for (const key of STATESYNC_CONFIG.keys) {
-      if (waiting.has(key)) continue;
-      const entry = server.get(key);
-      const local: unknown = yield call(readSetting, key);
-      if (entry) {
-        const revision: unknown = yield call(readSetting, revisionKeyOf(key));
-        if (revision !== entry.revision || local === undefined)
-          yield call(adoptSaga, entry);
-      } else if (local !== undefined)
-        yield call(queueStateChangeSaga, key, local);
-    }
+    yield call(reconcileSaga, false);
     yield put(stateSyncActions.HYDRATE_SUCCESS({ offline: false }));
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 0) {
@@ -158,41 +217,112 @@ export function* hydrateSaga(): SagaIterator {
 }
 
 /**
- * Settles a change the server refused as stale: the newer of the two by time stands, the other is
- * kept in the key's history, and a notice says which.
+ * Reads the server's keys again while the app runs, so a change made on another computer (or a
+ * settings reset) shows here without a reload. Failures leave the local values standing.
+ */
+export function* pullSaga(): SagaIterator {
+  if (!isIndexedDbAvailable()) return;
+  const hydrated: boolean = yield select(
+    (state: { statesync?: { data: { hydrated: boolean } } }) =>
+      state.statesync?.data.hydrated ?? false,
+  );
+  if (!hydrated) return;
+  try {
+    yield call(reconcileSaga, true);
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 0) return;
+    logger.error("state pull failed", {}, error);
+  }
+}
+
+/** @returns A channel of the moments the keys are read again: focus, visible page, network back. */
+const pullTriggers = (): EventChannel<true> =>
+  eventChannel((emit) => {
+    const onTrigger = () => emit(true);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") emit(true);
+    };
+    window.addEventListener("focus", onTrigger);
+    window.addEventListener("online", onTrigger);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onTrigger);
+      window.removeEventListener("online", onTrigger);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  });
+
+/**
+ * Pulls on every trigger, at most once per `pullIntervalMs`, one pull at a time.
+ */
+export function* pullLoopSaga(): SagaIterator {
+  if (typeof window === "undefined") return;
+  const channel: EventChannel<true> = yield call(pullTriggers);
+  let lastPullAt = 0;
+  try {
+    while (true) {
+      yield take(channel);
+      if (Date.now() - lastPullAt < STATESYNC_CONFIG.pullIntervalMs) continue;
+      lastPullAt = Date.now();
+      yield call(pullSaga);
+    }
+  } finally {
+    channel.close();
+  }
+}
+
+/**
+ * Settles a change the server refused as stale: the key is merged field by field against the server
+ * value this computer last held ({@link mergeFields}); the merge is stored here, sent from the
+ * server's revision when it differs from the server's value, the losing value of a field changed on
+ * both computers is kept in the key's history, and a notice says what happened.
  *
  * @param result - The stale answer, with the server's value and time.
  */
-function* settleConflictSaga(
+export function* settleConflictSaga(
   result: Extract<StateResult, { status: "stale" }>,
 ): SagaIterator {
   const { key } = result;
   const localValue: unknown = yield call(readSetting, key);
   const localChangedAt: unknown = yield call(readSetting, changedAtKeyOf(key));
+  const base: unknown = yield call(readSetting, baseKeyOf(key));
   const serverChangedAt = Date.parse(result.updatedAt) || 0;
   const localTime = typeof localChangedAt === "number" ? localChangedAt : 0;
+  const merge = mergeFields(
+    base,
+    localValue,
+    result.value,
+    localTime,
+    serverChangedAt,
+  );
+  if (merge.ourLoss) yield call(keepInHistorySaga, key, localValue, localTime);
+  if (merge.theirLoss)
+    yield call(keepInHistorySaga, key, result.value, serverChangedAt);
+  yield call(writeSetting, key, merge.value);
+  yield call(writeSetting, revisionKeyOf(key), result.revision);
+  yield call(writeSetting, baseKeyOf(key), result.value);
+  shownRevisions.set(key, result.revision);
+  if (!sameValue(merge.value, result.value))
+    yield call(queueStateChangeSaga, key, merge.value);
+  else
+    yield call(
+      writeSetting,
+      changedAtKeyOf(key),
+      Math.max(localTime, serverChangedAt),
+    );
+  if (!sameValue(merge.value, localValue))
+    yield call(announceSaga, key, merge.value);
   const strings = resolveStateSyncStrings(DEFAULT_LOCALE);
   const what = strings.keys[key] ?? key;
-  if (serverChangedAt >= localTime) {
-    yield call(keepInHistorySaga, key, localValue, localTime);
-    yield call(adoptSaga, result);
-    const reread = REREAD[key];
-    if (reread) yield put(reread(result.value));
-    yield put(
-      noticesActions.SHOW({
-        kind: "info",
-        message: formatUiString(strings.serverWon, { what }),
-      }),
-    );
-    return;
-  }
-  yield call(keepInHistorySaga, key, result.value, serverChangedAt);
-  yield call(writeSetting, revisionKeyOf(key), result.revision);
-  yield call(queueStateChangeSaga, key, localValue);
+  const message = merge.ourLoss
+    ? strings.serverWon
+    : merge.theirLoss
+      ? strings.localWon
+      : strings.merged;
   yield put(
     noticesActions.SHOW({
       kind: "info",
-      message: formatUiString(strings.localWon, { what }),
+      message: formatUiString(message, { what }),
     }),
   );
 }
@@ -206,10 +336,19 @@ function* settleConflictSaga(
 export function* stateSentSaga(action: ReturnType<typeof outboxActions.SENT>) {
   if (action.payload.item.kind !== STATE_WRITE_KIND) return;
   const { results } = action.payload.result as { results: StateResult[] };
+  const { changes } = action.payload.body as {
+    changes: { id: string; value: unknown }[];
+  };
+  const sent = new Map(changes.map((change) => [change.id, change.value]));
   try {
     for (const result of results)
       if (result.status === "stale") yield call(settleConflictSaga, result);
-      else yield call(writeSetting, revisionKeyOf(result.key), result.revision);
+      else {
+        shownRevisions.set(result.key, result.revision);
+        yield call(writeSetting, revisionKeyOf(result.key), result.revision);
+        if (sent.has(result.id))
+          yield call(writeSetting, baseKeyOf(result.key), sent.get(result.id));
+      }
   } catch (error) {
     logger.error("user state answer could not be kept", {}, error);
   }
@@ -253,6 +392,7 @@ function* signedCasesSaga(
 
 /** @returns The module's watchers. */
 export const stateSyncEffects = () => [
+  fork(pullLoopSaga),
   takeEvery(outboxActions.SENT.type, stateSentSaga),
   takeEvery(
     [

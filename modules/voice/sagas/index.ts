@@ -15,6 +15,7 @@ import {
 import { logger } from "@/modules/logger";
 import { settingsActions } from "@/modules/settings/reducer";
 import { writeSyncedSaga } from "@/modules/statesync";
+import { stateSyncActions } from "@/modules/statesync/reducer";
 import { readSetting } from "@/modules/storage";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { VOICE_CONFIG } from "@/modules/voice/config";
@@ -101,7 +102,16 @@ export const voiceEffects = () => [
   fork(listenWatcherSaga),
   fork(understandWatcherSaga),
   takeEvery(voiceActions.HEARD.type, bargeInSaga),
-  takeLatest(workstationActions.START.type, readFloatingSaga),
+  // Read again once the synced keys are in line with the server, and whenever the spot changed on
+  // another computer.
+  takeLatest(
+    (action: { type: string; payload?: { key?: string } }) =>
+      action.type === workstationActions.START.type ||
+      action.type === stateSyncActions.HYDRATE_SUCCESS.type ||
+      (action.type === stateSyncActions.KEY_CHANGED.type &&
+        action.payload?.key === VOICE_CONFIG.floating.stateKey),
+    readFloatingSaga,
+  ),
   ...sessionEffects(),
   ...helpEffects(),
   takeLatest(voiceActions.FLOATING_DROPPED.type, writeFloatingSaga),

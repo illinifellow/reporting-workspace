@@ -9,12 +9,18 @@ import * as http from "@/modules/http";
 import { listRows } from "@/modules/outbox";
 import { outboxActions } from "@/modules/outbox";
 import {
+  baseKeyOf,
+  changedAtKeyOf,
   historyKeyOf,
   revisionKeyOf,
   STATE_WRITE_KIND,
   writeSyncedSaga,
 } from "@/modules/statesync";
-import { hydrateSaga, stateSentSaga } from "@/modules/statesync/sagas";
+import {
+  hydrateSaga,
+  reconcileSaga,
+  stateSentSaga,
+} from "@/modules/statesync/sagas";
 import {
   getWorkspaceDatabase,
   readSetting,
@@ -140,7 +146,7 @@ describe("two computers", () => {
   const staleAnswer = (updatedAt: string) =>
     outboxActions.SENT({
       item: { kind: STATE_WRITE_KIND } as never,
-      body: {},
+      body: { changes: [] },
       result: {
         results: [
           {
@@ -189,6 +195,120 @@ describe("two computers", () => {
     expect(await readSetting(historyKeyOf(PREFS))).toEqual([
       expect.objectContaining({ value: { from: "other" } }),
     ]);
+  });
+});
+
+describe("per-field merge", () => {
+  const stale = (value: unknown, updatedAt: string) =>
+    outboxActions.SENT({
+      item: { kind: STATE_WRITE_KIND } as never,
+      body: { changes: [] },
+      result: {
+        results: [
+          {
+            id: "x",
+            key: PREFS,
+            status: "stale",
+            revision: 7,
+            value,
+            updatedAt,
+          },
+        ],
+      },
+    });
+
+  /** Two computers changing different options must both keep their change, with no history entry. */
+  it("combines changes to different options and sends the result", async () => {
+    await writeSetting(baseKeyOf(PREFS), {
+      display: { textSize: "medium", theme: "dark" },
+    });
+    await writeSetting(PREFS, {
+      display: { textSize: "large", theme: "dark" },
+    });
+    await writeSetting(
+      changedAtKeyOf(PREFS),
+      Date.parse("2026-12-16T09:00:00Z"),
+    );
+    const dispatched = await run(
+      stateSentSaga,
+      stale(
+        {
+          display: { textSize: "medium", theme: "light" },
+          panes: { report: { theme: "light" } },
+        },
+        "2026-12-16T10:00:00Z",
+      ),
+    );
+    const merged = {
+      display: { textSize: "large", theme: "light" },
+      panes: { report: { theme: "light" } },
+    };
+    expect(await readSetting(PREFS)).toEqual(merged);
+    expect(await readSetting(historyKeyOf(PREFS))).toBeUndefined();
+    expect(await waitingChanges()).toEqual([
+      expect.objectContaining({ key: PREFS, baseRevision: 7 }),
+    ]);
+    expect(dispatched.map((action) => action.type)).toEqual(
+      expect.arrayContaining([
+        "settings/READ_PREFERENCES",
+        "statesync/KEY_CHANGED",
+        "notices/SHOW",
+      ]),
+    );
+  });
+
+  /** An applied change becomes the base of the next merge. */
+  it("keeps the applied value as the merge base", async () => {
+    await run(
+      stateSentSaga,
+      outboxActions.SENT({
+        item: { kind: STATE_WRITE_KIND } as never,
+        body: { changes: [{ id: "a", key: PREFS, value: { v: 1 } }] },
+        result: {
+          results: [{ id: "a", key: PREFS, status: "applied", revision: 2 }],
+        },
+      }),
+    );
+    expect(await readSetting(baseKeyOf(PREFS))).toEqual({ v: 1 });
+    expect(await readSetting(revisionKeyOf(PREFS))).toBe(2);
+  });
+});
+
+describe("while running", () => {
+  /** A change made on another computer must show here without a reload. */
+  it("takes and announces a key another computer changed", async () => {
+    await writeSetting(PREFS, { display: { textSize: "medium" } });
+    await writeSetting(revisionKeyOf(PREFS), 2);
+    apiRequest.mockResolvedValueOnce({
+      entries: [
+        {
+          key: PREFS,
+          value: { display: { textSize: "large" } },
+          revision: 3,
+          updatedAt: "2026-12-16T10:00:00.000Z",
+        },
+      ],
+    });
+    const dispatched = await run(reconcileSaga, true);
+    expect(await readSetting(PREFS)).toEqual({
+      display: { textSize: "large" },
+    });
+    expect(dispatched.map((action) => action.type)).toEqual([
+      "settings/READ_PREFERENCES",
+      "statesync/KEY_CHANGED",
+    ]);
+  });
+
+  /** A settings reset on the server must not be undone by the values this browser still holds. */
+  it("forgets a key the server no longer holds instead of sending it back", async () => {
+    await writeSetting(PREFS, { display: { textSize: "large" } });
+    await writeSetting(revisionKeyOf(PREFS), 4);
+    await writeSetting(baseKeyOf(PREFS), { display: { textSize: "large" } });
+    apiRequest.mockResolvedValueOnce({ entries: [] });
+    await run(hydrateSaga);
+    expect(await readSetting(PREFS)).toBeUndefined();
+    expect(await readSetting(revisionKeyOf(PREFS))).toBeUndefined();
+    expect(await waitingChanges()).toEqual([]);
   });
 });
 
