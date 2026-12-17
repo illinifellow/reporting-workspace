@@ -42,12 +42,10 @@
     }
   }
 
-  /* The shared search box, at the toolbar's dense text size, across the row. */
+  /* The shared search field, across the row. */
   .search {
     flex: 1 1 calc(var(--u) * 80);
     max-width: none;
-    --textFieldFontSize: var(--textMeta);
-    --textFieldGlyphSize: calc(var(--u) * 7);
   }
 
   .body {

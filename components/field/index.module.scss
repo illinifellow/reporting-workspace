@@ -1,0 +1,271 @@
+/**
+ * field: the single-line text control.
+ *
+ * The box is a row laid out in reverse, so the input stays the flex item that grows while the
+ * glyph, the clear button, the unit and the buttons sit over it absolutely. Every inset comes off
+ * two measures: the text inset (`--fieldTextInset`, wider by a glyph and a gap when a glyph leads)
+ * and the action lane (`--fieldActionLane`, one compact control square).
+ */
+.field {
+  // The field's own role tokens, resolved from the workstation's.
+  --fieldFontSize: var(--textControl);
+  --fieldFontFamily: var(--monoFont);
+  --fieldBgColor: var(--fieldColor);
+  --fieldBorderColor: var(--lineColor);
+  --fieldBorderHoverColor: var(--accentColor);
+  --fieldPlaceholderColor: color-mix(
+    in srgb,
+    var(--mutedTextColor),
+    transparent 45%
+  );
+
+  display: flex;
+  flex-direction: column;
+
+  .box {
+    transition: opacity var(--durationFast);
+
+    // A read-only value is shown at full strength: it is there to be read.
+    &:has(> .inputControl:read-only) {
+      opacity: var(--opacityVisible);
+    }
+  }
+
+  .label {
+    color: var(--secondaryTextColor);
+  }
+
+  &._input {
+    .box {
+      display: flex;
+      position: relative;
+      flex-direction: row-reverse;
+      --fieldActionLane: var(--controlHeightCompact);
+      --fieldTextInset: var(--s2);
+    }
+
+    .box._withIcon {
+      --fieldTextInset: calc(var(--s2) * 2 + var(--iconSize));
+    }
+
+    // With an action button the clear button steps one lane inward.
+    .box._withAction .close {
+      right: calc(0.25rem + var(--fieldActionLane));
+    }
+
+    .action {
+      position: absolute;
+      top: 50%;
+      right: 0.25rem;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--fieldActionLane);
+      height: var(--fieldActionLane);
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      color: currentColor;
+      cursor: pointer;
+      opacity: var(--opacityQuiet);
+      transition:
+        opacity var(--durationFast),
+        color var(--durationFast);
+
+      svg {
+        font-size: var(--iconButtonGlyph);
+      }
+
+      &:hover {
+        opacity: var(--opacityVisible);
+      }
+
+      &._active,
+      &:focus-visible {
+        opacity: var(--opacityVisible);
+        color: var(--accentColor);
+      }
+
+      &:disabled {
+        opacity: var(--opacityDimmed);
+        cursor: default;
+      }
+    }
+
+    // An inert accept button keeps its place, dimmed, with no accent.
+    .accept {
+      &[aria-disabled="true"] {
+        opacity: var(--opacityDimmed);
+        cursor: default;
+        color: currentColor;
+      }
+    }
+
+    .box._withAction .accept {
+      right: calc(0.25rem + var(--fieldActionLane));
+    }
+
+    // The offered value reads as text waiting to be taken, stronger than a placeholder.
+    .box._suggesting .inputControl::placeholder {
+      color: var(--fieldSuggestionColor, var(--fieldPlaceholderColor));
+    }
+
+    .box._suggesting .inputControl:read-only::placeholder {
+      opacity: var(--opacityDimmed);
+    }
+
+    .close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: 50%;
+      left: unset;
+      right: 0.25rem;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      width: 1.75rem;
+      height: 1.75rem;
+
+      svg {
+        font-size: 2rem;
+        color: var(--secondaryTextColor) !important;
+      }
+    }
+  }
+
+  .error {
+    margin-top: var(--s1);
+    color: var(--errorColor);
+    font-size: var(--textMeta);
+    line-height: 1rem;
+  }
+}
+
+// The leading glyph, centred on the box and muted until the input has focus.
+._input .box > svg {
+  position: absolute;
+  top: 50%;
+  left: var(--s2);
+  transform: translateY(-50%);
+  font-size: var(--iconSize);
+  color: var(--mutedTextColor) !important;
+  cursor: pointer;
+}
+
+._input .box._withIcon .inputControl {
+  padding-left: var(--fieldTextInset) !important;
+}
+
+// The unit: an invisible copy of the value pushes the unit to just after the typed text.
+._input .box > .unit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding-left: calc(var(--fieldTextInset) + 0.0625rem);
+  overflow: hidden;
+  white-space: pre;
+  font-size: var(--fieldFontSize);
+  font-family: var(--fieldFontFamily);
+  font-weight: normal;
+  line-height: normal;
+  color: var(--mutedTextColor);
+  pointer-events: none;
+  user-select: none;
+
+  .unitText {
+    visibility: hidden;
+    margin-inline-end: var(--fieldUnitGap);
+  }
+}
+
+._input .box._withUnit {
+  --fieldUnitGap: 0.5ch;
+  --fieldUnitLane: calc(var(--fieldUnitGap) + var(--fieldUnitChars) * 1ch);
+}
+
+._input .box._withAction .inputControl {
+  padding-right: calc(1.75rem + var(--fieldActionLane));
+}
+
+._input .box._withUnit .inputControl {
+  padding-right: calc(1.75rem + var(--fieldUnitLane));
+}
+
+._input .box._withUnit._withAction .inputControl {
+  padding-right: calc(1.75rem + var(--fieldActionLane) + var(--fieldUnitLane));
+}
+
+// A suggestion shows only in the empty input, where no unit is drawn.
+._input .box._withUnit._suggesting .inputControl {
+  padding-right: 1.75rem;
+}
+
+._input .box._withUnit._withAction._suggesting .inputControl {
+  padding-right: calc(1.75rem + var(--fieldActionLane));
+}
+
+.inputControl {
+  appearance: none;
+  display: block;
+  margin: 0;
+  width: 100%;
+  border: 0.0625rem solid var(--fieldBorderColor);
+  border-radius: var(--radiusControl);
+  background-color: var(--fieldBgColor);
+  color: var(--textColor);
+  font-size: var(--fieldFontSize);
+  font-family: var(--fieldFontFamily);
+  transition:
+    opacity var(--durationFast),
+    var(--themeTransition);
+  flex-grow: 1;
+  align-self: stretch;
+  box-sizing: border-box;
+  height: var(--controlHeightCompact);
+  padding: 0 var(--s2);
+  padding-left: var(--fieldTextInset);
+  padding-right: 1.75rem;
+
+  &::placeholder {
+    color: var(--fieldPlaceholderColor);
+    opacity: 1;
+  }
+
+  &:not(:disabled):not(:read-only):hover {
+    border-color: var(--fieldBorderHoverColor);
+  }
+
+  &:focus {
+    outline: 0.0625rem solid var(--accentColor);
+  }
+
+  // The leading glyph follows the input it precedes in the reversed row.
+  &:focus + svg {
+    color: var(--accentColor) !important;
+  }
+}
+
+._error {
+  .inputControl {
+    border-color: var(--errorColor);
+  }
+
+  .inputControl:not(:disabled):not(:read-only):hover {
+    border-color: var(--errorColor);
+  }
+
+  .inputControl:focus {
+    outline-color: var(--errorColor);
+  }
+}

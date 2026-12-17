@@ -31,7 +31,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import ActionMenu, { type MenuEntry } from "@/components/actionmenu";
+import Menu, { type MenuItem } from "@/components/menu";
 import styles from "@/components/foldbar/index.module.scss";
 
 /**
@@ -171,7 +171,7 @@ export interface FoldableAction extends FoldableCommon {
 
 /** Controls that stand and fold as one, listed in the menu as `menuEntries` (a choice opens a side sheet). */
 export interface FoldableGroup extends FoldableCommon {
-  menuEntries: MenuEntry[];
+  menuEntries: MenuItem[];
 }
 
 /** A control that may fold: a single action or a group. */
@@ -197,7 +197,7 @@ export interface FoldingBarProps {
   /** Extra class on the overflow trigger. */
   menuClassName?: string;
   /** Entries the menu carries at every width (the surface's secondary actions); none by default. */
-  menuEntries?: MenuEntry[];
+  menuEntries?: MenuItem[];
   /** ARIA role of the row (`toolbar`). */
   role?: string;
   /** Accessible name of the row. */
@@ -246,7 +246,7 @@ export const FoldingBar = ({
     ...foldable
       .filter(({ id }) => folded.has(id))
       .flatMap(
-        (control): MenuEntry[] =>
+        (control): MenuItem[] =>
           control.menuEntries ?? [
             {
               id: control.id,
@@ -260,13 +260,13 @@ export const FoldingBar = ({
       ),
   ];
   const menu = entries.length > 0 && (
-    <ActionMenu
+    <Menu
       className={menuClassName}
       align={menuSide}
       ariaLabel={menuLabel}
       hint={menuHint}
       emptyHint={menuHint}
-      entries={entries}
+      items={entries}
     />
   );
   const pinnedGroup = (side: "start" | "end") => {

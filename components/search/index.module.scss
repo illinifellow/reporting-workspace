@@ -1,0 +1,9 @@
+// The search field's base, whatever row it joins: it may shrink to nothing and never widens past a
+// readable line. The row's control height and its share of the row's width arrive as a class.
+.search {
+  width: 100%;
+  // A text input's intrinsic `size` is a flex item's automatic minimum; without this floor removed
+  // the field refuses to shrink and pushes a narrow row past its host.
+  min-width: 0;
+  max-width: 20rem;
+}

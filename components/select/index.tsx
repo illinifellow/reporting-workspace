@@ -43,11 +43,7 @@ import {
   type SVGProps,
 } from "react";
 import { LuChevronDown } from "react-icons/lu";
-import {
-  MenuEntryButton,
-  MenuSheet,
-  type ChoiceEntry,
-} from "@/components/actionmenu";
+import { MenuRow, MenuSurface, type MenuChoiceItem } from "@/components/menu";
 import { useDwellHint } from "@/components/dwellhint";
 import { usePresence } from "@/components/presence";
 import styles from "@/components/select/index.module.scss";
@@ -226,7 +222,7 @@ const SelectInTree = ({
       {presence.mounted && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false}>
-            <MenuSheet
+            <MenuSurface
               ref={sheetRef}
               {...presence.exitProps}
               {...getFloatingProps({
@@ -238,7 +234,7 @@ const SelectInTree = ({
                 <OptionButton
                   key={option.value}
                   option={option}
-                  chosen={chosenIndex === index}
+                  active={chosenIndex === index}
                   highlighted={highlighted === index}
                   rowRef={(row) => void (rowsRef.current[index] = row)}
                   itemProps={getItemProps({
@@ -251,7 +247,7 @@ const SelectInTree = ({
                   style={colourOf(option)}
                 />
               ))}
-            </MenuSheet>
+            </MenuSurface>
           </FloatingFocusManager>
         </FloatingPortal>
       )}
@@ -285,9 +281,9 @@ const OptionButton = ({
   itemProps: Record<string, unknown>;
   style?: CSSProperties;
 }) => (
-  <MenuEntryButton
+  <MenuRow
     ref={rowRef}
-    chosen={chosen}
+    active={chosen}
     {...useDwellHint(option.hint)}
     {...itemProps}
     aria-disabled={option.disabled || undefined}
@@ -298,7 +294,7 @@ const OptionButton = ({
     style={style}
   >
     {option.label}
-  </MenuEntryButton>
+  </MenuRow>
 );
 
 /**
@@ -333,7 +329,7 @@ export const selectChoiceEntry = ({
   options: readonly SelectOption[];
   value: string | null;
   onChange: (value: string) => void;
-}): ChoiceEntry => ({
+}): MenuChoiceItem => ({
   id,
   label,
   icon,

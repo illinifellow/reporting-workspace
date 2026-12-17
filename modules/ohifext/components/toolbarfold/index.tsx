@@ -12,7 +12,7 @@
 import { useSystem, useToolbar } from "@ohif/core";
 import { Icons } from "@ohif/ui-next";
 import { useLayoutEffect, useRef, useState } from "react";
-import ActionMenu, { type MenuEntry } from "@/components/actionmenu";
+import Menu, { type MenuItem } from "@/components/menu";
 import styles from "@/modules/ohifext/components/toolbarfold/index.module.scss";
 
 /** Sub-pixel slack, px, so a rounded top is not read as a wrap. */
@@ -93,7 +93,7 @@ export const ToolbarFold = ({
   }, [orderKey, folded.length]);
   const look = (id: string): ButtonLook => toolbarService.getButtonProps(id);
   const run = (itemId: string) => onInteraction({ itemId });
-  const entries: MenuEntry[] = folded.map((id) => {
+  const entries: MenuItem[] = folded.map((id) => {
     const button = look(id);
     const icon = button.icon ? (
       <Icons.ByName name={button.icon} className={styles.glyph} />
@@ -140,7 +140,7 @@ export const ToolbarFold = ({
       data-toolbar-fold={folded.length > 0}
     >
       {entries.length ? (
-        <ActionMenu entries={entries} ariaLabel={label} hint={tooltip} />
+        <Menu items={entries} ariaLabel={label} hint={tooltip} />
       ) : null}
     </span>
   );

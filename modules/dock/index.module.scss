@@ -249,7 +249,10 @@
     // change inside one, so the outgoing pane's snapshot cross-fades with its corners intact
     // and nothing of the pane has to outlive the state that fed it.
     opacity: 1;
-    transition: opacity var(--durationFast) var(--easeStandard);
+    // A host may slow the dissolve and hold it back (`--paneEnterTime`, `--paneEnterDelay`), e.g.
+    // until its ground has settled.
+    transition: opacity var(--paneEnterTime, var(--durationFast))
+      var(--easeStandard) var(--paneEnterDelay, 0s);
     // The timing (`pages/styles.scss`) is written against this class, so no pane name is
     // ever enumerated in CSS. A class costs nothing while the box is unnamed.
     view-transition-class: pane;

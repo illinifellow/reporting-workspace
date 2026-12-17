@@ -7,6 +7,7 @@
  * so every pane keeps its state while Settings is open. What each pane holds is the page's
  * business (`contents`); so are extra status-bar segments.
  */
+import { selectOpenCaseId } from "@/modules/case/selectors";
 import { useEffect, useRef, type ReactNode } from "react";
 import { DwellHintProvider } from "@/components/dwellhint";
 import { usePresence } from "@/components/presence";
@@ -75,6 +76,7 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   // The global preloader (`modules/boot`) covers the window until the workspace is ready; the shell
   // stays hidden under it, so no half-drawn frame is ever painted.
   const ready = useAppSelector(selectWorkspaceReady);
+  const caseOpen = useAppSelector(selectOpenCaseId) !== null;
   const dockRef = useRef<HTMLDivElement>(null);
   useKeyboardLayer();
   useDesktopMenu();
@@ -86,7 +88,12 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
     dispatch(workstationActions.START());
   }, [dispatch]);
   return (
-    <div className={styles.workstation} data-booting={ready ? undefined : true}>
+    <div
+      className={styles.workstation}
+      data-booting={ready ? undefined : true}
+      // While a case is open the ground is plain: the reading surface carries no wash.
+      data-ground={caseOpen ? "flat" : undefined}
+    >
       <Rail />
       <main className={styles.stage}>
         {/* THE DOCK STAYS LAID OUT UNDER A SCREEN, so every pane keeps its size and state; `inert`

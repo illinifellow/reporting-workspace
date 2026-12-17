@@ -1,0 +1,182 @@
+// The single source of truth for every dropdown/menu/popover surface in the app:
+// a portalled, elevated panel of rows. Any floating action list — overflow "⋮"
+// menus, an avatar dropdown, a sort-field picker — renders through `.surface`
+// and `.row` so the whole app speaks one menu visual language. Dark IDE density,
+// hairline edge, shallow elevation. Consumer-specific triggers style themselves
+// at the call site; only the panel and its rows live here.
+// The default "⋮" kebab trigger reads as a light BARE GLYPH, not a filled button
+// box: no backing plate, no border and no padded box — the trigger hugs the glyph
+// so it sits neatly beside a status chip in a row instead of towering over it. The
+// only hover cue is the glyph colour brightening, never a background wash.
+// Consumers that want a different trigger pass their own node/className.
+.menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+  color: var(--secondaryTextColor);
+  cursor: pointer;
+
+  &:not(:disabled):not([aria-disabled="true"]):hover,
+  &[aria-expanded="true"] {
+    color: var(--textColor);
+  }
+
+  // An empty menu has nothing to open: the glyph stays put but dims to the shared
+  // disabled tone and refuses the pointer, so it reads as "present but empty"
+  // rather than a live control. No hover brighten (excluded above), no plate.
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: var(--opacityDimmed);
+    cursor: not-allowed;
+  }
+
+  // The glyph every icon button in the workspace carries, so a menu trigger never draws its
+  // three dots a size apart from the toolbar buttons beside it.
+  svg {
+    // A call site may size the trigger's glyph; the default is the toolbar measure.
+    width: var(--menuTriggerGlyphSize, var(--iconButtonGlyph));
+    height: var(--menuTriggerGlyphSize, var(--iconButtonGlyph));
+  }
+}
+
+// Top level: a portalled subtree. The panel is rendered into `body` by
+// `FloatingPortal`, so it is never a descendant of the trigger above.
+// The elevated panel. Positioned by @floating-ui via inline styles when portalled;
+// this owns only its look. A hairline edge defines it and a soft, shallow shadow
+// lifts it off the content — no heavy drop shadow.
+.surface {
+  z-index: var(--layerPopover);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  gap: var(--s1);
+  min-width: calc(var(--u) * 80);
+  padding: var(--s1);
+  overflow-y: auto;
+  border-radius: var(--radiusTile);
+  background-color: var(--floatingColor);
+  backdrop-filter: var(--floatingBlur);
+  // A MENU OPENS OVER WHATEVER RAISED IT, on the floating surface every popover uses: the
+  // hairline states where the panel begins and the deeper lift says it floats.
+  border: 0.0625rem solid var(--lineColor);
+  box-shadow: var(--elevationLg);
+}
+
+// Top level: a portalled subtree. The row is an exported primitive a consumer places
+// inside whichever floating panel it opened, none of them a descendant of the trigger.
+// One actionable row: an optional leading icon, a flexible label, an optional
+// trailing slot (a direction arrow, a submenu chevron). Hover lifts the row with a
+// faint wash; the selected/checked state tints it with the accent; the disabled
+// state dims it and refuses the pointer; the danger tone paints it in the error
+// colour with a matching hover tint.
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  // A MENU ROW IS A CONTROL, so it is the height every other control in the product is,
+  // and it is set in the body size the rest of the content uses. It stood a few pixels
+  // shorter and a fraction smaller than the buttons and chips it sits among, which is
+  // what made a menu read as a list of links rather than as a set of actions.
+  min-height: var(--controlHeightCompact);
+  padding: 0 var(--s3);
+  border: none;
+  border-radius: var(--radiusSmall);
+  background: none;
+  color: var(--textColor);
+  font: inherit;
+  font-size: var(--textBody);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: var(--hoverColor);
+  }
+
+  &._active {
+    color: var(--accentSoftColor);
+  }
+
+  &._danger {
+    color: var(--errorColor);
+
+    &:hover:not(:disabled):not([aria-disabled="true"]) {
+      background-color: var(--errorSurfaceColor);
+    }
+  }
+
+  // Both inert forms look the same. A row that must still explain itself on
+  // hover carries `aria-disabled` rather than the native attribute, because a
+  // natively disabled button emits no pointer events and its hint could never
+  // fire; the two are one state to the eye.
+  //
+  // THE IDLE LOOK, DIMMED — the project's one disabled treatment, held to the one
+  // token that carries it. The row keeps its own colour, its glyph and its
+  // trailing element, and the whole row fades together because the opacity is on
+  // the row rather than on any one of its parts. It formerly RECOLOURED the text
+  // to `--disabledTextColor`, which left the glyph and the trailing slot at full
+  // strength, flattened a danger row's red into the same grey as every other
+  // inert row, and read as available at a glance — the exact complaint. The hint
+  // still fires: opacity changes nothing about pointer events, and the
+  // `aria-disabled` form was chosen precisely so the row stays hoverable.
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: var(--opacityDimmed);
+    cursor: not-allowed;
+  }
+
+  // A choice row's selected value, after its label: the field's muted tone, so the name
+  // of the choice reads first.
+  .rowValue {
+    color: var(--mutedTextColor);
+  }
+
+  // The selected option's mark, in the accent whatever the row's own colour.
+  .check {
+    color: var(--accentSoftColor);
+  }
+
+  .rowIcon {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+
+    svg {
+      width: var(--iconSize);
+      height: var(--iconSize);
+    }
+  }
+
+  .rowLabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rowTrailing {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    flex: none;
+    margin-left: auto;
+
+    svg {
+      width: var(--iconSize);
+      height: var(--iconSize);
+    }
+  }
+}
+
+// Top level: a portalled subtree, for the same reason as the row above.
+// Hairline separator between groups of rows.
+.divider {
+  height: 0.0625rem;
+  margin: var(--s1);
+  background: var(--lineColor);
+}

@@ -22,7 +22,7 @@ import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
 import { valueRuns } from "@/components/paneSegments";
 import Scroller from "@/components/scroller";
-import SearchBox from "@/components/searchbox";
+import Search from "@/components/search";
 import FilterChips from "@/components/filterchips";
 import {
   DataGrid,
@@ -361,11 +361,11 @@ export const Worklist = () => {
   return (
     <div className={styles.worklist} data-surface={"worklist"}>
       <div className={styles.toolbar} data-pane-toolbar>
-        <SearchBox
+        <Search
           className={styles.search}
           value={query}
           placeholder={strings.search}
-          clearLabel={strings.searchClear}
+          clearInputAriaLabel={strings.searchClear}
           onChange={(text) => dispatch(worklistActions.SET_QUERY(text))}
         />
         <div className={styles.tabs}>

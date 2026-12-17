@@ -4,6 +4,12 @@
  * stage. No surface of its own: the pane tiles sit straight on the ground.
  */
 .workstation {
+  /* A case opening: the ground's wash fades first, then the case's panes dissolve in, slowly. */
+  &[data-ground="flat"] {
+    --paneEnterDelay: var(--durationSlow);
+    --paneEnterTime: var(--durationSlow);
+  }
+
   /* While booting the global preloader covers the window: the shell beneath stays laid out but invisible. */
   &[data-booting] > * {
     visibility: hidden;

@@ -1,15 +1,15 @@
 "use client";
 /**
- * @file ActionMenu: a button that opens a short list of actions in a floating sheet.
+ * @file Menu: a button that opens a short list of actions in a floating surface.
  *
- * Impersonal: the entries, the trigger's accessible name and its hint come from the caller. An
- * entry is either a command (pressing it runs `onSelect` and closes the menu) or a choice (a row
- * showing the current value that opens a side sheet of options, the chosen one marked with an
- * accent check), or a hairline between groups. A disabled entry stays listed and inert; with a hint, it stays focusable so the
- * hint can say why. The sheet hangs below the trigger, flips or shifts to stay on screen, never
+ * Impersonal: the items, the trigger's accessible name and its hint come from the caller. An
+ * item is either a command (pressing it runs `onSelect` and closes the menu) or a choice (a row
+ * showing the current value that opens a side surface of options, the active one marked with an
+ * accent check), or a hairline between groups. A disabled item stays listed and inert; with a hint, it stays focusable so the
+ * hint can say why. The surface hangs below the trigger, flips or shifts to stay on screen, never
  * grows taller than the room left and scrolls with the floating scrollbar.
  *
- * Built on `@floating-ui/react` (placement, click, hover with a safe triangle for the side sheet,
+ * Built on `@floating-ui/react` (placement, click, hover with a safe triangle for the side surface,
  * dismissal, menu roles, focus) and the shared hover hint. A menu inside another menu joins its
  * floating tree, so dismissing the outer one closes the inner one too.
  */
@@ -31,7 +31,6 @@ import {
   useFloatingParentNodeId,
   useHover,
   useInteractions,
-  useMergeRefs,
   useRole,
   type Placement,
 } from "@floating-ui/react";
@@ -45,81 +44,76 @@ import {
   type ReactNode,
 } from "react";
 import { LuCheck, LuChevronRight, LuEllipsisVertical } from "react-icons/lu";
-import Button from "@/components/button";
-import { useDwellHint } from "@/components/dwellhint";
-import { usePresence } from "@/components/presence";
+import { useHoverHint } from "@/components/hoverHint";
 import FloatingScrollbar from "@/components/scrollbar";
-import styles from "@/components/actionmenu/index.module.scss";
+import styles from "@/components/menu/index.module.scss";
 
-/** Distance between the trigger (or a parent row) and the sheet, px. */
-const SHEET_GAP = 4;
-/** Room the sheet keeps from the viewport's edges, px. */
+/** Distance between the trigger (or a parent row) and the surface, px. */
+const SURFACE_GAP = 4;
+/** Room the surface keeps from the viewport's edges, px. */
 const VIEWPORT_MARGIN = 8;
-/** The sheet never gets shorter than this, px, however little room is left. */
-const SHORTEST_SHEET = 120;
+/** The surface never gets shorter than this, px, however little room is left. */
+const SHORTEST_SURFACE = 120;
 
-/** Colour of an entry: neutral, or red for a destructive action. */
-export type EntryTone = "default" | "danger";
+/** Colour of an item: neutral, or red for a destructive action. */
+export type MenuItemTone = "default" | "danger";
 
 /**
- * The floating sheet that holds entries; exported for a caller that builds its own popover
+ * The floating surface that holds items; exported for a caller that builds its own popover
  * content in the menu's look. Scrolls with the floating scrollbar.
  *
  * @param props - The attributes of a `div`.
- * @param ref - The sheet element (the floating element of a popover).
- * @returns The sheet.
+ * @param ref - The surface element (the floating element of a popover).
+ * @returns The surface.
  */
-export const MenuSheet = forwardRef<
+export const MenuSurface = forwardRef<
   HTMLDivElement,
   HTMLAttributes<HTMLDivElement>
->(({ className, children, ...sheetAttributes }, ref) => {
-  const sheetRef = useRef<HTMLDivElement | null>(null);
+>(({ className, children, ...surfaceAttributes }, ref) => {
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
   return (
     <div
       ref={(element) => {
-        sheetRef.current = element;
+        surfaceRef.current = element;
         if (typeof ref === "function") ref(element);
         else if (ref) ref.current = element;
       }}
-      className={classnames(styles.sheet, className)}
-      {...sheetAttributes}
+      className={classnames(styles.surface, className)}
+      {...surfaceAttributes}
     >
       {children}
-      <FloatingScrollbar scrollRef={sheetRef} axes={"vertical"} />
+      <FloatingScrollbar scrollRef={surfaceRef} axes={"vertical"} />
     </div>
   );
 });
-MenuSheet.displayName = "MenuSheet";
+MenuSurface.displayName = "MenuSurface";
 
-/** Props of {@link MenuEntryButton}. */
-export interface MenuEntryButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+/** Props of {@link MenuRow}. */
+export interface MenuRowProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Glyph in the leading slot. */
   icon?: ReactNode;
   /** Content of the trailing slot: a value, a check, a chevron. */
   trailing?: ReactNode;
-  /** Colour of the entry; `default` when absent. */
-  tone?: EntryTone;
-  /** Marks the chosen option. */
-  chosen?: boolean;
+  /** Colour of the item; `default` when absent. */
+  tone?: MenuItemTone;
+  /** Marks the active option. */
+  active?: boolean;
 }
 
 /**
- * One row of a sheet: leading glyph, label (clipped with an ellipsis), trailing slot.
+ * One row of a surface: leading glyph, label (clipped with an ellipsis), trailing slot.
  *
- * @param props - See {@link MenuEntryButtonProps}; other props land on the `<button>`.
+ * @param props - See {@link MenuRowProps}; other props land on the `<button>`.
  * @param ref - The row's `<button>`.
  * @returns The row.
  */
-export const MenuEntryButton = forwardRef<
-  HTMLButtonElement,
-  MenuEntryButtonProps
->(
+export const MenuRow = forwardRef<HTMLButtonElement, MenuRowProps>(
   (
     {
       icon,
       trailing,
       tone = "default",
-      chosen = false,
+      active = false,
       className,
       children,
       type = "button",
@@ -131,27 +125,27 @@ export const MenuEntryButton = forwardRef<
       ref={ref}
       type={type}
       className={classnames(
-        styles.entry,
-        { [styles._chosen]: chosen, [styles._danger]: tone === "danger" },
+        styles.row,
+        { [styles._active]: active, [styles._danger]: tone === "danger" },
         className,
       )}
       {...buttonAttributes}
     >
-      {icon && <span className={styles.glyph}>{icon}</span>}
-      <span className={styles.label}>{children}</span>
-      {trailing && <span className={styles.trailing}>{trailing}</span>}
+      {icon && <span className={styles.rowIcon}>{icon}</span>}
+      <span className={styles.rowLabel}>{children}</span>
+      {trailing && <span className={styles.rowTrailing}>{trailing}</span>}
     </button>
   ),
 );
-MenuEntryButton.displayName = "MenuEntryButton";
+MenuRow.displayName = "MenuRow";
 
-/** A hairline between groups of entries. */
-export const MenuRule = () => (
-  <div className={styles.rule} role={"separator"} aria-hidden={true} />
+/** A hairline between groups of items. */
+export const MenuDivider = () => (
+  <div className={styles.divider} role={"separator"} aria-hidden={true} />
 );
 
-/** What every entry carries. */
-interface EntryCommon {
+/** What every item carries. */
+interface MenuItemBase {
   /** Stable key. */
   id: string;
   /** Visible name. */
@@ -159,96 +153,94 @@ interface EntryCommon {
   /** Leading glyph. */
   icon?: ReactNode;
   /** Colour; `default` when absent. */
-  tone?: EntryTone;
+  tone?: MenuItemTone;
   /** Inert, but still listed. */
   disabled?: boolean;
-  /** Hover explanation (for a disabled entry, why). */
+  /** Hover explanation (for a disabled item, why). */
   hint?: string;
 }
 
-/** An entry that runs an action and closes the menu (unless `keepsOpen`). */
-export interface CommandEntry extends EntryCommon {
+/** An item that runs an action and closes the menu (unless `keepsOpen`). */
+export interface MenuActionItem extends MenuItemBase {
   onSelect: () => void;
   /** Leaves the menu open after the action starts, so the row can show it running. */
   keepsOpen?: boolean;
   choice?: undefined;
-  rule?: undefined;
+  divider?: undefined;
 }
 
-/** One option of a {@link ChoiceEntry}. */
-export interface ChoiceOption {
+/** One option of a {@link MenuChoiceItem}. */
+export interface MenuChoiceOption {
   label: string;
   disabled?: boolean;
   hint?: string;
 }
 
-/** The options of a {@link ChoiceEntry} and its current value. */
-export interface EntryChoice {
+/** The options of a {@link MenuChoiceItem} and its current value. */
+export interface MenuChoice {
   /** Options keyed by value, in display order. */
-  options: Record<string, ChoiceOption>;
-  /** The chosen value, or `null` when none is. */
+  options: Record<string, MenuChoiceOption>;
+  /** The active value, or `null` when none is. */
   value: string | null;
   /** Called with the picked value when it differs from the current one. */
   onChange: (value: string) => void;
 }
 
-/** An entry that shows a value and opens a side sheet of options (a select folded into a menu). */
-export interface ChoiceEntry extends EntryCommon {
-  choice: EntryChoice;
+/** An item that shows a value and opens a side surface of options (a select folded into a menu). */
+export interface MenuChoiceItem extends MenuItemBase {
+  choice: MenuChoice;
   onSelect?: undefined;
-  rule?: undefined;
+  divider?: undefined;
 }
 
-/** One entry of an {@link ActionMenu}. */
-/** A hairline between two groups of entries. */
-export interface RuleEntry {
+/** One item of an {@link Menu}. */
+/** A hairline between two groups of items. */
+export interface MenuDividerItem {
   id: string;
-  rule: true;
+  divider: true;
   choice?: undefined;
   onSelect?: undefined;
 }
 
-/** One line of the sheet: an action, a choice or a hairline between groups. */
-export type MenuEntry = CommandEntry | ChoiceEntry | RuleEntry;
+/** One line of the surface: an action, a choice or a hairline between groups. */
+export type MenuItem = MenuActionItem | MenuChoiceItem | MenuDividerItem;
 
 /** What both trigger styles share. */
-interface ActionMenuCommon {
-  /** Entries in display order. */
-  entries: MenuEntry[];
-  /** Which edge of the trigger the sheet aligns to; `end` by default. */
+interface MenuBaseProps {
+  /** Items in display order. */
+  items: MenuItem[];
+  /** Which edge of the trigger the surface aligns to; `end` by default. */
   align?: "start" | "end";
-  /** Where the sheet hangs off the trigger; overrides `align` (a trigger at a screen edge). */
+  /** Where the surface hangs off the trigger; overrides `align` (a trigger at a screen edge). */
   placement?: Placement;
-  /** Look of the trigger (`data-variant` of the button); `icon` by default. */
-  triggerVariant?: string;
   /** Extra class on the trigger. */
   className?: string;
-  /** Hint while there are no entries (the trigger is inert then); `hint` when absent. */
+  /** Hint while there are no items (the trigger is inert then); `hint` when absent. */
   emptyHint?: string;
 }
 
 /** The default three-dot trigger, which needs a name and a hint. */
-interface DotsTriggerProps extends ActionMenuCommon {
+interface MenuDefaultTriggerProps extends MenuBaseProps {
   trigger?: undefined;
   ariaLabel: string;
   hint: string;
 }
 
 /** A caller-drawn trigger, whose content names itself. */
-interface DrawnTriggerProps extends ActionMenuCommon {
+interface MenuCustomTriggerProps extends MenuBaseProps {
   trigger: ReactNode;
   ariaLabel?: string;
   hint?: string;
 }
 
-/** Props of {@link ActionMenu}. */
-export type ActionMenuProps = DotsTriggerProps | DrawnTriggerProps;
+/** Props of {@link Menu}. */
+export type MenuProps = MenuDefaultTriggerProps | MenuCustomTriggerProps;
 
 /**
  * Whether a disabled thing keeps focus to show its hint (disabled with a reason) or is fully inert.
  *
- * @param disabled - The entry's flag.
- * @param hint - The entry's hint.
+ * @param disabled - The item's flag.
+ * @param hint - The item's hint.
  * @returns `true` when the native `disabled` attribute should be set.
  */
 const isHardDisabled = (disabled?: boolean, hint?: string) =>
@@ -257,24 +249,24 @@ const isHardDisabled = (disabled?: boolean, hint?: string) =>
 /**
  * A command row.
  *
- * @param props.entry - The command.
+ * @param props.item - The command.
  * @param props.onDone - Closes the menu after the command runs.
  * @returns The row.
  */
-const CommandRow = ({
-  entry: { icon, tone, disabled, hint, label, onSelect, keepsOpen },
+const MenuActionRow = ({
+  item: { icon, tone, disabled, hint, label, onSelect, keepsOpen },
   onDone,
 }: {
-  entry: CommandEntry;
+  item: MenuActionItem;
   onDone: () => void;
 }) => (
-  <MenuEntryButton
+  <MenuRow
     role={"menuitem"}
     icon={icon}
     tone={tone}
     disabled={isHardDisabled(disabled, hint)}
     aria-disabled={disabled || undefined}
-    {...useDwellHint(hint)}
+    {...useHoverHint(hint)}
     onClick={() => {
       if (disabled) return;
       onSelect();
@@ -282,59 +274,59 @@ const CommandRow = ({
     }}
   >
     {label}
-  </MenuEntryButton>
+  </MenuRow>
 );
 
 /**
- * An option row of a choice's side sheet.
+ * An option row of a choice's side surface.
  *
  * @param props.option - The option.
- * @param props.chosen - Whether it is the current value.
+ * @param props.active - Whether it is the current value.
  * @param props.onPick - Picks it.
  * @returns The row.
  */
-const OptionRow = ({
+const MenuOptionRow = ({
   option: { label, disabled, hint },
-  chosen,
+  active,
   onPick,
 }: {
-  option: ChoiceOption;
-  chosen: boolean;
+  option: MenuChoiceOption;
+  active: boolean;
   onPick: () => void;
 }) => (
-  <MenuEntryButton
+  <MenuRow
     role={"menuitemradio"}
-    aria-checked={chosen}
-    chosen={chosen}
+    aria-checked={active}
+    active={active}
     disabled={isHardDisabled(disabled, hint)}
     aria-disabled={disabled || undefined}
     trailing={
-      chosen ? <LuCheck className={styles.tick} aria-hidden={"true"} /> : null
+      active ? <LuCheck className={styles.check} aria-hidden={"true"} /> : null
     }
-    {...useDwellHint(hint)}
+    {...useHoverHint(hint)}
     onClick={() => !disabled && onPick()}
   >
     {label}
-  </MenuEntryButton>
+  </MenuRow>
 );
 
 /**
  * A choice row: shows the current value and opens the options beside it on hover or press.
  *
- * @param props.entry - The choice.
+ * @param props.item - The choice.
  * @param props.onDone - Closes the whole menu once an option is picked.
- * @returns The row and, while open, its side sheet.
+ * @returns The row and, while open, its side surface.
  */
-const ChoiceRow = ({
-  entry,
+const MenuChoiceRow = ({
+  item,
   onDone,
 }: {
-  entry: ChoiceEntry;
+  item: MenuChoiceItem;
   onDone: () => void;
 }) => {
   const [open, setOpen] = useState(false);
   const nodeId = useFloatingNodeId();
-  const enabled = !entry.disabled;
+  const enabled = !item.disabled;
   const shown = open && enabled;
   const { refs, floatingStyles, context } = useFloating({
     nodeId,
@@ -346,7 +338,7 @@ const ChoiceRow = ({
       ? {}
       : { whileElementsMounted: autoUpdate }),
     middleware: [
-      offset(SHEET_GAP),
+      offset(SURFACE_GAP),
       flip({ padding: VIEWPORT_MARGIN }),
       shift({ padding: VIEWPORT_MARGIN }),
     ],
@@ -357,45 +349,44 @@ const ChoiceRow = ({
     useDismiss(context, { bubbles: true }),
     useRole(context, { role: "menu" }),
   ]);
-  const presence = usePresence<HTMLDivElement>(shown);
-  const sheetRef = useMergeRefs([refs.setFloating, presence.ref]);
-  const hintHandlers = useDwellHint(entry.hint);
-  const { options, value, onChange } = entry.choice;
+  const hintHandlers = useHoverHint(item.hint);
+  const { options, value, onChange } = item.choice;
   const valueLabel = value === null ? undefined : options[value]?.label;
   return (
     <FloatingNode id={nodeId}>
-      <MenuEntryButton
+      <MenuRow
         ref={refs.setReference}
         role={"menuitem"}
         aria-haspopup={"menu"}
         aria-expanded={shown}
-        icon={entry.icon}
-        tone={entry.tone}
-        disabled={isHardDisabled(entry.disabled, entry.hint)}
-        aria-disabled={entry.disabled || undefined}
+        icon={item.icon}
+        tone={item.tone}
+        disabled={isHardDisabled(item.disabled, item.hint)}
+        aria-disabled={item.disabled || undefined}
         trailing={
           <>
-            {valueLabel && <span className={styles.value}>{valueLabel}</span>}
+            {valueLabel && (
+              <span className={styles.rowValue}>{valueLabel}</span>
+            )}
             <LuChevronRight aria-hidden={"true"} />
           </>
         }
         {...getReferenceProps(hintHandlers)}
       >
-        {entry.label}
-      </MenuEntryButton>
-      {presence.mounted && (
+        {item.label}
+      </MenuRow>
+      {shown && (
         <FloatingPortal>
-          <MenuSheet
-            ref={sheetRef}
+          <MenuSurface
+            ref={refs.setFloating}
             style={floatingStyles}
             {...getFloatingProps()}
-            {...presence.exitProps}
           >
             {Object.entries(options).map(([key, option]) => (
-              <OptionRow
+              <MenuOptionRow
                 key={key}
                 option={option}
-                chosen={key === value}
+                active={key === value}
                 onPick={() => {
                   if (key !== value) onChange(key);
                   setOpen(false);
@@ -403,7 +394,7 @@ const ChoiceRow = ({
                 }}
               />
             ))}
-          </MenuSheet>
+          </MenuSurface>
         </FloatingPortal>
       )}
     </FloatingNode>
@@ -411,25 +402,24 @@ const ChoiceRow = ({
 };
 
 /**
- * The menu inside a floating tree: trigger and, while open, the sheet.
+ * The menu inside a floating tree: trigger and, while open, the surface.
  *
- * @param props - See {@link ActionMenuProps}.
- * @returns The trigger and its sheet.
+ * @param props - See {@link MenuProps}.
+ * @returns The trigger and its surface.
  */
-const ActionMenuInTree = ({
-  entries,
+const MenuNode = ({
+  items,
   ariaLabel,
   trigger,
   align = "end",
   placement,
-  triggerVariant = "icon",
   className,
   hint,
   emptyHint,
-}: ActionMenuProps) => {
+}: MenuProps) => {
   const [open, setOpen] = useState(false);
-  const empty = !entries.some((entry) => !entry.rule);
-  const hintHandlers = useDwellHint(empty ? (emptyHint ?? hint) : hint);
+  const empty = !items.some((item) => !item.divider);
+  const hintHandlers = useHoverHint(empty ? (emptyHint ?? hint) : hint);
   const nodeId = useFloatingNodeId();
   const { refs, floatingStyles, context } = useFloating({
     nodeId,
@@ -438,7 +428,7 @@ const ActionMenuInTree = ({
     placement: placement ?? (align === "start" ? "bottom-start" : "bottom-end"),
     whileElementsMounted: autoUpdate,
     middleware: [
-      offset(SHEET_GAP),
+      offset(SURFACE_GAP),
       flip({
         padding: VIEWPORT_MARGIN,
         fallbackAxisSideDirection: "none",
@@ -448,7 +438,7 @@ const ActionMenuInTree = ({
       size({
         padding: VIEWPORT_MARGIN,
         apply: ({ availableHeight, elements }) =>
-          void (elements.floating.style.maxHeight = `${Math.max(SHORTEST_SHEET, availableHeight - VIEWPORT_MARGIN)}px`),
+          void (elements.floating.style.maxHeight = `${Math.max(SHORTEST_SURFACE, availableHeight - VIEWPORT_MARGIN)}px`),
       }),
     ],
   });
@@ -457,10 +447,9 @@ const ActionMenuInTree = ({
     useDismiss(context),
     useRole(context, { role: "menu" }),
   ]);
-  const presence = usePresence<HTMLDivElement>(open && !empty);
-  const sheetRef = useMergeRefs([refs.setFloating, presence.ref]);
+  const shown = open && !empty;
   const close = () => setOpen(false);
-  // A press on the trigger or the sheet never reaches the row or pane underneath (a card that
+  // A press on the trigger or the surface never reaches the row or pane underneath (a card that
   // would open, a header that would start a drag).
   const keepPressHere = {
     onClick: (event: { stopPropagation: () => void }) =>
@@ -468,39 +457,35 @@ const ActionMenuInTree = ({
   };
   return (
     <FloatingNode id={nodeId}>
-      <Button
+      <button
         ref={refs.setReference}
-        variant={triggerVariant}
-        size={"small"}
-        Icon={trigger ? undefined : LuEllipsisVertical}
-        active={open}
-        className={classnames(styles.trigger, className)}
+        type={"button"}
+        className={classnames(styles.menu, className)}
         aria-label={ariaLabel}
         aria-disabled={empty || undefined}
         {...hintHandlers}
         {...(empty ? keepPressHere : getReferenceProps(keepPressHere))}
       >
-        {trigger}
-      </Button>
-      {presence.mounted && (
+        {trigger ?? <LuEllipsisVertical />}
+      </button>
+      {shown && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false}>
-            <MenuSheet
-              ref={sheetRef}
+            <MenuSurface
+              ref={refs.setFloating}
               style={floatingStyles}
               {...getFloatingProps(keepPressHere)}
-              {...presence.exitProps}
             >
-              {entries.map((entry) =>
-                entry.rule ? (
-                  <MenuRule key={entry.id} />
-                ) : entry.choice ? (
-                  <ChoiceRow key={entry.id} entry={entry} onDone={close} />
+              {items.map((item) =>
+                item.divider ? (
+                  <MenuDivider key={item.id} />
+                ) : item.choice ? (
+                  <MenuChoiceRow key={item.id} item={item} onDone={close} />
                 ) : (
-                  <CommandRow key={entry.id} entry={entry} onDone={close} />
+                  <MenuActionRow key={item.id} item={item} onDone={close} />
                 ),
               )}
-            </MenuSheet>
+            </MenuSurface>
           </FloatingFocusManager>
         </FloatingPortal>
       )}
@@ -511,16 +496,16 @@ const ActionMenuInTree = ({
 /**
  * Renders a menu; opens a floating tree of its own unless it already sits inside one.
  *
- * @param props - See {@link ActionMenuProps}.
- * @returns The trigger and, while open, its sheet.
+ * @param props - See {@link MenuProps}.
+ * @returns The trigger and, while open, its surface.
  */
-export const ActionMenu = (props: ActionMenuProps) =>
+export const Menu = (props: MenuProps) =>
   useFloatingParentNodeId() === null ? (
     <FloatingTree>
-      <ActionMenuInTree {...props} />
+      <MenuNode {...props} />
     </FloatingTree>
   ) : (
-    <ActionMenuInTree {...props} />
+    <MenuNode {...props} />
   );
 
-export default ActionMenu;
+export default Menu;

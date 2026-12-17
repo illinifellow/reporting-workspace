@@ -7,7 +7,7 @@
  */
 import type { Placement } from "@floating-ui/react";
 import type { ReactNode } from "react";
-import { ActionMenu, type MenuEntry } from "@/components/actionmenu";
+import { Menu, type MenuItem } from "@/components/menu";
 import { Spinner } from "@/components/spinner";
 import { useCommandViews } from "@/modules/command/useCommand";
 import { defineStrings, useStrings } from "@/modules/i18n";
@@ -66,12 +66,12 @@ export const UserMenu = ({
   const views = useCommandViews(MENU_COMMAND_IDS);
   const strings = useStrings(resolveMenuStrings);
   let index = 0;
-  const entries: MenuEntry[] = USER_MENU.groups.flatMap(
+  const entries: MenuItem[] = USER_MENU.groups.flatMap(
     ({ rows }, groupIndex) => [
       ...(groupIndex
-        ? [{ id: `rule-${groupIndex}`, rule: true as const }]
+        ? [{ id: `divider-${groupIndex}`, divider: true as const }]
         : []),
-      ...rows.map((row): MenuEntry => {
+      ...rows.map((row): MenuItem => {
         const view = views[index++];
         const Icon = view.icon;
         return {
@@ -92,13 +92,12 @@ export const UserMenu = ({
     ],
   );
   return (
-    <ActionMenu
-      entries={entries}
+    <Menu
+      items={entries}
       trigger={trigger}
       ariaLabel={label}
       hint={label}
       placement={placement}
-      triggerVariant={"plain"}
       className={className}
     />
   );

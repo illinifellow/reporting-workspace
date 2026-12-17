@@ -558,10 +558,16 @@ textarea,
   --railShownWidth: var(--railExpandedWidth);
 }
 
-
 /* A door into the product (sign-in, error pages: `data-ground="lit"`) lights the ground; declared
    after the themes so it wins over their stops, and glides both ways (`pages/_ground.scss`). */
 :root:has([data-ground="lit"]) {
   --groundStop0: var(--groundStop0Lit);
   --groundStop1: var(--groundStop1Lit);
+}
+
+/* A case open for reading (`data-ground="flat"`): the wash fades to the plain ground, so nothing
+   lights the reading surface; it glides back when the case closes. */
+:root:has([data-ground="flat"]) {
+  --groundStop0: var(--groundColor);
+  --groundStop1: var(--groundColor);
 }

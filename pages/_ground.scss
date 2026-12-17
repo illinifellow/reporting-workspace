@@ -17,12 +17,20 @@
   initial-value: #060609;
 }
 
+/* Back to the everyday wash (a case closed): its panes leave first, then the wash returns. */
 :root {
+  transition:
+    --groundStop0 var(--durationSlow) var(--easeStandard) var(--durationSlow),
+    --groundStop1 var(--durationSlow) var(--easeStandard) var(--durationSlow);
+}
+
+/* Into a marked ground (a case opening, a door page): at once, so the wash is gone before the
+   case's panes come in. */
+:root:has([data-ground]) {
   transition:
     --groundStop0 var(--durationSlow) var(--easeStandard),
     --groundStop1 var(--durationSlow) var(--easeStandard);
 }
-
 
 .uiGround {
   background: var(--groundWash), var(--groundColor);
