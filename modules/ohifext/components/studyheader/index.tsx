@@ -1,10 +1,12 @@
 /**
- * A study's row in a series panel: a disclosure caret, an optional tag, the study's identifier and
+ * A study's row in a series panel: a disclosure caret, an optional tag (the shared chip), the study's identifier and
  * its date on one line, its description on the next.
  *
  * Drawn inside the panel's own disclosure button, which owns the open state; the caret turns with
  * the button's `data-state`. Impersonal: every word arrives through props.
  */
+import classnames from "classnames";
+import { Chip } from "@/components/chip";
 import styles from "@/modules/ohifext/components/studyheader/index.module.scss";
 
 /** A tag before the identifier. */
@@ -52,9 +54,13 @@ export const StudyHeader = ({
         <path d={CARET_PATH} />
       </svg>
       {tag && (
-        <span className={styles.tag} data-tone={tag.tone}>
-          <span className={styles.tagLabel}>{tag.label}</span>
-        </span>
+        <Chip
+          className={classnames(styles.tag, {
+            [styles._primary]: tag.tone === "primary",
+          })}
+        >
+          {tag.label}
+        </Chip>
       )}
       <span className={styles.identifier}>{identifier}</span>
       <span className={styles.date}>{date}</span>

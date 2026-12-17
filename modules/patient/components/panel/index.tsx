@@ -14,6 +14,7 @@ import classnames from "classnames";
 import type { ReactNode } from "react";
 import { LuChevronRight } from "react-icons/lu";
 import Button from "@/components/button";
+import { Chip } from "@/components/chip";
 import { Presence } from "@/components/presence";
 import { Skeleton } from "@/components/skeleton";
 import { formatUiString } from "@/modules/i18n";
@@ -178,13 +179,12 @@ export const PatientPanel = ({
             <li key={study.id} className={styles.study}>
               <span className={classnames(styles.row, "leaderRow")}>
                 {hasPriors && (
-                  <span
-                    className={classnames(styles.tag, {
-                      [styles._target]: index === 0,
-                    })}
+                  <Chip
+                    className={styles.tag}
+                    tone={index === 0 ? "accent" : "neutral"}
                   >
                     {index === 0 ? strings.target : strings.prior}
-                  </span>
+                  </Chip>
                 )}
                 <span className={classnames(styles.accession, "mono")}>
                   {copy(studyShortId(study))}

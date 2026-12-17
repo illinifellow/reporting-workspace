@@ -1,31 +1,7 @@
-/* A status chip: a plate at the control radius with a word and a glyph, tinted by status in the brand's own palette (an
-   unread case in the soft violet); the word always carries the meaning. */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--chipGap);
-  max-width: 100%;
-  height: var(--chipHeight);
-  padding: 0 var(--chipPaddingX);
-  border-radius: var(--radiusControl);
-  background: var(--hoverColor);
-  color: var(--secondaryTextColor);
-  font-family: var(--chipFont);
-  font-size: var(--textChip);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--monoTracking);
-  word-spacing: var(--monoWordSpacing);
-  font-weight: 500;
-  white-space: nowrap;
-  /* A changed status retints the plate in place; its glyph, word and countdown, drawn anew, fade in. */
-  transition:
-    background-color var(--durationBase) var(--easeStandard),
-    color var(--durationBase) var(--easeStandard);
-
-  .glyph,
-  .dot,
-  .word,
-  .countdown {
+/* A status chip's own parts on the shared chip (`components/chip`): a changed status's glyph, word
+   and countdown, drawn anew, fade in while the plate retints in place. */
+.status {
+  .enter {
     transition: opacity var(--motionEnter) var(--easeStandard);
 
     @starting-style {
@@ -33,41 +9,11 @@
     }
   }
 
-  .glyph {
-    width: 12px;
-    height: 12px;
-    flex: none;
-  }
-
+  /* Unread's glyph: a dot in the chip's ink, centred in the glyph box. */
   .dot {
     width: var(--chipDotSize);
     height: var(--chipDotSize);
-    flex: none;
     border-radius: var(--radiusRound);
     background: currentColor;
-  }
-
-  .countdown {
-    flex: none;
-  }
-
-  &[data-status="unread"] {
-    background: var(--accentTintColor);
-    color: var(--accentSoftColor);
-  }
-
-  &[data-status="draft"] {
-    background: var(--warnSurfaceColor);
-    color: var(--warnColor);
-  }
-
-  &[data-status="on_hold"] {
-    background: var(--warnSurfaceColor);
-    color: var(--warnColor);
-  }
-
-  &[data-status="signed"] {
-    background: color-mix(in srgb, var(--infoColor) 14%, var(--panelColor));
-    color: var(--infoColor);
   }
 }

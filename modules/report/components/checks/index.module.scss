@@ -38,13 +38,17 @@
     color: var(--cardIconColor, var(--accentColor));
   }
 
+  /* The place stands whole while the label has room for its longest word, then ends in an
+     ellipsis. */
   .where {
     flex: 0 1 auto;
   }
 
+  /* The label takes the room left and is never cut: it wraps between its words, never narrower
+     than its longest one, so the head line stays inside the pane. */
   .label {
-    flex: 1;
-    min-width: 0;
+    flex: 0 1 auto;
+    min-width: min-content;
     font-weight: 600;
     line-height: var(--leadSnug);
   }

@@ -3,10 +3,10 @@
  * it always names the theme a press switches to. Both glyphs are drawn and the surface's theme
  * shows one (`--darkOnlyDisplay` / `--lightOnlyDisplay`, declared per theme in `pages/styles.scss`),
  * so inside a pane shown in a theme of its own it follows that pane, with no state of its own.
- * The pair is the one the author's site uses for its theme switch.
+ * The pair is Lucide's outline sun and moon, at the stroke weight of the rail's and toolbars' icons.
  */
 import type { SVGProps } from "react";
-import { MdLightMode, MdNightlight } from "react-icons/md";
+import { LuMoon, LuSun } from "react-icons/lu";
 import styles from "@/modules/theme/flipglyph/index.module.scss";
 
 /**
@@ -24,8 +24,8 @@ export const ThemeFlipGlyph = ({
     aria-hidden={"true"}
     data-held={rest["data-held"]}
   >
-    <MdLightMode className={styles.sun} focusable={"false"} />
-    <MdNightlight className={styles.moon} focusable={"false"} />
+    <LuSun className={styles.sun} focusable={"false"} />
+    <LuMoon className={styles.moon} focusable={"false"} />
   </span>
 );
 

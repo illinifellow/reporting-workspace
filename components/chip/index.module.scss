@@ -1,0 +1,83 @@
+/* The one chip: a short word or value on a soft plate at the control radius, one height, one
+   inset, in the monospace face at the chip step, always in capitals. The tone picks the plate and
+   the ink; a consumer retints it through `--chipColor` and `--chipPlate`. */
+.chip {
+  --chipToneColor: var(--mutedTextColor);
+  --chipTonePlate: var(--hoverColor);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--chipGap);
+  min-width: 0;
+  max-width: 100%;
+  height: var(--chipHeight);
+  padding: 0 var(--chipPaddingX);
+  border-radius: var(--radiusControl);
+  background: var(--chipPlate, var(--chipTonePlate));
+  color: var(--chipColor, var(--chipToneColor));
+  font-family: var(--chipFont);
+  font-size: var(--textChip);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--chipTracking);
+  word-spacing: var(--monoWordSpacing);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* A changed tone retints the plate in place. */
+  transition:
+    background-color var(--durationBase) var(--easeStandard),
+    color var(--durationBase) var(--easeStandard);
+
+  &[data-tone="accent"] {
+    --chipToneColor: var(--accentSoftColor);
+    --chipTonePlate: var(--accentTintColor);
+  }
+
+  &[data-tone="success"] {
+    --chipToneColor: var(--infoColor);
+    --chipTonePlate: var(--infoSurfaceColor);
+  }
+
+  &[data-tone="warn"] {
+    --chipToneColor: var(--warnColor);
+    --chipTonePlate: var(--warnSurfaceColor);
+  }
+
+  &[data-tone="error"] {
+    --chipToneColor: var(--errorColor);
+    --chipTonePlate: var(--errorSurfaceColor);
+  }
+
+  /* The glyph, centred with the trimmed label on the capitals' middle. */
+  .glyph {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--chipGlyph);
+    height: var(--chipGlyph);
+
+    > svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  /* Trimmed to the cap height, so the box the row centres is the capitals themselves; the block
+     padding, taken back by the margin, keeps the ellipsis clip off the glyph tops. */
+  .label,
+  .trailing {
+    text-box: trim-both cap alphabetic;
+    padding-block: 0.25em;
+    margin-block: -0.25em;
+  }
+
+  .label {
+    min-width: 0;
+  }
+
+  .trailing {
+    flex: none;
+  }
+}

@@ -7,8 +7,10 @@
  * The newest version is tinted and marked Current; the one on view is ringed and marked On view. Picking a version shows it read-only with its difference
  * to the one before; the strip's row for it offers "Restore this version", which saves it as a new version.
  */
+import classnames from "classnames";
 import Button from "@/components/button";
-import { SkeletonText } from "@/components/skeleton";
+import { Chip } from "@/components/chip";
+import { SKELETON_FILL, SkeletonText } from "@/components/skeleton";
 import { HISTORY_CONFIG } from "@/modules/history/config";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { historyActions } from "@/modules/history/reducer";
@@ -183,12 +185,9 @@ export const HistoryPanel = ({
             ) : null}
           </span>
           {current || shown ? (
-            <span
-              className={styles.mark}
-              data-mark={shown ? "shown" : "current"}
-            >
+            <Chip className={styles.mark} tone={shown ? "warn" : "accent"}>
               {shown ? strings.history.shown : strings.history.current}
-            </span>
+            </Chip>
           ) : null}
           {excerpt || detail ? (
             <span className={styles.detail}>
@@ -238,9 +237,9 @@ export const HistoryPanel = ({
                   </span>
                 </span>
                 {index === 0 ? (
-                  <span className={styles.mark}>
-                    <SkeletonText>{strings.history.current}</SkeletonText>
-                  </span>
+                  <Chip className={classnames(styles.mark, SKELETON_FILL)}>
+                    {strings.history.current}
+                  </Chip>
                 ) : null}
                 <span className={styles.detail}>
                   <SkeletonText>{SKETCH_DETAIL}</SkeletonText>

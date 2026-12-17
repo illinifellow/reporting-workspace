@@ -325,31 +325,12 @@
     }
   }
 
+  /* A study's role (the shared chip), on the row's baseline: its letters stand on the line the
+     accession and date stand on. */
   .tag {
     flex: none;
-    // On the row's baseline: its letters stand on the line the accession and date stand on.
     align-self: baseline;
-    display: inline-flex;
-    align-items: center;
-    // A small capital label with one inset on every side.
     margin-right: var(--s2);
-    padding: var(--s1);
-    border-radius: var(--radiusControl);
-    background: var(--hoverColor);
-    color: var(--secondaryTextColor);
-    font-family: var(--chipFont);
-    font-size: var(--textChip);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: var(--monoTracking);
-    word-spacing: var(--monoWordSpacing);
-    font-weight: 600;
-    line-height: 1;
-    text-transform: uppercase;
-
-    &._target {
-      background: var(--accentTintColor);
-      color: var(--accentSoftColor);
-    }
   }
 
   /* A study's accession: whole while the line has room; the study head line cuts it last, after its leader. */

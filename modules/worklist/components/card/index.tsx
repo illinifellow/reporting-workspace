@@ -19,7 +19,7 @@ import { Copy2Clipboard } from "@/components/copy2clipboard";
 import { writeTextToClipboard } from "@/modules/clipboard";
 import { SKELETON_FILL, SkeletonText } from "@/components/skeleton";
 import { formatUiString, useStrings } from "@/modules/i18n";
-import { InfoChip } from "@/components/infoChip";
+import { Chip } from "@/components/chip";
 import { HiHashtag } from "react-icons/hi2";
 import { LuHistory } from "react-icons/lu";
 import { SexMark } from "@/components/sexmark";
@@ -105,7 +105,7 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
           {study}
         </span>
         <div className={styles.caseinfo}>
-          <InfoChip
+          <Chip
             className={styles.chipAccession}
             glyph={<HiHashtag aria-hidden={"true"} />}
           >
@@ -117,17 +117,17 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
               writeToClipboard={writeTextToClipboard}
               onCopyFailed={onCopyFailed}
             />
-          </InfoChip>
-          <InfoChip
+          </Chip>
+          <Chip
             className={styles.chipDate}
             data-hint={formatUiString(strings.scanned, {
               date: formatStudyDate(item.studyDate, true),
             })}
           >
             {formatStudyDate(item.studyDate)}
-          </InfoChip>
+          </Chip>
           {item.priorsCount > 0 ? (
-            <InfoChip
+            <Chip
               className={styles.chipPriors}
               glyph={<LuHistory aria-hidden={"true"} />}
               data-hint={formatPriorsSummary(
@@ -137,7 +137,7 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
               )}
             >
               {formatPriors(item.priorsCount, strings)}
-            </InfoChip>
+            </Chip>
           ) : null}
         </div>
         <div className={styles.bot}>
@@ -211,15 +211,15 @@ export const CaseCardSketch = () => {
         <SkeletonText>{SKETCH_WORDS.exam}</SkeletonText>
       </span>
       <div className={styles.caseinfo}>
-        <InfoChip
+        <Chip
           className={classnames(styles.chipAccession, SKELETON_FILL)}
           glyph={<HiHashtag aria-hidden={"true"} />}
         >
           {SKETCH_WORDS.accession}
-        </InfoChip>
-        <InfoChip className={classnames(styles.chipDate, SKELETON_FILL)}>
+        </Chip>
+        <Chip className={classnames(styles.chipDate, SKELETON_FILL)}>
           {formatStudyDate(new Date().toISOString())}
-        </InfoChip>
+        </Chip>
       </div>
       <div className={styles.bot}>
         <StatusChip

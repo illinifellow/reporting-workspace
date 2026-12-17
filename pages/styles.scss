@@ -465,12 +465,13 @@
     background-color var(--durationBase) var(--easeStandard),
     color var(--durationBase) var(--easeStandard),
     border-color var(--durationBase) var(--easeStandard);
-  /* Chips: status chips, filter tabs. */
+  /* The chip (`components/chip`): one height, one inset, its glyph, and the tracking of its
+     monospace capitals (a touch looser than the face's lower case). */
   --chipHeight: calc(var(--u) * 11); /* 22 */
   --chipGap: var(--s1);
-  /* A quiet value chip (accession, date) and its glyph. */
   --chipPaddingX: var(--s2);
-  --infoChipGlyph: calc(var(--u) * 6); /* 12 */
+  --chipGlyph: calc(var(--u) * 6); /* 12 */
+  --chipTracking: calc(var(--monoTracking) + 0.04em);
   /* The dashed leader between a label and its value (a form's question and answer), and the
      same line under the pointer: only denser, never tinted. */
   --guideColor: var(--lineColor);

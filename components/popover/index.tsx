@@ -3,7 +3,9 @@
  * (plate, hairline, lift, radius) with free content, portalled into `body`. It opens while `point`
  * is set and leaves on the shared popover motion; while leaving it keeps the last point and
  * content. It flips above the point and shifts sideways so it never leaves the viewport, and lets
- * the pointer through, so it never takes the hover from what is under it.
+ * the pointer through, so it never takes the hover from what is under it. It takes the theme of the
+ * element under its point, so a note opened inside a pane shown in the other theme wears that
+ * pane's theme.
  */
 import classnames from "classnames";
 import {
@@ -17,6 +19,7 @@ import {
 } from "@floating-ui/react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { usePresence } from "@/components/presence";
+import { themeScopeOf } from "@/components/themescope";
 import styles from "@/components/popover/index.module.scss";
 
 /** Gap between the point and the note, px. */
@@ -48,10 +51,20 @@ export interface PopoverProps {
  */
 export const Popover = ({ point, children, className, id }: PopoverProps) => {
   const open = point !== null;
-  const last = useRef<{ point: PopoverPoint; children: ReactNode } | null>(
-    null,
-  );
-  if (point) last.current = { point, children };
+  const last = useRef<{
+    point: PopoverPoint;
+    children: ReactNode;
+    theme: string | undefined;
+  } | null>(null);
+  if (point)
+    last.current = {
+      point,
+      children,
+      theme:
+        last.current?.point === point
+          ? last.current.theme
+          : themeScopeOf(document.elementFromPoint?.(point.x, point.y)),
+    };
   const { refs, floatingStyles } = useFloating({
     open,
     placement: "bottom-start",
@@ -91,6 +104,7 @@ export const Popover = ({ point, children, className, id }: PopoverProps) => {
         ref={noteRef}
         id={id}
         role={"tooltip"}
+        data-theme={last.current.theme}
         className={classnames(styles.popover, className)}
         style={floatingStyles}
         {...presence.exitProps}

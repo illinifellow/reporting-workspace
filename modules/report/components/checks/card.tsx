@@ -14,7 +14,7 @@ import type { CSSProperties } from "react";
 import type { IconType } from "react-icons";
 import { IoIosArrowRoundForward } from "react-icons/io";
 import Button, { MINI } from "@/components/button";
-import { InfoChip } from "@/components/infoChip";
+import { Chip } from "@/components/chip";
 import styles from "@/modules/report/components/checks/index.module.scss";
 import { SIDE_PANEL_ROW } from "@/modules/report/components/sidePanel";
 
@@ -102,16 +102,12 @@ export const CheckCard = ({
     >
       <h4 className={styles.head}>
         <Icon className={styles.cardIcon} aria-hidden={"true"} />
-        {where ? (
-          <InfoChip
-            className={styles.where}
-            data-hint={where}
-            data-hint-clipped
-          >
-            {where}
-          </InfoChip>
-        ) : null}
         <span className={styles.label}>{label}</span>
+        {where ? (
+          <Chip className={styles.where} data-hint={where} data-hint-clipped>
+            {where}
+          </Chip>
+        ) : null}
       </h4>
       {change && (change.removed || change.added) ? (
         <p className={styles.change}>

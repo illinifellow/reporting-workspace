@@ -113,9 +113,13 @@
     --scrollCastInsetBottom: var(--s3);
   }
 
+  /* Pinned under the list and parted from it: a hairline across the body's inset, a full step above
+     and below it, so a legend never reads as one more row of the list. */
   .footer {
     flex: none;
-    padding: var(--s2) var(--s3) var(--s3);
+    margin: 0 var(--s3);
+    padding: var(--s3) 0;
+    border-top: 1px solid var(--lineColor);
   }
 
   /* The content every panel shares: groups under small caps titles, dense rows, a muted empty line. */

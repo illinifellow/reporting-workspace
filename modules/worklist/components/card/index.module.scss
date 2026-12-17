@@ -158,7 +158,7 @@ $chipsUpAll: 46rem;
     z-index: 1;
     flex-shrink: 1;
     grid-column: 1;
-    color: var(--secondaryTextColor);
+    --chipColor: var(--secondaryTextColor);
   }
 
   .chipDate {

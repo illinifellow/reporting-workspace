@@ -32,45 +32,24 @@
     transition: transform var(--viewerTransitionTime) ease;
   }
 
-  // A tag as the patient sheet draws its study tags: small capitals with an equal inset on all
-  // four sides, on a tint of its tone.
+  // A tag: the shared chip, retinted in the viewer's own tag tones on a tint of the tone.
   .tag {
-    display: inline-flex;
     flex: none;
-    align-items: center;
-    max-width: 100%;
-    overflow: hidden;
-    padding: var(--s1);
-    border-radius: var(--radiusControl);
-    color: var(--viewerExamPriorTag);
-    background-color: color-mix(
+    --chipColor: var(--viewerExamPriorTag);
+    --chipPlate: color-mix(
       in srgb,
       var(--viewerExamPriorTag) calc(var(--viewerExamTagPlatePart) / 2),
       transparent
     );
-    font-family: var(--chipFont);
-    font-size: var(--textChip);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: var(--monoTracking);
-    word-spacing: var(--monoWordSpacing);
-    font-weight: 600;
-    line-height: 1;
-    text-transform: uppercase;
 
-    &[data-tone="primary"] {
-      color: var(--viewerExamTargetTag);
-      background-color: color-mix(
+    &._primary {
+      --chipColor: var(--viewerExamTargetTag);
+      --chipPlate: color-mix(
         in srgb,
         var(--viewerExamTargetTag) var(--viewerExamTagPlatePart),
         transparent
       );
     }
-  }
-
-  .tagLabel {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .identifier {

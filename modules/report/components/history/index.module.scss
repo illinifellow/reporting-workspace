@@ -114,26 +114,8 @@
   }
 }
 
+/* Current or shown: the shared chip, in its grid cell. */
 .mark {
   grid-area: mark;
   flex: none;
-  padding: var(--s1);
-  border-radius: var(--radiusControl);
-  font-family: var(--chipFont);
-  font-size: var(--textChip);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--monoTracking);
-  word-spacing: var(--monoWordSpacing);
-  font-weight: 600;
-  line-height: 1;
-  text-transform: uppercase;
-
-  &[data-mark="current"] {
-    color: var(--accentSoftColor);
-  }
-
-  &[data-mark="shown"] {
-    background: var(--warnSurfaceColor);
-    color: var(--warnColor);
-  }
 }
