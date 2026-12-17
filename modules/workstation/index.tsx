@@ -8,7 +8,8 @@
  * business (`contents`); so are extra status-bar segments.
  */
 import { selectOpenCaseId } from "@/modules/case/selectors";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { SURFACE_SELECTOR, useDismissOnOutside } from "@/components/dismiss";
 import { HoverHintProvider } from "@/components/hoverHint";
 import { usePresence } from "@/components/presence";
 // By its index: `modules/command/palette.yaml` shares the folder's name and would resolve first.
@@ -46,28 +47,38 @@ export interface WorkstationProps {
   titleFacts?: Readonly<Partial<Record<PaneId, string>>>;
 }
 
-/**
- * The shell inside the providers (the keyboard layer needs the store).
- *
- * @param props - {@link WorkstationProps}.
- * @returns The shell.
- */
+/** The controls that open a screen: they toggle it themselves, so their press is not outside. */
+const SCREEN_TOGGLES =
+  '[data-command="stats.open"], [data-command="settings.open"]';
+
 /**
  * A full screen over the dock: fades in as it opens and out as it closes, so switching from one
- * screen to another, or back to the workspace, cross-fades.
+ * screen to another, or back to the workspace, cross-fades. A press in the shell outside the
+ * screen's surfaces (its elements carrying the dismiss surface mark) goes back to the workspace; the
+ * rail items that open a screen keep their own toggle, and floaters portalled out of the shell
+ * never count.
  *
  * @param props.open - Whether the screen shows.
+ * @param props.shell - The shell element; presses beyond it are not outside the screen.
  * @param props.children - The screen.
  * @returns The screen while open or leaving, otherwise nothing.
  */
 const FullScreen = ({
   open,
+  shell,
   children,
 }: {
   open: boolean;
+  shell: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) => {
+  const dispatch = useAppDispatch();
   const presence = usePresence<HTMLDivElement>(open);
+  useDismissOnOutside(
+    () => presence.ref.current?.querySelectorAll(SURFACE_SELECTOR) ?? [],
+    () => dispatch(workstationActions.OPEN_SCREEN("workspace")),
+    { enabled: open, within: () => shell.current, ignore: SCREEN_TOGGLES },
+  );
   return presence.mounted ? (
     <div ref={presence.ref} {...presence.exitProps} className={styles.screen}>
       {children}
@@ -75,6 +86,12 @@ const FullScreen = ({
   ) : null;
 };
 
+/**
+ * The shell inside the providers (the keyboard layer needs the store).
+ *
+ * @param props - {@link WorkstationProps}.
+ * @returns The shell.
+ */
 const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   const dispatch = useAppDispatch();
   const screen = useAppSelector(selectScreen);
@@ -85,6 +102,7 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   const strings = useStrings(resolveWorkstationStrings);
   const caseOpen = useAppSelector(selectOpenCaseId) !== null;
   const dockRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   useKeyboardLayer();
   useDesktopMenu();
   // React 18 has no `inert` prop; the DOM property is set directly.
@@ -107,6 +125,7 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
     );
   return (
     <div
+      ref={shellRef}
       className={styles.workstation}
       data-booting={ready ? undefined : true}
       // While a case is open the ground is plain: the reading surface carries no wash.
@@ -123,10 +142,10 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
         >
           <WorkspaceDock contents={contents} titleFacts={titleFacts} />
         </div>
-        <FullScreen open={screen === "settings"}>
+        <FullScreen open={screen === "settings"} shell={shellRef}>
           <SettingsScreen />
         </FullScreen>
-        <FullScreen open={screen === "stats"}>
+        <FullScreen open={screen === "stats"} shell={shellRef}>
           <StatsScreen />
         </FullScreen>
       </main>

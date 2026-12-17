@@ -16,6 +16,7 @@ import { resolveSettingsStrings } from "@/modules/settings/strings";
 import styles from "@/modules/settings/index.module.scss";
 import { useAppSelector } from "@/store/hooks";
 import Scroller from "@/components/scroller";
+import { SURFACE_MARK } from "@/components/dismiss";
 
 /** @returns The settings screen. */
 export const SettingsScreen = () => {
@@ -27,7 +28,11 @@ export const SettingsScreen = () => {
     SETTINGS_CONFIG.sections[0];
   return (
     <div className={styles.screen} data-surface={"settings"}>
-      <nav className={styles.sidebar} aria-label={strings.sectionsLabel}>
+      <nav
+        {...SURFACE_MARK}
+        className={styles.sidebar}
+        aria-label={strings.sectionsLabel}
+      >
         <p className={styles.sidebarTitle}>{strings.title}</p>
         {SETTINGS_CONFIG.sections.map(({ id }) => {
           const Icon = SECTION_ICONS[id];
@@ -49,6 +54,7 @@ export const SettingsScreen = () => {
         })}
       </nav>
       <section
+        {...SURFACE_MARK}
         className={styles.pane}
         data-width={open.width}
         aria-labelledby={"settingsSectionTitle"}

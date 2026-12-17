@@ -13,6 +13,7 @@
  * - Offline: one line saying the changes are kept on this computer, and the list.
  * Escape or a press outside closes it.
  */
+import { useDismissOnOutside } from "@/components/dismiss";
 import { useEffect, useState } from "react";
 import {
   LuCircleCheck,
@@ -205,23 +206,21 @@ export const SyncCentre = ({ open }: { open: boolean }) => {
   const strings = useStrings(resolveWorkstationStrings);
   const presence = usePresence<HTMLDivElement>(open);
   const ref = presence.ref;
+  // The surface is the rail item holding the popover, so a press on its own button toggles it.
+  useDismissOnOutside(
+    () => [ref.current?.parentElement ?? null],
+    () => dispatch(workstationActions.SET_SYNC_OPEN(false)),
+    { enabled: open },
+  );
   useEffect(() => {
     if (!open) return;
-    const close = () => dispatch(workstationActions.SET_SYNC_OPEN(false));
-    const onPointer = (event: PointerEvent) => {
-      const item = ref.current?.parentElement;
-      if (item && !item.contains(event.target as Node)) close();
-    };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape")
+        dispatch(workstationActions.SET_SYNC_OPEN(false));
     };
-    document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [dispatch, open, ref]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [dispatch, open]);
   const online = useAppSelector(selectOutboxConnection) === "online";
   const items = useAppSelector(selectOutboxItems);
   const lastSentAt = useAppSelector(selectOutboxLastSentAt);

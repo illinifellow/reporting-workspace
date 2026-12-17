@@ -37,6 +37,7 @@ import styles from "@/modules/stats/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import Scroller from "@/components/scroller";
 import { formatDateTime } from "@/modules/datetime";
+import { SURFACE_MARK } from "@/components/dismiss";
 
 /** Body and icon of each sub-screen. */
 const SECTIONS: Readonly<
@@ -71,7 +72,11 @@ export const StatsScreen = () => {
   }, [dispatch]);
   return (
     <div className={styles.screen} data-surface={"stats"}>
-      <nav className={styles.sidebar} aria-label={strings.sectionsLabel}>
+      <nav
+        {...SURFACE_MARK}
+        className={styles.sidebar}
+        aria-label={strings.sectionsLabel}
+      >
         <p className={styles.sidebarTitle}>{strings.title}</p>
         {STATS_CONFIG.sections.map((id) => {
           const Icon = SECTIONS[id].icon;
@@ -93,7 +98,11 @@ export const StatsScreen = () => {
         })}
         <p className={styles.privacy}>{strings.privacy}</p>
       </nav>
-      <section className={styles.pane} aria-labelledby={"statsSectionTitle"}>
+      <section
+        {...SURFACE_MARK}
+        className={styles.pane}
+        aria-labelledby={"statsSectionTitle"}
+      >
         <header className={styles.header}>
           <div className={styles.heading}>
             <h1 id={"statsSectionTitle"} className={styles.title}>
