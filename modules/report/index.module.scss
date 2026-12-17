@@ -5,14 +5,16 @@
  * gives up its width under the toolbar only: the toolbar keeps the pane's full width, so opening
  * the panel moves none of its buttons.
  */
+
+/* A length, so every box under the body reads the width the body resolved, never a percentage of
+   its own containing block. */
+@property --sidePanelWidth {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .report {
-  /* The side panel's size: the default, or where the reader dragged its seam, kept within bounds
-     so neither the panel nor the text gets too small. */
-  --sidePanelWidth: clamp(
-    calc(var(--u) * 100),
-    var(--sidePanelDragged, calc(var(--u) * 140)),
-    75%
-  );
   --sidePanelHeight: clamp(
     calc(var(--u) * 60),
     var(--sidePanelDraggedHeight, 50cqh),
@@ -33,6 +35,16 @@
   }
 
   .body {
+    /* The side panel's width: the default, or where the reader dragged its seam, kept within bounds
+       so neither the panel nor the text gets too small. Its share is of the pane's width and it
+       resolves here to one length (`@property` above), so the column the body gives up, the panel
+       and the toolbar's reach back over it are the same width at any pane size. */
+    --sidePanelWidth: clamp(
+      calc(var(--u) * 100),
+      var(--sidePanelDragged, calc(var(--u) * 140)),
+      75cqw
+    );
+
     position: relative;
     display: flex;
     flex: 1;

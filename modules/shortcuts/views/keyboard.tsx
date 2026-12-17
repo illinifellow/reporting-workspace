@@ -9,6 +9,7 @@ import classnames from "classnames";
 import { useMemo, useState } from "react";
 import Button from "@/components/button";
 import { KeyBadge } from "@/components/keyBadge";
+import NoticePlate from "@/components/noticePlate";
 import { Select } from "@/components/select";
 import { COMMANDS, findCommand } from "@/modules/command/catalog";
 import { resolveCommandStrings } from "@/modules/command/strings";
@@ -206,36 +207,36 @@ export const KeyboardView = () => {
               </div>
             ))}
             {selectedCommands.length > 1 ? (
-              <div className={`${styles.conflictBox} wrap`}>
-                {formatUiString(strings.keyDetails.conflict, {
+              <NoticePlate
+                className={"wrap"}
+                tone={"warn"}
+                title={formatUiString(strings.keyDetails.conflict, {
                   other: commandStrings.titles[selectedCommands[1]],
                 })}
-                <div className={styles.conflictActions}>
-                  {selectedCommands.map((keep) => (
-                    <Button
-                      key={keep}
-                      variant={"secondary"}
-                      size={"small"}
-                      onClick={() =>
-                        selectedCommands
-                          .filter((id) => id !== keep)
-                          .forEach((id) =>
-                            dispatch(
-                              shortcutsActions.SET_BINDING({
-                                command: id,
-                                binding: { chord: null },
-                              }),
-                            ),
-                          )
-                      }
-                    >
-                      {formatUiString(strings.keyDetails.keep, {
-                        command: commandStrings.short[keep],
-                      })}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+                actions={selectedCommands.map((keep) => (
+                  <Button
+                    key={keep}
+                    variant={"secondary"}
+                    size={"small"}
+                    onClick={() =>
+                      selectedCommands
+                        .filter((id) => id !== keep)
+                        .forEach((id) =>
+                          dispatch(
+                            shortcutsActions.SET_BINDING({
+                              command: id,
+                              binding: { chord: null },
+                            }),
+                          ),
+                        )
+                    }
+                  >
+                    {formatUiString(strings.keyDetails.keep, {
+                      command: commandStrings.short[keep],
+                    })}
+                  </Button>
+                ))}
+              />
             ) : null}
             <Select
               value={""}

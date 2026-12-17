@@ -1,0 +1,136 @@
+/*
+ * The notice plate: an opaque card-coloured plate barely tinted by its tone, a hairline edge of the
+ * tone, a low lift, the glyph in the tone colour on the first line, the text in the theme's text
+ * colour, actions on a line under the text, a bare close glyph at the end.
+ */
+.noticePlate {
+  /* The tone colour; `neutral` mixes the text colour, so its plate is the card's own step. */
+  --noticeToneColor: var(--textColor);
+  --noticeGlyphColor: currentColor;
+
+  display: flex;
+  // A message is shown whole: it wraps, and the glyph stays on its first line.
+  align-items: flex-start;
+  gap: var(--s2);
+  min-height: var(--controlHeight);
+  box-sizing: border-box;
+  padding: var(--s2);
+  border: 0.0625rem solid
+    color-mix(
+      in srgb,
+      var(--noticeToneColor) var(--noticeEdgeShare),
+      transparent
+    );
+  border-radius: var(--radiusControl);
+  background: color-mix(
+    in srgb,
+    var(--noticeToneColor) var(--noticeTintShare),
+    var(--cardColor)
+  );
+  box-shadow: var(--noticeLift);
+  color: var(--textColor);
+  font-size: var(--textMeta);
+  transition: var(--themeTransition);
+
+  &[data-tone="neutral"] {
+    --noticeToneColor: var(--mutedTextColor);
+    background: var(--cardColor);
+  }
+
+  &[data-tone="info"] {
+    --noticeToneColor: var(--accentSoftColor);
+    --noticeGlyphColor: var(--accentSoftColor);
+  }
+
+  &[data-tone="success"] {
+    --noticeToneColor: var(--infoColor);
+    --noticeGlyphColor: var(--infoColor);
+  }
+
+  &[data-tone="warn"] {
+    --noticeToneColor: var(--warnColor);
+    --noticeGlyphColor: var(--warnColor);
+  }
+
+  &[data-tone="error"] {
+    --noticeToneColor: var(--errorColor);
+    --noticeGlyphColor: var(--errorColor);
+  }
+
+  // The glyph's box is one text line tall, the square glyph centred in it, so it sits on the first
+  // line's optical centre however the text wraps.
+  .icon {
+    width: calc(var(--u) * 7);
+    height: 1lh;
+    flex: none;
+    color: var(--noticeGlyphColor);
+
+    &[data-spin="true"] {
+      animation: noticePlateSpin var(--durationSpin) linear infinite;
+    }
+  }
+
+  /* The text takes the plate's whole width; the body and the actions sit under it, from its edge. */
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .body {
+    color: var(--secondaryTextColor);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+
+    /* Fades in when it appears. */
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  /* Closes the plate: a bare glyph, as a panel's close. */
+  .dismiss {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    // One text line tall, so the glyph sits on the first line's optical centre; the box is wider
+    // than the glyph, and pulled out by the difference so the glyph keeps the plate's inset.
+    width: calc(var(--u) * 12);
+    height: 1lh;
+    margin-inline-end: calc(var(--u) * -3);
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    opacity: 0.75;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
+
+    svg {
+      width: calc(var(--u) * 6);
+      height: calc(var(--u) * 6);
+    }
+  }
+}
+
+/* The working glyph's turn. */
+@keyframes noticePlateSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -168,23 +168,6 @@
     margin: 0;
     font-weight: 600;
   }
-
-  .conflictBox {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-    padding: var(--s3);
-    border-radius: var(--radiusControl);
-    background: var(--warnSurfaceColor);
-    color: var(--warnColor);
-    font-size: var(--textMeta);
-  }
-
-  .conflictActions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s1);
-  }
 }
 
 .leaderView {

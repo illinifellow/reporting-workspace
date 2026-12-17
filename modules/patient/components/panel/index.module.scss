@@ -261,9 +261,12 @@
     > .row:first-child {
       flex-wrap: nowrap;
 
+      /* The leader is the gap itself: no margins of its own, one step wide at its narrowest (one
+         ordinary gap between the accession and the date, its dashes gone), wider as room allows. */
       .leader {
         flex: 1 1 0;
-        min-width: 0;
+        min-width: var(--s2);
+        margin: 0;
       }
 
       .accession {

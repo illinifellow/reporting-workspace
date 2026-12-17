@@ -19,14 +19,15 @@
  * (`modules/dock/types`); a detached pane window (`pages/pane`) renders it directly.
  *
  * THE CARD. A neutral glyph tile and the title in the text colour; the body in the muted
- * colour; an optional warning on a plate tinted with the warning hue; the actions in one row
+ * colour; an optional warning on a warn-toned notice plate (`components/noticePlate`); the actions in one row
  * on the right, the last one the main act. Buttons are `components/button` variants only.
  *
  * Key dependencies: `components/button`, `react-icons/lu` and the module's own stylesheet.
  */
 import type { ReactNode } from "react";
-import { LuLock, LuTriangleAlert } from "react-icons/lu";
+import { LuLock } from "react-icons/lu";
 import Button from "@/components/button";
+import NoticePlate from "@/components/noticePlate";
 import styles from "@/components/paneVeil/index.module.scss";
 
 /**
@@ -127,16 +128,16 @@ export const PaneVeil = ({ active, notice, className }: PaneVeilProps) => {
         </div>
         {body && <p className={styles.body}>{body}</p>}
         {warning && (
-          <p className={styles.warning}>
-            <LuTriangleAlert
-              className={styles.warningGlyph}
-              aria-hidden={true}
-            />
-            <span>
-              <strong>{warning.lead}</strong>
-              {warning.body && <> {warning.body}</>}
-            </span>
-          </p>
+          <NoticePlate
+            className={styles.warning}
+            tone={"warn"}
+            title={
+              <span>
+                <strong>{warning.lead}</strong>
+                {warning.body && <> {warning.body}</>}
+              </span>
+            }
+          />
         )}
         {actions && actions.length > 0 && (
           <div className={styles.actions}>

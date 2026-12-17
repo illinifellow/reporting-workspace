@@ -100,8 +100,10 @@ html::-webkit-scrollbar,
        casts to them with `--scrollCastStripDisplay: none`; the box still claims the timeline. */
     display: var(--scrollCastStripDisplay, block);
     /* The cast runs the scroller's whole width: a padded scroller names its side padding through
-       `--scrollCastInsetX` and the strip is pulled back over it. */
-    margin-inline: calc(-1 * var(--scrollCastInsetX, 0rem));
+       `--scrollCastInsetX` and the strip is pulled back over it; a scroller padded wider at its end
+       names that side through `--scrollCastInsetEnd`. */
+    margin-inline: calc(-1 * var(--scrollCastInsetX, 0rem))
+      calc(-1 * var(--scrollCastInsetEnd, var(--scrollCastInsetX, 0rem)));
     /* Painted only while there is something to scroll to on that strip's side. Visibility, never
        `display`: a box rebuilt mid-life is never sampled by its scroll-driven animation again. */
     visibility: hidden;

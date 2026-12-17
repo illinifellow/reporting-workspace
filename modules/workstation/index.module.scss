@@ -4,6 +4,9 @@
  * stage. No surface of its own: the pane tiles sit straight on the ground.
  */
 .workstation {
+  /* The dock starts right of the side bar: the toast stack's left edge is the first pane's. */
+  --notifStackStart: var(--railShownWidth);
+
   /* A case opening: the ground's wash fades first, then the case's panes dissolve in, slowly. */
   &[data-ground="flat"] {
     --paneEnterDelay: var(--durationSlow);

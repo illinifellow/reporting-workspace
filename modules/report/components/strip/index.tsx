@@ -7,25 +7,24 @@
  * added, a transient notice. Each row slides in and out on its own; rows on screen keep their
  * place and a new row joins at the bottom, nearest the footer. A click on a row's text opens
  * its side panel (Checks, History); its × closes the row until what it says changes. "Nothing to
- * check" and transient notices close by themselves after a moment. Errors are reddish. The text is
+ * check" and transient notices close by themselves after a moment. Each row is a notice plate
+ * (`components/noticePlate`) tinted by its tone (`toneOf`). The text is
  * always shown whole, wrapping onto more lines in a narrow pane. The stack reports its height so the
  * text under it scrolls clear of it.
  */
 import { useEffect, useRef, useState } from "react";
 import {
-  LuCheck,
   LuCheckCheck,
   LuHistory,
   LuListChecks,
   LuListX,
   LuLoaderCircle,
   LuPencil,
-  LuTriangleAlert,
   LuInfo,
   LuUndo2,
-  LuX,
 } from "react-icons/lu";
 import Button, { COMPACT } from "@/components/button";
+import NoticePlate, { type NoticeTone } from "@/components/noticePlate";
 import { usePresence } from "@/components/presence";
 import { historyActions } from "@/modules/history/reducer";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -71,17 +70,33 @@ const mergeRows = (shown: ShownRow[], entries: StripEntry[]): ShownRow[] => {
   return [...rows, ...arrived];
 };
 
-/** The glyph of a row: the version on view, then by tone. */
+/**
+ * The plate tone of a row: the version on view and the case edited in another tab inform (they
+ * say where the reader stands, nothing went wrong); open checks warn; a failure is an error; a
+ * finished check or review with nothing left is a success; the rest (work in progress, waiting
+ * for the network, a passing notice) stays neutral.
+ *
+ * @param entry - The row.
+ * @returns The tone of its plate.
+ */
+const toneOf = (entry: StripEntry): NoticeTone =>
+  entry.id === "version" || entry.id === "lock"
+    ? "info"
+    : entry.tone === "warn"
+      ? "warn"
+      : entry.tone === "error"
+        ? "error"
+        : entry.tone === "done"
+          ? "success"
+          : "neutral";
+
+/** The glyph of a row: the version on view and work in progress their own, else the tone's. */
 const iconOf = (entry: StripEntry) =>
   entry.id === "version"
     ? LuHistory
     : entry.tone === "busy"
       ? LuLoaderCircle
-      : entry.tone === "error" || entry.tone === "warn"
-        ? LuTriangleAlert
-        : entry.tone === "done"
-          ? LuCheck
-          : LuInfo;
+      : undefined;
 
 /** The glyph of each action button. */
 const ACTION_ICONS: Record<StripAction, typeof LuInfo> = {
@@ -160,7 +175,6 @@ const StripRow = ({
     dismissAll: () => dispatch(reportActions.DISMISS_ALL_CHECKS()),
     review: () => dispatch(reportActions.SET_PANEL("checks")),
   };
-  const Icon = iconOf(entry);
   const opens = entry.opens;
   const openHint =
     opens === "checks" ? strings.strip.openChecks : strings.strip.openHistory;
@@ -172,15 +186,22 @@ const StripRow = ({
       {...presence.exitProps}
     >
       <div className={styles.clip}>
-        <div className={styles.row} data-tone={entry.tone}>
-          <Icon
-            className={styles.icon}
-            aria-hidden={"true"}
-            data-busy={entry.tone === "busy"}
-          />
-          {/* The text over its own full width, the actions on a line under it from its edge. */}
-          <span className={styles.content}>
-            {opens ? (
+        <NoticePlate
+          className={styles.row}
+          tone={toneOf(entry)}
+          Icon={iconOf(entry)}
+          spin={entry.tone === "busy"}
+          dismissLabel={strings.strip.dismiss}
+          onDismiss={() =>
+            dispatch(
+              reportActions.DISMISS_STRIP({
+                id: entry.id,
+                signature: entry.signature,
+              }),
+            )
+          }
+          title={
+            opens ? (
               <button
                 type={"button"}
                 className={`${styles.text} ${styles.open}`}
@@ -192,9 +213,11 @@ const StripRow = ({
               </button>
             ) : (
               <span className={styles.text}>{body}</span>
-            )}
-            {entry.actions.length ? (
-              <span className={styles.actions}>
+            )
+          }
+          actions={
+            entry.actions.length ? (
+              <>
                 {entry.actions.map((action) => {
                   const ActionIcon = ACTION_ICONS[action];
                   // A signed report takes no edits: neither Restore nor Fix all.
@@ -225,26 +248,10 @@ const StripRow = ({
                     </Button>
                   );
                 })}
-              </span>
-            ) : null}
-          </span>
-          <button
-            type={"button"}
-            className={styles.dismiss}
-            aria-label={strings.strip.dismiss}
-            data-hint={strings.strip.dismiss}
-            onClick={() =>
-              dispatch(
-                reportActions.DISMISS_STRIP({
-                  id: entry.id,
-                  signature: entry.signature,
-                }),
-              )
-            }
-          >
-            <LuX aria-hidden={"true"} />
-          </button>
-        </div>
+              </>
+            ) : null
+          }
+        />
       </div>
     </div>
   );

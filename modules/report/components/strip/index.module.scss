@@ -40,78 +40,23 @@
     }
   }
 
+  /* Clips the row while its height opens and closes; padded by the plate's lift so its shadow
+     shows, and pulled out by the same amount so the plate keeps its place and the rows their gap. */
   .clip {
     min-height: 0;
     overflow: hidden;
+    padding: var(--s2);
+    margin: calc(var(--s2) * -1);
   }
 
   .item + .item .clip {
-    padding-top: var(--s1);
+    padding-top: calc(var(--s1) + var(--s2));
+    margin-top: calc(var(--s2) * -1);
   }
 
+  /* The row is a notice plate (`components/noticePlate`): it takes the pointer, the stack does not. */
   .row {
-    display: flex;
-    // A message is shown whole: it wraps, and the glyph stays on its first line.
-    align-items: flex-start;
-    gap: var(--s2);
-    min-height: var(--controlHeight);
-    padding: var(--s2);
-    border: none;
-    border-radius: var(--radiusControl);
-    background: var(--cardColor);
-    color: var(--textColor);
-    font-size: var(--textMeta);
     pointer-events: auto;
-  }
-
-  .row[data-tone="error"] {
-    background: var(--errorSurfaceColor);
-    border-color: transparent;
-  }
-
-  // The glyph's box is one text line tall, the square glyph centred in it, so it sits on the first
-  // line's optical centre however the text wraps.
-  .icon {
-    width: calc(var(--u) * 7);
-    height: 1lh;
-    flex: none;
-
-    &[data-busy="true"] {
-      animation: stripSpin var(--durationSpin) linear infinite;
-    }
-  }
-
-  /* The check status: things to check mark the glyph amber, a clean check green. */
-  .row[data-tone="warn"] .icon {
-    color: var(--warnColor);
-  }
-
-  .row[data-tone="done"] .icon {
-    color: var(--infoColor);
-  }
-
-  /* The text takes the row's whole width; the actions sit on a line under it, starting on the
-     text's edge. */
-  .content {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--s2);
-    min-width: 0;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-
-    /* Fades in when it appears. */
-    transition: opacity var(--motionEnter) var(--easeStandard);
-
-    @starting-style {
-      opacity: 0;
-    }
   }
 
   .text {
@@ -141,41 +86,5 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-  }
-
-  /* Closes the row: a bare glyph, as a panel's close. */
-  .dismiss {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    // One text line tall, so the glyph sits on the first line's optical centre; the box is wider
-    // than the glyph, and pulled out by the difference so the glyph keeps the row's inset.
-    width: calc(var(--u) * 12);
-    height: 1lh;
-    margin-inline-end: calc(var(--u) * -3);
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    opacity: 0.75;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      opacity: 1;
-    }
-
-    svg {
-      width: calc(var(--u) * 6);
-      height: calc(var(--u) * 6);
-    }
-  }
-}
-
-/* The busy glyph's turn. */
-@keyframes stripSpin {
-  to {
-    transform: rotate(360deg);
   }
 }

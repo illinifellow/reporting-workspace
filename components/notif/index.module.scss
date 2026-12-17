@@ -25,18 +25,16 @@
  * blocks the interface beneath it.
  */
 .notif {
-  // BOTH DISTANCES COME FROM THE DOCK'S OWN RHYTHM, `--paneGap`, so the stack follows it if
-  // that rhythm ever changes. The stack stands off the window and the header by TWICE the
-  // gap — a toast is the topmost thing on screen and wants air around it — while the toasts
-  // within it sit HALF a gap apart, so a stack of them reads as one group rather than as
-  // separate notices.
-  --notifStackInset: calc(var(--paneGap) * 2);
+  // The toasts within the stack sit HALF the dock's gap apart, so a stack of them reads as one
+  // group rather than as separate notices.
   --notifStackGap: calc(var(--paneGap) / 2);
 
-  // EVERY TOAST LIVES IN THE BOTTOM-LEFT CORNER, right of the side bar and above the status bar
-  // (a window without them — a popped-out pane — reads 0 for both): the newest sits lowest.
+  // EVERY TOAST LIVES IN THE BOTTOM-LEFT CORNER, above the status bar: the newest sits lowest.
+  // Its left edge is the left edge of the first pane, `--notifStackStart`, which the host sets
+  // (the workstation: the side bar's shown width); a host that sets none has its pane on the
+  // bezel, as a popped-out pane's window does.
   position: fixed;
-  left: calc(var(--railShownWidth, 0px) + var(--notifStackInset));
+  left: var(--notifStackStart, var(--bezel));
   // The lowest toast's bottom edge on the status bar's vertical centre.
   bottom: calc(var(--statusBarHeight, 0px) / 2);
   display: flex;

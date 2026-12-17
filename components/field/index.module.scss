@@ -487,6 +487,8 @@
 
   &._copyable .areaControl {
     padding-right: var(--fieldAffordanceGutter);
+    // The scroll casts still run to the body's end edge, over that gutter.
+    --scrollCastInsetEnd: var(--fieldAffordanceGutter);
   }
 
   // The bottom pills float over the body's bottom corners; the body runs to the box's foot (its

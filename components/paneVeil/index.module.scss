@@ -77,24 +77,8 @@
       color: var(--mutedTextColor);
     }
 
-    // The risk on a plate tinted with the warning hue: the glyph in that hue, the text in ink.
+    // The risk on a warn-toned notice plate (`components/noticePlate`); fades in when it appears.
     .warning {
-      display: flex;
-      align-items: baseline;
-      gap: var(--s2);
-      margin: 0;
-      padding: var(--s3);
-      border-radius: var(--radiusControl);
-      font-size: var(--textBody);
-      line-height: var(--leadSnug);
-      background: var(--warnSurfaceColor);
-
-      .warningGlyph {
-        flex: none;
-        color: var(--warnColor);
-      }
-
-      /* Fades in when it appears. */
       transition: opacity var(--motionEnter) var(--easeStandard);
 
       @starting-style {

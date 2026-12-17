@@ -1,10 +1,6 @@
 /* The formatting toolbar: one row of small icon buttons, groups split by a hairline; what the pane
    cannot hold folds into the three-dot menu (`components/foldbar` owns the arrangement). */
 .toolbar {
-  /* Casts over the whole body under it once the text has scrolled, the side panel included. */
-  composes: castsBelow from global;
-  --castTimeline: --paneScroll;
-  --castLayer: var(--layerPaneCast);
   /* Bare glyphs at both ends: their glyphs, not their boxes, stand on the title's line. */
   padding: 0 var(--iconRowInset) var(--s2);
 

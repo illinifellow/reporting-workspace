@@ -1,8 +1,9 @@
 /**
- * A chart tile: title, a short note in plain words, an optional legend, and the
- * chart once its answer is in; a skeleton plate of the chart's own height while it loads, a sentence
- * when it failed or the period has nothing to draw. The plate and the chart share the height, so
- * nothing jumps when the chart replaces it.
+ * A chart tile: title, a short note in plain words, an optional legend, and the chart once its
+ * answer is in; a skeleton plate of the chart's own height while it loads, a sentence when it
+ * failed or the period has nothing to draw. The plate and the chart share the height, and the
+ * legend stands above the plate as it will above the chart, so nothing jumps when the chart
+ * replaces it.
  */
 import classnames from "classnames";
 import type { ReactNode } from "react";
@@ -19,6 +20,7 @@ export type CardView<TValue> =
 export interface CardProps<TValue> {
   title: string;
   note?: ReactNode;
+  /** Key of the chart, drawn while it loads and once it is in; hidden when the answer failed. */
   legend?: ReactNode;
   /** The answer the chart draws. */
   view: CardView<TValue>;
@@ -66,7 +68,7 @@ export const Card = <TValue,>({
         <h2 className={styles.title}>{title}</h2>
         {note ? <span className={styles.note}>{note}</span> : null}
       </header>
-      {legend && view.status === "ready" ? (
+      {legend && view.status !== "failed" ? (
         <div className={styles.legend}>{legend}</div>
       ) : null}
       <div className={styles.body} style={{ minHeight: height }}>
