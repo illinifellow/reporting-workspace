@@ -175,3 +175,23 @@
   user-select: none;
   pointer-events: auto;
 }
+
+/* A real control drawn as a sketch (`SKELETON_FILL`): its own box filled, its text and glyphs unseen,
+   so the plate is the control's exact size. The class is doubled to outweigh the control's own fill
+   whatever order the stylesheets load in. */
+.fill.fill {
+  background: var(--skeletonColor);
+  color: transparent;
+  animation: breathe var(--durationBreath) var(--easeStandard) infinite
+    alternate;
+  cursor: default;
+  user-select: none;
+  pointer-events: auto;
+
+  * {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: transparent;
+  }
+}

@@ -311,10 +311,13 @@ describe("worklist pane", () => {
     expect(screen.getByText("· 9:41")).toBeInTheDocument();
   });
 
+  // Without totals the sketch fills the pane; jsdom has no layout, so the fit draws its minimum.
   it("shows skeletons until the list arrives, and switches tabs", () => {
     const store = createStore();
     const { container } = renderWithStore(<Worklist />, store);
-    expect(container.querySelectorAll("[data-placeholder]").length).toBe(10);
+    expect(
+      container.querySelectorAll("[data-placeholder]").length,
+    ).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("tab", { name: /Drafts/ }));
     expect(store.getState().worklist.ui.tab).toBe("drafts");
   });

@@ -17,7 +17,7 @@ import classnames from "classnames";
 import { forwardRef } from "react";
 import { Copy2Clipboard } from "@/components/copy2clipboard";
 import { writeTextToClipboard } from "@/modules/clipboard";
-import { Skeleton } from "@/components/skeleton";
+import { SKELETON_FILL, SkeletonText } from "@/components/skeleton";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { InfoChip } from "@/components/infoChip";
 import { HiHashtag } from "react-icons/hi2";
@@ -174,29 +174,66 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
   },
 );
 
+/** Unseen stand-ins for the sketch's words, as wide as a typical value (figure spaces). */
+const SKETCH_WORDS = {
+  name: "\u2007".repeat(16),
+  demo: "\u2007".repeat(5),
+  exam: "\u2007".repeat(30),
+  accession: "\u2007".repeat(12),
+  waited: "\u2007\u2007 min",
+} as const;
+
 /**
- * Skeleton of a case card, drawn while the list loads: the same rows as the card, as filled bars.
+ * Skeleton of a case card, drawn while the list loads, in the state the card arrives in: the name,
+ * age and exam as filled runs of text on their own lines, the accession and study date as the real
+ * value chips filled (the date in today's format, so its chip is the arriving one's width), and an
+ * unread case's status chip and queue time. Every row keeps the card's grid and heights, so the
+ * cards land on the sketch.
  *
  * @returns The sketch, hidden from assistive technology.
  */
-export const CaseCardSketch = () => (
-  <div className={classnames(styles.card, styles._sketch)} aria-hidden={"true"}>
-    <div className={styles.top}>
-      <Skeleton shape={"bar"} width={"45%"} />
-      <Skeleton shape={"bar"} width={"12%"} />
+export const CaseCardSketch = () => {
+  const strings = useStrings(resolveWorklistStrings);
+  return (
+    <div
+      className={classnames(styles.card, styles._sketch)}
+      aria-hidden={"true"}
+    >
+      <div className={styles.top}>
+        <span className={styles.name}>
+          <SkeletonText>{SKETCH_WORDS.name}</SkeletonText>
+        </span>
+        <span className={styles.demo}>
+          <SkeletonText>{SKETCH_WORDS.demo}</SkeletonText>
+        </span>
+      </div>
+      <span className={styles.exam}>
+        <SkeletonText>{SKETCH_WORDS.exam}</SkeletonText>
+      </span>
+      <div className={styles.caseinfo}>
+        <InfoChip
+          className={classnames(styles.chipAccession, SKELETON_FILL)}
+          glyph={<HiHashtag aria-hidden={"true"} />}
+        >
+          {SKETCH_WORDS.accession}
+        </InfoChip>
+        <InfoChip className={classnames(styles.chipDate, SKELETON_FILL)}>
+          {formatStudyDate(new Date().toISOString())}
+        </InfoChip>
+      </div>
+      <div className={styles.bot}>
+        <StatusChip
+          status={"unread"}
+          holdUntil={null}
+          now={0}
+          className={SKELETON_FILL}
+        />
+        <span className={styles.time}>
+          <SkeletonText>
+            {formatUiString(strings.inQueue, { duration: SKETCH_WORDS.waited })}
+          </SkeletonText>
+        </span>
+      </div>
     </div>
-    <span className={styles.exam}>
-      <Skeleton shape={"bar"} width={"70%"} />
-    </span>
-    <div className={styles.caseinfo}>
-      <Skeleton shape={"chip"} className={styles.chipAccession} />
-      <Skeleton shape={"chip"} className={styles.chipDate} />
-    </div>
-    <div className={styles.bot}>
-      <Skeleton shape={"chip"} />
-      <Skeleton shape={"bar"} width={"24%"} />
-    </div>
-  </div>
-);
-
-export default CaseCard;
+  );
+};

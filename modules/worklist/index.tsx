@@ -23,6 +23,7 @@ import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
 import { valueRuns } from "@/components/paneSegments";
 import Scroller from "@/components/scroller";
+import { useSkeletonFit } from "@/components/skeleton/fit";
 import Search from "@/components/search";
 import SegmentTabs from "@/components/segmentTabs";
 import {
@@ -61,6 +62,7 @@ import {
   selectGetMoreCasesRequest,
   selectHasMoreCases,
   selectPlaceholderCount,
+  selectSearchTotals,
   selectShownColumns,
   selectTabCounts,
   selectVisibleCases,
@@ -122,7 +124,11 @@ export const Worklist = () => {
   const request = useAppSelector(selectGetCasesRequest);
   const fetchedAt = useAppSelector(selectFetchedAt);
   const list = useAppSelector(selectCurrentList);
-  const placeholders = useAppSelector(selectPlaceholderCount);
+  const knownPlaceholders = useAppSelector(selectPlaceholderCount);
+  // Rows still to come: the real count once the totals are known; on a first load without them,
+  // as many sketched cards as fill the pane.
+  const totals = useAppSelector(selectSearchTotals);
+  const fillPane = !totals && !list && knownPlaceholders > 0;
   const hasMore = useAppSelector(selectHasMoreCases);
   const moreRequest = useAppSelector(selectGetMoreCasesRequest);
   const reachEnd = useCallback(
@@ -141,6 +147,9 @@ export const Worklist = () => {
     width >=
     gridMinWidth(shown.map((column) => WORKLIST_COLUMNS[column])) * em +
       inset * 2;
+  // Measured once the cards' list is in the pane (the table draws its own rows).
+  const sketchFit = useSkeletonFit<HTMLUListElement>(1, fillPane && !wide);
+  const placeholders = fillPane ? sketchFit.count : knownPlaceholders;
   useEffect(() => {
     if (!cursorId) return;
     bodyRef.current
@@ -450,7 +459,7 @@ export const Worklist = () => {
           />
         ) : null}
         {!wide && !failed && !empty ? (
-          <ul className={styles.cards}>
+          <ul ref={sketchFit.ref} className={styles.cards}>
             {cases.map((item) => (
               <li key={item.id}>
                 <CaseCard

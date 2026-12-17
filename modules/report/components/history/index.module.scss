@@ -3,15 +3,6 @@
  * in mono, the kind label, the diff counts (added green, removed
  * red), the Current / On view mark, Restore pinned at the bottom while a version is on view.
  */
-/* A row's sketch: the row's own insets and its two lines (`.line`), the text unseen in filled runs. */
-.sketchRow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--u);
-  min-width: 0;
-  padding: var(--s2);
-}
-
 /* Every row on one column grid — time, changes, mark — so the columns line up from row to
    row; the changes column takes the room left and clips, the others keep their width. */
 .line {

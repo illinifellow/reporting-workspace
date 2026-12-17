@@ -9,7 +9,7 @@
  */
 import Button from "@/components/button";
 import { SkeletonText } from "@/components/skeleton";
-import { useSkeletonFit } from "@/components/skeleton/fit";
+import { HISTORY_CONFIG } from "@/modules/history/config";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { historyActions } from "@/modules/history/reducer";
 import {
@@ -34,7 +34,7 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { formatDateTime } from "@/modules/datetime";
 
-/** Rows the panel sketches before it has measured how many fill it. */
+/** Rows the panel sketches when the report does not say how many versions it has. */
 const HISTORY_SKETCH_ROWS = REPORT_CONFIG.historySketchRows;
 /** Unseen stand-in for a row's word counts in the sketch: as wide as a short count. */
 const SKETCH_STATS = "\u2007".repeat(4);
@@ -125,11 +125,13 @@ export const HistoryPanel = ({
   const caseId = report.data.caseId;
   const selected = history.ui.selectedSeq;
   const latestSeq = versions[0]?.seq ?? null;
-  // The sketch fills the panel with whole rows, the newest carrying its mark, as the list will.
-  const sketch = useSkeletonFit<HTMLDivElement>(
-    HISTORY_SKETCH_ROWS,
-    history.requests.list === "pending" && !history.data.versions.length,
-  );
+  // The sketch draws as many rows as the first page will hold: the report's latest version number
+  // is its version count (versions are numbered from 1), else the usual count. The newest row is
+  // drawn current, its tint and mark, as the list will draw it.
+  const sketchRows =
+    report.data.baseSeq > 0
+      ? Math.min(report.data.baseSeq, HISTORY_CONFIG.pageSize)
+      : HISTORY_SKETCH_ROWS;
   const sketchTime = timeLabel(new Date().toISOString());
   const row = (version: VersionMeta) => {
     const words = changeCountsOf(version.stats);
@@ -216,13 +218,16 @@ export const HistoryPanel = ({
     >
       {history.requests.list === "pending" && !history.data.versions.length ? (
         <div
-          ref={sketch.ref}
           aria-busy={"true"}
           aria-label={strings.history.loading}
           className={SIDE_PANEL_ROW.list}
         >
-          {Array.from({ length: sketch.count }, (_unused, index) => (
-            <span key={index} className={styles.sketchRow}>
+          {Array.from({ length: sketchRows }, (_unused, index) => (
+            <span
+              key={index}
+              className={SIDE_PANEL_ROW.row}
+              data-current={index === 0 || undefined}
+            >
               <span className={styles.line}>
                 <span className={styles.time}>
                   <SkeletonText>{sketchTime}</SkeletonText>

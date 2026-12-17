@@ -5,7 +5,9 @@
  * row: a chip and two bars), `square` (an icon button: a glyph-sized mark in its box), `label` (a
  * control's text, as tall as a glyph, beside it in a text button), `SkeletonGrid` (rows of shapes),
  * `SkeletonButton` (a labelled button's plate, as wide as its label), `SkeletonStrip` (a pane
- * header's band) and `SkeletonText` (a run of text, its words unseen in a filled inline box); `useSkeletonFit` (in `fit.ts`) counts the items that fill a pane. They read the same tokens as
+ * header's band), `SkeletonText` (a run of text, its words unseen in a filled inline box) and
+ * `SKELETON_FILL` (a class that draws a real control, rendered with a sample value, as a filled
+ * plate of its own size); `useSkeletonFit` (in `fit.ts`) counts the items that fill a pane. They read the same tokens as
  * the content they sketch (radii, spacing, control height), breathe with one shared animation, and
  * are inert: no hover, no pointer cursor, no text selection, no title, hidden from assistive
  * technology, while still covering (and blocking) whatever sits beneath. Real content replaces a
@@ -220,3 +222,10 @@ export const SkeletonText = ({ children, className }: SkeletonTextProps) => (
     {children}
   </span>
 );
+
+/**
+ * Class that turns a real control (a chip, a badge), rendered with a sample value, into a sketch of
+ * itself: its box filled in the skeleton colour and breathing, its text and glyphs unseen, inert. The
+ * plate is the control's exact size because it is the control.
+ */
+export const SKELETON_FILL = styles.fill;
