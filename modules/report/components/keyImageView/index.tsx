@@ -1,7 +1,8 @@
 /**
  * The node view of a key image in the report: the frame at its natural size (never wider than the
- * text column, never upscaled, cropped or distorted), its caption below and a remove button in the
- * field's end gutter, on the copy button's axis.
+ * text column, never upscaled, cropped or distorted), its caption below and a remove button just
+ * past the picture's top end corner. The button is the frame's sibling, never inside it, so its
+ * press removes the image and never starts a move or selects the node.
  *
  * The frame is the block's grip: a press on it, carried by the pointer and released, moves the whole
  * node (image and caption) to the boundary between top-level blocks the report's drop line shows
@@ -48,49 +49,51 @@ export const KeyImageView = ({
       className={classnames(styles.keyImage, { [styles._selected]: selected })}
       data-key-image={id}
     >
-      <div
-        className={styles.frame}
-        contentEditable={false}
-        draggable={false}
-        data-movable={editable || undefined}
-        // The image moves by the pointer itself, not the browser's drag and drop (which the
-        // viewer's drag layer cancels on drop): press, carry, release on the drop line.
-        onPointerDown={(event) => {
-          const pos = getPos();
-          if (!editable || event.button !== 0 || typeof pos !== "number")
-            return;
-          event.preventDefault();
-          followKeyImagePointer(editor.view, pos, event.nativeEvent);
-        }}
-        {...moveHint}
-      >
-        {url ? (
-          <img
-            className={styles.image}
-            src={url}
-            alt={formatUiString(strings.keyImage.alt, {
-              caption: node.textContent,
-            })}
-            draggable={false}
-            contentEditable={false}
-          />
-        ) : (
-          <div className={styles.missing} contentEditable={false} />
-        )}
-      </div>
-      {editable ? (
-        <div className={styles.actions} contentEditable={false}>
-          <button
-            type={"button"}
-            className={styles.remove}
-            aria-label={strings.keyImage.remove}
-            {...removeHint}
-            onClick={() => deleteNode()}
-          >
-            <FaXmark aria-hidden={"true"} />
-          </button>
+      <div className={styles.media}>
+        <div
+          className={styles.frame}
+          contentEditable={false}
+          draggable={false}
+          data-movable={editable || undefined}
+          // The image moves by the pointer itself, not the browser's drag and drop (which the
+          // viewer's drag layer cancels on drop): press, carry, release on the drop line.
+          onPointerDown={(event) => {
+            const pos = getPos();
+            if (!editable || event.button !== 0 || typeof pos !== "number")
+              return;
+            event.preventDefault();
+            followKeyImagePointer(editor.view, pos, event.nativeEvent);
+          }}
+          {...moveHint}
+        >
+          {url ? (
+            <img
+              className={styles.image}
+              src={url}
+              alt={formatUiString(strings.keyImage.alt, {
+                caption: node.textContent,
+              })}
+              draggable={false}
+              contentEditable={false}
+            />
+          ) : (
+            <div className={styles.missing} contentEditable={false} />
+          )}
         </div>
-      ) : null}
+        {editable ? (
+          <div className={styles.actions} contentEditable={false}>
+            <button
+              type={"button"}
+              className={styles.remove}
+              aria-label={strings.keyImage.remove}
+              {...removeHint}
+              onClick={() => deleteNode()}
+            >
+              <FaXmark aria-hidden={"true"} />
+            </button>
+          </div>
+        ) : null}
+      </div>
       <NodeViewContent<"figcaption">
         as={"figcaption"}
         className={styles.caption}

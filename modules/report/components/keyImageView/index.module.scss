@@ -1,14 +1,22 @@
 /*
  * A key image: the block spans the text column; the frame keeps its natural pixel size, shrunk
  * proportionally to the column's width when wider; the caption under it in the meta size. The frame
- * is the drag grip of the block (image and caption move together). The remove control stands in the
- * field's end gutter, on the copy button's axis and in its look (a bare glyph), shown while the
- * block is hovered, focused or selected.
+ * is the drag grip of the block (image and caption move together). The remove control stands just
+ * past the picture's top end corner, in the copy button's look (a bare glyph), so it stays beside a
+ * narrow picture and lands in the field's end gutter beside a full-width one; shown while the block
+ * is hovered, focused or selected.
  */
 .keyImage {
   position: relative;
   margin: var(--s3) 0;
   max-width: 100%;
+
+  // The picture and its remove control: as wide as the frame, so the control follows the picture.
+  .media {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+  }
 
   .frame {
     width: fit-content;
@@ -42,8 +50,7 @@
     background: var(--skeletonColor);
   }
 
-  // The gutter column, centred on the field's copy button: one inset past the text column's end,
-  // the button's width.
+  // Beside the picture's top end corner, one affordance inset past it, the copy button's width.
   .actions {
     position: absolute;
     top: 0;
@@ -90,8 +97,10 @@
       color: var(--accentColor);
     }
 
+    // The press lands on the button itself, never on the glyph inside it.
     svg {
       font-size: var(--textBody);
+      pointer-events: none;
     }
   }
 

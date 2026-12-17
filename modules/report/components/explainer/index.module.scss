@@ -1,4 +1,4 @@
-// The note's copy, in the Checks card's order: the proposed edit first and strongest, then the
+// The note's copy, in the Checks card's order: the proposed edit first, in the text tone, then the
 // problem and its explanation in the secondary tone, the "click to open" line quiet at the foot.
 .explainer {
   .title {
@@ -20,7 +20,6 @@
 
   .proposal {
     margin: 0;
-    font-weight: 600;
     line-height: var(--leadSnug);
   }
 

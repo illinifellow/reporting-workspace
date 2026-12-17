@@ -41,40 +41,40 @@
     flex: 0 1 auto;
   }
 
-  /* What kind of check it is: after the proposal, in the secondary tone. */
   .label {
     flex: 1;
     min-width: 0;
-    color: var(--secondaryTextColor);
+    font-weight: 600;
     line-height: var(--leadSnug);
   }
 
-  /* The change itself, the card's focus and its first line: in the report face at the body size,
-     semibold in the text tone, as every diff marks it. */
+  /* The change itself, the card's focus: in the report face at the body size, as every diff marks it. */
   .change {
     margin: 0;
-    color: var(--textColor);
-    font-weight: 600;
+    font-weight: 400;
     font-family: var(--monoFont);
     letter-spacing: var(--monoTracking);
     word-spacing: var(--monoWordSpacing);
     overflow-wrap: anywhere;
   }
 
-  /* A remark's suggested wording leads the card as the change does. */
+  /* The thin arrow from the struck text to its replacement: a schematic mark in the muted tone,
+     on the text's optical centre, a space's width on each side. */
+  .arrow {
+    display: inline-block;
+    margin: 0 0.25em;
+    color: var(--mutedTextColor);
+    font-size: 1.25em;
+    vertical-align: -0.25em;
+  }
+
   .wording {
     margin: 0;
-    color: var(--textColor);
-    font-weight: 600;
   }
 
   /* The explanation, quieter: two lines at most, the whole of it in the hover hint. */
   .explain {
-    display: -webkit-box;
     margin: 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
     color: var(--secondaryTextColor);
     font-size: var(--textCaption);
   }

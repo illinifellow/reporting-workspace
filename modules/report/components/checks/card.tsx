@@ -1,16 +1,16 @@
 /**
- * One card of the Checks panel, calm and scannable: the proposed text first and strongest, the
- * change as a diff in the report face (the quoted text struck through, the replacement added), or
- * the suggested wording of a remark; then a head line in the secondary tone naming where the check
- * points (a small mono chip, "Findings · C2-3") and what kind of check it is (a short label and a
- * glyph of the kind, coloured by severity); then the explanation, quieter and clamped to two lines
- * with the whole text as the hover hint; and the
+ * One card of the Checks panel, calm and scannable: a head line naming where the check points (a
+ * small mono chip, "Findings · C2-3") and what kind of check it is (a short label and a glyph of
+ * the kind, coloured by severity); then the change itself as a diff in the report face (the quoted
+ * text struck through, the replacement added), or the suggested wording of a remark; then the
+ * explanation, quieter and always whole; and the
  * actions on one line at the end: the main one in the positive green, Dismiss quiet, two choices
  * (keep left, keep right) as one segmented pair. Pointing at the card shows its place in the text
  * (`onReveal`) and rings the card.
  * Impersonal: every word, glyph and handler comes from the caller.
  */
 import type { IconType } from "react-icons";
+import { IoIosArrowRoundForward } from "react-icons/io";
 import Button, { MINI } from "@/components/button";
 import { InfoChip } from "@/components/infoChip";
 import styles from "@/modules/report/components/checks/index.module.scss";
@@ -49,7 +49,7 @@ export interface CheckCardProps {
   change?: CheckCardChange | null;
   /** A remark's suggested wording (plain text, no diff), or omitted. */
   wording?: string;
-  /** The explanation, clamped to two lines; the whole text is the hover hint. */
+  /** The explanation, shown whole. */
   body?: string;
   /** Shows the card's place in the text; called when the pointer comes onto the card. */
   onReveal?: () => void;
@@ -90,18 +90,6 @@ export const CheckCard = ({
       data-reveals={onReveal ? true : undefined}
       onPointerEnter={onReveal}
     >
-      {change && (change.removed || change.added) ? (
-        <p className={styles.change}>
-          {change.removed ? (
-            <del className={styles.removed}>{change.removed}</del>
-          ) : null}
-          {change.removed && change.added ? " " : null}
-          {change.added ? (
-            <ins className={styles.added}>{change.added}</ins>
-          ) : null}
-        </p>
-      ) : null}
-      {wording ? <p className={styles.wording}>{wording}</p> : null}
       <h4 className={styles.head}>
         <Icon className={styles.cardIcon} aria-hidden={"true"} />
         {where ? (
@@ -115,11 +103,24 @@ export const CheckCard = ({
         ) : null}
         <span className={styles.label}>{label}</span>
       </h4>
-      {body ? (
-        <p className={styles.explain} data-hint={body} data-hint-clipped>
-          {body}
+      {change && (change.removed || change.added) ? (
+        <p className={styles.change}>
+          {change.removed ? (
+            <del className={styles.removed}>{change.removed}</del>
+          ) : null}
+          {change.removed && change.added ? (
+            <IoIosArrowRoundForward
+              className={styles.arrow}
+              aria-hidden={"true"}
+            />
+          ) : null}
+          {change.added ? (
+            <ins className={styles.added}>{change.added}</ins>
+          ) : null}
         </p>
       ) : null}
+      {wording ? <p className={styles.wording}>{wording}</p> : null}
+      {body ? <p className={styles.explain}>{body}</p> : null}
       {shown.length || dismiss ? (
         <div className={styles.cardActions}>
           {segmented ? (
