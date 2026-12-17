@@ -2,12 +2,13 @@
  * Key image capture: a viewport's current image at its natural size, as the reader set it up.
  *
  * WHAT IS CAPTURED: the image with the current window (and inversion, colormap, rotation and
- * flips) and the reader's own measurements on that slice. WHAT IS LEFT OUT: the level labels, the
- * corner text, the cursor and the zoom and pan, since the frame shows the whole slice. A hidden
- * viewport of the image's pixel size is enabled in the same rendering engine, given the same stack,
- * slice and display properties, added to the tool group so the measurements are drawn, rendered
- * once, copied together with its SVG annotation layer into one canvas, encoded as WebP and removed.
- * The viewport on screen is never touched.
+ * flips), the reader's own measurements on that slice and whatever the caller draws over them (the
+ * level labels). WHAT IS LEFT OUT: the corner text (patient and acquisition details the report's
+ * caption already names), the orientation markers, the cursor and the zoom and pan, since the frame
+ * shows the whole slice. A hidden viewport of the image's pixel size is enabled in the same
+ * rendering engine, given the same stack, slice and display properties, added to the tool group so
+ * the measurements are drawn, rendered once, copied together with its SVG annotation layer into one
+ * canvas, decorated, encoded as WebP and removed. The viewport on screen is never touched.
  *
  * OHIF side only: imported by the adapter.
  */
@@ -29,6 +30,15 @@ export interface CaptureToolGroup {
   addViewport: (viewportId: string, renderingEngineId?: string) => void;
   removeViewports: (renderingEngineId: string, viewportId?: string) => void;
 }
+
+/**
+ * Draws over a rendered frame, in the hidden viewport's CSS pixels (the context's transform maps
+ * them to the frame's pixels).
+ */
+export type FrameDecorator = (
+  context: CanvasRenderingContext2D,
+  viewport: StackViewportLike,
+) => void;
 
 /** A rendered frame before encoding. */
 export interface RenderedFrame {
@@ -99,6 +109,8 @@ const rasterise = (svg: SVGSVGElement, width: number, height: number) =>
  *
  * @param viewport - The viewport on screen; only a stack viewport with an image can be captured.
  * @param toolGroup - Its tool group, for the reader's measurements; `null` draws none.
+ * @param decorate - Draws over the image and the measurements with the hidden viewport, whose slice
+ *   and camera are the frame's; omitted draws nothing more.
  * @returns A canvas of the image's columns × rows pixels.
  * @throws {CaptureError} `NO_IMAGE` without an image or engine, `RENDER_FAILED` when the hidden
  *   viewport is not drawn in time (also while the page is hidden: browsers run no animation frames
@@ -107,6 +119,7 @@ const rasterise = (svg: SVGSVGElement, width: number, height: number) =>
 export const renderNaturalFrame = async (
   viewport: StackViewportLike,
   toolGroup: CaptureToolGroup | null,
+  decorate?: FrameDecorator,
 ): Promise<RenderedFrame> => {
   const engine = viewport.getRenderingEngine();
   const imageIds = viewport.getImageIds?.() ?? [];
@@ -192,6 +205,11 @@ export const renderNaturalFrame = async (
     if (svg?.childElementCount) {
       const layer = await rasterise(svg, columns / ratio, rows / ratio);
       context.drawImage(layer, 0, 0, columns, rows);
+    }
+    if (decorate) {
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      decorate(context, copy);
+      context.setTransform(1, 0, 0, 1, 0, 0);
     }
     return { canvas: frame, width: columns, height: rows };
   } finally {

@@ -7,8 +7,9 @@
  * pan, resize) from the series' level map: each label within the configured distance of the slice
  * plane, projected to the canvas (`placeLevelLabels`), from the series' own map or else the study's
  * (`labelsOfImage`), less any label that would cover the viewport's corner text (`clearOfText`). Sizes come from `config.yaml` `levels`, inks and font from the look's
- * `--viewerLevel*` tokens. The layer lives beside Cornerstone's own canvas and SVG annotation layer,
- * so a captured frame (rendered from those) never holds it.
+ * `--viewerLevel*` tokens. The layer lives beside Cornerstone's own canvas and SVG annotation layer;
+ * a key image capture draws the same labels into its frame with `drawLevelLabels`, so the image in
+ * the report carries what the reader saw.
  */
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import type { StackViewportLike } from "@/modules/ohifext/cornerstone";
@@ -93,28 +94,24 @@ const cornerTextBoxes = (element: HTMLElement): CanvasBox[] => {
 };
 
 /**
- * Draws the labels of the viewport's current slice.
+ * Draws the labels of a viewport's current slice into a 2D context laid out in the viewport's CSS
+ * pixels: the on-screen layer and a key image capture both draw through it.
  *
- * @param canvas - The labels canvas, sized to the viewport.
- * @param viewport - The Cornerstone viewport.
- * @param source - Maps and switch.
+ * @param context - The target, its transform already mapping the viewport's CSS pixels.
+ * @param viewport - The viewport whose slice and camera place the labels.
+ * @param source - Maps and switch; nothing is drawn while the switch is off.
+ * @param look - The element that carries the look's `--viewerLevel*` tokens (the viewport on
+ *   screen; a hidden capture viewport outside the viewer has none).
+ * @param avoid - Boxes no label may cover (the corner text); empty draws every placed label.
+ * @throws {Error} When the look lacks a `--viewerLevel*` token and a label is to be drawn.
  */
-const drawLabels = (
-  canvas: HTMLCanvasElement,
+export const drawLevelLabels = (
+  context: CanvasRenderingContext2D,
   viewport: StackViewportLike,
   source: OverlaySource,
+  look: HTMLElement,
+  avoid: CanvasBox[],
 ) => {
-  const ratio = window.devicePixelRatio || 1;
-  const width = viewport.element.clientWidth;
-  const height = viewport.element.clientHeight;
-  if (canvas.width !== Math.round(width * ratio))
-    canvas.width = Math.round(width * ratio);
-  if (canvas.height !== Math.round(height * ratio))
-    canvas.height = Math.round(height * ratio);
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.clearRect(0, 0, width, height);
   const imageId = viewport.getCurrentImageId?.();
   if (!source.visible() || !imageId) return;
   const facts = readImageFacts(imageId);
@@ -134,16 +131,15 @@ const drawLabels = (
     maxDistanceMm: levels.maxPlaneDistanceMm,
     mergeDistancePx: levels.mergeDistancePx,
   });
-  const { element } = viewport;
   const ink = {
-    level: readToken(element, "--viewerLevelDiscInk"),
-    vertebra: readToken(element, "--viewerLevelVertebraInk"),
+    level: readToken(look, "--viewerLevelDiscInk"),
+    vertebra: readToken(look, "--viewerLevelVertebraInk"),
   };
-  context.font = `${levels.fontWeight} ${levels.fontSizePx}px ${readToken(element, "--viewerLevelFont")}`;
+  context.font = `${levels.fontWeight} ${levels.fontSizePx}px ${readToken(look, "--viewerLevelFont")}`;
   context.textBaseline = "middle";
   context.lineJoin = "round";
   context.lineWidth = levels.haloWidthPx;
-  context.strokeStyle = readToken(element, "--viewerLevelHalo");
+  context.strokeStyle = readToken(look, "--viewerLevelHalo");
   const halfLine = levels.fontSizePx / 2;
   const shown = clearOfText(
     placed,
@@ -154,7 +150,7 @@ const drawLabels = (
         label.x + levels.labelOffsetPx + context.measureText(label.label).width,
       bottom: label.y + halfLine,
     }),
-    cornerTextBoxes(element),
+    avoid,
   );
   for (const label of shown) {
     context.fillStyle = ink[label.kind];
@@ -165,6 +161,34 @@ const drawLabels = (
     context.strokeText(label.label, textX, label.y);
     context.fillText(label.label, textX, label.y);
   }
+};
+
+/**
+ * Redraws the on-screen layer: sizes it to the viewport at the device pixel ratio, clears it and
+ * draws the labels clear of the corner text.
+ *
+ * @param canvas - The labels canvas.
+ * @param viewport - The Cornerstone viewport.
+ * @param source - Maps and switch.
+ */
+const drawLabels = (
+  canvas: HTMLCanvasElement,
+  viewport: StackViewportLike,
+  source: OverlaySource,
+) => {
+  const ratio = window.devicePixelRatio || 1;
+  const { element } = viewport;
+  const width = element.clientWidth;
+  const height = element.clientHeight;
+  if (canvas.width !== Math.round(width * ratio))
+    canvas.width = Math.round(width * ratio);
+  if (canvas.height !== Math.round(height * ratio))
+    canvas.height = Math.round(height * ratio);
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  drawLevelLabels(context, viewport, source, element, cornerTextBoxes(element));
 };
 
 /**

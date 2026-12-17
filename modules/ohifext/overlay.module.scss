@@ -1,5 +1,5 @@
 // The level labels canvas inside each OHIF viewport: over Cornerstone's canvas and its SVG annotation
-// layer, never catching the pointer, and not part of a captured frame.
+// layer, never catching the pointer; a captured frame draws the same labels itself.
 .labels {
   position: absolute;
   inset: 0;

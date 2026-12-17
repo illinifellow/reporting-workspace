@@ -41,7 +41,11 @@ import {
 } from "@/modules/ohifext/keyImageButton";
 import { addToolbarFold } from "@/modules/ohifext/toolbarFold";
 import { labelsOfImage, type LevelMap } from "@/modules/ohifext/levelmap";
-import { attachLevelOverlay } from "@/modules/ohifext/levelOverlay";
+import {
+  attachLevelOverlay,
+  drawLevelLabels,
+  type OverlaySource,
+} from "@/modules/ohifext/levelOverlay";
 import { planeOf } from "@/modules/ohifext/plane";
 import {
   addViewTools,
@@ -200,6 +204,11 @@ export const createInstanceHandle = ({
   >();
   let levelMaps: Readonly<Record<string, LevelMap>> = {};
   let levelsVisible = true;
+  // What every viewport's level labels and every key image read: the maps and the switch.
+  const levelSource: OverlaySource = {
+    levelMaps: () => levelMaps,
+    visible: () => levelsVisible,
+  };
   let emit: ((event: ViewerEvent) => void) | null = null;
   // Set once a hanging's layout is in place, cleared by the first image drawn after it: renders of
   // OHIF's own default hanging, which ours replaces, do not count.
@@ -296,10 +305,7 @@ export const createInstanceHandle = ({
     element.addEventListener(CS_EVENTS.stackNewImage, onNewImage);
     element.addEventListener(CS_EVENTS.imageRendered, onRendered);
     const releaseFrameDrag = attachFrameDrag(viewport, instanceId);
-    const levels = attachLevelOverlay(viewport, {
-      levelMaps: () => levelMaps,
-      visible: () => levelsVisible,
-    });
+    const levels = attachLevelOverlay(viewport, levelSource);
     viewports.set(viewportId, {
       release: () => {
         element.removeEventListener(CS_EVENTS.stackNewImage, onNewImage);
@@ -538,9 +544,13 @@ export const createInstanceHandle = ({
       const imageId = imageIds[index];
       if (!imageId)
         throw new CaptureError("NO_IMAGE", `Viewport ${id} shows no image`);
+      // The key image carries the level labels the reader sees, drawn as on screen (the look's
+      // tokens read on the viewport on screen); the corner text is not burned in.
       const frame = await renderNaturalFrame(
         viewport,
         services.toolGroupService.getToolGroupForViewport(id) ?? null,
+        (context, copy) =>
+          drawLevelLabels(context, copy, levelSource, viewport.element, []),
       );
       const blob = await encodeWebp(frame.canvas);
       const facts = readImageFacts(imageId);
