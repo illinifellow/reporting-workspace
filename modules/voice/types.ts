@@ -75,6 +75,11 @@ export interface VoiceQuestion {
   text: string;
   /** The choices, each the steps it stands for. */
   choices: { label: string; steps: PlannedStep[] }[];
+  /**
+   * Whether it confirms a command that cannot be taken back: yes picks the first choice (the
+   * steps), no the second (nothing).
+   */
+  confirm?: boolean;
 }
 
 /** The answer of `POST /api/voice/plan`. */

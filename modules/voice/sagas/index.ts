@@ -22,7 +22,10 @@ import { voiceActions } from "@/modules/voice/reducer";
 import { selectVoiceListen } from "@/modules/voice/selectors";
 import { listenWatcherSaga } from "@/modules/voice/sagas/listen";
 import { sessionEffects } from "@/modules/voice/sagas/sessions";
-import { understandWatcherSaga } from "@/modules/voice/sagas/understand";
+import {
+  bargeInSaga,
+  understandWatcherSaga,
+} from "@/modules/voice/sagas/understand";
 
 /**
  * Whether a value is a stored spot of the floating transcript.
@@ -96,6 +99,7 @@ function* followModeSaga(
 export const voiceEffects = () => [
   fork(listenWatcherSaga),
   fork(understandWatcherSaga),
+  takeEvery(voiceActions.HEARD.type, bargeInSaga),
   takeLatest(workstationActions.START.type, readFloatingSaga),
   ...sessionEffects(),
   takeLatest(voiceActions.FLOATING_DROPPED.type, writeFloatingSaga),

@@ -3,9 +3,38 @@
 
 # Control phrases: answered in any mode, before anything else, when they are the whole utterance.
 control:
-  stopListening: [stop listening, stop voice, mic off]
-  cancel: [cancel, stop, never mind]
-  scratchThat: [scratch that, undo that, strike that]
+  stopListening:
+    [stop listening, stop voice, mic off, microphone off, go to sleep]
+  # Said while a series still runs, it stops the steps not done yet and the one waiting to start.
+  cancel:
+    [
+      cancel,
+      stop,
+      never mind,
+      nevermind,
+      forget it,
+      forget that,
+      cancel that,
+      stop that,
+      abort,
+      no stop,
+      stop stop,
+    ]
+  # Takes back what the last phrase changed (`config.yaml` → `undo`).
+  undo:
+    [
+      undo that,
+      undo the last command,
+      undo the last step,
+      undo what you did,
+      take that back,
+      reverse that,
+      revert that,
+      put it back,
+      put that back,
+      go back to how it was,
+    ]
+  scratchThat: [scratch that, strike that, delete what i just said]
   commandMode:
     [command mode, commands mode, switch to commands, switch to command mode]
   dictationMode: [dictation mode, start dictation, switch to dictation, dictate]
@@ -43,11 +72,65 @@ ordinals:
   the fourth one: 4
   four: 4
 
+# Answers to a confirmation (`config.yaml` → `confirm`): the first choice, or the second.
+answers:
+  yes:
+    [
+      yes,
+      yeah,
+      yep,
+      yup,
+      yes please,
+      confirm,
+      confirmed,
+      do it,
+      go ahead,
+      sure,
+      correct,
+      affirmative,
+      ok do it,
+      okay do it,
+      yes do it,
+      yes sign it,
+      sign it,
+      proceed,
+    ]
+  no:
+    [
+      no,
+      nope,
+      no thanks,
+      don't,
+      do not,
+      not now,
+      not yet,
+      no don't,
+      leave it,
+      keep it,
+    ]
+
+# Pointing at a control on screen by its name ("click drafts", "press the bold button"): the
+# verbs that start such a phrase, and the words around the name that carry nothing.
+clickVerbs:
+  [click, click on, press, tap, tap on, hit, push, choose, pick, select]
+controlWords: [the, button, tab, switch, icon, link, chip, on, a]
+
+# Words that take back what was just said and put new words in their place, in one phrase ("open
+# case five, no, six"; "slice twelve, I mean fourteen"): the words after the marker replace as many
+# words before it, or the whole clause when they make a command on their own.
+selfCorrection:
+  [no wait, no sorry, sorry, i mean, i meant, actually, rather, make that, no]
+
 # Words said around a command that carry nothing: dropped from the start and the end of a phrase
 # before it is matched ("could you please open the next case for me").
 fillers:
   leading:
     [
+      uh,
+      um,
+      uhm,
+      erm,
+      hmm,
       please,
       can you,
       could you,
@@ -126,7 +209,7 @@ corrections:
 values:
   pane:
     worklist: [worklist, work list, the list, list, cases, case list, queue]
-    viewer: [viewer, images, image, the images, viewport, viewer pane, pictures]
+    viewer: [viewer, images, the images, viewport, viewer pane, pictures]
     report: [report, report pane, editor, text, the report]
     voice: [voice, voice pane, chat, transcript, voice panel, assistant]
   with:
@@ -218,8 +301,40 @@ values:
     "0.25": [a quarter, one quarter, quarter]
     "0.75": [three quarters]
   direction:
-    up: [up, upward, upwards, back up]
-    down: [down, downward, downwards]
+    up: [up, upward, upwards, back up, higher]
+    down: [down, downward, downwards, lower]
+  area:
+    worklist: [worklist, work list, list, the list, case list, cases]
+    report: [report, the report, editor, report text]
+    voice: [voice, voice pane, the voice pane, voice log, voice panel]
+    settings: [settings, the settings, viewer settings, display settings]
+    stats: [stats, statistics]
+  order:
+    asc: [ascending, a to z, smallest first, lowest first, oldest to newest]
+    desc: [descending, z to a, largest first, highest first, newest to oldest]
+  position:
+    "1": [first, top, the top, the first, top one, one, "1", 1st]
+    "2": [second, the second, two, "2", 2nd]
+    "3": [third, the third, three, "3", 3rd]
+    "4": [fourth, the fourth, four, "4", 4th]
+    "5": [fifth, the fifth, five, "5", 5th]
+    "6": [sixth, the sixth, six, "6", 6th]
+    "-1": [last, the last, bottom, the bottom, bottom one, last one]
+  places:
+    "1":
+      [
+        one,
+        "1",
+        a place,
+        one place,
+        one step,
+        a step,
+        one spot,
+        a notch,
+        one notch,
+      ]
+    "2": [two, "2", two places, two steps, two spots]
+    "3": [three, "3", three places, three steps]
   to:
     top: [top, the top, beginning, the beginning, start, the start]
     bottom: [bottom, the bottom, end, the end]
@@ -289,6 +404,23 @@ commands:
       "pull up {caseId}",
       "load {caseId}",
     ]
+  worklist.openAt:
+    [
+      "open case {position}",
+      "open case number {position}",
+      "open the {position} case",
+      "open the {position} study",
+      "open the {position} patient",
+      "open the {position} one",
+      "open row {position}",
+      "open number {position}",
+      "case number {position}",
+      "the {position} case",
+      "pull up case {position}",
+      "pull up the {position} case",
+      "load case {position}",
+      "load the {position} case",
+    ]
   worklist.openFirstUnread:
     [
       the next case,
@@ -320,12 +452,30 @@ commands:
     ]
   worklist.sort: [change the sort, sort the list, next sort]
   worklist.sortBy:
-    [
-      "sort by {column}",
-      "sort the list by {column}",
-      "order by {column}",
-      "sort the worklist by {column}",
-    ]
+    - "sort by {column}"
+    - "sort the list by {column}"
+    - "order by {column}"
+    - "sort the worklist by {column}"
+    - "sort by {column} {order}"
+    - "sort the list by {column} {order}"
+    - "order by {column} {order}"
+    - { say: "oldest patients first", args: { column: ageYears, order: desc } }
+    - { say: "older patients first", args: { column: ageYears, order: desc } }
+    - { say: "eldest patients first", args: { column: ageYears, order: desc } }
+    - { say: "youngest patients first", args: { column: ageYears, order: asc } }
+    - { say: "younger patients first", args: { column: ageYears, order: asc } }
+    - { say: "newest studies first", args: { column: studyDate, order: desc } }
+    - { say: "latest studies first", args: { column: studyDate, order: desc } }
+    - {
+        say: "most recent studies first",
+        args: { column: studyDate, order: desc },
+      }
+    - { say: "most recent first", args: { column: studyDate, order: desc } }
+    - { say: "oldest studies first", args: { column: studyDate, order: asc } }
+    - { say: "earliest studies first", args: { column: studyDate, order: asc } }
+    - { say: "longest waiting first", args: { column: waiting, order: desc } }
+    - { say: "a to z by name", args: { column: patientName, order: asc } }
+    - { say: "z to a by name", args: { column: patientName, order: desc } }
   worklist.search:
     [
       "search the worklist for {query}",
@@ -349,12 +499,51 @@ commands:
     ]
   worklist.loadMore: [load more, show more cases, more cases, load more cases]
   worklist.tab.today:
-    [show today's cases, today's cases, today tab, show all today, all cases]
-  worklist.tab.drafts: [show drafts, drafts, show my drafts, drafts tab]
+    [
+      show today's cases,
+      today's cases,
+      today tab,
+      the today tab,
+      show all today,
+      all cases,
+      show today,
+      show me today's cases,
+      back to today,
+    ]
+  worklist.tab.drafts:
+    [
+      show drafts,
+      show the drafts,
+      drafts,
+      the drafts,
+      show my drafts,
+      show me my drafts,
+      drafts tab,
+      the drafts tab,
+      only drafts,
+      my drafts,
+    ]
   worklist.tab.hold:
-    [show cases on hold, on hold, held cases, cases on hold, on hold tab]
+    [
+      show cases on hold,
+      show the cases on hold,
+      on hold,
+      held cases,
+      cases on hold,
+      on hold tab,
+      the on hold tab,
+      what's on hold,
+    ]
   worklist.tab.signed:
-    [show signed cases, signed cases, signed tab, what did i sign]
+    [
+      show signed cases,
+      show the signed cases,
+      signed cases,
+      signed tab,
+      the signed tab,
+      what did i sign,
+      what have i signed,
+    ]
   worklist.view:
     - { say: "show the worklist as a {view}", args: {} }
     - { say: "switch to {view} view", args: {} }
@@ -901,6 +1090,60 @@ commands:
     - { say: make the text smaller, args: { step: smaller } }
     - { say: decrease the font size, args: { step: smaller } }
     - { say: zoom out the text, args: { step: smaller } }
+  settings.seriesOrder.move:
+    - "move the {position} series {direction}"
+    - "move the {position} series {direction} {places}"
+    - "move series {position} {direction}"
+    - "move series {position} {direction} {places}"
+    - "move the {position} row {direction}"
+    - "move the {position} row {direction} {places}"
+    - "move the {position} one {direction}"
+    - "move the {position} one {direction} {places}"
+    - "push the {position} series {direction}"
+    - "bump the {position} series {direction}"
+    - {
+        say: "move the {position} series to the top",
+        args: { direction: up, places: 20 },
+      }
+    - {
+        say: "move the {position} series to the bottom",
+        args: { direction: down, places: 20 },
+      }
+    - {
+        say: "put the {position} series first",
+        args: { direction: up, places: 20 },
+      }
+    - {
+        say: "put the {position} series last",
+        args: { direction: down, places: 20 },
+      }
+  settings.seriesOrder.change:
+    - "change the {position} plane to {plane}"
+    - "set the {position} plane to {plane}"
+    - "make the {position} plane {plane}"
+    - "change the {position} weighting to {weighting}"
+    - "set the {position} weighting to {weighting}"
+    - "make the {position} weighting {weighting}"
+    - "change the {position} series to {plane} {weighting}"
+    - "make the {position} series {plane} {weighting}"
+    - "change series {position} to {plane} {weighting}"
+    - "set series {position} to {plane} {weighting}"
+    - "change the {position} series to {plane}"
+    - "change the {position} series to {weighting}"
+  settings.seriesOrder.add:
+    - add a series
+    - add another series
+    - add a series to the order
+    - "add a {plane} {weighting} series"
+    - "add {plane} {weighting} to the series order"
+    - "add a {weighting} series"
+    - "add a {plane} series"
+  settings.seriesOrder.remove:
+    - "remove the {position} series"
+    - "remove series {position}"
+    - "take out the {position} series"
+    - "drop the {position} series"
+    - "remove the {position} row"
   profile.setTheme:
     [
       "{theme} theme",
@@ -989,6 +1232,7 @@ breaks:
 levelLetters: [c, t, l, s]
 levelJoiner: "–"
 numbers:
+  a: 1
   one: 1
   two: 2
   three: 3
@@ -1016,3 +1260,7 @@ numbers:
   seventy: 70
   eighty: 80
   ninety: 90
+
+# Number words that multiply what was said before them ("one hundred twenty" → 120).
+multipliers:
+  hundred: 100

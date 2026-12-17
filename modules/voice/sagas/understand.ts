@@ -12,6 +12,14 @@
  * a moment after the last step. A step that fails cancels the rest of its phrase. When a phrase's
  * steps are settled, the phrase is written to the outbound journal (`POST /api/voice/utterances`),
  * so the log reaches the server even after a time offline.
+ *
+ * A step whose command cannot be taken back (`config.yaml` → `confirm`) is not run on the first
+ * word: the phrase becomes a yes/no question. "Cancel" said while a series runs stops it at once
+ * (`bargeInSaga`), the step waiting to start included. "Undo that" takes back the last phrase that
+ * changed something (`modules/voice/undo.ts`). Without the planner (offline, or the assistant not
+ * answering) the local phrases keep working and a phrase only the planner knows is marked not
+ * understood, with the reason in the status bar. User Timing marks (`voice:heard`,
+ * `voice:step`) measure how soon the first step starts after the phrase ended.
  */
 import type { Action } from "@reduxjs/toolkit";
 import type { SagaIterator, Task } from "redux-saga";
@@ -22,9 +30,11 @@ import {
   cancel,
   delay,
   fork,
+  getContext,
   put,
   race,
   select,
+  setContext,
   take,
 } from "redux-saga/effects";
 import { selectOpenCaseId } from "@/modules/case/selectors";
@@ -70,8 +80,14 @@ import {
 import { snapshotUi, type UiSnapshot } from "@/modules/uimap/snapshot";
 import { voiceActions, type HeardPayload } from "@/modules/voice/reducer";
 import { routeUtterance } from "@/modules/voice/route";
+import { matchControl } from "@/modules/voice/grammar";
+import { matchForm } from "@/modules/voice/matcher";
+import { planUndo, readUndoPoint, type UndoPoint } from "@/modules/voice/undo";
+import type { RootState } from "@/store/state";
 import {
+  selectVoiceCancelledAt,
   selectVoiceMode,
+  selectVoicePlanFailed,
   selectVoiceQuestion,
   selectVoiceSession,
   selectVoiceUtterances,
@@ -95,6 +111,56 @@ const OUTCOME_TIMEOUT_MS = 5000;
 const commandStrings = resolveCommandStrings(DEFAULT_LOCALE);
 const voiceStrings = resolveVoiceStrings(DEFAULT_LOCALE);
 
+/** Commands asked about before they run. */
+const CONFIRM = new Set(VOICE_CONFIG.confirm.commands);
+
+/** Saga context key of the undo notes: one per phrase, newest last. */
+export const UNDO_CONTEXT = "voiceUndo";
+
+/** A phrase's undo note. */
+interface UndoEntry {
+  utteranceId: string;
+  point: UndoPoint;
+}
+
+/** HTTP statuses that mean the planner was not reached (no network, gateway down). */
+const UNREACHED = new Set([0, 502, 503, 504]);
+
+/**
+ * Sets a User Timing mark where the browser has them (none in tests without a DOM).
+ *
+ * @param name - The mark.
+ * @param detail - What it marks.
+ */
+const mark = (name: string, detail: Record<string, unknown>) => {
+  if (typeof performance !== "undefined" && "mark" in performance)
+    performance.mark(name, { detail });
+};
+
+/**
+ * @param text - A copy template.
+ * @param params - Its `{name}` values.
+ * @returns The text with the values in.
+ */
+const fill = (text: string, params: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (whole, name: string) => params[name] ?? whole);
+
+/**
+ * Notes what a new phrase may change, so "undo that" can put it back.
+ *
+ * @param utteranceId - The phrase.
+ */
+function* rememberSaga(utteranceId: string): SagaIterator {
+  const history: UndoEntry[] | undefined = yield getContext(UNDO_CONTEXT);
+  if (!history) return;
+  const openCaseId: string | null = yield select(selectOpenCaseId);
+  const point: UndoPoint = yield select((state: RootState) =>
+    readUndoPoint(state, openCaseId),
+  );
+  history.push({ utteranceId, point });
+  history.splice(0, Math.max(0, history.length - VOICE_CONFIG.undo.depth));
+}
+
 /**
  * What the local matcher reads now: the offered commands' schemas, their names, the listed cases.
  *
@@ -103,7 +169,12 @@ const voiceStrings = resolveVoiceStrings(DEFAULT_LOCALE);
 function* sourcesSaga() {
   const context: CommandContext = yield select(selectCommandContext);
   const cases: WorklistCase[] = yield select(selectVisibleCases);
-  return matchSources(context, commandStrings, cases) as MatchSources;
+  return matchSources(
+    context,
+    commandStrings,
+    cases,
+    () => readScreen()?.controls ?? [],
+  ) as MatchSources;
 }
 
 /**
@@ -154,10 +225,22 @@ export const logSteps = (
  *
  * @param text - The phrase, or the words of it still to be done.
  * @param utterance - Its log entry.
- * @returns The plan, or `null` when the planner failed (told in the status bar).
+ * @returns The plan, or `null` when the planner was offline, failed (both told in the status bar)
+ *   or the phrase was cancelled while it waited.
  */
 function* requestPlanSaga(text: string, utterance: VoiceUtterance) {
   const context: CommandContext = yield select(selectCommandContext);
+  if (!context.online) {
+    yield put(voiceActions.PLAN_FAILED("NETWORK"));
+    yield put(
+      statusActions.POST({
+        source: "voice",
+        key: "voiceOffline",
+        tone: "warn",
+      }),
+    );
+    return null;
+  }
   const cases: WorklistCase[] = yield select(selectVisibleCases);
   const openCaseId: string | null = yield select(selectOpenCaseId);
   const studies: ViewerStudy[] = yield select(selectViewerStudies);
@@ -170,10 +253,8 @@ function* requestPlanSaga(text: string, utterance: VoiceUtterance) {
     .map((step) => ({ commandId: step.commandId, args: step.args ?? {} }));
   yield put(voiceActions.PLAN_STARTED());
   try {
-    const plan: VoicePlan = yield call(
-      apiRequest<VoicePlan>,
-      VOICE_CONFIG.planner.path,
-      {
+    const { plan }: { plan?: VoicePlan } = yield race({
+      plan: call(apiRequest<VoicePlan>, VOICE_CONFIG.planner.path, {
         method: "POST",
         body: {
           utterance: text,
@@ -191,19 +272,23 @@ function* requestPlanSaga(text: string, utterance: VoiceUtterance) {
           }),
           done,
         },
-      },
-    );
-    yield put(voiceActions.PLAN_FINISHED());
-    return plan;
-  } catch (error) {
-    logger.warn("voice plan failed", {
-      status: (error as { status?: number }).status,
+      }),
+      cancelled: take(voiceActions.CANCEL.type),
     });
-    yield put(voiceActions.PLAN_FAILED(toRequestError(error)));
+    yield put(voiceActions.PLAN_FINISHED());
+    return plan ?? null;
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    const failure = toRequestError(error);
+    logger.warn("voice plan failed", { status });
+    yield put(voiceActions.PLAN_FAILED(failure));
     yield put(
       statusActions.POST({
         source: "voice",
-        key: "voicePlanFailed",
+        key:
+          failure === "NETWORK" || status === undefined || UNREACHED.has(status)
+            ? "voiceOffline"
+            : "voicePlanFailed",
         tone: "error",
       }),
     );
@@ -239,13 +324,39 @@ function* settledSaga(utteranceId: string): SagaIterator<boolean> {
  * @param planned - The steps.
  * @param source - Fast path or planner.
  * @param queue - The executor's queue.
+ * @param confirmed - Whether the reader already confirmed them; when not and one of them cannot be
+ *   taken back (`confirm`), they wait as a yes/no question instead.
+ * @returns Saga iterator yielding whether the steps were queued (false: asked first).
  */
 function* addStepsSaga(
   utteranceId: string,
   planned: readonly PlannedStep[],
   source: VoiceStepSource,
   queue: Channel<string>,
-): SagaIterator {
+  confirmed = false,
+): SagaIterator<boolean> {
+  const risky = confirmed
+    ? undefined
+    : planned.find((step) => CONFIRM.has(step.commandId));
+  if (risky) {
+    const title = commandStrings.titles[risky.commandId] ?? risky.commandId;
+    const action = title.charAt(0).toLowerCase() + title.slice(1);
+    yield put(
+      voiceActions.QUESTION_ASKED({
+        utteranceId,
+        text: fill(voiceStrings.confirm.text, { action: title }),
+        choices: [
+          {
+            label: fill(voiceStrings.confirm.yes, { action }),
+            steps: [...planned],
+          },
+          { label: voiceStrings.confirm.no, steps: [] },
+        ],
+        confirm: true,
+      }),
+    );
+    return false;
+  }
   const cases: WorklistCase[] = yield select(selectVisibleCases);
   const utterances: VoiceUtterance[] = yield select(selectVoiceUtterances);
   const already =
@@ -257,6 +368,7 @@ function* addStepsSaga(
     }),
   );
   queue.put(utteranceId);
+  return true;
 }
 
 /**
@@ -267,7 +379,8 @@ function* addStepsSaga(
  * @param words - The words to plan.
  * @param utterance - Their utterance.
  * @param queue - The executor's queue.
- * @returns Saga iterator yielding whether any step or question came.
+ * @returns Saga iterator yielding whether any step or question came (false too when the planner
+ *   could not be asked: the phrase is then not understood, with the reason in the status bar).
  */
 function* planRoundsSaga(
   words: string,
@@ -282,7 +395,7 @@ function* planRoundsSaga(
     round += 1
   ) {
     const plan: VoicePlan | null = yield call(requestPlanSaga, left, utterance);
-    if (!plan) return true;
+    if (!plan) return produced;
     if (plan.question) {
       yield put(
         voiceActions.QUESTION_ASKED({
@@ -294,8 +407,14 @@ function* planRoundsSaga(
     }
     if (!plan.steps.length) return produced;
     produced = true;
-    yield call(addStepsSaga, utterance.id, plan.steps, "ai", queue);
-    if (!plan.rest) return true;
+    const queued: boolean = yield call(
+      addStepsSaga,
+      utterance.id,
+      plan.steps,
+      "ai",
+      queue,
+    );
+    if (!queued || !plan.rest) return true;
     const ran: boolean = yield call(settledSaga, utterance.id);
     if (!ran) return true;
     left = plan.rest;
@@ -307,8 +426,12 @@ function* planRoundsSaga(
  * Marks an utterance nothing was made of, with phrases close to what was said.
  *
  * @param utterance - The utterance.
+ * @param tell - Whether to say so in the status bar (not when it already says why: offline).
  */
-function* notUnderstoodSaga(utterance: VoiceUtterance): SagaIterator {
+function* notUnderstoodSaga(
+  utterance: VoiceUtterance,
+  tell = true,
+): SagaIterator {
   const sources: MatchSources = yield call(sourcesSaga);
   yield put(
     voiceActions.NOT_UNDERSTOOD({
@@ -320,14 +443,15 @@ function* notUnderstoodSaga(utterance: VoiceUtterance): SagaIterator {
       ),
     }),
   );
-  yield put(
-    statusActions.POST({
-      source: "voice",
-      key: "voiceNotUnderstood",
-      params: { text: utterance.text },
-      tone: "warn",
-    }),
-  );
+  if (tell)
+    yield put(
+      statusActions.POST({
+        source: "voice",
+        key: "voiceNotUnderstood",
+        params: { text: utterance.text },
+        tone: "warn",
+      }),
+    );
 }
 
 /**
@@ -343,6 +467,7 @@ export function* understandSaga(
   queue: Channel<string>,
   early: EarlyRun | null = null,
 ): SagaIterator {
+  mark("voice:heard", { text: heard.text });
   yield call(ensureSessionSaga, heard.endedAt);
   const question: ReturnType<typeof selectVoiceQuestion> =
     yield select(selectVoiceQuestion);
@@ -378,6 +503,7 @@ export function* understandSaga(
       live: true,
     };
     yield put(voiceActions.UTTERANCE_ADDED(utterance));
+    yield call(rememberSaga, utterance.id);
   }
   try {
     yield call(
@@ -448,6 +574,7 @@ export function* partialSaga(
         live: true,
       };
       yield put(voiceActions.UTTERANCE_ADDED(utterance));
+      yield call(rememberSaga, utterance.id);
       state = { utteranceId: utterance.id, clauses: 0, stopped: false };
     }
     yield call(addStepsSaga, state.utteranceId, [step], "fast", queue);
@@ -480,6 +607,12 @@ function* carryOutSaga(
     return;
   }
   if (begun) yield call(settledSaga, utterance.id);
+  // "Cancel" said after this phrase, while it waited for its turn: it is dropped.
+  const cancelledAt: string | null = yield select(selectVoiceCancelledAt);
+  if (cancelledAt && cancelledAt > heard.endedAt && !begun) {
+    yield call(journalSaga, utterance.id);
+    return;
+  }
   const sources: MatchSources = yield call(sourcesSaga);
   const route = routeUtterance({
     text: heard.text,
@@ -490,26 +623,115 @@ function* carryOutSaga(
     quoteExists: hasQuote,
   });
   if (route.kind === "cancel") {
-    yield put(voiceActions.CANCEL());
+    yield put(voiceActions.CANCEL(heard.endedAt));
+    yield call(journalSaga, utterance.id);
+    return;
+  }
+  // A confirmation is answered or dropped: any other phrase leaves it unanswered (no).
+  if (question?.confirm && !(route.kind === "steps" && route.answered))
+    yield put(voiceActions.QUESTION_CLEARED());
+  if (route.kind === "undo") {
+    yield call(undoSaga, utterance, queue);
+    yield call(settledSaga, utterance.id);
     yield call(journalSaga, utterance.id);
     return;
   }
   let produced = false;
+  let told = false;
   if (route.kind === "steps") {
     if (route.answered) yield put(voiceActions.QUESTION_CLEARED());
-    yield call(addStepsSaga, utterance.id, route.steps, route.source, queue);
+    const queued: boolean = yield call(
+      addStepsSaga,
+      utterance.id,
+      route.steps,
+      route.source,
+      queue,
+      route.answered,
+    );
     produced = true;
-    if (route.rest) {
+    if (queued && route.rest) {
       const ran: boolean = yield call(settledSaga, utterance.id);
       if (ran) yield call(planRoundsSaga, route.rest, utterance, queue);
     }
-  } else if (route.kind === "plan")
+  } else if (route.kind === "plan") {
     produced = yield call(planRoundsSaga, heard.text, utterance, queue);
+    // The planner's failure is already in the status bar (offline, unreachable, refused).
+    told = (yield select(selectVoicePlanFailed)) as boolean;
+  }
   if (!produced && !begun && route.kind !== "nothing")
-    yield call(notUnderstoodSaga, utterance);
+    yield call(notUnderstoodSaga, utterance, !told);
   if (yield select(selectVoiceQuestion)) return;
   yield call(settledSaga, utterance.id);
   yield call(journalSaga, utterance.id);
+}
+
+/**
+ * Takes back the newest phrase that changed something: its undo note against the state now, and
+ * the inverse of its steps, run as steps of the undo phrase. Phrases already undone, and undo
+ * phrases themselves, are skipped, so saying it again reaches further back.
+ *
+ * @param utterance - The undo phrase.
+ * @param queue - The executor's queue.
+ */
+function* undoSaga(
+  utterance: VoiceUtterance,
+  queue: Channel<string>,
+): SagaIterator {
+  const history: UndoEntry[] = (yield getContext(UNDO_CONTEXT)) ?? [];
+  const own = history.findIndex((entry) => entry.utteranceId === utterance.id);
+  if (own >= 0) history.splice(own, 1);
+  const utterances: VoiceUtterance[] = yield select(selectVoiceUtterances);
+  while (history.length) {
+    const entry = history.pop() as UndoEntry;
+    const target = utterances.find((item) => item.id === entry.utteranceId);
+    if (!target?.steps.some((step) => step.status === "done")) continue;
+    const openCaseId: string | null = yield select(selectOpenCaseId);
+    const now: UndoPoint = yield select((state: RootState) =>
+      readUndoPoint(state, openCaseId),
+    );
+    const plan = planUndo(entry.point, now, target.steps);
+    if (plan.steps.length)
+      yield call(addStepsSaga, utterance.id, plan.steps, "fast", queue, true);
+    if (plan.left.length)
+      yield put(
+        statusActions.POST({
+          source: "voice",
+          key: plan.steps.length ? "voiceUndoPartly" : "voiceNothingToUndo",
+          params: {
+            commands: plan.left
+              .map((id) => commandStrings.titles[id] ?? id)
+              .join(", "),
+          },
+          tone: "warn",
+        }),
+      );
+    if (plan.steps.length || plan.left.length) return;
+  }
+  yield call(notUnderstoodSaga, utterance, false);
+  yield put(
+    statusActions.POST({
+      source: "voice",
+      key: "voiceNothingToUndo",
+      tone: "warn",
+    }),
+  );
+}
+
+/**
+ * Barge-in: "cancel" (or "stop listening") stops what runs at once — the steps not started, the
+ * one waiting to start, and phrases said before it still waiting their turn — without waiting for
+ * its own turn in the queue.
+ *
+ * @param action - `voice/HEARD`.
+ */
+export function* bargeInSaga(
+  action: ReturnType<typeof voiceActions.HEARD>,
+): SagaIterator {
+  const text = action.payload.text;
+  const intent = matchControl(text) ?? matchControl(matchForm(text));
+  if (intent !== "cancel" && intent !== "stopListening") return;
+  if (!(yield select(isMainWindow))) return;
+  yield put(voiceActions.CANCEL(action.payload.endedAt));
 }
 
 /**
@@ -529,7 +751,14 @@ export function* answerSaga(
   const picked = question.choices[choice];
   if (!picked) return;
   yield put(voiceActions.QUESTION_CLEARED());
-  yield call(addStepsSaga, question.utteranceId, picked.steps, "ai", queue);
+  yield call(
+    addStepsSaga,
+    question.utteranceId,
+    picked.steps,
+    "ai",
+    queue,
+    true,
+  );
   yield fork(function* () {
     yield call(settledSaga, question.utteranceId);
     yield call(journalSaga, question.utteranceId);
@@ -607,13 +836,56 @@ function* waitUntilPossibleSaga(step: VoiceStep): SagaIterator {
 }
 
 /**
+ * The command a step runs: its own, or — when that does not apply now — the first of its
+ * alternatives (`executor.alternatives`) that does, written into the log step.
+ *
+ * @param utteranceId - Its utterance.
+ * @param step - The step.
+ * @returns Saga iterator yielding the command id to invoke.
+ */
+function* alternativeSaga(
+  utteranceId: string,
+  step: VoiceStep,
+): SagaIterator<string> {
+  const command = findCommand(step.commandId);
+  const alternatives = VOICE_CONFIG.executor.alternatives[step.commandId];
+  if (!command || !alternatives) return step.commandId;
+  const context: CommandContext = yield select(selectCommandContext);
+  const args = step.args ?? undefined;
+  if (!commandBlockOf(command, context, args)) return step.commandId;
+  const fits = alternatives.find((id) => {
+    const other = findCommand(id);
+    return other && !commandBlockOf(other, context, args);
+  });
+  if (!fits) return step.commandId;
+  const cases: WorklistCase[] = yield select(selectVisibleCases);
+  yield put(
+    voiceActions.STEP_UPDATED({
+      utteranceId,
+      stepId: step.id,
+      patch: {
+        commandId: fits,
+        label: stepLabel(
+          { commandId: fits, args: step.args ?? undefined },
+          voiceStrings,
+          commandStrings,
+          cases,
+        ),
+      },
+    }),
+  );
+  return fits;
+}
+
+/**
  * Carries out one step.
  *
  * @param utteranceId - Its utterance.
  * @param step - The step.
- * @returns Whether it ran.
+ * @returns Whether it ran (false too when "cancel" came while it waited to start).
  */
 function* runStepSaga(utteranceId: string, step: VoiceStep) {
+  mark("voice:step", { commandId: step.commandId });
   yield put(
     voiceActions.STEP_UPDATED({
       utteranceId,
@@ -628,10 +900,24 @@ function* runStepSaga(utteranceId: string, step: VoiceStep) {
     if (focused !== pane) yield put(workstationActions.FOCUS_PANE(pane));
     yield put(workstationActions.SET_FOCUS_HIGHLIGHT(true));
   }
-  yield call(waitUntilPossibleSaga, step);
+  const { cancelled } = yield race({
+    ready: call(waitUntilPossibleSaga, step),
+    cancelled: take(voiceActions.CANCEL.type),
+  });
+  const commandId: string = yield call(alternativeSaga, utteranceId, step);
+  if (cancelled) {
+    yield put(
+      voiceActions.STEP_UPDATED({
+        utteranceId,
+        stepId: step.id,
+        patch: { status: "cancelled", finishedAt: new Date().toISOString() },
+      }),
+    );
+    return false;
+  }
   yield put(
     commandActions.INVOKE({
-      id: step.commandId,
+      id: commandId,
       args: step.args ?? undefined,
       source: "voice",
       requestId: step.id,
@@ -792,6 +1078,7 @@ export function* understandWatcherSaga(): SagaIterator {
     buffers.expanding(32),
   );
   const queue: Channel<string> = channel(buffers.expanding(16));
+  yield setContext({ [UNDO_CONTEXT]: [] as UndoEntry[] });
   yield fork(executorSaga, queue);
   let early: EarlyRun | null = null;
   while (true) {

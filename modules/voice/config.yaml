@@ -63,6 +63,57 @@ earlyRun:
       settings.set,
     ]
 
+# Commands voice never runs on the first word: the phrase becomes a question ("Sign the report?")
+# shown in the Voice pane and the floating transcript, answered by voice ("yes", "no") or a click.
+confirm:
+  commands:
+    [
+      report.sign,
+      report.reopen,
+      report.clear,
+      report.history.restore,
+      profile.signOut,
+    ]
+
+# "Undo that": the last phrase that changed something is taken back by commands, shown as the
+# steps of the undo phrase. What it changed in the screen, the open case, the worklist's tab,
+# search and sort, the reader's settings and the theme is put back as it was before the phrase;
+# its other steps are undone by running the command named here (with the same arguments, unless
+# `args: none`). A step with neither is not undone, and the undo says so.
+undo:
+  # Phrases back "undo that" can reach, one at a time.
+  depth: 10
+  inverse:
+    dock.minimize: { command: dock.restore }
+    dock.restore: { command: dock.minimize }
+    dock.popOut: { command: dock.return }
+    dock.return: { command: dock.popOut }
+    dock.maximize: { command: dock.restoreAll, args: none }
+    dock.swap: { command: dock.swap }
+    viewer.compare: { command: viewer.compare.stop, args: none }
+    viewer.compare.stop: { command: viewer.compare, args: none }
+    viewer.levels.show: { command: viewer.levels.hide, args: none }
+    viewer.levels.hide: { command: viewer.levels.show, args: none }
+    voice.mode.command: { command: voice.mode.dictation, args: none }
+    voice.mode.dictation: { command: voice.mode.command, args: none }
+    report.text.insert: { command: report.text.scratch, args: none }
+    report.bold: { command: report.undo, args: none }
+    report.italic: { command: report.undo, args: none }
+    report.underline: { command: report.undo, args: none }
+    report.bulletList: { command: report.undo, args: none }
+    report.orderedList: { command: report.undo, args: none }
+    report.heading.section: { command: report.undo, args: none }
+    report.heading.subsection: { command: report.undo, args: none }
+    report.clearFormatting: { command: report.undo, args: none }
+    report.text.newLine: { command: report.undo, args: none }
+    report.text.newParagraph: { command: report.undo, args: none }
+    report.text.replace: { command: report.undo, args: none }
+    report.text.selectAndDelete: { command: report.undo, args: none }
+    report.text.deleteSelection: { command: report.undo, args: none }
+    report.text.deleteLastSentence: { command: report.undo, args: none }
+    report.undo: { command: report.redo, args: none }
+    report.redo: { command: report.undo, args: none }
+
 # Carrying out a step: one the previous step has not made possible yet (the case still opening,
 # the viewer still loading its series) waits up to `waitMs`, looking again every `pollMs`, while
 # its reason is one of `waitFor`; any other reason fails it at once.
@@ -82,6 +133,16 @@ executor:
       noSuchRegion,
       paneClosed,
     ]
+  # A step whose command does not apply as things are runs the first of these that does, with the
+  # same arguments: "bring the report back" restores a folded pane, returns one from its own
+  # window, or shows a closed one.
+  alternatives:
+    dock.restore: [dock.return, dock.show]
+    dock.show: [dock.restore, dock.return]
+    dock.return: [dock.restore, dock.show]
+    # Dictated text the editor changed since (a capital, a fixed letter) is taken back by the
+    # editor's own undo.
+    report.text.scratch: [report.undo]
 
 # The loudness meter: frames of the analyser are smoothed (fast attack, slow release) and split
 # into three bands (low, mid, high) by these bin fractions; the status-bar glow and the floating

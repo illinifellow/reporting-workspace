@@ -39,6 +39,13 @@ en:
   question: Which one?
   questionTitle: Question
   questionHint: Say it or click
+  # A command that cannot be taken back, asked before it runs: `{action}` is its title.
+  confirm:
+    title: Please confirm
+    text: "{action}?"
+    yes: "Yes, {action}"
+    no: No, leave it
+    hint: Say "yes" or "no", or click
   summary: "{count} steps done"
   summaryTime: "in {seconds} s"
   planning: Understanding…
@@ -55,6 +62,8 @@ en:
     report.text.selectAndDelete: "Deleting “{quote}”"
     report.text.replace: "Replacing “{quote}” with “{with}”"
     report.text.scratch: Taking back the dictated text
+    worklist.openAt: "Opening case {position} of the list"
+    settings.seriesOrder.move: "Moving series {position} {direction}"
     voice.mode.command: Switching to commands
     voice.mode.dictation: Switching to dictation
     voice.listen: Stopping listening

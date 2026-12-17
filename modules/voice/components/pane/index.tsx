@@ -119,13 +119,17 @@ export const VoicePane = () => {
             question={
               question
                 ? {
-                    title: strings.questionTitle,
+                    title: question.confirm
+                      ? strings.confirm.title
+                      : strings.questionTitle,
                     time:
                       entries.find((entry) => entry.id === question.utteranceId)
                         ?.meta[1] ?? "",
                     text: question.text || strings.question,
                     choices: question.choices.map((choice) => choice.label),
-                    hint: strings.questionHint,
+                    hint: question.confirm
+                      ? strings.confirm.hint
+                      : strings.questionHint,
                   }
                 : null
             }

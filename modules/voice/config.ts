@@ -50,11 +50,27 @@ export const VOICE_CONFIG = parseConfig(
           never: z.array(z.string().min(1)),
         })
         .strict(),
+      confirm: z.object({ commands: z.array(z.string().min(1)) }).strict(),
+      undo: z
+        .object({
+          depth: z.number().int().positive(),
+          inverse: z.record(
+            z.string().min(1),
+            z
+              .object({
+                command: z.string().min(1),
+                args: z.literal("none").optional(),
+              })
+              .strict(),
+          ),
+        })
+        .strict(),
       executor: z
         .object({
           waitMs: z.number().int().nonnegative(),
           pollMs: z.number().int().positive(),
           waitFor: z.array(z.string().min(1)),
+          alternatives: z.record(z.string().min(1), z.array(z.string().min(1))),
         })
         .strict(),
       meter: z

@@ -29,6 +29,7 @@ import {
   type DataGridColumn,
 } from "@/components/datagrid";
 import { selectOpenCaseId } from "@/modules/case/selectors";
+import { commandMark, useInvoke } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { PatientSheet } from "@/modules/patient";
 import { logger } from "@/modules/logger";
@@ -102,6 +103,7 @@ const useWidth = () => {
 /** @returns The worklist pane. */
 export const Worklist = () => {
   const dispatch = useAppDispatch();
+  const invoke = useInvoke();
   const strings = useStrings(resolveWorklistStrings);
   const patientStrings = useStrings(resolvePatientStrings);
   const cases = useAppSelector(selectVisibleCases);
@@ -166,7 +168,8 @@ export const Worklist = () => {
           : undefined
       }
       title={formatUiString(strings.sortBy, { column: strings.columns[key] })}
-      onClick={() => dispatch(worklistActions.SORT_BY(key))}
+      {...commandMark("worklist.sortBy", { column: key })}
+      onClick={() => invoke("worklist.sortBy", { column: key })}
     >
       <span className={"truncate"}>{strings.columns[key]}</span>
       {sort.key === key ? (
@@ -370,9 +373,7 @@ export const Worklist = () => {
               count: fetchedAt === null ? null : counts[entry.id],
             }))}
             selectedKeys={[tab]}
-            onPick={(key) =>
-              dispatch(worklistActions.SET_TAB(key as typeof tab))
-            }
+            onPick={(key) => invoke(`worklist.tab.${key}`)}
           />
         </div>
       </div>
@@ -388,7 +389,8 @@ export const Worklist = () => {
             <Button
               variant={"secondary"}
               size={"small"}
-              onClick={() => dispatch(worklistActions.GET_CASES())}
+              {...commandMark("worklist.refresh")}
+              onClick={() => invoke("worklist.refresh")}
             >
               {strings.failed.retry}
             </Button>

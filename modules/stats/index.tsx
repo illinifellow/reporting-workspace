@@ -15,6 +15,7 @@ import {
   LuRotateCcw,
 } from "react-icons/lu";
 import { CommandButton } from "@/modules/command/commandButton";
+import { commandMark, useInvoke } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import {
   STATS_CONFIG,
@@ -58,6 +59,7 @@ const todayWords = () => formatDateTime(Date.now(), "today");
 /** @returns The Stats screen. */
 export const StatsScreen = () => {
   const dispatch = useAppDispatch();
+  const invoke = useInvoke();
   const strings = useStrings(resolveStatsStrings);
   const section = useAppSelector(selectStatsSection);
   const chosenRange = useAppSelector(selectStatsRange);
@@ -81,7 +83,8 @@ export const StatsScreen = () => {
                 [styles._current]: id === section,
               })}
               aria-current={id === section}
-              onClick={() => dispatch(statsActions.OPEN_SECTION(id))}
+              {...commandMark("stats.section", { section: id })}
+              onClick={() => invoke("stats.section", { section: id })}
             >
               <Icon className={styles.sidebarIcon} aria-hidden={"true"} />
               <span className={"truncate"}>{strings.sections[id]}</span>
@@ -117,7 +120,8 @@ export const StatsScreen = () => {
                 className={classnames(styles.range, {
                   [styles._current]: id === range,
                 })}
-                onClick={() => dispatch(statsActions.SET_RANGE(id))}
+                {...commandMark("stats.range", { range: id })}
+                onClick={() => invoke("stats.range", { range: id })}
               >
                 {strings.ranges[id]}
               </button>

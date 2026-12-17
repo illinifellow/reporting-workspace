@@ -6,7 +6,9 @@
  * except the microphone, with no grip — and is dropped where the reader leaves it; the spot is kept
  * on this computer and in the synced state (`voice/FLOATING_DROPPED`), and is pulled back inside
  * the window when the window shrinks. It breathes softly, and its glow follows the voice. Under the
- * phrase it shows the chain of the steps the phrase became, live, as the Voice pane's log does.
+ * phrase it shows the chain of the steps the phrase became, live, as the Voice pane's log does,
+ * and a question waiting for an answer (a confirmation before a command that cannot be taken
+ * back) with its choices, answered by voice or a click.
  */
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useStrings } from "@/modules/i18n";
@@ -23,6 +25,7 @@ import {
   selectFloatingSpot,
   selectVoiceListen,
   selectVoicePartial,
+  selectVoiceQuestion,
 } from "@/modules/voice/selectors";
 import { resolveVoiceStrings } from "@/modules/voice/strings";
 import { VoiceChain } from "@/modules/voice/components/chain";
@@ -62,6 +65,7 @@ export const VoiceFloating = () => {
   const listen = useAppSelector(selectVoiceListen);
   const partial = useAppSelector(selectVoicePartial);
   const spot = useAppSelector(selectFloatingSpot);
+  const question = useAppSelector(selectVoiceQuestion);
   const paneHidden = [
     useAppSelector(selectClosedPanes),
     useAppSelector(selectFoldedPanes),
@@ -144,6 +148,38 @@ export const VoiceFloating = () => {
         className={styles.composer}
       >
         {chain && !partial ? <VoiceChain {...chain.props} /> : null}
+        {question ? (
+          <div className={styles.question} role={"group"}>
+            <p className={styles.questionText}>
+              <span className={styles.questionTitle}>
+                {question.confirm
+                  ? strings.confirm.title
+                  : strings.questionTitle}
+              </span>
+              {question.text || strings.question}
+            </p>
+            <div className={styles.choices}>
+              {question.choices.map((choice, index) => (
+                <button
+                  key={choice.label}
+                  type={"button"}
+                  className={`${styles.choice} mono`}
+                  data-confirm={
+                    question.confirm && index === 0 ? true : undefined
+                  }
+                  onClick={() =>
+                    dispatch(voiceActions.ANSWERED({ choice: index }))
+                  }
+                >
+                  {choice.label}
+                </button>
+              ))}
+            </div>
+            <p className={styles.questionHint}>
+              {question.confirm ? strings.confirm.hint : strings.questionHint}
+            </p>
+          </div>
+        ) : null}
       </Composer>
     </div>
   );

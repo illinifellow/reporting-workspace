@@ -72,6 +72,41 @@ export const WORKLIST_COMMANDS: readonly CommandDescriptor[] = [
       worklistActions.OPEN_CASE((args as { caseId: string }).caseId),
   },
   {
+    id: "worklist.openAt",
+    area: "worklist",
+    icon: LuFolderOpen,
+    palette: false,
+    args: z
+      .object({
+        position: z
+          .number()
+          .int()
+          .min(-1)
+          .max(500)
+          .refine((value) => value !== 0, "1 is the top, -1 the last")
+          .describe(
+            "Place of the case in the worklist as shown: 1 is the top row, -1 the last",
+          ),
+      })
+      .strict(),
+    surface: () => "pane.worklist",
+    when: (context, args) => {
+      const position = (args as { position?: number } | undefined)?.position;
+      if (position === undefined) return "noTarget";
+      const ids = context.worklistCaseIds;
+      return ids.at(position < 0 ? position : position - 1)
+        ? null
+        : "caseNotListed";
+    },
+    run: (args, context) => {
+      const { position } = args as { position: number };
+      const ids = context.worklistCaseIds;
+      return worklistActions.OPEN_CASE(
+        ids.at(position < 0 ? position : position - 1) as string,
+      );
+    },
+  },
+  {
     id: "worklist.openFirstUnread",
     area: "worklist",
     icon: LuInbox,
@@ -111,13 +146,24 @@ export const WORKLIST_COMMANDS: readonly CommandDescriptor[] = [
     args: z
       .object({
         column: z.enum(SORT_KEYS).describe("The column to sort by"),
+        order: z
+          .enum(["asc", "desc"])
+          .optional()
+          .describe(
+            "asc: smallest, earliest or A first (youngest patients, oldest studies); desc: largest, latest or Z first (oldest patients, newest studies). Absent: the same column again flips the order",
+          ),
       })
       .strict(),
     surface: () => "pane.worklist",
-    run: (args) =>
-      worklistActions.SORT_BY(
-        (args as { column: (typeof SORT_KEYS)[number] }).column,
-      ),
+    run: (args) => {
+      const { column, order } = args as {
+        column: (typeof SORT_KEYS)[number];
+        order?: "asc" | "desc";
+      };
+      return order
+        ? worklistActions.SET_SORT({ key: column, direction: order })
+        : worklistActions.SORT_BY(column);
+    },
   },
   {
     id: "worklist.search",

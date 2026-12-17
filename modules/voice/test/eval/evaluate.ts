@@ -129,6 +129,12 @@ export const sourcesOf = (fixture: Fixture): MatchSources => {
         ]),
     ),
     cases: context.cases.map((row) => ({ id: row.id, name: row.patient })),
+    controls: () =>
+      (
+        fixture.context as {
+          ui?: { controls: { id: string; command?: string }[] } | null;
+        }
+      ).ui?.controls ?? [],
   };
 };
 

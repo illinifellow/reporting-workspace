@@ -79,6 +79,7 @@ en:
     worklist.open: Open the selected case
     worklist.openFirstUnread: Open first unread case
     worklist.openCase: Open a case of the worklist
+    worklist.openAt: Open a case by its place in the worklist
     worklist.refresh: Refresh the worklist
     worklist.tab.today: Show today's cases
     worklist.tab.drafts: Show drafts
@@ -118,6 +119,10 @@ en:
     worklist.view: Show the worklist as cards or as a table
     settings.set: Change a setting
     settings.textSize: Change the text size
+    settings.seriesOrder.move: Move a series up or down the series order
+    settings.seriesOrder.change: Change the plane or weighting of a series in the series order
+    settings.seriesOrder.add: Add a series to the series order
+    settings.seriesOrder.remove: Remove a series from the series order
     profile.setTheme: Switch to a theme
     report.panel.close: Close the History or Checks panel
     report.history.restore: Restore the version shown in History
@@ -207,6 +212,7 @@ en:
     worklist.open: Open case
     worklist.openFirstUnread: First unread
     worklist.openCase: Open case
+    worklist.openAt: Open case at
     worklist.refresh: Refresh
     worklist.tab.today: Today
     worklist.tab.drafts: Drafts
@@ -246,6 +252,10 @@ en:
     worklist.view: Cards or table
     settings.set: Setting
     settings.textSize: Text size
+    settings.seriesOrder.move: Move series
+    settings.seriesOrder.change: Change series
+    settings.seriesOrder.add: Add series
+    settings.seriesOrder.remove: Remove series
     profile.setTheme: Theme
     report.panel.close: Close panel
     report.history.restore: Restore version
@@ -310,6 +320,9 @@ en:
     samePane: Name two different panes.
     noSearch: The worklist has no search to clear.
     textSizeLimit: The text is already at that end of its sizes.
+    noSuchEntry: The series order has no series in that place.
+    orderLimit: That series already stands at that end of the series order.
+    pairTaken: That plane and weighting already stand elsewhere in the series order.
     controlGone: That control is no longer on the screen.
     controlDisabled: That control is unavailable right now.
     unsafeControl: This one acts through its own command, which checks first. Please say the command itself.

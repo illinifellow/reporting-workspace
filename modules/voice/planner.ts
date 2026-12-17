@@ -123,12 +123,16 @@ export const planTools = (
  * @param context - The command context.
  * @param strings - Command copy (`titles`, `short`).
  * @param cases - The listed cases.
- * @returns Schemas of the offered commands, the names of those that need no argument, the cases.
+ * @param controls - Reads the controls on screen, when there is a screen (only called for a phrase
+ *   that points at a control by its name).
+ * @returns Schemas of the offered commands, the names of those that need no argument, the cases,
+ *   the controls.
  */
 export const matchSources = (
   context: CommandContext,
   strings: Pick<CommandStrings, "titles" | "short">,
   cases: readonly WorklistCase[],
+  controls?: MatchSources["controls"],
 ): MatchSources => {
   const offered = COMMANDS.filter((command) =>
     isOffered(command, context, strings.titles),
@@ -158,6 +162,7 @@ export const matchSources = (
         ]),
     ),
     cases: cases.map((row) => ({ id: row.id, name: row.patientName })),
+    ...(controls ? { controls } : {}),
   };
 };
 

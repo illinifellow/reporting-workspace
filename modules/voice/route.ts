@@ -4,9 +4,12 @@
  * series too, `matcher.ts`) — or nothing the fast path knows, which goes to the planner. A series
  * whose start the fast path knows runs that start at once and leaves the rest to the planner.
  *
- * Order: the question first (a phrase that picks a choice answers it), then control phrases (any
- * mode), then spoken edits (any mode), then dictation in dictation mode, then command phrases in
- * command mode.
+ * Order: the question first (a phrase that picks a choice answers it; a confirmation also takes
+ * yes and no), then control phrases (any mode, fillers around them allowed), then spoken edits
+ * (any mode), then dictation in dictation mode, then command phrases in command mode — a phrase
+ * that corrects itself ("open case five, no, six") is read as corrected when only that reading
+ * matches whole; a phrase pointing at a control by its name ("click drafts") runs that control's
+ * command, or clicks it.
  */
 import { normaliseDictation } from "@/modules/voice/dictation";
 import {
@@ -15,7 +18,13 @@ import {
   matchEdit,
   type EditIntent,
 } from "@/modules/voice/grammar";
-import { matchSeries, type MatchSources } from "@/modules/voice/matcher";
+import {
+  matchForm,
+  matchScreenControl,
+  matchSeries,
+  selfCorrections,
+  type MatchSources,
+} from "@/modules/voice/matcher";
 import type { VoiceMode } from "@/modules/voice/config";
 import type { PlannedStep, VoiceQuestion } from "@/modules/voice/types";
 
@@ -30,6 +39,7 @@ export type VoiceRoute =
       rest: string;
     }
   | { kind: "cancel" }
+  | { kind: "undo" }
   | { kind: "plan" }
   | { kind: "nothing" };
 
@@ -76,8 +86,8 @@ export const editSteps = (edit: EditIntent): PlannedStep[] => {
  *   the report holds a phrase (absent: always), so a command-mode phrase quoting words the report
  *   lacks is read as a command.
  * @returns The route: steps (with their source, whether they answer the question, and the words
- *   after them left for the planner), a cancel, the planner, or nothing (dictation that normalised
- *   to no text).
+ *   after them left for the planner), a cancel, an undo of the last phrase, the planner, or nothing
+ *   (dictation that normalised to no text).
  */
 export const routeUtterance = (input: {
   text: string;
@@ -92,6 +102,7 @@ export const routeUtterance = (input: {
     const choice = matchChoice(
       text,
       question.choices.map((option) => option.label),
+      question.confirm,
     );
     if (choice >= 0)
       return {
@@ -109,11 +120,13 @@ export const routeUtterance = (input: {
     answered: false,
     rest,
   });
-  switch (matchControl(text)) {
+  switch (matchControl(text) ?? matchControl(matchForm(text))) {
     case "stopListening":
       return fast([{ commandId: "voice.listen", args: { on: false } }]);
     case "cancel":
       return { kind: "cancel" };
+    case "undo":
+      return { kind: "undo" };
     case "scratchThat":
       return fast([{ commandId: "report.text.scratch" }]);
     case "commandMode":
@@ -137,6 +150,13 @@ export const routeUtterance = (input: {
       ? fast([{ commandId: "report.text.insert", args: { text: written } }])
       : { kind: "nothing" };
   }
-  const { steps, rest } = matchSeries(text, sources);
-  return steps.length ? fast(steps, rest) : { kind: "plan" };
+  const said = matchSeries(text, sources);
+  if (said.steps.length && !said.rest) return fast(said.steps);
+  for (const reading of selfCorrections(text)) {
+    const corrected = matchSeries(reading, sources);
+    if (corrected.steps.length && !corrected.rest) return fast(corrected.steps);
+  }
+  if (said.steps.length) return fast(said.steps, said.rest);
+  const pointed = matchScreenControl(text, sources);
+  return pointed ? fast([pointed]) : { kind: "plan" };
 };

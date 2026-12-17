@@ -6,20 +6,20 @@
  */
 import classnames from "classnames";
 import { CommandButton } from "@/modules/command/commandButton";
+import { commandMark, useInvoke } from "@/modules/command/useCommand";
 import { useStrings } from "@/modules/i18n";
 import { SECTION_ICONS } from "@/modules/settings/commands";
 import { SETTINGS_CONFIG } from "@/modules/settings/config";
-import { settingsActions } from "@/modules/settings/reducer";
 import { SectionRows } from "@/modules/settings/rows";
 import { selectSettingsSection } from "@/modules/settings/selectors";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
 import styles from "@/modules/settings/index.module.scss";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppSelector } from "@/store/hooks";
 import Scroller from "@/components/scroller";
 
 /** @returns The settings screen. */
 export const SettingsScreen = () => {
-  const dispatch = useAppDispatch();
+  const invoke = useInvoke();
   const strings = useStrings(resolveSettingsStrings);
   const section = useAppSelector(selectSettingsSection);
   const open =
@@ -39,7 +39,8 @@ export const SettingsScreen = () => {
                 [styles._current]: id === section,
               })}
               aria-current={id === section}
-              onClick={() => dispatch(settingsActions.OPEN_SECTION(id))}
+              {...commandMark(`settings.${id}`)}
+              onClick={() => invoke(`settings.${id}`)}
             >
               <Icon className={styles.sidebarIcon} aria-hidden={"true"} />
               <span className={"truncate"}>{strings.sections[id]}</span>

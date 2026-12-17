@@ -151,3 +151,31 @@ export const useCommandViews = (ids: readonly string[]): CommandView[] => {
     ),
   );
 };
+
+/**
+ * Sends any command down the one path (`command/INVOKE`, source `pointer`): for controls built
+ * from data (a list of tabs, sections, columns) whose press is one command with its arguments.
+ *
+ * @returns `invoke(id, args)`.
+ */
+export const useInvoke = () => {
+  const dispatch = useAppDispatch();
+  return useCallback(
+    (id: string, args?: unknown) =>
+      dispatch(commandActions.INVOKE({ id, args, source: "pointer" })),
+    [dispatch],
+  );
+};
+
+/**
+ * The attributes that name the command a control runs, read by the screen map
+ * (`modules/uimap/snapshot`) so voice says the command rather than a click.
+ *
+ * @param id - Command id.
+ * @param args - Its arguments, when it takes some.
+ * @returns `data-command` and, with arguments, `data-command-args` (JSON).
+ */
+export const commandMark = (id: string, args?: unknown) => ({
+  "data-command": id,
+  ...(args === undefined ? {} : { "data-command-args": JSON.stringify(args) }),
+});

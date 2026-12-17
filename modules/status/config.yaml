@@ -9,13 +9,15 @@
 slots: [context, report, trailing, leader, language, hint]
 
 # Which messages the latest-update slot shows on each screen or focused pane: the message sources
-# it listens to there (a context not listed listens to its own name).
+# it listens to there (a context not listed listens to its own name). Voice speaks to the whole
+# workspace, so what it says (not understood, the assistant unreachable, what undo left) shows
+# wherever the focus is.
 contextSources:
-  settings: [settings, shortcuts]
-  stats: [stats]
-  worklist: [worklist]
-  viewer: [viewer]
-  report: [report]
+  settings: [settings, shortcuts, voice]
+  stats: [stats, voice]
+  worklist: [worklist, voice]
+  viewer: [viewer, voice]
+  report: [report, voice]
   voice: [voice]
 
 # Messages kept in the status history.

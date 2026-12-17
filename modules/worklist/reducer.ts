@@ -269,6 +269,14 @@ export const worklistSlice = createSlice({
           : { key: action.payload, direction: "asc" };
       forgetMoreFailure(state);
     },
+    /** Sorts by a column in a given direction ("oldest patients first"). */
+    SET_SORT: (
+      state,
+      action: PayloadAction<{ key: SortKey; direction: "asc" | "desc" }>,
+    ) => {
+      state.ui.sort = action.payload;
+      forgetMoreFailure(state);
+    },
     SET_CURSOR: (state, action: PayloadAction<string | null>) => {
       state.ui.cursorId = action.payload;
     },

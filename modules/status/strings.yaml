@@ -25,6 +25,9 @@ en:
     localDataReset: "{whatKey} reset"
     commandUnavailable: "{command}: {reason}"
     voicePlanFailed: We couldn't reach the assistant that understands longer commands. Please try again, or use the button.
+    voiceOffline: "The assistant for longer commands can't be reached right now. The phrases from “What can I say?” keep working."
+    voiceNothingToUndo: There is nothing voice can take back.
+    voiceUndoPartly: "Undone, except what can't be taken back: {commands}."
     voiceNotUnderstood: "We didn't understand “{text}”. Please say it another way, or use the button."
     uiActionFailed: "We couldn't do that on the screen: the control changed or went away. Please say it again."
     viewerCaseFailed: "We could not load this case's studies. Open the case again to retry."

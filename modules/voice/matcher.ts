@@ -56,6 +56,20 @@ export interface MatchSources {
   names: Readonly<Record<string, readonly string[]>>;
   /** The listed cases, for `{caseId}`: id and patient name. */
   cases: readonly { id: string; name: string }[];
+  /**
+   * The controls on screen (the screen map), read only when a phrase points at one by its name;
+   * absent where there is no screen.
+   */
+  controls?: () => readonly ScreenControl[];
+}
+
+/** A control of the screen map, as far as the matcher reads it. */
+export interface ScreenControl {
+  /** `<area>/<role>/<name>`. */
+  id: string;
+  /** The command it runs, with its arguments, when it is marked with one. */
+  command?: string;
+  args?: Record<string, unknown>;
 }
 
 /** A compiled phrase. */
@@ -197,8 +211,17 @@ const NUMBER_WORDS = new Map(
   ]),
 );
 
+/** Number words that multiply what came before them, by their key. */
+const MULTIPLIERS = new Map(
+  Object.entries(VOICE_GRAMMAR.multipliers).map(([word, value]) => [
+    phraseKey(word),
+    value,
+  ]),
+);
+
 /**
- * Reads a number said in digits or words ("12", "twelve", "twenty five", "60 percent").
+ * Reads a number said in digits or words ("12", "twelve", "twenty five", "one hundred twenty",
+ * "60 percent").
  *
  * @param words - The words.
  * @returns The number, or `null`.
@@ -214,6 +237,11 @@ export const parseSpokenNumber = (words: string): number | null => {
     return Number(tokens[0]);
   let total = 0;
   for (const token of tokens) {
+    const multiplier = MULTIPLIERS.get(token);
+    if (multiplier !== undefined) {
+      total = (total || 1) * multiplier;
+      continue;
+    }
     const value = /^\d+$/.test(token) ? Number(token) : NUMBER_WORDS.get(token);
     if (value === undefined) return null;
     total += value;
@@ -313,6 +341,11 @@ const readSlot = (
       if (id) return id;
     }
   }
+  // A case is only ever a listed one: words naming no listed patient are no case.
+  if (name === "caseId")
+    return allowed.length
+      ? undefined
+      : (caseByName(words, sources.cases) ?? undefined);
   if (numeric) {
     const number = parseSpokenNumber(words);
     if (number === null) return undefined;
@@ -609,4 +642,136 @@ export const suggestPhrases = (
     .sort((left, right) => right.score - left.score)
     .slice(0, count)
     .map(({ phrase }) => phrase);
+};
+
+/** Self-correction markers, as word lists, longest first. */
+const CORRECTION_MARKERS = [...VOICE_GRAMMAR.selfCorrection]
+  .map((marker) => phraseKey(marker).split(" "))
+  .sort((left, right) => right.length - left.length);
+
+/** Words a correction may start with that the corrected words do not repeat. */
+const CORRECTION_LEAD = new Set(["the", "a", "an", "to"]);
+
+/**
+ * Readings of a phrase that corrects itself ("open case five, no, six"; "go to slice twelve, I
+ * mean fourteen"): the words after the last marker (`selfCorrection`) replace as many words before
+ * it, or (said as a command of their own) stand alone. The caller keeps the first reading that
+ * matches whole.
+ *
+ * @param text - The utterance as said.
+ * @returns The readings, most likely first; empty when the phrase holds no marker between words.
+ */
+export const selfCorrections = (text: string): string[] => {
+  const words = phraseKey(text).split(" ").filter(Boolean);
+  let at = -1;
+  let size = 0;
+  for (const marker of CORRECTION_MARKERS)
+    for (
+      let index = words.length - marker.length - 1;
+      index >= Math.max(at + size, 1);
+      index -= 1
+    )
+      if (marker.every((word, offset) => words[index + offset] === word)) {
+        at = index;
+        size = marker.length;
+        break;
+      }
+  if (at <= 0) return [];
+  const before = words.slice(0, at);
+  const after = words.slice(at + size);
+  const replaced = splitClauses(after.join(" "))[0]?.clause.split(" ") ?? [];
+  const tail = after.slice(replaced.length);
+  const readings = [after.join(" ")];
+  for (const lead of [
+    replaced,
+    replaced.filter((word) => !CORRECTION_LEAD.has(word)),
+  ])
+    if (lead.length && lead.length < before.length)
+      readings.push(
+        [
+          ...before.slice(0, before.length - lead.length),
+          ...lead,
+          ...tail,
+        ].join(" "),
+      );
+  const clauses = splitClauses(before.join(" "));
+  if (clauses.length > 1)
+    readings.push(
+      `${joinClauses(clauses.slice(0, -1))} ${clauses[clauses.length - 1].joiner} ${after.join(" ")}`,
+    );
+  return [...new Set(readings)];
+};
+
+/** Verbs that point at a control, as word lists, longest first. */
+const CLICK_VERBS = [...VOICE_GRAMMAR.clickVerbs]
+  .map((verb) => phraseKey(verb).split(" "))
+  .sort((left, right) => right.length - left.length);
+
+/** Words around a control's name that carry nothing. */
+const CONTROL_WORDS = new Set(VOICE_GRAMMAR.controlWords.map(phraseKey));
+
+/**
+ * @param id - A control id of the screen map.
+ * @returns Its name as said: the id's name part without the repeat mark (`#2`) or a trailing count
+ *   (`Drafts6`), in {@link phraseKey} form.
+ */
+const controlName = (id: string): string =>
+  phraseKey(
+    id
+      .split("/")
+      .slice(2)
+      .join(" ")
+      .replace(/#\d+$/, "")
+      .replace(/(\D)\d+$/, "$1"),
+  );
+
+/**
+ * Finds the control a phrase points at by its name ("click drafts", "press the bold button"): a
+ * pointing verb, then words naming exactly one control on screen.
+ *
+ * @param text - The utterance as said.
+ * @param sources - What the matcher reads; its `controls`.
+ * @returns The control's own command with its arguments when it is marked with one, else a click
+ *   on it (`ui.activate`); `null` without a pointing verb, or when the words name no control or
+ *   several.
+ */
+export const matchScreenControl = (
+  text: string,
+  sources: MatchSources,
+): MatchedStep | null => {
+  const words = matchForm(text).split(" ").filter(Boolean);
+  const verb = CLICK_VERBS.find((candidate) =>
+    candidate.every((word, index) => words[index] === word),
+  );
+  if (!verb || !sources.controls) return null;
+  const named = words
+    .slice(verb.length)
+    .filter((word) => !CONTROL_WORDS.has(word))
+    .join(" ");
+  if (!named) return null;
+  const controls = sources.controls();
+  const plain = (name: string) =>
+    name
+      .split(" ")
+      .filter((word) => !CONTROL_WORDS.has(word))
+      .join(" ");
+  const exact = controls.filter(
+    (control) => plain(controlName(control.id)) === named,
+  );
+  const hits = exact.length
+    ? exact
+    : controls.filter((control) =>
+        ` ${plain(controlName(control.id))} `.includes(` ${named} `),
+      );
+  const distinct = new Map(
+    hits.map((control) => [controlName(control.id), control]),
+  );
+  if (distinct.size !== 1) return null;
+  const [control] = distinct.values();
+  return control.command
+    ? {
+        commandId: control.command,
+        ...(control.args ? { args: { ...control.args } } : {}),
+      }
+    : { commandId: "ui.activate", args: { id: control.id } };
 };

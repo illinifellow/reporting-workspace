@@ -14,6 +14,7 @@ import Button, { COMPACT } from "@/components/button";
 import FilterChips from "@/components/filterchips";
 import { FieldLine } from "@/components/fieldline";
 import { Switch } from "@/components/switch";
+import { useInvoke } from "@/modules/command/useCommand";
 import { selectGuard } from "@/modules/guard";
 import { useStrings } from "@/modules/i18n";
 import { ResetControl } from "@/modules/settings/components/reset";
@@ -25,6 +26,7 @@ import {
   type SettingsRow,
   type SettingsSectionConfig,
 } from "@/modules/settings/config";
+import { isSettable } from "@/modules/settings/commands";
 import { SETTINGS_CONTROLS } from "@/modules/settings/controls";
 import {
   settingsActions,
@@ -155,6 +157,7 @@ const Row = ({
   const dispatch = useAppDispatch();
   const preferences = useAppSelector(selectPreferences) as PreferenceTable;
   const guard = useAppSelector(selectGuard);
+  const invoke = useInvoke();
   const popped = useAppSelector(selectPoppedPanes);
   const resets = useStrings(resolveSettingsStrings).resets;
   const text = (key?: string) => (key ? String(strings[key] ?? "") : "");
@@ -180,6 +183,10 @@ const Row = ({
       ? resets.modified
       : undefined;
   const set = (path: string, value: unknown) => {
+    if (isSettable(path)) {
+      invoke("settings.set", { preference: path, value });
+      return;
+    }
     const [section, key] = path.split(".");
     dispatch(
       settingsActions.SET_PREFERENCE({ section, key, value } as Parameters<

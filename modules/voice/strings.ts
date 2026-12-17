@@ -37,6 +37,14 @@ export interface VoiceStrings {
   /** The question card's heading and hint. */
   questionTitle: string;
   questionHint: string;
+  /** The question asked before a command that cannot be taken back runs. */
+  confirm: {
+    title: string;
+    text: string;
+    yes: string;
+    no: string;
+    hint: string;
+  };
   /** The row a phrase's finished steps fold into, and its total time. */
   summary: string;
   summaryTime: string;

@@ -35,6 +35,60 @@
     transition: height var(--durationBase) var(--easeStandard);
     interpolate-size: allow-keywords;
   }
+
+  /* A question waiting for its answer, under the phrase: the text, the choices, the hint. */
+  .question {
+    display: grid;
+    gap: var(--s2);
+    margin-top: var(--s2);
+    padding-top: var(--s2);
+    border-top: 1px solid var(--lineColor);
+    cursor: default;
+
+    .questionText {
+      display: grid;
+      gap: var(--s1);
+      margin: 0;
+    }
+
+    .questionTitle {
+      color: var(--accentColor);
+      font-size: var(--textMeta);
+    }
+
+    .choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s2);
+    }
+
+    .choice {
+      height: var(--chipHeight);
+      padding: 0 var(--chipInset);
+      border: 1px solid var(--lineColor);
+      border-radius: var(--radiusRound);
+      background: var(--fieldColor);
+      color: var(--textColor);
+      font: inherit;
+      font-size: var(--textMeta);
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--accentColor);
+      }
+
+      /* The confirming choice of a command that cannot be taken back wears the danger tint. */
+      &[data-confirm] {
+        border-color: var(--errorColor);
+      }
+    }
+
+    .questionHint {
+      margin: 0;
+      color: var(--mutedTextColor);
+      font-size: var(--textMeta);
+    }
+  }
 }
 
 /* Top level: `@keyframes` cannot sit inside a selector. The sheet breathes: its glow swells and

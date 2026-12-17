@@ -42,6 +42,14 @@ export const selectVoiceQuestion = (state: RootState) =>
 export const selectVoicePlanning = (state: RootState) =>
   state.voice.requests.plan === "pending";
 
+/** When "cancel" was last heard (ISO), or `null`. */
+export const selectVoiceCancelledAt = (state: RootState) =>
+  state.voice.ui.cancelledAt;
+
+/** Whether the planner's last request failed (offline, unreachable or refused). */
+export const selectVoicePlanFailed = (state: RootState) =>
+  state.voice.requests.plan === "failure";
+
 /** @returns Whether the log of the current session is loading. */
 export const selectVoiceLogLoading = (state: RootState) =>
   state.voice.requests.session === "pending" ||

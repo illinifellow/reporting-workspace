@@ -58,6 +58,8 @@ export interface VoiceState {
     helpOpen: boolean;
     /** Where the floating transcript was dropped (px from the window's top-left), or `null`. */
     floating: { x: number; y: number } | null;
+    /** When "cancel" was last heard (ISO), so phrases said before it and not yet run are dropped. */
+    cancelledAt: string | null;
   };
   requests: {
     sessions: RequestState;
@@ -90,6 +92,7 @@ export const VOICE_INITIAL_STATE: VoiceState = {
     expanded: [],
     helpOpen: false,
     floating: null,
+    cancelledAt: null,
   },
   requests: { sessions: "idle", session: "idle", plan: "idle" },
   errors: { sessions: null, session: null, plan: null },
@@ -174,8 +177,12 @@ export const voiceSlice = createSlice({
               step.finishedAt = action.payload.at;
             }
         state.data.question = null;
+        state.ui.cancelledAt = action.payload.at;
       },
-      prepare: () => ({ payload: { at: new Date().toISOString() } }),
+      /** @param at - When "cancel" was said (ISO); now by default. */
+      prepare: (at?: string) => ({
+        payload: { at: at ?? new Date().toISOString() },
+      }),
     },
     /** A new session: new utterances join it; the log starts empty. */
     SESSION_STARTED: (state, action: PayloadAction<VoiceSession>) => {
@@ -287,7 +294,15 @@ export const voiceSlice = createSlice({
         utteranceId: string;
         stepId: string;
         patch: Partial<
-          Pick<VoiceStep, "status" | "errorCode" | "startedAt" | "finishedAt">
+          Pick<
+            VoiceStep,
+            | "status"
+            | "errorCode"
+            | "startedAt"
+            | "finishedAt"
+            | "commandId"
+            | "label"
+          >
         >;
       }>,
     ) => {

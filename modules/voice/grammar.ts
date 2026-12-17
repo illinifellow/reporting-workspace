@@ -20,6 +20,7 @@ export const VOICE_GRAMMAR = parseConfig(
         .object({
           stopListening: PHRASES,
           cancel: PHRASES,
+          undo: PHRASES,
           scratchThat: PHRASES,
           commandMode: PHRASES,
           dictationMode: PHRASES,
@@ -36,6 +37,10 @@ export const VOICE_GRAMMAR = parseConfig(
           select: PHRASES,
         })
         .strict(),
+      answers: z.object({ yes: PHRASES, no: PHRASES }).strict(),
+      selfCorrection: PHRASES,
+      clickVerbs: PHRASES,
+      controlWords: PHRASES,
       ordinals: z.record(z.string().min(1), z.number().int().positive()),
       fillers: z.object({ leading: PHRASES, trailing: PHRASES }).strict(),
       separators: PHRASES,
@@ -63,6 +68,7 @@ export const VOICE_GRAMMAR = parseConfig(
       levelLetters: z.array(z.string().length(1)).min(1),
       levelJoiner: z.string().min(1),
       numbers: z.record(z.string().min(1), z.number().int().positive()),
+      multipliers: z.record(z.string().min(1), z.number().int().positive()),
     })
     .strict(),
   rawGrammar,
@@ -187,13 +193,22 @@ export const matchEdit = (text: string): EditIntent | null => {
  *
  * @param text - The utterance.
  * @param labels - The choices' labels, in order.
+ * @param confirm - Whether the question is a confirmation: a yes (`answers.yes`) picks the first
+ *   choice, a no the second. Default false.
  * @returns The choice's index, or `-1` when the utterance picks none.
  */
 export const matchChoice = (
   text: string,
   labels: readonly string[],
+  confirm = false,
 ): number => {
   const key = phraseKey(text);
+  if (confirm) {
+    const said = (answer: "yes" | "no") =>
+      VOICE_GRAMMAR.answers[answer].some((phrase) => phraseKey(phrase) === key);
+    if (said("yes")) return 0;
+    if (said("no")) return 1;
+  }
   const position = VOICE_GRAMMAR.ordinals[key];
   if (position !== undefined)
     return position <= labels.length ? position - 1 : -1;

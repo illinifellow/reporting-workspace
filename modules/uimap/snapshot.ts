@@ -24,6 +24,8 @@ export interface UiControl {
   value?: string;
   /** The command the control runs, when it is a command's button. */
   command?: string;
+  /** The arguments it runs the command with, when it gives some. */
+  args?: Record<string, unknown>;
 }
 
 /** One scrollable region. */
@@ -329,6 +331,26 @@ const scrollPosition = (element: HTMLElement): UiRegion["at"] =>
       : "middle";
 
 /**
+ * @param element - A control marked with the command it runs, or `null`.
+ * @returns The arguments of `data-command-args`, or `undefined` when it has none or they do not
+ *   parse as an object.
+ */
+const commandArgsOf = (
+  element: Element | null,
+): Record<string, unknown> | undefined => {
+  const raw = element?.getAttribute("data-command-args");
+  if (!raw) return undefined;
+  try {
+    const args: unknown = JSON.parse(raw);
+    return typeof args === "object" && args !== null && !Array.isArray(args)
+      ? (args as Record<string, unknown>)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
  * Reads the map of the screen.
  *
  * @param root - Where to look; the document by default.
@@ -340,15 +362,15 @@ export const snapshotUi = (root: ParentNode = document): UiSnapshot => ({
     .map(({ id, element, role }) => {
       const state = statesOf(element);
       const value = valueOf(element, role);
-      const command =
-        element.getAttribute("data-command") ??
-        element.closest("[data-command]")?.getAttribute("data-command") ??
-        undefined;
+      const marked = element.closest("[data-command]");
+      const command = marked?.getAttribute("data-command") ?? undefined;
+      const args = commandArgsOf(marked);
       return {
         id,
         ...(state.length ? { state } : {}),
         ...(value ? { value } : {}),
         ...(command ? { command } : {}),
+        ...(command && args ? { args } : {}),
       };
     }),
   regions: findRegions(root)
