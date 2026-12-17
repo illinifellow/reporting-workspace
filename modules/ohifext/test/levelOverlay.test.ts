@@ -50,7 +50,7 @@ const setup = (visible: boolean) => {
     arc: jest.fn(),
     fill: jest.fn(),
     strokeText: jest.fn(),
-    fillText(text: string) {
+    fillText(this: { fillStyle: unknown }, text: string) {
       fills.push({ text, ink: String(this.fillStyle) });
     },
   } as unknown as CanvasRenderingContext2D;

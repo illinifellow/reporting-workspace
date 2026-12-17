@@ -3,7 +3,9 @@
  *
  * Every slot packs to the right edge, in the order `config.yaml` gives them from the most important
  * (rightmost) to the least: the latest status update of the focused pane or open screen (else of
- * any source) with a tone dot that is never its only meaning, the report-save segment while a case
+ * any source) with a tone dot that is never its only meaning, every activity running now (a review,
+ * an upload, a load: a spinner and what runs, all in flow, oldest first), the report-save segment
+ * while a case
  * is open, the host's own segments (`trailing`), the leader hint while a leader sequence runs, the
  * language switch when more than one locale ships, and the hover hint of the control under the
  * pointer. The free space is on the left, after the host's `leading` segment at the left edge (the
@@ -11,19 +13,27 @@
  * slot clips first.
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { usePresence } from "@/components/presence";
+import { Presence, usePresence } from "@/components/presence";
+import { Spinner } from "@/components/spinner";
 import { HoverHintDisplay, useActiveHoverHint } from "@/components/hoverHint";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import { LanguageSwitch, useStrings } from "@/modules/i18n";
 import classNames from "classnames";
 import { useReportSaveSegment } from "@/modules/report/components/saveSegment";
+import type { StatusActivity } from "@/modules/status/reducer";
 import {
+  selectActivities,
   selectContextMessage,
   selectLeaderHint,
 } from "@/modules/status/selectors";
 import { STATUS_CONFIG, type StatusSlot } from "@/modules/status/config";
-import { messageText, resolveStatusStrings } from "@/modules/status/strings";
+import {
+  activityText,
+  messageText,
+  resolveStatusStrings,
+  type StatusStrings,
+} from "@/modules/status/strings";
 import styles from "@/modules/status/statusBar/index.module.scss";
 import { useAppSelector } from "@/store/hooks";
 
@@ -34,6 +44,60 @@ const ReportSegment = () => {
     <span className={styles.segment} data-segment={"report"}>
       <span className={styles.dot} data-tone={tone} aria-hidden={"true"} />
       <span className={"truncate"}>{text}</span>
+    </span>
+  );
+};
+
+/**
+ * What runs now: each activity a spinner and its label (and how far it got, when known), all in
+ * flow so the slot widens with them. An activity that ends fades out in place while the others
+ * stay; one that starts fades in.
+ *
+ * @param props.activities - The registry's activities, oldest first.
+ * @param props.strings - Status-bar copy.
+ * @returns The activities, or null when nothing runs and nothing is leaving.
+ */
+const Activities = ({
+  activities,
+  strings,
+}: {
+  activities: readonly StatusActivity[];
+  strings: StatusStrings;
+}) => {
+  // Every activity seen since the registry was last empty, so an ended one stays drawn while it
+  // fades out; forgotten once nothing runs (the slot itself fades out then).
+  const seen = useRef(new Map<string, StatusActivity>());
+  const running = new Set(activities.map((activity) => activity.id));
+  if (!activities.length) seen.current.clear();
+  for (const activity of activities) seen.current.set(activity.id, activity);
+  if (!seen.current.size) return null;
+  return (
+    <span className={styles.activities}>
+      {[...seen.current.values()].map((activity) => (
+        <Presence<HTMLSpanElement, StatusActivity>
+          key={activity.id}
+          open={running.has(activity.id)}
+          value={activity}
+        >
+          {({ ref, exitProps }, shown) => {
+            const { label, progress } = activityText(shown, strings);
+            return (
+              <span
+                ref={ref}
+                className={styles.activity}
+                data-activity={shown.id}
+                {...exitProps}
+              >
+                <Spinner className={styles.spinner} />
+                <span className={"truncate"}>{label}</span>
+                {progress ? (
+                  <span className={styles.progress}>{progress}</span>
+                ) : null}
+              </span>
+            );
+          }}
+        </Presence>
+      ))}
     </span>
   );
 };
@@ -98,6 +162,7 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
   const commandStrings = useStrings(resolveCommandStrings);
   const message = useAppSelector(selectContextMessage);
   const leaderHint = useAppSelector(selectLeaderHint);
+  const activities = useAppSelector(selectActivities);
   const openCaseId = useAppSelector(selectOpenCaseId);
   const shownHint = useActiveHoverHint();
   // Over the report's state a message passes once: when its animation ends it leaves the line, so
@@ -137,6 +202,12 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
     ) : (
       messageLine
     ),
+    // What runs now: always in the bar while it runs, whatever pane has the focus.
+    activity: activities.length ? (
+      <span role={"status"} aria-live={"polite"} className={styles.segments}>
+        <Activities activities={activities} strings={strings} />
+      </span>
+    ) : null,
     report: null,
     trailing: trailing ? (
       <span className={styles.segments}>{trailing}</span>

@@ -125,6 +125,42 @@
     flex: none;
   }
 
+  /* What runs now, all in flow: the slot widens with every activity instead of covering its
+     neighbours. */
+  .activities {
+    display: contents;
+  }
+
+  /* One activity: a spinner on the text's optical centre, its label, then how far it got. It fades
+     in when it starts and out, in place, when it ends. */
+  .activity {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &[data-exiting] {
+      opacity: 0;
+      transition-duration: var(--motionExit);
+    }
+
+    .spinner {
+      // The busy tone of the bar's dots, a size step above a dot so the open quarter reads.
+      --spinnerSize: calc(var(--u) * 8);
+      color: var(--accentColor);
+    }
+
+    .progress {
+      flex: none;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
   .leader {
     color: var(--textColor);
   }

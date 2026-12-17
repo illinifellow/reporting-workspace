@@ -8,6 +8,7 @@ import rawStatusConfig from "@/modules/status/config.yaml";
 /** Slots of the status bar. */
 export const STATUS_SLOTS = [
   "context",
+  "activity",
   "report",
   "trailing",
   "leader",

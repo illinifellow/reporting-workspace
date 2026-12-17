@@ -23,6 +23,13 @@ export const selectStatusMessages = (state: RootState) =>
 
 /**
  * @param state - Root state.
+ * @returns Every activity running now, oldest first.
+ */
+export const selectActivities = (state: RootState) =>
+  state.status.data.activities;
+
+/**
+ * @param state - Root state.
  * @returns The mono leader hint, or `null`.
  */
 export const selectLeaderHint = (state: RootState) =>

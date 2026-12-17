@@ -12,6 +12,7 @@
  *
  * Built on `@floating-ui/react` (placement, list navigation, typeahead, dismissal, listbox role).
  */
+import { themeScopeOf } from "@/components/themescope";
 import {
   FloatingFocusManager,
   FloatingNode,
@@ -121,7 +122,7 @@ const SelectInTree = ({
   labelsRef.current = options.map((option) => option.label);
   const typingRef = useRef(false);
   const nodeId = useFloatingNodeId();
-  const { refs, floatingStyles, context } = useFloating({
+  const { refs, elements, floatingStyles, context } = useFloating({
     nodeId,
     open,
     onOpenChange: setOpen,
@@ -224,6 +225,7 @@ const SelectInTree = ({
           <FloatingFocusManager context={context} modal={false}>
             <MenuSurface
               ref={sheetRef}
+              data-theme={themeScopeOf(elements.domReference)}
               {...presence.exitProps}
               {...getFloatingProps({
                 className: styles.sheet,

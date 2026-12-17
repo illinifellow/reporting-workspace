@@ -17,7 +17,6 @@ import { isDiffShown } from "@/modules/report/editor/diff";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { selectReportPanel } from "@/modules/report/selectors";
-import { selectPaneThemes } from "@/modules/settings/paneTheme";
 import { useAppSelector } from "@/store/hooks";
 
 /** The toolbar of a read-only report: only the pinned groups (the History and Checks panels). */
@@ -63,7 +62,6 @@ export const ReportToolbar = ({
   const views = useCommandViews(TOOLBAR_COMMANDS);
   const viewOf = (id: string) => views[TOOLBAR_COMMANDS.indexOf(id)];
   const panel = useAppSelector(selectReportPanel);
-  const ownTheme = useAppSelector(selectPaneThemes).report !== undefined;
   const editorActive =
     useEditorState({
       editor,
@@ -82,8 +80,6 @@ export const ReportToolbar = ({
     ...Object.fromEntries(
       Object.entries(PANEL_COMMANDS).map(([id, name]) => [id, panel === name]),
     ),
-    // Lit while the report shows in a theme of its own rather than the app's.
-    "report.theme.toggle": ownTheme,
   };
   const controls = (formatting ? REPORT_CONFIG.toolbar : READ_ONLY_TOOLBAR).map(
     ({ commands, foldRank, pinned }): BarControl => {

@@ -246,6 +246,24 @@
   --chartSeries3: #e0546a;
 }
 
+/* A dark subtree on a light page (a pane the reader set apart) is opaque: its plates and floating
+   surfaces take their full colour, so the light ground never shows through the dark plates. A light
+   subtree on a dark page keeps the translucency, as does a subtree in the page's own theme. */
+:root[data-theme="milk"] [data-theme="graphite"] {
+  --surfaceAlpha: 100%;
+  --floatingAlpha: 100%;
+}
+
+/* A light subtree on a dark page keeps its translucent plate, laid over the light ground instead of
+   the dark one behind it, so it reads as it does on a light page. */
+:root[data-theme="graphite"] [data-theme="milk"] {
+  --plateColor: color-mix(
+    in srgb,
+    var(--panelColor) var(--surfaceAlpha),
+    var(--groundColor)
+  );
+}
+
 :root,
 :where([data-theme]) {
   /* Avatar hues of a portrait-less userpic: the same in both themes, since its letters are always

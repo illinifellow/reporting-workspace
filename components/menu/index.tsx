@@ -13,6 +13,7 @@
  * dismissal, menu roles, focus) and the shared hover hint. A menu inside another menu joins its
  * floating tree, so dismissing the outer one closes the inner one too.
  */
+import { themeScopeOf } from "@/components/themescope";
 import {
   FloatingFocusManager,
   FloatingNode,
@@ -330,7 +331,7 @@ const MenuChoiceRow = ({
   const nodeId = useFloatingNodeId();
   const enabled = !item.disabled;
   const shown = open && enabled;
-  const { refs, floatingStyles, context } = useFloating({
+  const { refs, elements, floatingStyles, context } = useFloating({
     nodeId,
     open: shown,
     onOpenChange: setOpen,
@@ -384,6 +385,7 @@ const MenuChoiceRow = ({
         <FloatingPortal>
           <MenuSurface
             ref={surfaceRef}
+            data-theme={themeScopeOf(elements.domReference)}
             style={floatingStyles}
             {...presence.exitProps}
             {...getFloatingProps()}
@@ -427,7 +429,7 @@ const MenuNode = ({
   const empty = !items.some((item) => !item.divider);
   const hintHandlers = useHoverHint(empty ? (emptyHint ?? hint) : hint);
   const nodeId = useFloatingNodeId();
-  const { refs, floatingStyles, context } = useFloating({
+  const { refs, elements, floatingStyles, context } = useFloating({
     nodeId,
     open,
     onOpenChange: setOpen,
@@ -482,6 +484,7 @@ const MenuNode = ({
           <FloatingFocusManager context={context} modal={false}>
             <MenuSurface
               ref={surfaceRef}
+              data-theme={themeScopeOf(elements.domReference)}
               style={floatingStyles}
               {...presence.exitProps}
               {...getFloatingProps(keepPressHere)}
