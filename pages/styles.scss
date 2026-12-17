@@ -134,10 +134,10 @@
   --surfaceAlpha: 72%;
   /* Elevation: shadows of floating surfaces (popovers, the palette, a carried pane). */
   --elevationSm: 0 1px 2px rgb(0 0 0 / 40%);
-  /* A notice plate (`components/noticePlate`): the share of its tone in the card colour, the share
-     of the tone in its hairline edge, and its low lift over the text it floats on. */
-  --noticeTintShare: 12%;
-  --noticeEdgeShare: 30%;
+  /* A notice plate (`components/noticePlate`): the share of its tone in the layer over the pane's
+     surface, the share of the tone in its hairline edge, and its low lift over the text it floats on. */
+  --noticeTintShare: 24%;
+  --noticeEdgeShare: 45%;
   --noticeLift: 0 2px 6px rgb(0 0 0 / 50%);
   --elevationMd: 0 6px 18px rgb(0 0 0 / 45%);
   --elevationLg: 0 18px 48px rgb(0 0 0 / 55%);
@@ -235,10 +235,10 @@
   --switchKnobBgColor: #ffffff;
   --switchTrackShadow: inset 0 0 0 1px rgb(0 0 0 / 6%);
   --elevationSm: 0 1px 2px rgb(0 0 0 / 10%);
-  /* A notice plate (`components/noticePlate`): the share of its tone in the card colour, the share
-     of the tone in its hairline edge, and its low lift over the text it floats on. */
-  --noticeTintShare: 8%;
-  --noticeEdgeShare: 26%;
+  /* A notice plate (`components/noticePlate`): the share of its tone in the layer over the pane's
+     surface, the share of the tone in its hairline edge, and its low lift over the text it floats on. */
+  --noticeTintShare: 18%;
+  --noticeEdgeShare: 40%;
   --noticeLift: 0 2px 6px rgb(0 0 0 / 12%);
   --elevationMd: 0 6px 18px rgb(0 0 0 / 12%);
   --elevationLg: 0 18px 48px rgb(0 0 0 / 16%);

@@ -14,6 +14,13 @@ export interface StatusStrings {
   activities: Record<string, string>;
   /** An activity's share done, `{percent}`. */
   activityProgress: string;
+  /** The right side's at-a-glance fragments. */
+  glance: {
+    today: string;
+    todayNone: string;
+    readTime: string;
+    hold: string;
+  };
   localResets: Record<string, string>;
   panes: Record<string, string>;
   counts: string;

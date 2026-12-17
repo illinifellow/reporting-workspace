@@ -50,6 +50,8 @@ export type ActivityBinding = (
  * @param spec.finish - Action types that end it (success, failure, cancel, a cached answer).
  * @param spec.clear - Action types that end it from outside (a reset, a closed case); none by
  *   default.
+ * @param spec.settle - Action types that end one run of reads that run side by side (the rest end
+ *   it, or `finish` does once they all settle); none by default.
  * @param spec.outcome - The message an ending action leaves in the bar's status line (what the
  *   activity came to), or `null` for none; none by default (the module posts its own, or a quiet
  *   reload has nothing to say).
@@ -62,11 +64,14 @@ const pair =
     start: readonly string[];
     finish: readonly string[];
     clear?: readonly string[];
+    settle?: readonly string[];
     outcome?: (action: UnknownAction) => StatusPost | null;
   }): ActivityBinding =>
   (action) => {
     if (spec.start.includes(action.type))
       return [{ op: "start", id: spec.id, key: spec.key }];
+    if (spec.settle?.includes(action.type))
+      return [{ op: "finish", id: spec.id, all: false }];
     if (spec.finish.includes(action.type) || spec.clear?.includes(action.type))
       return [
         {
@@ -107,18 +112,13 @@ const OUTBOX_PREFIX = "outbox.";
 
 /** Copy key of each journal write kind while it is sent; other kinds say they send changes. */
 const OUTBOX_KEYS: Readonly<Record<string, string>> = {
+  "report.version": "savingReport",
   "report.keyImage": "uploadingKeyImage",
   "report.sign": "signing",
   "report.reopen": "reopening",
   "settings.state": "syncingSettings",
   "voice.utterance": "savingVoiceLog",
 };
-
-/**
- * Journal write kinds the activities leave out: the report's save state, in the same bar, already
- * says it saves (as it says the report loads, so `report/GET_REPORT` has no binding either).
- */
-const OUTBOX_QUIET = ["report.version"];
 
 /**
  * @param action - An outbox action.
@@ -137,7 +137,6 @@ const outboxItemsOf = (action: UnknownAction): OutboxItem[] => {
 const outboxBinding: ActivityBinding = (action, running) => {
   if (outboxActions.SENDING.match(action)) {
     const { kind } = action.payload.item;
-    if (OUTBOX_QUIET.includes(kind)) return [];
     return [
       {
         op: "start",
@@ -362,8 +361,10 @@ export const ACTIVITY_BINDINGS: readonly ActivityBinding[] = [
   pair({
     id: "stats",
     key: "loadingStats",
-    // The open screen's reads run side by side: the stats load until the last of them settles.
+    // Reads run side by side (the open screen's, the day's pace after a sign): each settles its
+    // run, and a finished screen load ends every run a cancelled load left behind.
     start: [statsActions.GET.type],
+    settle: [statsActions.GET_SUCCEEDED.type, statsActions.GET_FAILED.type],
     finish: [statsActions.LOADED.type],
     clear: [statsActions.CLEARED.type],
   }),

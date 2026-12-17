@@ -139,7 +139,7 @@ describe("activity bindings", () => {
     ]);
   });
 
-  it("shows journal writes by kind, leaves the report's own save out, and ends all on a drain", () => {
+  it("shows journal writes by kind, the report's save among them, and ends all on a drain", () => {
     expect(
       activityOpsOf(
         outboxActions.SENDING({ item: item("report.keyImage") }),
@@ -153,7 +153,9 @@ describe("activity bindings", () => {
         outboxActions.SENDING({ item: item("report.version") }),
         [],
       ),
-    ).toEqual([]);
+    ).toEqual([
+      { op: "start", id: "outbox.report.version", key: "savingReport" },
+    ]);
     const running = reduce(
       statusActions.START_ACTIVITY({ id: "outbox.x", key: "sendingChanges" }),
       statusActions.START_ACTIVITY({ id: "review", key: "reviewing" }),

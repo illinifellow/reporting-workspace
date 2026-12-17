@@ -3,8 +3,9 @@
 .statusBar {
   position: relative;
   isolation: isolate;
-  /* The slots run from the right edge leftwards in the config's order of importance, so the free
-     space is on the left; the least important slot shrinks first, cut with an ellipsis. */
+  /* The right side's slots run from the right edge leftwards in the config's order; the status line
+     holds the left and the free space between. The bar is the container the folds measure. */
+  container: statusBar / inline-size;
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
@@ -31,11 +32,71 @@
     }
   }
 
+  /* A right-side slot keeps its text whole: it folds away as a unit when the bar narrows. The hover
+     hint readout is the one that may shrink, cut with an ellipsis. */
   .slot {
     display: flex;
-    flex: 0 calc(1 + var(--statusSlotRank) * 100) auto;
+    flex: none;
     align-items: center;
     min-width: 0;
+
+    &[data-slot="hint"] {
+      flex: 0 1 auto;
+    }
+  }
+
+  /* The left side: the host's segment at the edge, then the status line; it takes the free space and
+     truncates last. */
+  .left {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--s4);
+    min-width: 0;
+  }
+
+  .status {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+  }
+
+  /* The right side's run of text: plain inline fragments joined by " · " as text, the same
+     spacing as inside the counts; a fragment with nothing to say draws nothing. */
+  .glance {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fragment {
+    &:empty {
+      display: none;
+    }
+  }
+
+  .fragment:not(:empty) ~ .fragment::before {
+    content: " · ";
+    white-space: pre;
+  }
+
+  /* Folds as the bar narrows, least important first: today's work, the hold, the counts. */
+  @container statusBar (width < 800px) {
+    .fragment[data-fragment="today"] {
+      display: none;
+    }
+  }
+
+  @container statusBar (width < 620px) {
+    .fragment[data-fragment="hold"] {
+      display: none;
+    }
+  }
+
+  @container statusBar (width < 480px) {
+    .fragment[data-fragment="counts"] {
+      display: none;
+    }
   }
 
   /* The status line: each new text replaces the last in the same frame (keyed by what it says) and
@@ -124,7 +185,6 @@
     align-items: center;
     flex: 0 1 auto;
     min-width: 0;
-    margin-right: auto;
   }
 
   .segment {

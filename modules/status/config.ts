@@ -5,15 +5,8 @@ import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawStatusConfig from "@/modules/status/config.yaml";
 
-/** Slots of the status bar. */
-export const STATUS_SLOTS = [
-  "context",
-  "report",
-  "trailing",
-  "leader",
-  "language",
-  "hint",
-] as const;
+/** Slots of the status bar's right side (the status line holds the left). */
+export const STATUS_SLOTS = ["glance", "leader", "language", "hint"] as const;
 
 /** A slot of the status bar. */
 export type StatusSlot = (typeof STATUS_SLOTS)[number];

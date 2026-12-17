@@ -1,10 +1,11 @@
 /*
- * The notice plate: an opaque card-coloured plate barely tinted by its tone, a hairline edge of the
- * tone, a low lift, the glyph in the tone colour on the first line, the text in the theme's text
- * colour, actions on a line under the text, a bare close glyph at the end.
+ * The notice plate: the pane's surface, opaque, under a quiet translucent layer of its tone (the
+ * hue the toast of the same kind wears), a hairline edge of the tone, a low lift, the glyph in the
+ * tone colour on the first line, the text in the theme's text colour, actions on a line under the
+ * text, a bare close glyph at the end. Text under the plate never shows through it.
  */
 .noticePlate {
-  /* The tone colour; `neutral` mixes the text colour, so its plate is the card's own step. */
+  /* The tone colour; `neutral` has no tone layer, so its plate is the card's own step. */
   --noticeToneColor: var(--textColor);
   --noticeGlyphColor: currentColor;
 
@@ -22,11 +23,17 @@
       transparent
     );
   border-radius: var(--radiusControl);
-  background: color-mix(
-    in srgb,
-    var(--noticeToneColor) var(--noticeTintShare),
-    var(--cardColor)
-  );
+  // Two layers: the tone at the theme's `--noticeTintShare` over the pane's opaque surface.
+  background:
+    linear-gradient(
+      color-mix(
+          in srgb,
+          var(--noticeToneColor) var(--noticeTintShare),
+          transparent
+        )
+        0 0
+    ),
+    var(--panelColor);
   box-shadow: var(--noticeLift);
   color: var(--textColor);
   font-size: var(--textMeta);
@@ -37,8 +44,10 @@
     background: var(--cardColor);
   }
 
+  // The info toast's hue is the accent; its glyph takes the accent's light form, which reads on
+  // dark surfaces too.
   &[data-tone="info"] {
-    --noticeToneColor: var(--accentSoftColor);
+    --noticeToneColor: var(--accentColor);
     --noticeGlyphColor: var(--accentSoftColor);
   }
 

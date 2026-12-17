@@ -1,27 +1,32 @@
 /**
  * The status bar at the bottom of the workstation.
  *
- * Every slot packs to the right edge, in the order `config.yaml` gives them from the most important
- * (rightmost) to the least: ONE status line holding the freshest thing (while anything runs, the
- * activity started or updated last, with a spinner; else what just happened: the last activity's
- * outcome or the latest message of the focused pane or open screen, else of any source, with a tone
- * dot that is never its only meaning, shown for a moment over the report's saving state while a
- * case is open), the host's own segments (`trailing`), the leader hint while a leader sequence runs, the
- * language switch when more than one locale ships, and the hover hint of the control under the
- * pointer. The free space is on the left, after the host's `leading` segment at the left edge (the
- * voice state); a host `backdrop` is drawn behind the whole bar. When narrow, the least important
- * slot clips first.
+ * On the LEFT, after the host's `leading` segment at the edge (the voice state), ONE status line
+ * holding the freshest thing: while anything runs, the activity started or updated last, with a
+ * spinner; else what just happened (the last activity's outcome, or the latest message of the
+ * focused pane or open screen, else of any source, with a tone dot that is never its only meaning),
+ * for a moment while a case is open; else changes waiting offline; else the report's saving state.
+ * On the RIGHT, from the edge leftwards in the order `config.yaml` gives: one run of text joined by
+ * " · " (the host's `trailing` segments, cases signed today and their median read time, the hold
+ * countdown), the leader hint, the language switch and the hover hint of the control under the
+ * pointer. A host `backdrop` is drawn behind the whole bar. When narrow, the right side folds the
+ * least important first and the status line truncates last.
  *
  * The bar is one line of text in flow: a slot that empties leaves the line at once and the line
  * reflows in the same frame; only what appears fades in. Nothing keeps the width of what left.
  */
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Spinner } from "@/components/spinner";
 import { HoverHintDisplay, useActiveHoverHint } from "@/components/hoverHint";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
-import { LanguageSwitch, useStrings } from "@/modules/i18n";
+import { formatUiString, LanguageSwitch, useStrings } from "@/modules/i18n";
 import { useReportSaveSegment } from "@/modules/report/components/saveSegment";
+import { HoldLeft, TodayWork } from "@/modules/status/statusBar/glance";
+import {
+  selectOutboxConnection,
+  selectOutboxCounts,
+} from "@/modules/outbox/selectors";
 import {
   selectContextMessage,
   selectFreshestActivity,
@@ -107,31 +112,20 @@ const useFresh = (at: number | null): boolean => {
  *
  * @param props.className - The slot's class (a configured slot, or the host's leading segment).
  * @param props.slot - The configured slot's name, written on it for styles and tests.
- * @param props.rank - The configured slot's rank, which orders who shrinks first.
  * @param props.children - Its content; null or absent while the slot is empty.
  * @returns The slot, or nothing while it is empty.
  */
 const Slot = ({
   className,
   slot,
-  rank,
   children,
 }: {
   className: string;
-  slot?: StatusSlot;
-  rank?: number;
+  slot?: StatusSlot | "context";
   children: ReactNode;
 }) =>
   children ? (
-    <span
-      className={className}
-      data-slot={slot}
-      style={
-        rank === undefined
-          ? undefined
-          : ({ "--statusSlotRank": rank } as CSSProperties)
-      }
-    >
+    <span className={className} data-slot={slot}>
       {children}
     </span>
   ) : null;
@@ -159,6 +153,8 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
   const openCaseId = useAppSelector(selectOpenCaseId);
   const shownHint = useActiveHoverHint();
   const messageFresh = useFresh(message?.at ?? null);
+  const connection = useAppSelector(selectOutboxConnection);
+  const journal = useAppSelector(selectOutboxCounts);
   // ONE status line, the freshest thing: what runs now (the activity started or updated last);
   // else what just happened, for a moment while a case is open (then the report's saving state)
   // and until the next message without one.
@@ -188,13 +184,35 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
         text={messageText(message, strings, commandStrings)}
       />
     );
+  else if (connection === "offline" && journal.total > 0)
+    line = (
+      <Line
+        key={"offline"}
+        glyph={
+          <span
+            className={styles.dot}
+            data-tone={"warn"}
+            aria-hidden={"true"}
+          />
+        }
+        text={formatUiString(strings.messages.offlineWaiting, {
+          count: journal.total,
+        })}
+      />
+    );
   else if (openCaseId) line = <ReportLine key={"report"} />;
   const slots: Readonly<Record<StatusSlot, ReactNode>> = {
-    context: line,
-    report: null,
-    trailing: trailing ? (
-      <span className={styles.segments}>{trailing}</span>
-    ) : null,
+    // One run of text: the counts, today's work, the hold, joined by " · " (the stylesheet draws
+    // the separators, so a fragment with nothing to say leaves no stray one).
+    glance: (
+      <span className={styles.glance}>
+        <span className={styles.fragment} data-fragment={"counts"}>
+          {trailing}
+        </span>
+        <TodayWork />
+        {openCaseId ? <HoldLeft /> : null}
+      </span>
+    ),
     leader: leaderHint ? (
       <span className={`${styles.leader} mono`}>{leaderHint}</span>
     ) : null,
@@ -204,12 +222,19 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
   return (
     <footer className={styles.statusBar} data-surface={"statusBar"}>
       {backdrop}
-      {STATUS_CONFIG.slots.map((slot, rank) => (
-        <Slot key={slot} className={styles.slot} slot={slot} rank={rank}>
+      {STATUS_CONFIG.slots.map((slot) => (
+        <Slot key={slot} className={styles.slot} slot={slot}>
           {slots[slot]}
         </Slot>
       ))}
-      <Slot className={styles.leading}>{leading}</Slot>
+      {/* The left side: the host's segment at the edge, then the status line, which takes the
+          free space and truncates last. */}
+      <span className={styles.left}>
+        <Slot className={styles.leading}>{leading}</Slot>
+        <Slot className={styles.status} slot={"context"}>
+          {line}
+        </Slot>
+      </span>
     </footer>
   );
 };

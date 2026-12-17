@@ -1,13 +1,14 @@
-# The status bar: its slots, all packed to the right edge, from the most important (rightmost) to
-# the least (leftmost). When the bar is narrow the least important slot clips first.
-#   context  — the one status line: what runs now (the freshest activity, with a spinner), else
-#              what just happened (report saved, review done, case opened, refused);
-#   report   — the open report's saving state;
-#   trailing — the host's segments (the worklist's case counts);
+# The status bar: the ONE status line on the left (what runs now, else what just happened, else
+# offline writes waiting, else the open report's state); on the right the slots, from the far right
+# leftwards:
+#   glance   — the host's segments (the worklist's case counts), cases signed today with their
+#              median read time, and the open case's hold countdown, joined by " · ";
 #   leader   — the leader key's hint while a sequence is in progress;
 #   language — the language switch, when more than one locale ships;
 #   hint     — the hover hint of the control under the pointer.
-slots: [context, report, trailing, leader, language, hint]
+# When the bar narrows, the glance folds today's work first, then the hold, then the counts; the
+# status line truncates last.
+slots: [glance, leader, language, hint]
 
 # Which messages the latest-update slot shows on each screen or focused pane: the message sources
 # it listens to there (a context not listed listens to its own name). Voice speaks to the whole

@@ -47,6 +47,7 @@ en:
     demoResetFailed: "The demo data couldn't be reset. Please try again."
     profileSaved: Profile saved
     profileFailed: "Your profile couldn't be saved. Please try again."
+    offlineWaiting: "Offline · {count, plural, one {# change} other {# changes}} waiting"
     viewerImageFailed: "Some images could not be loaded. Scroll away and back to retry them."
   activities:
     reviewing: Reviewing the report…
@@ -73,8 +74,14 @@ en:
     understandingVoice: Working out what you said…
     loadingVoiceLog: Loading the voice log…
     savingVoiceLog: Saving the voice log…
+    savingReport: Saving the report…
     sendingChanges: Sending your changes…
   activityProgress: "{percent}%"
+  glance:
+    today: "signed today {count} · {median} median"
+    todayNone: signed today 0
+    readTime: "{minutes}m {seconds}s"
+    hold: "on hold {left}"
   localResets:
     worklistView: Worklist view
     layout: Layout

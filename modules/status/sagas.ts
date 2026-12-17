@@ -9,8 +9,11 @@ import {
   put,
   select,
   takeEvery,
+  takeLatest,
   type ForkEffect,
 } from "redux-saga/effects";
+import { reportActions } from "@/modules/report/reducer";
+import { getSaga } from "@/modules/stats/sagas";
 import { activityOpsOf } from "@/modules/status/activities";
 import {
   statusActions,
@@ -76,7 +79,16 @@ export function* trackActivity<Args extends unknown[], Result>(
   }
 }
 
+/**
+ * Reads today's pace again after a sign, so the bar's count of cases signed today and their median
+ * read time follow the reader's work (a light read of today only).
+ */
+function* refreshTodaySaga() {
+  yield call(getSaga, { kind: "pace", key: "today" });
+}
+
 /** @returns The status module's effects. */
 export const statusEffects = (): ForkEffect[] => [
   takeEvery("*", followActivitySaga),
+  takeLatest(reportActions.POST_SIGN_SUCCEEDED.type, refreshTodaySaga),
 ];
