@@ -309,11 +309,15 @@
   );
   // The side of the square copy button.
   --fieldAffordanceSize: 1.5rem;
-  // The end gutter the body keeps for the copy button: the button with its inset on both sides. A
-  // consumer places its own end-side controls in it, centred on the button
-  // (`calc(100% + var(--fieldAffordanceInset))` from the text column's end, `--fieldAffordanceSize` wide).
+  // The gap between the text column's end and the controls in its end gutter: half the box inset, so
+  // a control stays close to the text or image it belongs to.
+  --fieldAffordanceGap: var(--s1);
+  // The end gutter the body keeps for the copy button: the gap before it, the button, its inset to
+  // the box edge. A consumer places its own end-side controls in it, on the button's axis
+  // (`calc(100% + var(--fieldAffordanceGap))` from the text column's end, `--fieldAffordanceSize` wide).
   --fieldAffordanceGutter: calc(
-    var(--fieldAffordanceSize) + var(--fieldAffordanceInset) * 2
+    var(--fieldAffordanceGap) + var(--fieldAffordanceSize) +
+      var(--fieldAffordanceInset)
   );
   // Room the bottom affordance row needs at the end of the body's content: the pill, and a gap above it.
   --fieldAffordanceRow: calc(var(--chipHeight) * 0.82 + var(--s1));

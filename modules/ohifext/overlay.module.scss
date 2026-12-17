@@ -8,3 +8,13 @@
   height: 100%;
   pointer-events: none;
 }
+
+// The host of a viewport's actions (`keyImageButton.tsx`): no box of its own, so an action places
+// itself on the viewport; while the pointer is over the viewport its actions brighten.
+.action {
+  display: contents;
+}
+
+:hover > .action {
+  --viewportActionOpacity: 0.7;
+}

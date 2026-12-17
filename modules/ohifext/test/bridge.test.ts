@@ -3,8 +3,10 @@
  * the active viewer and its image, the panes a case opens follow Multiviewer, and the viewer
  * commands are available only when they can act. Breaks if an image event of an inactive viewport
  * overwrites the active one's image, a stopped viewer stays active, a prior pane opens with
- * Multiviewer off, or "Add key image" runs without a caret in the report.
+ * Multiviewer off, "Add key image" runs without a caret in the report, or its button over a
+ * viewport captures another viewport than the pressed one.
  */
+import { commandActions } from "@/modules/command/reducer";
 import type { CommandContext } from "@/modules/command/types";
 import {
   keyImageBlock,
@@ -73,6 +75,18 @@ describe("actionOfEvent", () => {
         instanceId: "viewer",
         code: "IMAGE_LOAD_FAILED",
         debug: "x",
+      }),
+    );
+  });
+
+  it("asks Add key image for the viewport whose button was pressed", () => {
+    expect(
+      actionOfEvent("viewer", { kind: "keyImageRequested", viewportId: "vp2" }),
+    ).toEqual(
+      commandActions.INVOKE({
+        id: "viewer.keyImage",
+        source: "pointer",
+        args: { viewport: { instanceId: "viewer", viewportId: "vp2" } },
       }),
     );
   });
@@ -235,5 +249,25 @@ describe("viewer commands", () => {
     expect(action.type).toBe("keyImage/CAPTURE_REQUESTED");
     expect(action.payload.target).toEqual({ kind: "caret" });
     expect(action.payload.requestId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("capture the named viewport, else leave the choice to the active one", () => {
+    const command = VIEWER_COMMANDS.find(
+      (entry) => entry.id === "viewer.keyImage",
+    );
+    const viewport = { instanceId: "viewer", viewportId: "vp2" };
+    const named = command?.run({ viewport }, context({})) as {
+      type: string;
+      payload: { viewport?: unknown };
+    };
+    expect(named.payload.viewport).toEqual(viewport);
+    const active = command?.run(undefined, context({})) as {
+      type: string;
+      payload: { viewport?: unknown };
+    };
+    expect(active.payload).not.toHaveProperty("viewport");
+    expect(
+      command?.args?.safeParse({ viewport: { instanceId: "" } }).success,
+    ).toBe(false);
   });
 });

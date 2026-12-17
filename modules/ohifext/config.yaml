@@ -72,23 +72,14 @@ cornerText:
 # link (both series scroll together, offered while comparing). Ids are OHIF button ids, icons the
 # names they are registered under.
 viewTools:
+  section: primary
   compare: { id: ViewCompare, icon: viewer-compare }
   link: { id: ViewSliceLink, icon: viewer-link, iconLinked: viewer-linked }
 
 # The fold of OHIF's toolbar: the button kind and id of the three-dot menu that takes, from the end
-# of the section, the buttons the row has no width for ("Add key image" heads the row and stays).
+# of the section, the buttons the row has no width for (the first button stays).
 toolbarFold:
   { id: ToolbarFold, uiType: workspace.toolbarFold, section: primary }
-
-# "Add key image" in OHIF's toolbar: button id, OHIF icon name, the toolbar section it opens and the
-# button kind the extension registers for it (glyph and words).
-keyImageButton:
-  {
-    id: AddKeyImage,
-    icon: clipboard,
-    section: primary,
-    uiType: workspace.labelButton,
-  }
 
 # OHIF's viewport furniture: the slice scrollbar variant (`legacy` is the thin range rail the look
 # styles), the buttons of the viewport's top-left action menu and

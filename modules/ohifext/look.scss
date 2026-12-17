@@ -5019,30 +5019,6 @@
 :where(.ohifViewer) [id^="thumbnail-"] .bg-background {
   background-color: var(--viewerViewportStageFill) !important;
 }
-/* The toolbar's one text button ("Add key image", `components/labelbutton`): the workstation's soft
-   violet, the only colour of the toolbar. Bare like every toolbar button: no plate on hover, only
-   its glyph and words brighten; its glyph keeps the icon buttons' inset in its box. */
-:where(.ohifViewer) .bg-popover.z-20 button[data-label-button] {
-  padding: 0 var(--s2) 0 var(--glyphAllowance) !important;
-  color: var(--accentSoftColor) !important;
-  background: transparent !important;
-}
-/* The one labelled action of the bar reads at full strength, never at the idle glyphs' dim: the
-   selector carries both `:not()` of the idle rule above so it outweighs it; disabled, it dims as
-   every disabled control does. */
-:where(.ohifViewer)
-  .bg-popover.z-20
-  button[data-label-button]:not(:disabled):not([aria-disabled="true"]) {
-  opacity: 1 !important;
-}
-:where(.ohifViewer) .bg-popover.z-20 button[data-label-button]:disabled {
-  opacity: var(--opacityDimmed) !important;
-}
-:where(.ohifViewer)
-  .bg-popover.z-20
-  button[data-label-button]:hover:not(:disabled) {
-  background: transparent !important;
-}
 /* OHIF 3.13's measurements panel has one tab, so its header would name it in text. The header
    reads as the series panel's does: the tab's name is kept for assistive technology only, the
    collapse glyph stands alone at OHIF's own inset, and the collapsed rail keeps the tab glyph on

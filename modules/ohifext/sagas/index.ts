@@ -10,7 +10,8 @@
  * - Redux → OHIF: `viewer/RUN` runs on the named or the active viewer; a viewer's own study is hung
  *   by the reader's layout and series order once its series have settled; the case's studies are
  *   published to the viewers' series panels (`caseStudies.ts`); focusing a viewer pane makes its viewer the
- *   active one; `keyImage/CAPTURE_REQUESTED` captures the active (or the dragged) viewport and
+ *   active one; the "Add key image" buttons over the viewports follow the command's availability;
+ *   `keyImage/CAPTURE_REQUESTED` captures the named (pressed or dragged) or the active viewport and
  *   answers `keyImage/CAPTURED` or `keyImage/CAPTURE_FAILED`; `viewer/COMPARE_REQUESTED` (the
  *   `viewer.compare` commands) hangs the chosen prior beside the target, or stops comparing.
  */
@@ -35,10 +36,14 @@ import {
 } from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
 import { commandActions } from "@/modules/command/reducer";
+import { selectCommandBlock } from "@/modules/command/selectors";
+import { resolveCommandStrings } from "@/modules/command/strings";
+import { DEFAULT_LOCALE } from "@/modules/i18n";
 import { apiRequest } from "@/modules/http";
 import { keyImageActions } from "@/modules/keyimage/reducer";
 import { logger } from "@/modules/logger";
 import { publishCaseStudies } from "@/modules/ohifext/caseStudies";
+import { KEY_IMAGE_COMMAND_ID } from "@/modules/ohifext/commands";
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import {
   CaptureError,
@@ -148,8 +153,12 @@ export const actionOfEvent = (
       });
     case "painted":
       return viewerActions.INSTANCE_PAINTED({ instanceId });
-    case "commandRequested":
-      return commandActions.INVOKE({ id: event.commandId, source: "pointer" });
+    case "keyImageRequested":
+      return commandActions.INVOKE({
+        id: KEY_IMAGE_COMMAND_ID,
+        source: "pointer",
+        args: { viewport: { instanceId, viewportId: event.viewportId } },
+      });
     case "compareRequested":
       return viewerActions.COMPARE_TOGGLED({ instanceId });
     case "error":
@@ -346,11 +355,45 @@ function* pushLevelsSaga(handle?: ViewerInstanceHandle) {
   targets.forEach((target) => target.setLevels(maps, visible));
 }
 
+/**
+ * Why "Add key image" cannot run now, in the reader's words.
+ *
+ * @returns The reason's copy (its key when the copy has none), or `null` when it can run.
+ */
+function* keyImageBlockedSaga() {
+  const block: string | null = yield select(
+    selectCommandBlock,
+    KEY_IMAGE_COMMAND_ID,
+  );
+  return block
+    ? (resolveCommandStrings(DEFAULT_LOCALE).reasons[block] ?? block)
+    : null;
+}
+
+/** Keeps the "Add key image" buttons over the viewports as available as the command. */
+function* keyImageBlockFollowSaga() {
+  let last: string | null | undefined;
+  while (true) {
+    yield take("*");
+    const reason: string | null = yield call(keyImageBlockedSaga);
+    if (reason === last) continue;
+    last = reason;
+    const instances: Record<string, ViewerInstanceState> = yield select(
+      selectViewerInstances,
+    );
+    Object.keys(instances).forEach((id) =>
+      findInstance(id)?.setKeyImageBlocked(reason),
+    );
+  }
+}
+
 /** Follows one instance until it stops. */
 function* instanceSaga(handle: ViewerInstanceHandle) {
   const { instanceId } = handle;
   yield put(viewerActions.INSTANCE_STARTED({ instanceId }));
   yield call(pushLevelsSaga, handle);
+  const reason: string | null = yield call(keyImageBlockedSaga);
+  handle.setKeyImageBlocked(reason);
   const events: EventChannel<ViewerEvent> = yield call(eventsOf, handle);
   let hanging: Task | null = null;
   try {
@@ -587,6 +630,7 @@ export const viewerEffects = (): ForkEffect[] => [
   takeEvery(viewerActions.COMPARE_TOGGLED.type, compareSaga),
   takeEvery(viewerActions.COMPARE_REQUESTED.type, compareRequestSaga),
   fork(compareFollowSaga),
+  fork(keyImageBlockFollowSaga),
   takeEvery(viewerActions.ERROR.type, errorSaga),
   takeEvery(workstationActions.FOCUS_PANE.type, focusSaga),
   takeEvery(keyImageActions.CAPTURE_REQUESTED.type, captureSaga),

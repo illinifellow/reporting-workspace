@@ -1,0 +1,39 @@
+// An action over a viewport's image, centred at its bottom on the viewport's inset: light ink with
+// the level labels' halo on a faint dark plate, so it reads on black and on a bright image alike.
+.viewportAction {
+  position: absolute;
+  bottom: var(--s2);
+  left: 50%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s1) var(--s2);
+  border: 0;
+  border-radius: var(--radiusControl);
+  font: 500 var(--textControl) var(--textFont);
+  white-space: nowrap;
+  color: var(--viewerInkOnImage);
+  background: rgb(0 0 0 / 0.45);
+  text-shadow: 0 0 var(--s1) var(--viewerLevelHalo);
+  opacity: var(--viewportActionOpacity, 0.3);
+  transform: translateX(-50%);
+  cursor: pointer;
+  transition: opacity var(--durationFast) var(--easeStandard);
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &[aria-disabled="true"] {
+    opacity: var(--opacityDimmed);
+    cursor: default;
+  }
+
+  .icon {
+    width: var(--iconSize);
+    height: var(--iconSize);
+    flex: none;
+  }
+}

@@ -41,8 +41,8 @@ export type ViewerEvent =
   | { kind: "error"; code: string; debug: string }
   /** The first image of the reader's hanging is on screen (once per hanging). */
   | { kind: "painted" }
-  /** A button in OHIF's toolbar asks for a platform command. */
-  | { kind: "commandRequested"; commandId: string }
+  /** The reader pressed "Add key image" over a viewport. */
+  | { kind: "keyImageRequested"; viewportId: string }
   /** The reader pressed the compare toggle of OHIF's toolbar. */
   | { kind: "compareRequested" };
 
@@ -138,6 +138,13 @@ export interface ViewerInstanceHandle {
     maps: Readonly<Record<string, LevelMap>>,
     visible: boolean,
   ) => void;
+  /**
+   * Makes the "Add key image" button over every viewport available or not.
+   *
+   * @param reason - Why the command cannot run now, in the reader's words (the button's hint);
+   *   `null` when it can.
+   */
+  setKeyImageBlocked: (reason: string | null) => void;
   /**
    * Renders a viewport's current image at its natural size, with the window and the reader's
    * measurements, without the level labels, corner text or cursor.

@@ -4,8 +4,7 @@
  * workspace's own toolbars fold (`components/foldbar`).
  *
  * The row never shrinks a button: it lays its buttons out on one visible line and wraps the rest
- * onto a hidden one (`look.scss`), so the last buttons leave first and the first one, "Add key
- * image", stays. This button only measures which buttons wrapped and lists them; a pick runs the
+ * onto a hidden one (`look.scss`), so the last buttons leave first and the first one stays. This button only measures which buttons wrapped and lists them; a pick runs the
  * button's own interaction, and a folded group (a split button) lists its tools as a side sheet.
  * It is drawn only while something is folded. Impersonal: its name and hint arrive as props.
  */

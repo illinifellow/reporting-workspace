@@ -61,6 +61,7 @@ export const OHIFEXT_CONFIG = parseConfig(
       ),
       viewTools: z
         .object({
+          section: z.string().min(1),
           compare: z
             .object({
               id: z.string().regex(/^[A-Za-z]+$/),
@@ -81,14 +82,6 @@ export const OHIFEXT_CONFIG = parseConfig(
           id: z.string().regex(/^[A-Za-z]+$/),
           uiType: z.string().min(1),
           section: z.string().min(1),
-        })
-        .strict(),
-      keyImageButton: z
-        .object({
-          id: z.string().regex(/^[A-Za-z]+$/),
-          icon: z.string().min(1),
-          section: z.string().min(1),
-          uiType: z.string().min(1),
         })
         .strict(),
       cornerText: z

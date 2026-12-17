@@ -1,7 +1,7 @@
 /**
  * The three-dot fold at the end of OHIF's toolbar section (`components/toolbarfold`). Added after
  * every other button of the section, so it stays last: the section's later edits (compare and
- * link) are inserted after "Add key image" and keep the order of the rest.
+ * link) are inserted at its head and keep the order of the rest.
  */
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import { resolveViewerPaneStrings } from "@/modules/ohifext/strings";

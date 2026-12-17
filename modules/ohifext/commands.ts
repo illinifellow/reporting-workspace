@@ -112,6 +112,20 @@ export const VIEWER_TOOLS: readonly {
 /** Command id of "Add key image". */
 export const KEY_IMAGE_COMMAND_ID = "viewer.keyImage";
 
+/**
+ * Arguments of "Add key image": the viewport whose slice to add (its button over the image names
+ * it); absent, the active viewport of the last focused viewer (the chord, the palette, voice).
+ */
+export const KEY_IMAGE_ARGS = z
+  .object({
+    viewport: z
+      .object({ instanceId: z.string().min(1), viewportId: z.string().min(1) })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .optional();
+
 /** Command id of the level labels switch. */
 export const LEVELS_COMMAND_ID = "viewer.levels";
 
@@ -435,11 +449,17 @@ export const VIEWER_COMMANDS: readonly CommandDescriptor[] = [
     icon: LuImagePlus,
     pane: "viewer",
     surface: () => "pane.report",
+    args: KEY_IMAGE_ARGS,
+    // Voice and the palette name no viewport: the active one is captured.
+    planArgs: () => z.object({}).strict(),
     when: keyImageBlock,
-    run: () =>
-      keyImageActions.CAPTURE_REQUESTED({
+    run: (args) => {
+      const viewport = KEY_IMAGE_ARGS.parse(args)?.viewport;
+      return keyImageActions.CAPTURE_REQUESTED({
         requestId: uuidv7(),
         target: { kind: "caret" },
-      }),
+        ...(viewport ? { viewport } : {}),
+      });
+    },
   },
 ];

@@ -5,8 +5,9 @@
  * instance's events (series loaded, active viewport, the image a viewport shows, OHIF's error
  * notifications and failed image loads), runs the platform's discrete actions as OHIF commands,
  * fills the grid by a hanging plan, lets a viewport be dragged into the report (`frameDrag.ts`),
- * draws the level labels over each viewport (`levelOverlay.ts`) and captures key images; it puts "Add key image" and the view toggles into OHIF's toolbar
- * (`keyImageButton.ts`, `viewTools.ts`). OHIF's toasts are routed to the platform (`uiNotificationService`'s
+ * draws the level labels and an "Add key image" button over each viewport (`levelOverlay.ts`,
+ * `keyImageButton.tsx`) and captures key images; it puts the view toggles into OHIF's toolbar
+ * (`viewTools.ts`). OHIF's toasts are routed to the platform (`uiNotificationService`'s
  * documented service implementation), so the workspace's status bar speaks for the viewer.
  */
 import {
@@ -33,12 +34,8 @@ import {
   type ViewerSeries,
   type ViewerTool,
 } from "@/modules/ohifext/handle";
-import { KEY_IMAGE_COMMAND_ID } from "@/modules/ohifext/commands";
 import { attachFrameDrag } from "@/modules/ohifext/frameDrag";
-import {
-  addKeyImageButton,
-  type ToolbarServiceLike,
-} from "@/modules/ohifext/keyImageButton";
+import { attachKeyImageButton } from "@/modules/ohifext/keyImageButton";
 import { addToolbarFold } from "@/modules/ohifext/toolbarFold";
 import { labelsOfImage, type LevelMap } from "@/modules/ohifext/levelmap";
 import {
@@ -108,7 +105,7 @@ export interface OhifServices {
         }
       | undefined;
   };
-  toolbarService: ToolbarServiceLike & ViewToolsServices["toolbarService"];
+  toolbarService: ViewToolsServices["toolbarService"];
   syncGroupService: ViewToolsServices["syncGroupService"];
   uiNotificationService: {
     setServiceImplementation: (implementation: unknown) => void;
@@ -200,8 +197,14 @@ export const createInstanceHandle = ({
   // their level labels.
   const viewports = new Map<
     string,
-    { release: () => void; redraw: () => void }
+    {
+      release: () => void;
+      redraw: () => void;
+      setKeyImageBlocked: (reason: string | null) => void;
+    }
   >();
+  // Why "Add key image" cannot run now (the platform pushes it); a new viewport's button starts so.
+  let keyImageBlocked: string | null = null;
   let levelMaps: Readonly<Record<string, LevelMap>> = {};
   let levelsVisible = true;
   // What every viewport's level labels and every key image read: the maps and the switch.
@@ -221,9 +224,6 @@ export const createInstanceHandle = ({
       { "ohif.hotkeyBindings": { $set: withoutPlatformKeys(bindings) } },
       "global",
     );
-  addKeyImageButton(services.toolbarService, () =>
-    emit?.({ kind: "commandRequested", commandId: KEY_IMAGE_COMMAND_ID }),
-  );
   const viewTools = addViewTools(
     services,
     (name, options) => commandsManager.runCommand(name, options),
@@ -306,14 +306,21 @@ export const createInstanceHandle = ({
     element.addEventListener(CS_EVENTS.imageRendered, onRendered);
     const releaseFrameDrag = attachFrameDrag(viewport, instanceId);
     const levels = attachLevelOverlay(viewport, levelSource);
+    const keyImage = attachKeyImageButton(
+      element,
+      () => emit?.({ kind: "keyImageRequested", viewportId }),
+      keyImageBlocked,
+    );
     viewports.set(viewportId, {
       release: () => {
         element.removeEventListener(CS_EVENTS.stackNewImage, onNewImage);
         element.removeEventListener(CS_EVENTS.imageRendered, onRendered);
         releaseFrameDrag();
         levels.detach();
+        keyImage.detach();
       },
       redraw: levels.redraw,
+      setKeyImageBlocked: keyImage.setBlocked,
     });
   };
   const detach = (viewportId: string) => {
@@ -497,6 +504,10 @@ export const createInstanceHandle = ({
       );
     },
     showComparison: (state) => viewTools.showComparison(state),
+    setKeyImageBlocked: (reason) => {
+      keyImageBlocked = reason;
+      viewports.forEach((viewport) => viewport.setKeyImageBlocked(reason));
+    },
     setLevels: (maps, visible) => {
       levelMaps = maps;
       levelsVisible = visible;

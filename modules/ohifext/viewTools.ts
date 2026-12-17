@@ -50,9 +50,8 @@ export const addViewTools = (
   onCompare: () => void,
 ): ViewTools => {
   registerViewIcons();
-  const { compare, link } = OHIFEXT_CONFIG.viewTools;
+  const { compare, link, section } = OHIFEXT_CONFIG.viewTools;
   const copy = resolveViewerPaneStrings(DEFAULT_LOCALE).viewTools;
-  const { id: keyImageId, section } = OHIFEXT_CONFIG.keyImageButton;
   let comparison = { available: false, active: false };
   const refresh = () => services.toolbarService.refreshToolbarState({});
   const isLinked = () => {
@@ -65,15 +64,14 @@ export const addViewTools = (
       type: "imageSlice",
       syncId: SLICE_SYNC_ID,
     });
-  // Compare and link stand right after "Add key image" while a prior can be compared, and leave the
+  // Compare and link head the section while a prior can be compared, and leave the
   // section otherwise (the section is rebuilt through the toolbar service, keeping its order).
   const placeComparisonButtons = (available: boolean) => {
     const ids = services.toolbarService
       .getButtonSection(section)
       .map((button) => button.id)
       .filter((id) => id !== compare.id && id !== link.id);
-    if (available)
-      ids.splice(ids.indexOf(keyImageId) + 1, 0, compare.id, link.id);
+    if (available) ids.unshift(compare.id, link.id);
     services.toolbarService.clearButtonSection(section);
     services.toolbarService.updateSection(section, ids);
   };
