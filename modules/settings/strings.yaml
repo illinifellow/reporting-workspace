@@ -26,11 +26,6 @@ en:
     redrawHint: Draws a new picture for this account and role.
     likeness: Use the generated portrait
   display:
-    theme: Theme
-    themeDescription: Graphite is dark, Milk is light.
-    themes:
-      graphite: Graphite
-      milk: Milk
     reportTheme: Report theme
     reportThemeDescription: Shows the report in a theme of its own, for example light while the rest of the workspace stays dark.
     reportThemes:

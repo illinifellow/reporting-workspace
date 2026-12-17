@@ -463,6 +463,9 @@ export const Rail = () => {
             active={screen === "settings"}
           />
         </li>
+        <li>
+          <RailItem id={"profile.toggleTheme"} label={strings.rail.theme} />
+        </li>
       </ul>
       <UserMenu
         className={styles.avatarButton}

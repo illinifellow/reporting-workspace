@@ -9,7 +9,6 @@ groups:
       - { command: settings.open, label: settings }
       - { command: stats.open, label: stats }
   - rows:
-      - { command: profile.toggleTheme, label: theme }
       - { command: commands.palette, label: commands }
       - { command: voice.help, label: voiceHelp }
   - rows:

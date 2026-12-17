@@ -33,6 +33,7 @@ en:
     stats: Stats
     sync: Sync
     settings: Settings
+    theme: Theme
     listen: Listen for a command
     listening: Listening — press to stop
     syncStates:

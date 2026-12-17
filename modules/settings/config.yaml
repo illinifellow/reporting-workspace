@@ -70,12 +70,6 @@ sections:
       - rows:
           - {
               kind: action,
-              label: theme,
-              description: themeDescription,
-              control: theme,
-            }
-          - {
-              kind: action,
               label: reportTheme,
               description: reportThemeDescription,
               control: reportTheme,

@@ -13,7 +13,6 @@ export interface SettingsStrings {
   sections: Record<string, string>;
   profile: Record<string, string>;
   display: Record<string, string> & {
-    themes: Record<string, string>;
     reportThemes: Record<string, string>;
     textSizes: Record<string, string>;
   };

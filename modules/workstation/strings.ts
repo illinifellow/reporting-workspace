@@ -40,6 +40,8 @@ export interface WorkstationStrings {
     stats: string;
     sync: string;
     settings: string;
+    /** The theme switch: the app to the other theme. */
+    theme: string;
     /** The microphone: listening for a spoken command. */
     listen: string;
     listening: string;

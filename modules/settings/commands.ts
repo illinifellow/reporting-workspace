@@ -13,6 +13,7 @@ import {
   LuX,
 } from "react-icons/lu";
 import { z } from "zod";
+import { ThemeFlipGlyph } from "@/modules/theme/flipglyph";
 import type {
   CommandContext,
   CommandDescriptor,
@@ -346,7 +347,7 @@ export const SETTINGS_COMMANDS: readonly CommandDescriptor[] = [
   {
     id: "profile.toggleTheme",
     area: "profile",
-    icon: LuSunMoon,
+    icon: ThemeFlipGlyph,
     run: () => settingsActions.TOGGLE_THEME(),
   },
   {

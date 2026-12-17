@@ -633,9 +633,10 @@
   .pointer-events-none.absolute.inset-0.rounded-md.border-highlight {
   border-color: var(--viewerHighlight) !important;
 }
-/* The image stage runs to the pane's bottom edge with no band under it, and takes the pane's own
-   bottom corners, clipping to them, so neither the stage nor the active viewport's frame ever
-   crosses the pane's rounded edge. */
+/* The image stage runs to the pane's bottom edge with no band under it. Its corners stay square:
+   the series panel and the side strip stand between it and the pane's rounded corners, and where
+   it reaches one the pane's own clip rounds it, so no rounding of its own shows the pane's ground
+   as crescents beside the stage or cuts the active viewport's frame. */
 :where(.ohifViewer) [data-panel-id="viewerLayoutResizableViewportGridPanel"] {
   box-sizing: border-box !important;
   padding-top: 0 !important;
@@ -646,15 +647,18 @@
   [data-panel-id="viewerLayoutResizableViewportGridPanel"]
   > * {
   background-color: var(--viewerViewportStageFill) !important;
-  border-bottom-left-radius: var(--radiusTile) !important;
-  border-bottom-right-radius: var(--radiusTile) !important;
+  border-radius: 0 !important;
   overflow: clip !important;
 }
 :where(.ohifViewer) .group-hover\/pane\:border-highlight\/50 {
   border-color: transparent !important;
 }
+/* The seams beside the stage are part of its ground, so they span its height on its own top and
+   bottom edges and end square as it does. */
 :where(.ohifViewer) [data-panel-resize-handle-id] {
+  margin-top: 0 !important;
   background-color: var(--viewerViewportStageFill) !important;
+  border-radius: 0 !important;
 }
 :where(.ohifViewer) .border-inputfield-focus,
 :where(.ohifViewer) .border-inputfield-main {
