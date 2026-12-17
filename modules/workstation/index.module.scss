@@ -4,6 +4,11 @@
  * stage. No surface of its own: the pane tiles sit straight on the ground.
  */
 .workstation {
+  /* While booting the global preloader covers the window: the shell beneath stays laid out but invisible. */
+  &[data-booting] > * {
+    visibility: hidden;
+  }
+
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) var(--statusBarHeight);

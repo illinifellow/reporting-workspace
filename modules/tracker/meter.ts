@@ -67,12 +67,18 @@ export class ActivityMeter {
     const elapsed =
       this.lastTick === null ? 0 : Math.max(0, now - this.lastTick);
     this.lastTick = now;
+    // A gap between ticks longer than the idle threshold (the computer slept, the browser froze
+    // the tab) is time away: the interval ends at its last tick and reading starts again from now.
+    const resumed = elapsed >= this.config.idleMs;
     const active =
       signals.caseId !== null &&
       signals.visible &&
       signals.focused &&
       now - this.lastInput < this.config.idleMs;
-    if (this.open && (!active || this.open.caseId !== signals.caseId)) {
+    if (
+      this.open &&
+      (resumed || !active || this.open.caseId !== signals.caseId)
+    ) {
       const finished = this.close();
       if (finished) closed.push(finished);
     }

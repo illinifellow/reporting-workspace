@@ -70,11 +70,6 @@ import { joinPaneSegments } from "@/components/paneSegments";
 import { PaneVeil, type PaneVeilNotice } from "@/components/paneVeil";
 import { areRectMapsEqual } from "@/modules/dock/rectGeometry";
 import {
-  EMPTY_RAIL_ATTENTION,
-  haveSameIds,
-  resolveRailAttention,
-} from "@/modules/dock/railAttention";
-import {
   targetKey,
   useDockDrag,
   type DockDragState,
@@ -1606,30 +1601,6 @@ export const DockRoot = ({
       ),
     [state.root],
   );
-  /** The revision each pane last showed while open, and which rails therefore pulse. */
-  const railAttentionRef = useRef(EMPTY_RAIL_ATTENTION);
-  const [attentionPanelIds, setAttentionPanelIds] = useState<
-    ReadonlySet<PanelId>
-  >(EMPTY_RAIL_ATTENTION.flagged);
-  useEffect(() => {
-    const railed = new Set(
-      collectLeaves(state.root)
-        .filter((leaf) => leaf.collapsed)
-        .flatMap((leaf) => leaf.panels),
-    );
-    const next = resolveRailAttention(
-      railAttentionRef.current,
-      panels.map(({ id, revision }) => ({
-        id,
-        revision,
-        collapsed: railed.has(id),
-      })),
-    );
-    railAttentionRef.current = next;
-    setAttentionPanelIds((current) =>
-      haveSameIds(current, next.flagged) ? current : next.flagged,
-    );
-  }, [panels, state.root]);
   /**
    * Ids of leaves holding a PINNED pane. The hit-test skips them entirely, so no drop can
    * land on one, split one, or take its place; every other affordance a leaf has —
@@ -2293,7 +2264,7 @@ export const DockRoot = ({
               onRestore={() => handleExpand(panelId)}
               pin={panel.pin}
               variant={panel.variant}
-              attention={attentionPanelIds.has(panelId)}
+              attention={panel.attention}
               onDragStart={
                 panel.movable === false || panel.pinned
                   ? undefined
@@ -2310,7 +2281,6 @@ export const DockRoot = ({
       handleExpand,
       beginDrag,
       origin,
-      attentionPanelIds,
     ],
   );
 

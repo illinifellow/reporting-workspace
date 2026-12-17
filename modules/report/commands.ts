@@ -12,6 +12,7 @@ import {
   LuFileDown,
   LuArchiveRestore,
   LuListChecks,
+  LuGitCompareArrows,
   LuPanelRightClose,
   LuRefreshCcw,
   LuPenLine,
@@ -193,6 +194,9 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
   ),
   actionCommand("report.checks.toggle", "panels", LuListChecks, () =>
     reportActions.TOGGLE_PANEL("checks"),
+  ),
+  actionCommand("report.diff.toggle", "panels", LuGitCompareArrows, () =>
+    reportActions.EDITOR_COMMAND({ name: "diff.toggle" }),
   ),
   {
     id: "report.panel.close",

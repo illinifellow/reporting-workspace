@@ -62,6 +62,24 @@ describe("ActivityMeter", () => {
     expect(closed[0].activeMs).toBe(300_000);
   });
 
+  it("ends the interval at its last tick when the computer slept, so time away is never reading", () => {
+    // Was reported: an interval spanning six hours of sleep, refused by the server as out of range.
+    const instance = meter();
+    run(instance, 0, 10);
+    const sixHours = 6 * 3_600_000;
+    instance.input(sixHours);
+    const closed = instance.tick(sixHours, ON);
+    expect(closed).toHaveLength(1);
+    expect(closed[0]).toMatchObject({
+      startedAt: new Date(0).toISOString(),
+      endedAt: new Date(10_000).toISOString(),
+      activeMs: 10_000,
+    });
+    const next = run(instance, sixHours / 1000 + 1, sixHours / 1000 + 20);
+    expect(next).toEqual([]);
+    expect(instance.close()?.activeMs).toBe(20_000);
+  });
+
   it("never counts time without a focused window", () => {
     const instance = meter();
     expect(run(instance, 0, 60, { ...ON, focused: false })).toEqual([]);

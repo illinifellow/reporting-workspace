@@ -582,7 +582,7 @@
     box-shadow: inset 0 0 0 1px var(--lineColor);
   }
 
-  // THE PANE CHANGED WHILE IT WAS MINIFIED. A fill under the rail's own content breathes
+  // THE PANE ASKS FOR ATTENTION WHILE MINIFIED. A fill under the rail's own content breathes
   // until the pane is restored; the rail's surface, hover and shadow stay untouched.
   &._attention::before {
     content: "";

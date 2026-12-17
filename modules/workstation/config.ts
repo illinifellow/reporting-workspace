@@ -82,6 +82,8 @@ export const WORKSTATION_CONFIG = parseConfig(
         .strict(),
       saveDelayMs: z.number().int().nonnegative(),
       welcomeCommands: z.array(z.string().min(1)).min(1),
+      welcomeCaseCommands: z.array(z.string().min(1)).min(1),
+      welcomeMissingCommands: z.array(z.string().min(1)).min(1),
     })
     .strict(),
   rawWorkstationConfig,

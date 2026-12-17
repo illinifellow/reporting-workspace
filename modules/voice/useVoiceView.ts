@@ -196,7 +196,7 @@ export const useLogEntries = (): LogEntry[] => {
         ),
         notUnderstood: utterance.notUnderstood
           ? {
-              title: strings.notUnderstood.title,
+              title: strings.notUnderstood[utterance.notUnderstood.reason],
               tryLabel: strings.notUnderstood.try,
               suggestions: utterance.notUnderstood.suggestions,
             }

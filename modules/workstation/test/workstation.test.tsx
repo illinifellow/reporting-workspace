@@ -2,7 +2,8 @@
  * The shell: pane states and focus, the saved arrangement, and the side bar as a pane manager.
  * Breaks if focusing a closed pane leaves it closed, if closing the focused pane strands the
  * focus, if a stored shell with junk breaks the load, if the side bar stops saying a pane's
- * state in words, or if it highlights a hidden pane.
+ * state in words, if it highlights a hidden pane, or if the welcome screen tells a reader with
+ * an open case to pick one.
  */
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { Rail } from "@/modules/workstation/components/rail";
@@ -15,6 +16,8 @@ import { parseSavedShell } from "@/modules/workstation/sagas";
 import { createStore } from "@/store/configureStore";
 import { userActions } from "@/modules/user/reducer";
 import { renderWithStore } from "@/test/renderWithStore";
+import { resolveWelcomeState } from "@/modules/workstation/components/welcome";
+import type { CaseInfo } from "@/modules/patient/types";
 
 describe("pane focus and states", () => {
   it("shows a closed pane when it is focused", () => {
@@ -191,5 +194,49 @@ describe("sync mark", () => {
     expect(selectSyncMark(store.getState())).toBe("failed");
     store.dispatch(outboxActions.LOADED([item("failed"), item("sending")]));
     expect(selectSyncMark(store.getState())).toBe("sending");
+  });
+});
+
+describe("welcome screen state", () => {
+  const info: CaseInfo = {
+    patient: {
+      id: "p-1",
+      displayName: "Ada Lovelace",
+      sex: "F",
+      birthDate: "1980-01-01",
+      ageYears: 46,
+      weightKg: 60,
+      clinicalHistory: "",
+    },
+    target: {
+      id: "s-1",
+      studyInstanceUid: "1.2.3",
+      accession: "A-1",
+      studyDate: "2026-12-01",
+      region: "lumbar",
+      modality: "MR",
+      description: "MR lumbar spine",
+    },
+    priors: [],
+  };
+  // Without an open case the screen asks to pick one; a stale read must not leak a case into it.
+  it("stands for no case while none is open", () => {
+    expect(resolveWelcomeState(null, info)).toEqual({ kind: "noCase" });
+  });
+  // An open case with every pane out of view is named, so the reader is not told to pick a case.
+  it("names the open case once its details are read", () => {
+    expect(resolveWelcomeState("case-1", info)).toEqual({
+      kind: "case",
+      patient: "Ada Lovelace",
+      study: "MR lumbar spine",
+    });
+  });
+  // While the case is still opening (details not read yet) it is still an open case, unnamed.
+  it("keeps the open-case state, unnamed, while the details load", () => {
+    expect(resolveWelcomeState("case-1", undefined)).toEqual({
+      kind: "case",
+      patient: null,
+      study: null,
+    });
   });
 });

@@ -15,7 +15,7 @@ import FilterChips from "@/components/filterchips";
 import { FieldLine } from "@/components/fieldline";
 import { Switch } from "@/components/switch";
 import { useInvoke } from "@/modules/command/useCommand";
-import { selectGuard } from "@/modules/guard";
+import { useGuard } from "@/modules/guard/context";
 import { useStrings } from "@/modules/i18n";
 import { ResetControl } from "@/modules/settings/components/reset";
 import {
@@ -156,7 +156,7 @@ const Row = ({
 }) => {
   const dispatch = useAppDispatch();
   const preferences = useAppSelector(selectPreferences) as PreferenceTable;
-  const guard = useAppSelector(selectGuard);
+  const guard = useGuard();
   const invoke = useInvoke();
   const popped = useAppSelector(selectPoppedPanes);
   const resets = useStrings(resolveSettingsStrings).resets;
@@ -310,7 +310,7 @@ const Block = ({
   disabledReason?: string;
   withActions: boolean;
 }) => {
-  const guard = useAppSelector(selectGuard);
+  const guard = useGuard();
   const resets = useStrings(resolveSettingsStrings).resets;
   if ("from" in block) {
     const Control = SETTINGS_CONTROLS[block.from];

@@ -11,6 +11,7 @@
  * `finally`: the microphone's tracks stop, which clears the browser's recording mark.
  */
 import type { Action } from "@reduxjs/toolkit";
+import type { PaneId } from "@/modules/workstation/panes";
 import type { SagaIterator, Task } from "redux-saga";
 import { buffers, channel, type Channel } from "redux-saga";
 import { call, delay, fork, put, race, select, take } from "redux-saga/effects";
@@ -222,8 +223,14 @@ export function* listenSessionSaga(): SagaIterator {
       } else if (event.kind === "final") {
         restarts = 0;
         const now = new Date();
+        const role: { kind: string; pane?: PaneId } | null = yield select(
+          (state: {
+            winsync: { data: { role: { kind: string; pane?: PaneId } | null } };
+          }) => state.winsync.data.role,
+        );
         yield put(
           voiceActions.HEARD({
+            from: role?.kind === "pane" && role.pane ? role.pane : null,
             text: event.text,
             confidence: event.confidence,
             startedAt: new Date(

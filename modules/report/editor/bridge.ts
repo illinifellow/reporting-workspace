@@ -12,6 +12,9 @@
  * - `replaceQuote(quote, replacement, highlight?, block?)` — replaces it, optionally highlighting the
  *   result;
  * - `replaceDocument(caseId, document)` — swaps the whole text (a merge, a server version);
+ * - `adoptDocument(caseId, document, selection?)` — makes a past version the live text as the
+ *   reader's edit (saved as a new version); `registerPreviewEditor` / `previewSelection` know the
+ *   read-only editor of the version on view;
  * - `insertKeyImage(...)` — inserts a captured frame at the caret or at a drop position;
  * - `highlight(...)` / `removeHighlights(...)` — text highlights by kind (see `highlights.ts`);
  * - `runEditorCommand(name, args?)` — toolbar and chord actions by name, and voice's text actions
@@ -230,6 +233,67 @@ export const replaceDocument = (
 };
 
 /**
+ * Makes a document the live text as an edit of the reader (a past version taken as the base): the
+ * change is announced, so the autosave saves it as a new version through the outbound journal.
+ *
+ * @param caseId - The case the document belongs to.
+ * @param document - The new text.
+ * @param selection - Where the caret goes (positions in `document`), or omitted for the end.
+ * @returns Whether an editable editor of that case took it.
+ */
+export const adoptDocument = (
+  caseId: string,
+  document: DocumentNode,
+  selection?: { anchor: number; head: number },
+): boolean => {
+  const editor = editableEditor(caseId);
+  if (!editor) return false;
+  editor.commands.setContent(document, { emitUpdate: true });
+  const end = editor.state.doc.content.size;
+  const clamp = (pos: number) => Math.max(0, Math.min(pos, end));
+  editor.commands.setTextSelection(
+    selection
+      ? { from: clamp(selection.anchor), to: clamp(selection.head) }
+      : end,
+  );
+  editor.commands.focus();
+  return true;
+};
+
+/** The read-only editor of the version on view, or `null`. */
+let preview: Editor | null = null;
+
+/**
+ * Registers the editor of the version on view.
+ *
+ * @param editor - Its TipTap editor, or `null` when it goes away.
+ */
+export const registerPreviewEditor = (editor: Editor | null): void => {
+  preview = editor;
+};
+
+/**
+ * @returns The selection in the version on view, or `null` without one.
+ */
+export const previewSelection = (): { anchor: number; head: number } | null =>
+  preview && !preview.isDestroyed
+    ? {
+        anchor: preview.state.selection.anchor,
+        head: preview.state.selection.head,
+      }
+    : null;
+
+/**
+ * @returns The schema of the registered editor (live or on view), or `null` without one.
+ */
+export const editorSchema = () =>
+  current && !current.editor.isDestroyed
+    ? current.editor.schema
+    : preview && !preview.isDestroyed
+      ? preview.schema
+      : null;
+
+/**
  * Selects the first occurrence of a phrase and scrolls to it.
  *
  * @param quote - Exact phrase.
@@ -280,6 +344,7 @@ export const replaceQuote = (
  * @param from - Start position.
  * @param to - End position.
  * @param givenId - Id to use (a check's issue id, so a click finds the issue), or omitted.
+ * @param title - Hover text of the highlight, or omitted.
  * @returns The highlight id, or `null` without an editor or for an unknown kind.
  */
 export const highlight = (
@@ -287,6 +352,7 @@ export const highlight = (
   from: number,
   to: number,
   givenId?: string,
+  title?: string,
 ): string | null => {
   if (!current || current.editor.isDestroyed) return null;
   const config = REPORT_CONFIG.highlights[kind];
@@ -295,7 +361,9 @@ export const highlight = (
     givenId ??
     `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const { editor } = current;
-  editor.commands.addHighlights([{ id, kind, from, to }]);
+  editor.commands.addHighlights([
+    { id, kind, from, to, ...(title ? { title } : {}) },
+  ]);
   if (config.fadeMs > 0)
     setTimeout(() => {
       if (!editor.isDestroyed) editor.commands.removeHighlights([id]);
@@ -604,6 +672,7 @@ const deleteLastSentence = (editor: Editor): boolean => {
 const EDITOR_COMMANDS: Readonly<
   Record<string, (editor: Editor, args: Record<string, string>) => boolean>
 > = {
+  "diff.toggle": (editor) => editor.commands.toggleDiff(),
   "text.insert": (editor, args) => insertDictation(editor, args.text ?? ""),
   "text.newLine": (editor) => editor.chain().focus().setHardBreak().run(),
   "text.newParagraph": (editor) => editor.chain().focus().splitBlock().run(),

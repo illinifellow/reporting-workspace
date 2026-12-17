@@ -18,6 +18,8 @@ export interface Highlight {
   kind: string;
   from: number;
   to: number;
+  /** Hover text (an AI suggestion's problem and replacement), or absent. */
+  title?: string;
 }
 
 /** Meta a transaction carries to change the highlights. */
@@ -32,7 +34,7 @@ export const HIGHLIGHTS_KEY = new PluginKey<DecorationSet>("highlights");
  *
  * @param highlight - The highlight.
  * @param classNames - CSS class per kind (`styles[config.className]`).
- * @returns An inline decoration carrying the id, kind and fade duration.
+ * @returns An inline decoration carrying the id, kind, fade duration and hover text.
  * @throws Error for a kind absent from the config.
  */
 const decorationOf = (
@@ -49,6 +51,7 @@ const decorationOf = (
       "data-highlight": highlight.kind,
       "data-highlight-id": highlight.id,
       style: `--highlightFadeMs: ${kind.fadeMs}ms`,
+      ...(highlight.title ? { title: highlight.title } : {}),
     },
     { id: highlight.id, kind: highlight.kind },
   );

@@ -21,3 +21,10 @@ export const selectRole = (state: RootState) => state.user.data.role;
  */
 export const selectGetMeRequest = (state: RootState) =>
   state.user.requests.getMe;
+
+/**
+ * @returns Whether the reader is settled: the profile is read, or reading it failed (the page then
+ * says what failed instead of waiting forever).
+ */
+export const selectReaderSettled = (state: RootState) =>
+  state.user.data.profile !== null || state.user.requests.getMe === "failure";

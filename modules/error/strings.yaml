@@ -21,15 +21,16 @@ en:
   fallback: Sorry, something went wrong. Please try again.
   # Full-page and in-pane error screens.
   screen:
-    notFoundHeading: We could not find this page
-    notFoundMessage: The address may be mistyped, or the page has moved.
+    notFoundHeading: This page doesn't exist
+    notFoundMessage: The address may be mistyped, or the page may have moved. Everything you work on is in the workspace.
     serverHeading: Sorry, something went wrong on our side
-    serverMessage: Please try again in a moment. If it keeps happening, reload the page.
+    serverMessage: We're sorry for the interruption. Please reload the page; if it keeps happening, let support know the reference below.
     crashHeading: Sorry, this screen stopped working
-    crashMessage: Your report is saved as you type, so nothing is lost. Reload the page to continue.
+    crashMessage: We're sorry. Your report is saved as you type, so nothing is lost. Reload the page to continue.
     paneHeading: This pane stopped working
     paneMessage: The other panes keep working. Try again to reload this one.
     redirect: Opening the workspace in {seconds} s.
-    home: Open the workspace
-    reload: Reload the page
+    home: Go to the workspace
+    reload: Reload
+    reference: "Reference {reference}"
     retry: Try again

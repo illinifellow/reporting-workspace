@@ -23,7 +23,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s3);
-    padding: 0 var(--panePadding) var(--panePadding);
+    padding: 0 var(--panePadding);
   }
 
   /* The status tabs keep one line: in a narrow pane they draw closer together. Clipped sideways
@@ -55,7 +55,9 @@
     --datagridRowInset: calc(var(--s4) - var(--s1));
     flex: 1;
     min-height: 0;
-    padding: 0 var(--panePadding) var(--panePadding);
+    /* The gap under the toolbar lives here, inside the scroller, so the open case's outline and
+       glow show whole at the top instead of being cut by the scroller's edge. */
+    padding: var(--panePadding);
     overflow-y: auto;
     // The scroll casts reach the pane's walls and floor over this padding.
     --scrollCastInsetX: var(--panePadding);
@@ -85,7 +87,7 @@
     .cardSheet {
       --patientPanelTuck: var(--sheetTuck);
       --patientPanelTopRadius: 0;
-      --patientPanelColor: var(--openCaseSheetColor);
+      --patientPanelColor: var(--openCaseColor);
       position: relative;
       z-index: 0;
       margin-top: calc(-1 * var(--sheetTuck));
@@ -104,6 +106,12 @@
         pointer-events: none;
       }
     }
+
+    /* The open card and its sheet, one surface, carry one outline around both. */
+    > li:has(> .cardSheet:not([data-exiting])) {
+      border-radius: var(--radiusControl);
+      box-shadow: var(--openCaseOutline);
+    }
   }
 
   .row {
@@ -111,22 +119,23 @@
     border-radius: var(--radiusControl);
 
     &:hover {
-      background: var(--hoverColor);
-    }
-
-    /* The open row lies over its patient sheet and casts on it, as an open card does. */
-    &[aria-current="true"] {
-      z-index: 1;
-      background: var(--openCaseColor);
-      box-shadow: var(--sheetCast);
+      background: var(--caseHoverColor);
     }
 
     &._cursor {
       box-shadow: var(--focusRingInset);
     }
 
+    /* The open row and its patient sheet below are one surface, as an open card and its sheet are. */
+    &[aria-current="true"] {
+      z-index: 1;
+      border-bottom-right-radius: 0;
+      border-bottom-left-radius: 0;
+      background: var(--openCaseColor);
+    }
+
     &[aria-current="true"]._cursor {
-      box-shadow: var(--focusRingInset), var(--sheetCast);
+      box-shadow: var(--focusRingInsetOpenBottom);
     }
   }
 
@@ -135,11 +144,10 @@
   .rowSheet {
     --patientPanelTuck: var(--sheetTuck);
     --patientPanelTopRadius: 0;
-    --patientPanelColor: var(--openCaseSheetColor);
+    --patientPanelColor: var(--openCaseColor);
     position: relative;
     z-index: 0;
     margin-top: calc(-1 * var(--sheetTuck));
-    margin-bottom: var(--s2);
     overflow: hidden;
     interpolate-size: allow-keywords;
     transition: height var(--motionEnter) var(--easeStandard);
@@ -154,6 +162,17 @@
       transition-duration: var(--motionExit);
       pointer-events: none;
     }
+  }
+
+  /* The open row's slot holds the row and its sheet: one surface with one outline around both, and
+     the gap below it outside the outline. */
+  .table :has(> .rowSheet) {
+    margin-bottom: var(--s2);
+  }
+
+  .table :has(> .rowSheet:not([data-exiting])) {
+    border-radius: var(--radiusControl);
+    box-shadow: var(--openCaseOutline);
   }
 
   /* The patient's button covers its whole row, so the row is one target. */

@@ -28,7 +28,7 @@ toolbar:
     foldRank: 2
   - commands: [report.clearFormatting, report.setCaption]
     foldRank: 1
-  - commands: [report.checks.toggle, report.history]
+  - commands: [report.diff.toggle, report.checks.toggle, report.history]
     pinned: true
 
 # Kinds of text highlight (decorations, never stored in the document).
@@ -46,6 +46,14 @@ highlights:
   dictated:
     className: dictated
     fadeMs: 1600
+
+# The automatic AI review (modules/assist/sagas/autocheck.ts): it runs once the report has been left
+# idle for `idleMs` after an edit, and only when the text changed since the last check. When the
+# server says the reviews are used up (too many requests, daily cap) it waits `backoffMs` first.
+autoCheck:
+  enabled: true
+  idleMs: 10000
+  backoffMs: 600000
 
 # Bionic reading (Settings → Display): the head of every word of the report is set in bold.
 bionic:

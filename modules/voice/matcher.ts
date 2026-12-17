@@ -70,6 +70,8 @@ export interface ScreenControl {
   /** The command it runs, with its arguments, when it is marked with one. */
   command?: string;
   args?: Record<string, unknown>;
+  /** Its states (`expanded`, `selected`). */
+  state?: readonly string[];
 }
 
 /** A compiled phrase. */
@@ -151,44 +153,66 @@ export const matchForm = (text: string): string => {
   return key.trim();
 };
 
+/** Escapes a word for a regular expression. */
+const escapeWord = (word: string): string =>
+  word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The parts of a phrase: words, `{slot}`, `(one|other)` and `[optional|words]`. */
+const PHRASE_PARTS = /(\{\w+\}|\([^()]*\)|\[[^[\]]*\])/;
+
 /**
- * Compiles a phrase.
+ * Compiles a phrase. Besides plain words and `{name}` slots, a phrase may hold `(add|insert|put)`
+ * (one of the choices) and `[a|the|this]` (one of the choices, or nothing), so one line covers the
+ * ways a thing is said.
  *
  * @param commandId - Its command.
  * @param say - The phrase.
  * @param fixed - The arguments it fixes.
  * @returns The compiled phrase.
+ * @throws Error when a phrase starts with an optional group or a group holds no words.
  */
 const compile = (
   commandId: string,
   say: string,
   fixed: Record<string, unknown>,
 ): Phrase => {
-  // Argument names keep their case (`caseId`), so a slot stands in the key as its position.
-  const names = [...say.matchAll(/\{(\w+)\}/g)].map((found) => found[1]);
-  let position = 0;
+  const units: string[] = [];
   const slots: string[] = [];
-  const words = phraseKey(
-    say.replace(/\{\w+\}/g, () => ` slot${position++}slot `),
-  ).split(" ");
-  const source = words
-    .map((word) => {
-      const slot = /^slot(\d+)slot$/.exec(word);
-      if (slot) {
-        const name = names[Number(slot[1])];
-        slots.push(name);
-        return `(?<${name}>.+?)`;
-      }
-      return word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    })
-    .join(" ");
+  let literal = 0;
+  let grouped = false;
+  for (const part of say.split(PHRASE_PARTS)) {
+    const lead = units.length ? " " : "";
+    // Argument names keep their case (`caseId`), so a slot is read before the phrase key.
+    const slot = /^\{(\w+)\}$/.exec(part);
+    const group = /^([([])(.*)[)\]]$/.exec(part);
+    if (slot) {
+      slots.push(slot[1]);
+      units.push(`${lead}(?<${slot[1]}>.+?)`);
+    } else if (group) {
+      const optional = group[1] === "[";
+      const choices = group[2].split("|").map(phraseKey).filter(Boolean);
+      if (!choices.length || (optional && !units.length))
+        throw new Error(
+          `Grammar phrase "${say}" of ${commandId}: expected a group of words after the first word, received "${part}"`,
+        );
+      const either = choices.map(escapeWord).join("|");
+      units.push(optional ? `(?: (?:${either}))?` : `${lead}(?:${either})`);
+      grouped = true;
+      if (!optional) literal += 1;
+    } else {
+      const words = phraseKey(part);
+      if (!words) continue;
+      units.push(`${lead}${words.split(" ").map(escapeWord).join(" ")}`);
+      literal += words.split(" ").length;
+    }
+  }
   return {
     commandId,
-    pattern: new RegExp(`^${source}$`),
+    pattern: new RegExp(`^${units.join("")}$`),
     slots,
     fixed,
-    literal: words.length - slots.length,
-    key: slots.length ? "" : phraseKey(say),
+    literal,
+    key: slots.length || grouped ? "" : phraseKey(say),
   };
 };
 
@@ -582,16 +606,22 @@ export const matchSeries = (
 };
 
 /**
- * The help list's example of a phrase: each `{name}` filled with its example (`examples`).
+ * The help list's example of a phrase: each `{name}` filled with its example (`examples`), each
+ * `(one|other)` group as its first choice, each `[optional]` group left out.
  *
  * @param say - The phrase.
  * @returns The phrase as one would say it.
  */
 export const examplePhrase = (say: string): string =>
-  say.replace(
-    /\{(\w+)\}/g,
-    (_, name: string) => VOICE_GRAMMAR.examples[name] ?? name,
-  );
+  say
+    .replace(/\(([^()|]*)[^()]*\)/g, "$1")
+    .replace(/\s*\[[^[\]]*\]/g, "")
+    .replace(
+      /\{(\w+)\}/g,
+      (_, name: string) => VOICE_GRAMMAR.examples[name] ?? name,
+    )
+    .replace(/\s+/g, " ")
+    .trim();
 
 /**
  * The phrases of a command in the grammar, as written.
@@ -604,9 +634,82 @@ export const phrasesOf = (commandId: string): string[] =>
     typeof entry === "string" ? entry : entry.say,
   );
 
+/** Words that say nothing about which command is meant (`plainWords`). */
+const PLAIN_WORDS = new Set(VOICE_GRAMMAR.plainWords.map(phraseKey));
+
 /**
- * Phrases close to what was said, for an utterance nothing was made of: the grammar's phrases of
- * the offered commands that share the most words with it, one per command.
+ * @param text - Words.
+ * @returns Its words that name something: {@link matchForm}, plain words left out.
+ */
+const meaningfulWords = (text: string): string[] =>
+  matchForm(text)
+    .split(" ")
+    .filter((word) => word && !PLAIN_WORDS.has(word));
+
+/**
+ * How close a grammar phrase is to what was said, and the phrase as one would say it to come
+ * closest: twice the phrase's parts found in the words, over the parts and the words together. A
+ * part is a word, a `{slot}` (never found) or a group, found when one of its choices was said as
+ * written (each meaningful word said is found once); a group shows the choice said, an optional
+ * group counts only when found and is shown only when said.
+ *
+ * @param say - The phrase as written in the grammar.
+ * @param form - What was said, in {@link matchForm}.
+ * @param said - The meaningful words said.
+ * @returns The closeness, from 0 (nothing shared) to 1, and the phrase to show.
+ */
+const closeness = (
+  say: string,
+  form: string,
+  said: ReadonlySet<string>,
+): { score: number; phrase: string } => {
+  const used = new Set<string>();
+  const finds = (words: string[]) =>
+    words.length > 0 &&
+    words.every((word) => said.has(word) && !used.has(word));
+  const spoken = (choice: string) =>
+    ` ${form} `.includes(` ${phraseKey(choice)} `);
+  const shown: string[] = [];
+  let parts = 0;
+  let found = 0;
+  for (const part of say.split(PHRASE_PARTS)) {
+    const group = /^([([])(.*)[)\]]$/.exec(part);
+    if (/^\{\w+\}$/.test(part)) {
+      parts += 1;
+      shown.push(part);
+    } else if (group) {
+      const choices = group[2].split("|");
+      const hit = choices.find(
+        (choice) => spoken(choice) && finds(meaningfulWords(choice)),
+      );
+      if (hit) {
+        found += 1;
+        for (const word of meaningfulWords(hit)) used.add(word);
+      }
+      if (hit || group[1] === "(") parts += 1;
+      const plain = hit ?? choices.find(spoken);
+      if (plain !== undefined || group[1] === "(")
+        shown.push(plain ?? choices[0]);
+    } else {
+      for (const word of meaningfulWords(part)) {
+        parts += 1;
+        if (finds([word])) {
+          found += 1;
+          used.add(word);
+        }
+      }
+      shown.push(part);
+    }
+  }
+  return {
+    score: parts + said.size ? (2 * found) / (parts + said.size) : 0,
+    phrase: examplePhrase(shown.join(" ")),
+  };
+};
+
+/**
+ * Phrases close to what was said, for an utterance nothing was made of: for each offered command,
+ * its grammar phrase sharing the most meaningful words with what was said ({@link closeness}).
  *
  * @param text - What was said.
  * @param sources - Which commands are offered.
@@ -618,24 +721,16 @@ export const suggestPhrases = (
   sources: MatchSources,
   count: number,
 ): string[] => {
-  // Words of four letters or more: "the", "and", "for" say nothing about a command.
-  const said = new Set(
-    matchForm(text)
-      .split(" ")
-      .filter((word) => word.length > 3),
-  );
+  const form = matchForm(text);
+  const said = new Set(meaningfulWords(text));
   const best = new Map<string, { phrase: string; score: number }>();
   for (const [commandId, entries] of Object.entries(VOICE_GRAMMAR.commands)) {
     if (sources.schemaOf(commandId) === undefined) continue;
     for (const entry of entries) {
-      const phrase = examplePhrase(
-        typeof entry === "string" ? entry : entry.say,
-      );
-      const words = phraseKey(phrase).split(" ");
-      const score =
-        words.filter((word) => said.has(word)).length / words.length;
-      if (score > (best.get(commandId)?.score ?? 0))
-        best.set(commandId, { phrase, score });
+      const say = typeof entry === "string" ? entry : entry.say;
+      const close = closeness(say, form, said);
+      if (close.score > (best.get(commandId)?.score ?? 0))
+        best.set(commandId, close);
     }
   }
   return [...best.values()]
@@ -702,76 +797,395 @@ export const selfCorrections = (text: string): string[] => {
   return [...new Set(readings)];
 };
 
-/** Verbs that point at a control, as word lists, longest first. */
-const CLICK_VERBS = [...VOICE_GRAMMAR.clickVerbs]
-  .map((verb) => phraseKey(verb).split(" "))
-  .sort((left, right) => right.length - left.length);
+/** A way of pointing at a control on screen: its verbs, which controls it reaches, what it does. */
+interface Pointing {
+  /** Verbs as word lists. */
+  verbs: string[][];
+  /** Roles of the controls it reaches; empty for any. */
+  roles: string[];
+  /** States one of which the controls it reaches have; empty for any. */
+  states: string[];
+  /** Puts the cursor in the control instead of clicking it. */
+  focus: boolean;
+}
+
+/** The ways of pointing (`pointing`), then any control by `clickVerbs`; longer verbs first. */
+const POINTINGS: Pointing[] = [
+  ...Object.values(VOICE_GRAMMAR.pointing).map((way) => ({
+    verbs: way.verbs.map((verb) => phraseKey(verb).split(" ")),
+    roles: way.roles ?? [],
+    states: way.states ?? [],
+    focus: way.action === "focus",
+  })),
+  {
+    verbs: VOICE_GRAMMAR.clickVerbs.map((verb) => phraseKey(verb).split(" ")),
+    roles: [],
+    states: [],
+    focus: false,
+  },
+].map((way) => ({
+  ...way,
+  verbs: way.verbs.sort((left, right) => right.length - left.length),
+}));
 
 /** Words around a control's name that carry nothing. */
 const CONTROL_WORDS = new Set(VOICE_GRAMMAR.controlWords.map(phraseKey));
 
+/** Position words ("second") and the place they say, from `ordinals`. */
+const ORDINALS = new Map(
+  Object.entries(VOICE_GRAMMAR.ordinals).filter(
+    ([word]) => !word.includes(" "),
+  ),
+);
+
+/** Words that name a text field in general ("the report editor"). */
+const FIELD_WORDS = new Set(VOICE_GRAMMAR.fieldWords.map(phraseKey));
+
+/** Key glyphs in control names, and how they are said (`glyphs`). */
+const GLYPHS = Object.entries(VOICE_GRAMMAR.glyphs);
+
 /**
  * @param id - A control id of the screen map.
  * @returns Its name as said: the id's name part without the repeat mark (`#2`) or a trailing count
- *   (`Drafts6`), in {@link phraseKey} form.
+ *   or time (`Drafts6`, `Listening0:41`), key glyphs as their words, in {@link phraseKey} form.
  */
 const controlName = (id: string): string =>
   phraseKey(
-    id
-      .split("/")
-      .slice(2)
-      .join(" ")
-      .replace(/#\d+$/, "")
-      .replace(/(\D)\d+$/, "$1"),
+    GLYPHS.reduce(
+      (name, [glyph, said]) => name.replaceAll(glyph, ` ${said} `),
+      id
+        .split("/")
+        .slice(2)
+        .join(" ")
+        .replace(/#\d+$/, "")
+        .replace(/(\D)[\d:]+$/, "$1"),
+    ),
   );
 
 /**
- * Finds the control a phrase points at by its name ("click drafts", "press the bold button"): a
- * pointing verb, then words naming exactly one control on screen.
+ * @param id - A control id of the screen map.
+ * @returns Its area (`report`, `statusbar`) in {@link phraseKey} form.
+ */
+const controlArea = (id: string): string => phraseKey(id.split("/")[0]);
+
+/**
+ * @param id - A control id of the screen map.
+ * @returns Its role (`button`, `textbox`).
+ */
+const controlRole = (id: string): string => id.split("/")[1] ?? "";
+
+/**
+ * The arguments of the command a control is marked with: its own, else for a control in a pane's
+ * header (the pop-out button) the pane it sits in, for every argument whose values name that pane.
+ *
+ * @param control - The control.
+ * @param sources - The commands' schemas.
+ * @returns `{ args }`, or nothing when the command takes none.
+ */
+const ownArgs = (
+  control: ScreenControl,
+  sources: MatchSources,
+): { args?: Record<string, unknown> } => {
+  if (control.args) return { args: { ...control.args } };
+  const area = control.id.split("/")[0];
+  const properties = Object.entries(
+    sources.schemaOf(control.command ?? "")?.properties ?? {},
+  ).filter(([, schema]) => enumOf(schema).includes(area));
+  return properties.length
+    ? { args: Object.fromEntries(properties.map(([name]) => [name, area])) }
+    : {};
+};
+
+/**
+ * Finds the control a phrase points at by its name ("click drafts", "press the bold button",
+ * "press collapse on the report", "focus the report text", "fold the patient block"): a pointing
+ * verb, then words naming exactly one control on screen, its area's name before or after them
+ * when the name alone is shared, a position word picking one of several controls named alike ("the
+ * second show button"). A clicking verb followed by a command's own words, when no control
+ * is named so exactly, runs that command, for controls hidden in a menu ("click section heading"). A focusing verb followed only
+ * by an area and general field words ("focus the report editor") reaches the area's one field.
  *
  * @param text - The utterance as said.
  * @param sources - What the matcher reads; its `controls`.
- * @returns The control's own command with its arguments when it is marked with one, else a click
- *   on it (`ui.activate`); `null` without a pointing verb, or when the words name no control or
- *   several.
+ * @returns For a focusing verb `ui.focus` of the control; else the control's own command with its
+ *   arguments when it is marked with one, else a click on it (`ui.activate`); `null` without a
+ *   pointing verb, or when the words name no control or several.
  */
 export const matchScreenControl = (
   text: string,
   sources: MatchSources,
 ): MatchedStep | null => {
-  const words = matchForm(text).split(" ").filter(Boolean);
-  const verb = CLICK_VERBS.find((candidate) =>
-    candidate.every((word, index) => words[index] === word),
-  );
-  if (!verb || !sources.controls) return null;
-  const named = words
-    .slice(verb.length)
-    .filter((word) => !CONTROL_WORDS.has(word))
-    .join(" ");
-  if (!named) return null;
-  const controls = sources.controls();
+  if (!sources.controls) return null;
+  const words = matchForm(text)
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word.replace(/'s$/, ""));
+  const all = sources.controls();
   const plain = (name: string) =>
     name
       .split(" ")
       .filter((word) => !CONTROL_WORDS.has(word))
       .join(" ");
-  const exact = controls.filter(
-    (control) => plain(controlName(control.id)) === named,
-  );
-  const hits = exact.length
-    ? exact
-    : controls.filter((control) =>
-        ` ${plain(controlName(control.id))} `.includes(` ${named} `),
+  const holds = (control: ScreenControl, part: string) =>
+    Boolean(part) &&
+    ` ${plain(controlName(control.id))} `.includes(` ${part} `);
+  for (const way of POINTINGS) {
+    const verb = way.verbs.find((candidate) =>
+      candidate.every((word, index) => words[index] === word),
+    );
+    if (!verb) continue;
+    const rest = words
+      .slice(verb.length)
+      .filter((word) => !CONTROL_WORDS.has(word));
+    // "the second show button": the second of the controls named so, in screen order, when the
+    // words with the position word in them name nothing.
+    const position = rest.find((word) => ORDINALS.has(word));
+    for (const ordinal of position ? [undefined, position] : [undefined]) {
+      const named = rest.filter((word) => word !== ordinal).join(" ");
+      if (!named) continue;
+      const controls = all.filter(
+        (control) =>
+          (!way.roles.length || way.roles.includes(controlRole(control.id))) &&
+          (!way.states.length ||
+            (control.state ?? []).some((state) => way.states.includes(state))),
       );
-  const distinct = new Map(
-    hits.map((control) => [controlName(control.id), control]),
-  );
-  if (distinct.size !== 1) return null;
-  const [control] = distinct.values();
-  return control.command
-    ? {
-        commandId: control.command,
-        ...(control.args ? { args: { ...control.args } } : {}),
+      const forms = (control: ScreenControl) => {
+        const name = plain(controlName(control.id));
+        const area = controlArea(control.id);
+        return [name, `${area} ${name}`, `${name} ${area}`];
+      };
+      const exact = controls.filter((control) =>
+        forms(control).includes(named),
+      );
+      const contained = controls.filter(
+        (control) =>
+          holds(control, named) ||
+          holds(
+            control,
+            ` ${named} `.replace(` ${controlArea(control.id)} `, " ").trim(),
+          ),
+      );
+      // A field named with general field words ("the search field") is its name without them.
+      const core = named
+        .split(" ")
+        .filter((word) => !FIELD_WORDS.has(word))
+        .join(" ");
+      const onlyField = (control: ScreenControl) =>
+        named
+          .split(" ")
+          .every(
+            (word) => word === controlArea(control.id) || FIELD_WORDS.has(word),
+          );
+      const readings = [
+        exact,
+        contained,
+        way.focus ? controls.filter((control) => holds(control, core)) : [],
+        way.focus ? controls.filter(onlyField) : [],
+      ];
+      const clicking = !way.roles.length && !way.states.length && !way.focus;
+      for (const [index, hits] of readings.entries()) {
+        const names = new Set(hits.map((control) => controlName(control.id)));
+        const control =
+          names.size !== 1
+            ? undefined
+            : ordinal
+              ? hits[ORDINALS.get(ordinal)! - 1]
+              : hits[0];
+        if (control) {
+          if (way.focus)
+            return { commandId: "ui.focus", args: { id: control.id } };
+          return control.command
+            ? { commandId: control.command, ...ownArgs(control, sources) }
+            : { commandId: "ui.activate", args: { id: control.id } };
+        }
+        // No one control is named by the words: a command's own words, for controls hidden in a
+        // menu ("click section heading") or named alike ("press the history button").
+        if (index === 1 && clicking && !ordinal) {
+          const command =
+            matchClause(named, sources) ?? matchMeaning(named, sources);
+          if (command) return command;
+        }
+        if (names.size > 1) break;
       }
-    : { commandId: "ui.activate", args: { id: control.id } };
+    }
+  }
+  return null;
+};
+
+/** Words said for the same thing, each list read as its first word (`meaning.synonyms`). */
+const SYNONYMS = Object.entries(VOICE_GRAMMAR.meaning.synonyms)
+  .flatMap(([word, others]) =>
+    [word, ...others].map(
+      (other) => [phraseKey(other).split(" "), phraseKey(word)] as const,
+    ),
+  )
+  .sort((left, right) => right[0].length - left[0].length);
+
+/**
+ * @param words - Words in {@link phraseKey} form.
+ * @returns The same words with every synonym read as its first word (`meaning.synonyms`) and the
+ *   plain words left out.
+ */
+const meaningOf = (words: readonly string[]): string[] => {
+  const read: string[] = [];
+  for (let index = 0; index < words.length;) {
+    const found = SYNONYMS.find(([said]) =>
+      said.every((word, offset) => words[index + offset] === word),
+    );
+    if (found) {
+      read.push(found[1]);
+      index += found[0].length;
+    } else read.push(words[index++]);
+  }
+  return read.filter((word) => word && !PLAIN_WORDS.has(word));
+};
+
+/** One part a phrase needs said, for {@link matchMeaning}. */
+type MeaningPart =
+  | { kind: "words"; choices: string[][]; optional: boolean }
+  | { kind: "slot"; name: string };
+
+/**
+ * @param say - A grammar phrase, title or short name.
+ * @returns Its parts in order, each word of plain text a part of its own.
+ */
+const meaningParts = (say: string): MeaningPart[] =>
+  say.split(PHRASE_PARTS).flatMap((part): MeaningPart[] => {
+    const slot = /^\{(\w+)\}$/.exec(part);
+    if (slot) return [{ kind: "slot", name: slot[1] }];
+    const group = /^([([])(.*)[)\]]$/.exec(part);
+    if (group) {
+      const choices = group[2]
+        .split("|")
+        .map((choice) => meaningOf(phraseKey(choice).split(" ")));
+      return [
+        {
+          kind: "words",
+          choices: choices.filter((choice) => choice.length),
+          optional:
+            group[1] === "[" || choices.some((choice) => !choice.length),
+        },
+      ];
+    }
+    return meaningOf(phraseKey(part).split(" ")).map((word) => ({
+      kind: "words",
+      choices: [[word]],
+      optional: false,
+    }));
+  });
+
+/** Phrases per command for {@link matchMeaning}, per names table. */
+const meaningPhrases = new WeakMap<
+  MatchSources["names"],
+  { commandId: string; fixed: Record<string, unknown>; parts: MeaningPart[] }[]
+>();
+
+/**
+ * Finds the one command whose phrase all of what was said names, in any word order and wording:
+ * every word of one of its phrases (grammar phrases, titles, short names), synonyms read as one
+ * (`meaning.synonyms`) and plain words left out, is said, each slot is filled from the words said
+ * (only slots with a closed set of values, numbers and cases), and at most `meaning.extraWords`
+ * words said are left over ("enter a key image to the report" is "add key image").
+ *
+ * @param text - The utterance as said.
+ * @param sources - Schemas, names and cases.
+ * @returns The step; `null` when no phrase fits, or phrases of two commands fit equally well.
+ */
+export const matchMeaning = (
+  text: string,
+  sources: MatchSources,
+): MatchedStep | null => {
+  const said = meaningOf(matchForm(text).split(" ").filter(Boolean));
+  if (!said.length) return null;
+  let phrases = meaningPhrases.get(sources.names);
+  if (!phrases) {
+    phrases = [
+      ...Object.entries(VOICE_GRAMMAR.commands).flatMap(
+        ([commandId, entries]) =>
+          entries.map((entry) =>
+            typeof entry === "string"
+              ? { commandId, fixed: {}, parts: meaningParts(entry) }
+              : {
+                  commandId,
+                  fixed: entry.args,
+                  parts: meaningParts(entry.say),
+                },
+          ),
+      ),
+      ...Object.entries(sources.names).flatMap(([commandId, entries]) =>
+        entries.map((name) => ({
+          commandId,
+          fixed: {},
+          parts: meaningParts(name),
+        })),
+      ),
+    ];
+    meaningPhrases.set(sources.names, phrases);
+  }
+  const fits: { step: MatchedStep; used: number }[] = [];
+  for (const phrase of phrases) {
+    const schema = sources.schemaOf(phrase.commandId);
+    if (schema === undefined) continue;
+    if (!phrase.parts.some((part) => part.kind === "words" && !part.optional))
+      continue;
+    const used = new Set<number>();
+    const take = (words: string[]) => {
+      const places: number[] = [];
+      for (const word of words) {
+        const place = said.findIndex(
+          (candidate, index) =>
+            candidate === word && !used.has(index) && !places.includes(index),
+        );
+        if (place < 0) return false;
+        places.push(place);
+      }
+      for (const place of places) used.add(place);
+      return true;
+    };
+    const args: Record<string, unknown> = { ...phrase.fixed };
+    const fitted = phrase.parts.every((part) => {
+      if (part.kind === "words")
+        return part.choices.some(take) || part.optional;
+      const slotSchema = argSchemaOf(schema, part.name);
+      if (
+        !slotSchema ||
+        (!enumOf(slotSchema).length &&
+          !typesOf(slotSchema).some(
+            (type) => type === "number" || type === "integer",
+          ) &&
+          part.name !== "caseId")
+      )
+        return false;
+      for (let length = Math.min(3, said.length); length > 0; length -= 1)
+        for (let start = 0; start + length <= said.length; start += 1) {
+          const span = Array.from({ length }, (_, offset) => start + offset);
+          if (span.some((index) => used.has(index))) continue;
+          const value = readSlot(
+            part.name,
+            span.map((index) => said[index]).join(" "),
+            text,
+            slotSchema,
+            sources,
+          );
+          if (value === undefined) continue;
+          for (const index of span) used.add(index);
+          args[part.name] = value;
+          return true;
+        }
+      return false;
+    });
+    if (!fitted || said.length - used.size > VOICE_GRAMMAR.meaning.extraWords)
+      continue;
+    fits.push({
+      step: Object.keys(args).length
+        ? { commandId: phrase.commandId, args }
+        : { commandId: phrase.commandId },
+      used: used.size,
+    });
+  }
+  if (!fits.length) return null;
+  const most = Math.max(...fits.map((fit) => fit.used));
+  const best = fits.filter((fit) => fit.used === most);
+  const steps = new Set(best.map((fit) => JSON.stringify(fit.step)));
+  return steps.size === 1 ? best[0].step : null;
 };

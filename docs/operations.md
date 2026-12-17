@@ -199,7 +199,8 @@ Vercel deploys `master` on every push. There is no separate CI.
 ### What the build ships
 
 - Next.js pages and API routes (serverless functions). `next.config.js` keeps PGlite and argon2 as external server packages, traces the migrations into every API function and the Swagger UI files into `/api/docs/[asset]`.
-- Rewrites: `/dicom-web/*` → `/api/dicom-web/*`, `/case/<id>` → `/?case=<id>`.
+- Rewrites: `/dicom-web/*` → `/api/dicom-web/*`, `/cases/<id>` → `/?case=<id>`.
+- Redirects: `/case/<id>` → `/cases/<id>` (permanent, query kept), so older links still open their case.
 - Security headers on every response (`server/http/securityHeaders.js`): a Content-Security-Policy that allows the same origin only, plus `wasm-unsafe-eval`, workers and `blob:` for the viewer's image codecs and captured frames; COOP and COEP for cross-origin isolation, which the viewer needs for `SharedArrayBuffer`.
 - The proxy (`proxy.ts`) sends a page request without a session cookie to `/login?next=<path>`; the API answers 401 on its own. Paths served without a session are listed once in `modules/routes/config.yaml`.
 

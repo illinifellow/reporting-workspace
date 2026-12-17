@@ -510,6 +510,8 @@ export const signReport = async (
         stats: {
           ...stats,
           charsDelta: 0,
+          wordsAdded: 0,
+          wordsRemoved: 0,
           keyImagesAdded: 0,
           keyImagesRemoved: 0,
         },

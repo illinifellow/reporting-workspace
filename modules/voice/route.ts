@@ -20,6 +20,7 @@ import {
 } from "@/modules/voice/grammar";
 import {
   matchForm,
+  matchMeaning,
   matchScreenControl,
   matchSeries,
   selfCorrections,
@@ -157,6 +158,7 @@ export const routeUtterance = (input: {
     if (corrected.steps.length && !corrected.rest) return fast(corrected.steps);
   }
   if (said.steps.length) return fast(said.steps, said.rest);
-  const pointed = matchScreenControl(text, sources);
+  const pointed =
+    matchScreenControl(text, sources) ?? matchMeaning(text, sources);
   return pointed ? fast([pointed]) : { kind: "plan" };
 };

@@ -57,39 +57,52 @@ const GUARDS_FILE = "modules/guard/config.yaml";
 
 /**
  * @param message - What is wrong, and where.
+ * @param file - The file the wrong value was read from.
  * @throws Always.
  */
-const fail = (message: string): never => {
-  throw new Error(`[guard] ${GUARDS_FILE} ${message}`);
+const fail = (message: string, file = GUARDS_FILE): never => {
+  throw new Error(`[guard] ${file} ${message}`);
 };
 
 /**
  * @param value - Raw value.
  * @param where - Path for the error.
+ * @param file - The file the value was read from, for the error.
  * @returns The mapping.
  * @throws When the value is no mapping.
  */
-const readMapping = (value: unknown, where: string): Record<string, unknown> =>
+const readMapping = (
+  value: unknown,
+  where: string,
+  file = GUARDS_FILE,
+): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
-    : fail(`\`${where}\` must be a mapping`);
+    : fail(`\`${where}\` must be a mapping`, file);
 
 /**
  * @param value - Raw value.
  * @param where - Path for the error.
+ * @param file - The file the value was read from, for the error.
  * @returns The list of strings.
  * @throws When the value is no list of strings.
  */
-const readNames = (value: unknown, where: string): string[] =>
+const readNames = (
+  value: unknown,
+  where: string,
+  file = GUARDS_FILE,
+): string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string")
     ? value
-    : fail(`\`${where}\` must be a list of names`);
+    : fail(`\`${where}\` must be a list of names`, file);
 
 /**
- * Reads a condition in the rules' `when` syntax.
+ * Reads a condition in the rules' `when` syntax, from the rules or from another config that states
+ * one.
  *
  * @param value - Raw condition: state fields, `all`, `any`, `not`.
  * @param where - Path for the error.
+ * @param file - The file the condition was read from, for the error; the rules' file by default.
  * @returns The condition.
  * @throws When the value is no mapping, names an unknown field or value, or a combinator has the
  *   wrong shape.
@@ -97,6 +110,7 @@ const readNames = (value: unknown, where: string): string[] =>
 export const readGuardCondition = (
   value: unknown,
   where: string,
+  file = GUARDS_FILE,
 ): Condition => {
   const condition: {
     fields: Partial<Record<StateField, Expected>>;
@@ -104,29 +118,30 @@ export const readGuardCondition = (
     any: Condition[] | null;
     not: Condition | null;
   } = { fields: {}, all: [], any: null, not: null };
-  for (const [key, entry] of Object.entries(readMapping(value, where))) {
+  for (const [key, entry] of Object.entries(readMapping(value, where, file))) {
     const at = `${where}.${key}`;
     if (key === "all" || key === "any") {
       if (!Array.isArray(entry) || !entry.length)
-        fail(`\`${at}\` must be a non-empty list`);
+        fail(`\`${at}\` must be a non-empty list`, file);
       condition[key] = (entry as unknown[]).map((item, index) =>
-        readGuardCondition(item, `${at}[${index}]`),
+        readGuardCondition(item, `${at}[${index}]`, file),
       );
-    } else if (key === "not") condition.not = readGuardCondition(entry, at);
+    } else if (key === "not")
+      condition.not = readGuardCondition(entry, at, file);
     else if (key in STATE_FIELDS) {
       const allowed = STATE_FIELDS[key as StateField];
       if (typeof entry === "boolean")
         condition.fields[key as StateField] = entry;
       else {
-        const names = readNames(entry, at);
+        const names = readNames(entry, at, file);
         const unknown = allowed
           ? names.filter((name) => !allowed.includes(name))
           : names;
         if (unknown.length)
-          fail(`\`${at}\` names unknown values: ${unknown.join(", ")}`);
+          fail(`\`${at}\` names unknown values: ${unknown.join(", ")}`, file);
         condition.fields[key as StateField] = names;
       }
-    } else fail(`\`${at}\` is neither a state field nor all/any/not`);
+    } else fail(`\`${at}\` is neither a state field nor all/any/not`, file);
   }
   return condition;
 };
@@ -209,7 +224,7 @@ const matches = (expected: Expected, value: unknown): boolean =>
     : expected.includes(String(value ?? ""));
 
 /**
- * Whether a condition holds for a case.
+ * Whether a condition ({@link readGuardCondition}) holds for a case.
  *
  * @param condition - The condition.
  * @param state - The case's state; absent fields read as `undefined`.

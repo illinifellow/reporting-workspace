@@ -1,0 +1,37 @@
+/* The preloader: wordmark and ring centred on the ground over the whole window. */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layerScreen);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  background: var(--groundWash), var(--groundColor);
+  transition:
+    opacity var(--durationBase) var(--easeStandard),
+    visibility 0s linear var(--durationBase);
+
+  &[data-ready] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .wordmark {
+    animation: preloaderBreath var(--durationBreath) var(--easeStandard)
+      infinite alternate;
+  }
+
+  .spinner {
+    --spinnerSize: calc(var(--u) * 10);
+    color: var(--accentColor);
+  }
+}
+
+@keyframes preloaderBreath {
+  from {
+    opacity: 0.55;
+  }
+}

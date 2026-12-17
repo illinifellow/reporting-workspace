@@ -41,16 +41,20 @@ export interface VoiceUtterance {
   endedAt: string;
   steps: VoiceStep[];
   /**
-   * Set in this window when nothing was made of the phrase: phrases close to what was said. Never
-   * stored on the server.
+   * Set in this window when nothing was made of the phrase: why (`unclear`: nobody understood it;
+   * `unreachable`: it needed the assistant, which could not be reached; `nothingToUndo`: "undo"
+   * found nothing to take back) and phrases close to what was said. Never stored on the server.
    */
-  notUnderstood?: { suggestions: string[] };
+  notUnderstood?: { suggestions: string[]; reason: VoiceMissReason };
   /**
    * Set in this window while the phrase is being carried out, so a step that opens another case
    * takes the phrase along into that case's session. Never stored on the server.
    */
   live?: boolean;
 }
+
+/** Why nothing was made of a phrase. */
+export type VoiceMissReason = "unclear" | "unreachable" | "nothingToUndo";
 
 /** A log session: utterances of one case in one sitting. */
 export interface VoiceSession {

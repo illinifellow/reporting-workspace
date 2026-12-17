@@ -7,15 +7,14 @@
   width: min(100%, calc(var(--u) * 200));
   pointer-events: auto;
 
-  /* The product's name: a step larger, its letters filled with the brand's violet-to-lilac. */
+  /* The product's mark above its name, filled with the same gradient. */
+  .brandmark {
+    --brandmarkFill: var(--wordmarkGradient);
+  }
+
+  /* The product's name (`components/wordmark`), spaced from what follows. */
   .wordmark {
-    margin: 0 0 var(--s5);
-    background: var(--wordmarkGradient);
-    background-clip: text;
-    color: transparent;
-    font-size: var(--textDisplay);
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    margin-bottom: var(--s5);
   }
 
   .greeting {
@@ -32,6 +31,7 @@
     gap: var(--s2);
     margin: 0;
     color: var(--secondaryTextColor);
+    text-align: center;
 
     .arrow {
       width: var(--iconSize);
@@ -73,5 +73,41 @@
       opacity: var(--opacityDimmed);
       cursor: default;
     }
+  }
+}
+
+/* The welcome screen for an address that named no case of the reader's: the same column, with an
+   emblem in a soft ring of the brand gradient and a balanced, centred title. */
+.welcome._missing {
+  text-align: center;
+
+  .wordmark {
+    margin-bottom: var(--s4);
+  }
+
+  .emblem {
+    display: grid;
+    place-items: center;
+    width: calc(var(--u) * 28);
+    height: calc(var(--u) * 28);
+    margin-bottom: var(--s2);
+    border: calc(var(--u) * 1) solid transparent;
+    border-radius: var(--radiusRound);
+    background:
+      linear-gradient(var(--groundColor), var(--groundColor)) padding-box,
+      var(--wordmarkGradient) border-box;
+    color: var(--accentSoftColor);
+    font-size: calc(var(--u) * 13);
+  }
+
+  .greeting {
+    max-width: calc(var(--u) * 180);
+    font-size: var(--textTitle);
+    text-wrap: balance;
+  }
+
+  .prompt {
+    max-width: calc(var(--u) * 180);
+    text-wrap: pretty;
   }
 }

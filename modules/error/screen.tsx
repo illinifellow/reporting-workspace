@@ -29,11 +29,20 @@ export interface ErrorScreenProps {
   heading: string;
   /** One sentence under the heading. */
   message: string;
-  /** The action's label. */
+  /** The primary action's label. */
   actionLabel: string;
-  /** What the action does. */
+  /** What the primary action does. */
   onAction: () => void;
-  /** Fill one pane instead of the window; no title, no countdown. */
+  /** The secondary action's label; without it only the primary action shows. */
+  secondaryLabel?: string;
+  /** What the secondary action does. */
+  onSecondary?: () => void;
+  /** The status the page stands for (`404`, `500`), drawn large and faint behind the heading in
+   * page mode. */
+  code?: string;
+  /** A short reference support can find the failure by in the log, shown small; none when absent. */
+  reference?: string;
+  /** Fill one pane instead of the window; no title, no wordmark, no countdown. */
   embedded?: boolean;
   /** In page mode, open the workspace by itself after the configured seconds. */
   redirect?: boolean;
@@ -48,6 +57,10 @@ export const ErrorScreen = ({
   message,
   actionLabel,
   onAction,
+  secondaryLabel,
+  onSecondary,
+  code,
+  reference,
   embedded = false,
   redirect = false,
 }: ErrorScreenProps) => {
@@ -71,6 +84,16 @@ export const ErrorScreen = ({
         </Head>
       )}
       <section className={styles.card} role={"alert"}>
+        {embedded ? null : (
+          <p className={styles.wordmark} aria-hidden={"true"}>
+            {APP_CONFIG.productName}
+          </p>
+        )}
+        {code && !embedded ? (
+          <p className={styles.code} aria-hidden={"true"}>
+            {code}
+          </p>
+        ) : null}
         <h1 className={styles.heading}>{heading}</h1>
         <p className={styles.message}>{message}</p>
         {counting ? (
@@ -78,13 +101,29 @@ export const ErrorScreen = ({
             {formatUiString(strings.redirect, { seconds })}
           </p>
         ) : null}
-        <Button variant={"primary"} onClick={onAction}>
-          {actionLabel}
-        </Button>
+        <div className={styles.actions}>
+          <Button variant={"primary"} onClick={onAction}>
+            {actionLabel}
+          </Button>
+          {secondaryLabel && onSecondary ? (
+            <Button variant={"secondary"} onClick={onSecondary}>
+              {secondaryLabel}
+            </Button>
+          ) : null}
+        </div>
+        {reference ? (
+          <p className={styles.reference}>
+            {formatUiString(strings.reference, { reference })}
+          </p>
+        ) : null}
       </section>
     </main>
   );
 };
+
+/** @returns A short reference for one failure, to show the reader and log beside it. */
+export const newErrorReference = (): string =>
+  Math.random().toString(36).slice(2, 10).toUpperCase();
 
 /** Reloads the page. */
 const reloadPage = () => window.location.reload();
@@ -97,17 +136,27 @@ const reloadPage = () => window.location.reload();
  */
 export const PageBoundary = ({ children }: { children: ReactNode }) => {
   const strings = useStrings(resolveErrorStrings).screen;
+  // One reference per mounted page: the crash is logged with it and the screen shows it.
+  const [reference] = useState(newErrorReference);
   return (
     <ErrorBoundary
       onError={(error, componentStack) =>
-        logger.error("page crashed while rendering", { componentStack }, error)
+        logger.error(
+          "page crashed while rendering",
+          { componentStack, reference },
+          error,
+        )
       }
       fallback={
         <ErrorScreen
+          code={"500"}
           heading={strings.crashHeading}
           message={strings.crashMessage}
           actionLabel={strings.reload}
           onAction={reloadPage}
+          secondaryLabel={strings.home}
+          onSecondary={() => navigateTo(HOME_PATH)}
+          reference={reference}
         />
       }
     >

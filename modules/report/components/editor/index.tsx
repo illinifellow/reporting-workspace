@@ -1,6 +1,8 @@
 /**
  * The report editor: TipTap over the report document schema, with the key image node, the
- * Latin-only filter, text highlights and the drop zone for frames dragged from a viewer.
+ * Latin-only filter, the length limits with their character counter, the changes against the version
+ * the report was opened on (toggled from the toolbar), text highlights and the drop zone for frames
+ * dragged from a viewer.
  *
  * One editor per open case and load (`loadId`, raised by a reload): it starts from the unsaved local
  * text when there is one, else from the loaded version. Mounting it asks for the case's
@@ -12,10 +14,11 @@
  */
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import CharCounter from "@/components/charcounter";
 import Scroller from "@/components/scroller";
 import { commandActions } from "@/modules/command/reducer";
-import { useStrings } from "@/modules/i18n";
+import { formatUiString, useStrings } from "@/modules/i18n";
 import { keyImageActions } from "@/modules/keyimage/reducer";
 import { uuidv7 } from "@/modules/keyimage/uuid";
 import { KeyImageView } from "@/modules/report/components/keyImageView";
@@ -26,6 +29,7 @@ import {
   unregisterEditor,
 } from "@/modules/report/editor/bridge";
 import { Bionic } from "@/modules/report/editor/bionic";
+import { Diff } from "@/modules/report/editor/diff";
 import { DropZone } from "@/modules/report/editor/dropZone";
 import { Highlights } from "@/modules/report/editor/highlights";
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
@@ -34,9 +38,10 @@ import {
   keyImageIdsOf,
 } from "@/modules/report/editor/keyImageRules";
 import { LatinFilter } from "@/modules/report/editor/latinFilter";
+import { TextLimit, textLengthOf } from "@/modules/report/editor/textLimit";
 import { noticesActions } from "@/modules/notices/reducer";
 import { reportActions } from "@/modules/report/reducer";
-import type { DocumentNode } from "@/modules/report/schema";
+import { DOCUMENT_CONFIG, type DocumentNode } from "@/modules/report/schema";
 import { selectReportEditable } from "@/modules/report/selectors";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { usePreference } from "@/modules/settings/usePreference";
@@ -63,6 +68,7 @@ export const ReportEditor = ({
   const editable = useAppSelector(selectReportEditable);
   const [bionic] = usePreference("display", "bionicReading");
   const captionBlock = useRef<string | null>(null);
+  const [textLength, setTextLength] = useState(0);
   // A click on a "please re-check" phrase opens its remark in the Checks panel.
   const openCheck = (event: MouseEvent<HTMLDivElement>) => {
     const marked = (event.target as HTMLElement).closest("[data-highlight-id]");
@@ -107,6 +113,25 @@ export const ReportEditor = ({
             );
           },
         }),
+        TextLimit.configure({
+          onReject: (reason) =>
+            dispatch(
+              reportActions.SET_STRIP({
+                key: reason === "text" ? "textLimit" : "captionLimit",
+                tone: "default",
+                params: {
+                  limit:
+                    reason === "text"
+                      ? DOCUMENT_CONFIG.limits.maxTextLength
+                      : DOCUMENT_CONFIG.limits.maxCaptionLength,
+                },
+              }),
+            ),
+        }),
+        Diff.configure({
+          addedClassName: styles.diffAdded,
+          removedClassName: styles.diffRemoved,
+        }),
         Highlights.configure({
           classNames: {
             added: styles.added,
@@ -129,13 +154,22 @@ export const ReportEditor = ({
             ),
         }),
       ],
-      onUpdate: ({ editor: updated }) =>
+      onCreate: ({ editor: created }) => {
+        setTextLength(textLengthOf(created.state.doc));
+        // Changes are measured against the version the report was opened on.
+        created.commands.setDiffBaseline(
+          store.getState().report.data.savedDocument ?? initialDocument,
+        );
+      },
+      onUpdate: ({ editor: updated }) => {
+        setTextLength(textLengthOf(updated.state.doc));
         dispatch(
           reportActions.CHANGED({
             caseId,
             document: updated.getJSON() as DocumentNode,
           }),
-        ),
+        );
+      },
       onFocus: () => dispatch(reportActions.FOCUS_CHANGED(true)),
       onBlur: () => dispatch(reportActions.FOCUS_CHANGED(false)),
       onSelectionUpdate: ({ editor: updated }) => {
@@ -179,6 +213,17 @@ export const ReportEditor = ({
       <Scroller className={styles.scroller} onClick={openCheck} casts>
         <EditorContent editor={editor} />
       </Scroller>
+      {editable ? (
+        <CharCounter
+          className={styles.counter}
+          count={textLength}
+          limit={DOCUMENT_CONFIG.limits.maxTextLength}
+          label={formatUiString(strings.counterLabel, {
+            count: textLength,
+            limit: DOCUMENT_CONFIG.limits.maxTextLength,
+          })}
+        />
+      ) : null}
     </div>
   );
 };

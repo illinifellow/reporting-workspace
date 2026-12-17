@@ -5,13 +5,21 @@
  * command's own availability no longer decides), a refused step is not recorded with its reason or
  * does not cancel the rest of its phrase, a planned or answered step is lost, "cancel" leaves steps
  * waiting, a settled phrase is not written to the outbound journal, or a phrase heard in a Voice
- * pane popped into its own window is carried out there instead of in the main window.
+ * pane popped into its own window is carried out there instead of in the main window, a phrase
+ * heard in one main window is carried out again by a second main window (a second tab, which
+ * receives every phrase through the window family's channel), a phrase delivered twice runs
+ * twice, "undo" with nothing to take back reads as not understood, or a phrase cancelled while it
+ * is being planned is marked as not understood, or a phrase that opened a case whose log loads
+ * slowly is missing from that case's log.
  */
 import { waitFor } from "@testing-library/react";
 import { listRows } from "@/modules/outbox";
 import { createStore } from "@/store/configureStore";
 import { voiceActions } from "@/modules/voice/reducer";
 import { winsyncActions } from "@/modules/winsync/reducer";
+import { workstationActions } from "@/modules/workstation/reducer";
+import { worklistActions } from "@/modules/worklist/reducer";
+import { selectCurrentListKey } from "@/modules/worklist/selectors";
 import type { VoicePlan, VoiceUtterance } from "@/modules/voice/types";
 
 /** A finished phrase, now. */
@@ -162,12 +170,136 @@ describe("voice sagas", () => {
     const main = createStore();
     const pane = createStore();
     main.dispatch(winsyncActions.START({ kind: "main" }));
+    main.dispatch(workstationActions.PANE_POPPED("voice"));
     pane.dispatch(winsyncActions.START({ kind: "pane", pane: "voice" }));
-    pane.dispatch(heard("Dictation mode"));
+    pane.dispatch(
+      voiceActions.HEARD({ ...heard("Dictation mode").payload, from: "voice" }),
+    );
     await waitFor(() => expect(logOf(main)[0]?.steps[0]?.status).toBe("done"));
     expect(main.getState().voice.data.mode).toBe("dictation");
     await waitFor(() => expect(logOf(pane)[0]?.steps[0]?.status).toBe("done"));
     expect(logOf(pane)).toHaveLength(1);
     expect(logOf(main)).toHaveLength(1);
+  });
+
+  it("carries a phrase out once in the window that heard it, never again in a second main window", async () => {
+    answerPlan({ steps: [], question: null });
+    const first = createStore();
+    const second = createStore();
+    first.dispatch(winsyncActions.START({ kind: "main" }));
+    second.dispatch(winsyncActions.START({ kind: "main" }));
+    first.dispatch(heard("Dictation mode"));
+    await waitFor(() => expect(logOf(first)[0]?.steps[0]?.status).toBe("done"));
+    // The second window would carry the mirrored phrase out as its own, and its phrase, mirrored
+    // back, would join the first window's log as a second entry running the command again.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(logOf(first)).toHaveLength(1);
+    expect(logOf(first)[0].steps).toHaveLength(1);
+    expect(logOf(second).length).toBeLessThanOrEqual(1);
+    expect(
+      logOf(second).every((entry) => entry.id === logOf(first)[0].id),
+    ).toBe(true);
+  });
+
+  it("runs a phrase delivered twice once", async () => {
+    answerPlan({ steps: [], question: null });
+    const store = createStore();
+    const phrase = heard("Dictation mode");
+    store.dispatch(phrase);
+    store.dispatch(phrase);
+    await waitFor(() => expect(logOf(store)[0]?.steps[0]?.status).toBe("done"));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(logOf(store)).toHaveLength(1);
+    expect(logOf(store)[0].steps).toHaveLength(1);
+  });
+
+  it("says there is nothing to take back, not that it did not understand, on an undo with nothing done", async () => {
+    answerPlan({ steps: [], question: null });
+    const store = createStore();
+    store.dispatch(heard("undo that"));
+    await waitFor(() =>
+      expect(logOf(store)[0]?.notUnderstood?.reason).toBe("nothingToUndo"),
+    );
+    expect(logOf(store)[0].notUnderstood?.suggestions).toEqual([]);
+  });
+
+  it("leaves a phrase cancelled while it is planned unmarked", async () => {
+    globalThis.fetch = jest.fn(
+      () => new Promise<Response>(() => undefined),
+    ) as typeof fetch;
+    const store = createStore();
+    store.dispatch(heard("frobnicate the quux"));
+    await waitFor(() =>
+      expect(store.getState().voice.requests.plan).toBe("pending"),
+    );
+    store.dispatch(heard("cancel"));
+    await waitFor(() =>
+      expect(store.getState().voice.requests.plan).not.toBe("pending"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(logOf(store)[0].text).toBe("frobnicate the quux");
+    expect(logOf(store)[0].notUnderstood).toBeUndefined();
+  });
+
+  it("shows the phrase that opened a case in that case's log when the log loads slowly", async () => {
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (!url.includes("/api/voice/sessions")) throw new TypeError("offline");
+      // The opened case's log answers well after the phrase's step is done.
+      if (url.includes("caseId="))
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      const body = JSON.stringify({ sessions: [] });
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        text: async () => body,
+      } as unknown as Response;
+    }) as typeof fetch;
+    const store = createStore();
+    const caseId = "0190a0b2-0000-7000-8000-0000000000e1";
+    store.dispatch(
+      worklistActions.GET_CASES_SUCCESS({
+        key: selectCurrentListKey(store.getState()),
+        query: "",
+        cases: [
+          {
+            id: caseId,
+            status: "unread",
+            holdUntil: null,
+            signedAt: null,
+            updatedAt: new Date().toISOString(),
+            latestSeq: 0,
+            patientName: "Jane Roe",
+            sex: "F",
+            ageYears: 50,
+            accession: "RWA00000001",
+            studyDate: "2026-01-01",
+            region: "lumbar",
+            description: "MRI lumbar spine",
+            receivedAt: new Date().toISOString(),
+            priorsCount: 0,
+            lastPriorDate: null,
+          },
+        ],
+        nextCursor: null,
+        totals: {},
+        refresh: false,
+        at: Date.now(),
+      } as never),
+    );
+    store.dispatch(heard("open Jane Roe"));
+    await waitFor(
+      () => expect(store.getState().voice.data.session?.caseId).toBe(caseId),
+      { timeout: 3000 },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(
+      logOf(store).filter((entry) => entry.text === "open Jane Roe"),
+    ).toHaveLength(1);
+    expect(logOf(store)[0].steps[0]).toMatchObject({
+      commandId: "worklist.openCase",
+      status: "done",
+    });
   });
 });

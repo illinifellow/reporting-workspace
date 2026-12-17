@@ -116,7 +116,7 @@ test("keeps a case editable in one tab only", async ({
   await expect(workspace.editor).toHaveAttribute("contenteditable", "true");
   const second = await context.newPage();
   const secondWorkspace = new Workspace(second, api);
-  await second.goto(`/case/${row.id}`);
+  await second.goto(`/cases/${row.id}`);
   await secondWorkspace.waitForReport();
   await expect(secondWorkspace.editor).toHaveAttribute(
     "contenteditable",

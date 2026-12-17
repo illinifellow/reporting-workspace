@@ -1,8 +1,13 @@
 /*
  * The report pane: the body (the editor or a version on view, with a side panel flush at the right
- * edge) over the bottom bar; the strip floats over the body's bottom edge, just above the bar.
+ * edge) over the bottom bar; the strip floats over the body's bottom edge, just above the bar. The
+ * side panel stands under the toolbar (anchored to its lower edge) down to the bar, and the body
+ * gives up its width under the toolbar only: the toolbar keeps the pane's full width, so opening
+ * the panel moves none of its buttons.
  */
 .report {
+  --sidePanelWidth: min(calc(var(--u) * 140), 75%);
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -10,12 +15,27 @@
   min-height: 0;
   overflow: hidden;
   container: report / inline-size;
+  anchor-scope: --reportToolbar;
+
+  [data-pane-toolbar] {
+    anchor-name: --reportToolbar;
+  }
 
   .body {
     position: relative;
     display: flex;
     flex: 1;
     min-height: 0;
+
+    /* The panel's column is taken from everything under the toolbar; the toolbar reaches back
+       over it. */
+    &:has(> aside) {
+      padding-right: var(--sidePanelWidth);
+
+      [data-pane-toolbar] {
+        margin-right: calc(-1 * var(--sidePanelWidth));
+      }
+    }
   }
 
   .main {
@@ -35,6 +55,17 @@
 
     &[hidden] {
       display: none;
+    }
+  }
+}
+
+/* A narrow report pane: the side panel lies over the text, so the body keeps its width. */
+@container report (max-width: 560px) {
+  .report .body:has(> aside) {
+    padding-right: 0;
+
+    [data-pane-toolbar] {
+      margin-right: 0;
     }
   }
 }

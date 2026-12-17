@@ -1,8 +1,9 @@
 /**
  * The History panel: the report's versions grouped into editing sessions (consecutive saves with
- * short pauses), each row with its time (relative, exact on hover), its kind label (Prefill,
- * Restored, Signed, Not used, Generate conclusion) and a summary ("+42 words, 1 image added"). A
- * session opens into its single versions. Picking a version shows it read-only with its difference
+ * short pauses), one dense line each: time (exact on hover), kind label (Prefill, Restored, Signed,
+ * Not used, Generate conclusion), words added in green and removed in red as a diff counts them,
+ * key images, the number of saves. The newest version is tinted and marked Current; the one on
+ * view is ringed and marked On view. A session opens into its single versions. Picking a version shows it read-only with its difference
  * to the one before; "Restore this version" saves it as a new version (not for a signed report).
  */
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
@@ -17,7 +18,11 @@ import {
 } from "@/modules/history/selectors";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import styles from "@/modules/report/components/history/index.module.scss";
-import { SidePanel } from "@/modules/report/components/sidePanel";
+import {
+  SIDE_PANEL_ROW,
+  SidePanel,
+  SidePanelEmpty,
+} from "@/modules/report/components/sidePanel";
 import { reportActions } from "@/modules/report/reducer";
 import { selectReport } from "@/modules/report/selectors";
 import type { VersionMeta } from "@/modules/report/services";
@@ -48,26 +53,43 @@ const timeLabel = (iso: string, strings: ReportStrings): string => {
   return `${formatDateTime(date, "day")}, ${clock}`;
 };
 
+/** Words added and removed by a version or session, as a diff counts them. */
+interface WordCounts {
+  added: number;
+  removed: number;
+}
+
 /**
- * Writes a version's or session's summary.
+ * Reads a version's or session's word counts; a version saved before they were counted falls back
+ * to its net character change (about six characters a word).
+ *
+ * @param stats - Summed stats.
+ * @returns Words added and removed.
+ */
+export const wordCountsOf = (stats: VersionMeta["stats"]): WordCounts => {
+  if (stats.wordsAdded !== undefined)
+    return { added: stats.wordsAdded, removed: stats.wordsRemoved ?? 0 };
+  const words = stats.charsDelta
+    ? Math.max(1, Math.round(Math.abs(stats.charsDelta) / 6))
+    : 0;
+  return stats.charsDelta > 0
+    ? { added: words, removed: 0 }
+    : { added: 0, removed: words };
+};
+
+/**
+ * Writes the key image part of a summary.
  *
  * @param stats - Summed stats.
  * @param strings - Report copy.
- * @returns "+42 words, 1 image added", or an empty string when nothing changed.
+ * @returns "1 image added, 2 images removed", or an empty string.
  */
-const summaryOf = (
+const imagesOf = (
   stats: VersionMeta["stats"],
   strings: ReportStrings,
 ): string => {
-  const parts: string[] = [];
-  if (stats.charsDelta)
-    parts.push(
-      formatUiString(strings.history.summary.words, {
-        sign: stats.charsDelta > 0 ? "+" : "−",
-        count: Math.max(1, Math.round(Math.abs(stats.charsDelta) / 6)),
-      }),
-    );
   const { summary } = strings.history;
+  const parts: string[] = [];
   if (stats.keyImagesAdded)
     parts.push(
       stats.keyImagesAdded === 1
@@ -96,47 +118,84 @@ export const HistoryPanel = () => {
   const signed =
     report.data.caseStatus === "on_hold" || report.data.caseStatus === "signed";
   const selected = history.ui.selectedSeq;
-  const row = (version: VersionMeta, session?: HistorySession) => (
-    <button
-      key={version.seq}
-      type={"button"}
-      className={styles.row}
-      data-selected={selected === version.seq || undefined}
-      title={formatDateTime(version.createdAt, "exact")}
-      onClick={() =>
-        dispatch(
-          historyActions.SELECT({
-            seq: version.seq,
-            // A session row is compared with the version before its first save, as its summary is.
-            baseSeq: (session?.versions.at(-1)?.seq ?? version.seq) - 1,
-          }),
-        )
-      }
-    >
-      <span className={styles.rowTitle}>
-        <span className={styles.time}>
-          {timeLabel(version.createdAt, strings)}
-        </span>
-        {version.kind === "edit" ? null : (
-          <span className={styles.kind} data-kind={version.kind}>
-            {strings.history.kinds[version.kind]}
+  const latestSeq = history.data.versions[0]?.seq ?? null;
+  const row = (version: VersionMeta, session?: HistorySession) => {
+    const stats = session?.stats ?? version.stats;
+    const words = wordCountsOf(stats);
+    const images = imagesOf(stats, strings);
+    const { summary } = strings.history;
+    const saves =
+      session && session.versions.length > 1 ? session.versions.length : 0;
+    const current = version.seq === latestSeq;
+    const shown = selected === version.seq;
+    return (
+      <button
+        key={version.seq}
+        type={"button"}
+        className={SIDE_PANEL_ROW.row}
+        data-current={current || undefined}
+        data-selected={shown || undefined}
+        aria-current={shown ? "true" : undefined}
+        title={formatDateTime(version.createdAt, "exact")}
+        onClick={() =>
+          dispatch(
+            historyActions.SELECT({
+              seq: version.seq,
+              // A session row is compared with the version before its first save, as its summary is.
+              baseSeq: (session?.versions.at(-1)?.seq ?? version.seq) - 1,
+            }),
+          )
+        }
+      >
+        <span className={SIDE_PANEL_ROW.rowLine}>
+          <span className={styles.time}>
+            {timeLabel(version.createdAt, strings)}
           </span>
-        )}
-      </span>
-      <span className={styles.summary}>
-        {[
-          summaryOf(session?.stats ?? version.stats, strings),
-          session && session.versions.length > 1
-            ? formatUiString(strings.history.session, {
-                count: session.versions.length,
-              })
-            : "",
-        ]
-          .filter(Boolean)
-          .join(" · ") || strings.history.kinds[version.kind]}
-      </span>
-    </button>
-  );
+          {version.kind === "edit" ? null : (
+            <span className={styles.kind} data-kind={version.kind}>
+              {strings.history.kinds[version.kind]}
+            </span>
+          )}
+          <span className={styles.stats}>
+            {words.added ? (
+              <span
+                className={styles.added}
+                title={formatUiString(summary.addedTitle, {
+                  count: words.added,
+                })}
+              >
+                {formatUiString(summary.added, { count: words.added })}
+              </span>
+            ) : null}
+            {words.removed ? (
+              <span
+                className={styles.removed}
+                title={formatUiString(summary.removedTitle, {
+                  count: words.removed,
+                })}
+              >
+                {formatUiString(summary.removed, { count: words.removed })}
+              </span>
+            ) : null}
+            {images ? <span className={styles.images}>{images}</span> : null}
+          </span>
+          {current || shown ? (
+            <span
+              className={styles.mark}
+              data-mark={shown ? "shown" : "current"}
+            >
+              {shown ? strings.history.shown : strings.history.current}
+            </span>
+          ) : null}
+          {saves ? (
+            <span className={SIDE_PANEL_ROW.rowMeta}>
+              {formatUiString(strings.history.session, { count: saves })}
+            </span>
+          ) : null}
+        </span>
+      </button>
+    );
+  };
   return (
     <SidePanel
       title={strings.panels.history}
@@ -164,7 +223,7 @@ export const HistoryPanel = () => {
         <div
           aria-busy={"true"}
           aria-label={strings.history.loading}
-          className={styles.list}
+          className={SIDE_PANEL_ROW.list}
         >
           {Array.from({ length: HISTORY_SKETCH_ROWS }, (_unused, index) => (
             <div key={index} className={styles.session}>
@@ -179,14 +238,14 @@ export const HistoryPanel = () => {
           ))}
         </div>
       ) : !history.data.versions.length ? (
-        <p className={styles.empty}>
+        <SidePanelEmpty>
           {history.requests.list === "failure" &&
           history.errors.list !== "NOT_FOUND"
             ? strings.history.failed
             : strings.history.empty}
-        </p>
+        </SidePanelEmpty>
       ) : (
-        <div className={styles.list}>
+        <div className={SIDE_PANEL_ROW.list}>
           {sessions.map((session) => {
             const expanded = history.ui.expanded.includes(session.latest.seq);
             const many = session.versions.length > 1;

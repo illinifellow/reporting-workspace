@@ -14,7 +14,7 @@ The sign-in screen shows the reader's picture and name (John Doe) and one passwo
 
 After several wrong passwords in a row the screen asks you to wait a few seconds before the next try, and the wait grows with each further failure. If your session ends while you work (after 12 hours without activity, or 7 days after signing in), a sign-in card appears over the blurred workspace; sign in again and you continue where you were, with the same case, scroll and caret. Nothing you typed is lost meanwhile.
 
-If you open a link to a case (`/case/<id>`) while signed out, you land on that case after signing in.
+If you open a link to a case (`/cases/<id>`) while signed out, you land on that case after signing in.
 
 ## The workspace
 
@@ -49,7 +49,7 @@ A narrow worklist shows cards: the patient's name, age, sex, region, the study d
 
 Open a case with a click, or move with `↑` `↓` and press `Enter` while the worklist has the focus. `Mod+Shift+Enter` opens the first unread case from anywhere. Cases arrive ten at a time as you scroll; grey placeholders stand in for the rows on their way.
 
-The open case's address is `/case/<id>`, so the browser's back and forward buttons walk through the cases you opened, and the address can be bookmarked.
+The open case's address is `/cases/<id>`, so the browser's back and forward buttons walk through the cases you opened, and the address can be bookmarked.
 
 ### Patient details
 

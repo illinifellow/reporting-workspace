@@ -13,7 +13,12 @@
  *   network returns and a pass empties the journal; then "Back online" says how many changes (and
  *   whether the signature) were sent, or that nothing was waiting; a refused write and a reset
  *   dataset get one notice each.
- * - "Retry now" turns failed writes back into waiting ones and starts a pass; "Discard" removes one.
+ * - "Retry all" turns failed writes back into waiting ones and starts a pass, a row's "Retry" does
+ *   it for one; "Discard" removes one, "Discard all refused" every failed one; each removal is
+ *   logged with what the write was.
+ * - background writes (`backgroundKinds`) the server refused as invalid leave without a notice and
+ *   with one error line (the logger carries it to error tracking); failed ones a pass meets from an
+ *   older version leave the same way before it sends.
  */
 import {
   buffers,
@@ -38,7 +43,7 @@ import { ApiRequestError, apiRequest } from "@/modules/http";
 import { DEFAULT_LOCALE, formatUiString } from "@/modules/i18n";
 import { logger } from "@/modules/logger";
 import { noticesActions } from "@/modules/notices/reducer";
-import { OUTBOX_CONFIG } from "@/modules/outbox/config";
+import { isBackgroundKind, OUTBOX_CONFIG } from "@/modules/outbox/config";
 import {
   drainJournal,
   type DrainEvent,
@@ -104,6 +109,23 @@ const JOURNAL_STORE: DrainStore = {
 };
 
 /**
+ * @param row - A write.
+ * @returns What a log line says of it: never its body.
+ */
+const fieldsOf = (
+  row: Pick<OutboxRow, "kind" | "caseId" | "error"> & {
+    seq?: number;
+  },
+) => ({
+  seq: row.seq ?? null,
+  kind: row.kind,
+  caseId: row.caseId,
+  status: row.error?.status ?? null,
+  code: row.error?.code ?? null,
+  requestId: row.error?.requestId ?? null,
+});
+
+/**
  * @param error - A failed request.
  * @returns The failure as an event carries it.
  */
@@ -142,6 +164,11 @@ export const eventAction = (event: DrainEvent): UnknownAction => {
       return outboxActions.DEFERRED({ items: event.rows.map(toItem) });
     case "dropped":
       return outboxActions.DROPPED({ items: event.rows.map(toItem) });
+    case "abandoned":
+      return outboxActions.ABANDONED({
+        item: toItem(event.row),
+        error: toFailure(event.error),
+      });
   }
 };
 
@@ -161,6 +188,12 @@ const passChannel = (): EventChannel<UnknownAction | PassEnd> =>
   eventChannel((emit) => {
     withDrainLock(async () => {
       await rewindRows(["sending"]);
+      const stale = await discardRows(
+        (row) => row.state === "failed" && isBackgroundKind(row.kind),
+      );
+      stale.forEach((row) =>
+        logger.warn("outbox: refused background write dropped", fieldsOf(row)),
+      );
       return drainJournal(JOURNAL_STORE, sendRow, (event) =>
         emit(eventAction(event)),
       );
@@ -329,19 +362,62 @@ export function* retryAllSaga() {
 }
 
 /**
- * Removes one write the reader gave up on.
+ * Sends one refused write again now.
  *
- * @param action - `outbox/DISCARD`.
+ * @param action - `outbox/RETRY`.
  */
-export function* discardSaga(action: ReturnType<typeof outboxActions.DISCARD>) {
+export function* retrySaga(action: ReturnType<typeof outboxActions.RETRY>) {
   try {
-    yield call(discardRows, (row) => row.seq === action.payload.seq);
+    yield call(updateRow, action.payload.seq, { state: "waiting" });
   } catch (error) {
-    logger.error("outbox discard failed", { seq: action.payload.seq }, error);
+    logger.error("outbox retry failed", { seq: action.payload.seq }, error);
   }
   yield call(refreshSaga);
   yield call(announceChange);
   yield put(outboxActions.KICK());
+}
+
+/**
+ * Removes the writes the reader gave up on: one (`outbox/DISCARD`) or every refused one
+ * (`outbox/DISCARD_REFUSED`), logging each.
+ *
+ * @param action - `outbox/DISCARD` or `outbox/DISCARD_REFUSED`.
+ */
+export function* discardSaga(
+  action:
+    | ReturnType<typeof outboxActions.DISCARD>
+    | ReturnType<typeof outboxActions.DISCARD_REFUSED>,
+) {
+  const match = outboxActions.DISCARD.match(action)
+    ? (row: OutboxRow) => row.seq === action.payload.seq
+    : (row: OutboxRow) => row.state === "failed";
+  try {
+    const removed: OutboxRow[] = yield call(discardRows, match);
+    removed.forEach((row) =>
+      logger.warn("outbox: write discarded by the reader", fieldsOf(row)),
+    );
+  } catch (error) {
+    logger.error("outbox discard failed", {}, error);
+  }
+  yield call(refreshSaga);
+  yield call(announceChange);
+  yield put(outboxActions.KICK());
+}
+
+/**
+ * Logs a background write the server refused as invalid (no notice: the reader cannot act on it).
+ *
+ * @param action - `outbox/ABANDONED`.
+ */
+export function* abandonedSaga(
+  action: ReturnType<typeof outboxActions.ABANDONED>,
+) {
+  const { item, error } = action.payload;
+  yield call(
+    [logger, logger.error],
+    "outbox: background write refused by the server and dropped",
+    fieldsOf({ ...item, error }),
+  );
 }
 
 /** What happened during the current outage. */
@@ -456,5 +532,10 @@ export function* outboxSaga() {
 export const outboxEffects = (): ForkEffect[] => [
   fork(outboxSaga),
   takeEvery(outboxActions.RETRY_ALL.type, retryAllSaga),
-  takeEvery(outboxActions.DISCARD.type, discardSaga),
+  takeEvery(outboxActions.RETRY.type, retrySaga),
+  takeEvery(
+    [outboxActions.DISCARD.type, outboxActions.DISCARD_REFUSED.type],
+    discardSaga,
+  ),
+  takeEvery(outboxActions.ABANDONED.type, abandonedSaga),
 ];

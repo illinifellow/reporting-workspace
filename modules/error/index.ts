@@ -25,6 +25,7 @@ export interface ErrorStrings {
     serverHeading: string;
     serverMessage: string;
     crashHeading: string;
+    reference: string;
     crashMessage: string;
     paneHeading: string;
     paneMessage: string;

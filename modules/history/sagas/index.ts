@@ -7,7 +7,12 @@
  * - view: picking a version loads it and the one before it (`GET …/versions/{seq}`), shown read-only
  *   with their difference;
  * - restore: waits for the pending save, then saves the picked document as a new `restore` version on
- * *   top of the latest; the editor takes it.
+ *   top of the latest; the editor takes it;
+ * - continue from a past version: an edit tried on the version on view is held and the reader asked
+ *   (`EDIT_ATTEMPTED`); "Yes" makes that version, with the held edit on top, the live text, which the
+ *   autosave saves as a new version through the outbound journal (offline and 409 included). A
+ *   toolbar action on the version on view asks nothing: undo and redo take the version before and
+ *   after it, Clear an empty document, any other action the version itself, then run on it.
  */
 import {
   all,
@@ -20,12 +25,26 @@ import {
   type ForkEffect,
 } from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
+import {
+  applyHeldEdit,
+  baseForCommand,
+  EMPTY_DOCUMENT,
+  runsOnBase,
+} from "@/modules/history/adopt";
 import { HISTORY_CONFIG } from "@/modules/history/config";
 import { historyActions, type HistoryState } from "@/modules/history/reducer";
 import { apiRequest, ApiRequestError } from "@/modules/http";
 import { logger } from "@/modules/logger";
 import { reportActions, type ReportState } from "@/modules/report/reducer";
 import { flushSaga } from "@/modules/report/sagas/sign";
+import {
+  adoptDocument,
+  editorSchema,
+  previewSelection,
+  runEditorCommand,
+} from "@/modules/report/editor/bridge";
+import type { DocumentNode } from "@/modules/report/schema";
+import { selectReportEditable } from "@/modules/report/selectors";
 import {
   fetchVersion,
   postVersion,
@@ -194,6 +213,131 @@ export function* restoreSaga() {
   }
 }
 
+/**
+ * Makes a document the live text (a past version taken as the base) and says so in the status bar.
+ *
+ * @param document - The new live text.
+ * @param createdAt - Time of the version it came from.
+ * @param selection - Caret in `document`, or omitted.
+ * @returns Whether the live editor took it.
+ */
+export function* takeAsBaseSaga(
+  document: DocumentNode,
+  createdAt: string,
+  selection?: { anchor: number; head: number },
+) {
+  const caseId: string | null = yield select(
+    (state: RootState) => state.report.data.caseId,
+  );
+  yield put(historyActions.CLOSE_PREVIEW());
+  const taken: boolean = caseId
+    ? yield call(adoptDocument, caseId, document, selection)
+    : false;
+  if (!taken) {
+    logger.error("history: the live editor did not take the version", {
+      caseId,
+    });
+    return false;
+  }
+  yield put(
+    statusActions.POST({
+      source: "report",
+      key: "reportContinued",
+      params: { time: formatDateTime(createdAt, "clock") },
+      tone: "ok",
+    }),
+  );
+  return true;
+}
+
+/** "Yes, continue from this version": the version on view plus the held edit becomes the live text. */
+export function* editConfirmedSaga() {
+  const history: HistoryState = yield select(
+    (state: RootState) => state.history,
+  );
+  const { preview } = history.data;
+  const held = history.ui.heldEdit;
+  if (!preview || !held || held.seq !== preview.seq) {
+    yield put(historyActions.EDIT_DECLINED());
+    return;
+  }
+  const schema: ReturnType<typeof editorSchema> = yield call(editorSchema);
+  let document = preview.document;
+  try {
+    if (schema) document = applyHeldEdit(schema, preview.document, held.steps);
+  } catch (error) {
+    // The version itself is still taken; only the keystroke is lost, and the log says so.
+    logger.error(
+      "history: the held edit did not apply",
+      { seq: held.seq },
+      error,
+    );
+  }
+  yield call(
+    takeAsBaseSaga,
+    document,
+    preview.createdAt,
+    document === preview.document ? undefined : held.selection,
+  );
+}
+
+/**
+ * A toolbar or chord action while a past version is on view: the base it names becomes the live
+ * text, then the action runs on it. Nothing is asked.
+ *
+ * @param action - `report/EDITOR_COMMAND`.
+ */
+export function* pastVersionCommandSaga(
+  action: ReturnType<typeof reportActions.EDITOR_COMMAND>,
+) {
+  const state: RootState = yield select((root: RootState) => root);
+  const { preview } = state.history.data;
+  const { name, args } = action.payload;
+  const { caseId } = state.report.data;
+  // Selecting a phrase changes nothing; a read-only report takes nothing.
+  if (!preview || !caseId || name === "text.select") return;
+  if (!selectReportEditable(state)) return;
+  const base = baseForCommand(name, preview.seq, state.report.data.baseSeq);
+  let document: DocumentNode = preview.document;
+  let createdAt = preview.createdAt;
+  if (base.kind === "empty") document = EMPTY_DOCUMENT;
+  if (base.kind === "version") {
+    try {
+      const version: VersionResponse = yield call(
+        fetchVersion,
+        caseId,
+        base.seq,
+      );
+      yield put(reportActions.KEY_IMAGE_URLS_SET(version.keyImageUrls));
+      document = version.document;
+      createdAt = version.createdAt;
+    } catch (error) {
+      logger.error(
+        "history: the version to step to failed",
+        { caseId, seq: base.seq },
+        error,
+      );
+      yield put(
+        reportActions.SET_STRIP({
+          key: "failed",
+          tone: "error",
+          params: { reasonKey: "network" },
+        }),
+      );
+      return;
+    }
+  }
+  const selection: ReturnType<typeof previewSelection> =
+    base.kind === "shown" ? yield call(previewSelection) : null;
+  const taken: boolean = yield call(
+    takeAsBaseSaga,
+    document,
+    createdAt,
+    selection ?? undefined,
+  );
+  if (taken && runsOnBase(name)) yield call(runEditorCommand, name, args);
+}
+
 /** @returns The history watchers. */
 export const historyEffects = (): ForkEffect[] => [
   takeLatest(historyActions.GET_VERSIONS.type, getVersionsSaga),
@@ -210,6 +354,8 @@ export const historyEffects = (): ForkEffect[] => [
   ),
   takeLatest(historyActions.SELECT.type, selectSaga),
   takeLatest(historyActions.RESTORE_REQUESTED.type, restoreSaga),
+  takeLatest(historyActions.EDIT_CONFIRMED.type, editConfirmedSaga),
+  takeEvery(reportActions.EDITOR_COMMAND.type, pastVersionCommandSaga),
   takeEvery([caseActions.OPENED.type, caseActions.CLOSED.type], function* () {
     yield put(historyActions.CLEARED());
   }),

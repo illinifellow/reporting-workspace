@@ -96,18 +96,20 @@ describe("sessions and capabilities", () => {
     });
   });
 
-  it("gates the API docs by capability: radiologist refused, tester and admin allowed", async () => {
-    const statusFor = async (password: string) =>
+  it("serves the API docs to every signed-in role and refuses them without a session", async () => {
+    const statusFor = async (cookie?: string) =>
       (
         await callEndpoint(openApiEndpoint, {
           method: "GET",
           url: "/api/openapi.json",
-          cookie: sessionCookieFrom(await signIn(password)),
+          cookie,
         })
       ).status;
-    expect(await statusFor(PASSWORDS.radiologist)).toBe(403);
-    expect(await statusFor(PASSWORDS.tester)).toBe(200);
-    expect(await statusFor(PASSWORDS.admin)).toBe(200);
+    expect(await statusFor()).toBe(401);
+    for (const password of Object.values(PASSWORDS))
+      expect(await statusFor(sessionCookieFrom(await signIn(password)))).toBe(
+        200,
+      );
   });
 
   it("answers 401 without a session and after sign-out", async () => {

@@ -1,6 +1,7 @@
 /**
  * Workstation copy, resolved per locale (see `strings.yaml`).
  */
+import type { AttentionReason } from "@/modules/attention/reducer";
 import { defineStrings } from "@/modules/i18n";
 import rawStrings from "@/modules/workstation/strings.yaml";
 import type { BasePaneId } from "@/modules/workstation/panes";
@@ -54,6 +55,8 @@ export interface WorkstationStrings {
     >;
     menu: string;
     avatarHint: string;
+    /** The dot on a closed pane's icon, per reason the pane asks for attention. */
+    attention: Record<AttentionReason, string>;
   };
   welcome: {
     wordmark: string;
@@ -61,7 +64,11 @@ export interface WorkstationStrings {
     greetingAfternoon: string;
     greetingEvening: string;
     prompt: string;
+    casePrompt: string;
+    casePromptUnnamed: string;
     shortcutsTitle: string;
+    missingTitle: string;
+    missingMessage: string;
   };
   placeholders: Record<BasePaneId, EmptyCopy>;
   popped: { title: string; body: string; returnPane: string; raise: string };
@@ -74,15 +81,31 @@ export interface WorkstationStrings {
     offline: string;
     retryNow: string;
     retryHint: string;
+    retryAll: string;
+    retryAllHint: string;
+    discardRefused: string;
+    discardRefusedHint: string;
     close: string;
     /** "{what} · {subject}" line of one change. */
     entry: string;
-    /** When the change was made and how many times it was tried. */
-    entryMeta: string;
+    /** When a change was made: today ({time}), or another day ({day}, {time}). */
+    madeToday: string;
+    madeOn: string;
+    /** How many times a change was tried. */
+    attempts: string;
+    retry: string;
+    retryOneHint: string;
     discard: string;
     discardHint: string;
+    openCase: string;
+    keep: string;
+    confirmTitle: string;
     /** What a change is, by journal kind. */
     kinds: Record<string, string>;
+    /** A number a change carries, by journal kind (`{minutes}` of reading time). */
+    details: Record<string, string>;
+    /** What a discard loses, by journal kind (asked for the outbox's `confirmDiscardKinds`). */
+    consequences: Record<string, string>;
     /** Where a change is, by journal state. */
     states: Record<string, string>;
     /** Why the server did not take a change, by error code, else by `status5xx`, `status4xx`, `network`. */

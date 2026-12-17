@@ -1,6 +1,7 @@
 /**
  * Public surface of the outbound journal: append a write, read what waits, register the worker.
  */
+export { isConfirmDiscardKind } from "@/modules/outbox/config";
 export {
   appendWrite,
   discardRows,

@@ -55,7 +55,12 @@ export interface VoiceStrings {
   /** Words of argument values in step labels (`report` → "report", `voice` → "Voice pane"). */
   words: Record<string, string>;
   /** The row under a phrase nothing was made of. */
-  notUnderstood: { title: string; try: string };
+  notUnderstood: {
+    unclear: string;
+    unreachable: string;
+    nothingToUndo: string;
+    try: string;
+  };
   /** The "What can I say?" list. */
   help: { title: string; lead: string };
   /** The microphone test's button, by phase. */

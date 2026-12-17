@@ -1,5 +1,5 @@
 /**
- * `/` and `/case/<id>`: the workstation. Keeps the address and the open case in step, decides what each pane holds, the
+ * `/` and `/cases/<id>`: the workstation. Keeps the address and the open case in step, decides what each pane holds, the
  * status bar's counts; the shell does the rest. Each pane body is guarded on its own, so a crash in
  * one pane leaves the others working.
  */

@@ -14,6 +14,7 @@
  * listed under `exempt` in `modules/reauth/config.yaml` (the sign-in itself) keeps its `401`.
  */
 import { REAUTH_CONFIG } from "@/modules/reauth/config";
+import { isPublicPath } from "@/modules/routes";
 
 /** Message posted on the channel once a window has a session again. */
 export const REAUTH_DONE_MESSAGE = "done";
@@ -49,13 +50,17 @@ const listen = () => {
 };
 
 /**
- * Whether a `401` from this path means the session lapsed.
+ * Whether a `401` from this path means the session lapsed. Only a signed-in page can lose its
+ * session: on a page served without one (the sign-in itself, the error pages) a `401` is simply the
+ * answer, so no cover is raised over it.
  *
  * @param path - Same-origin request path, query included.
- * @returns `false` for an exempt path (the sign-in), `true` otherwise.
+ * @returns `false` for an exempt path (the sign-in) or while the window shows a page served without a
+ *   session, `true` otherwise.
  */
 export const isRenewable = (path: string): boolean =>
-  !REAUTH_CONFIG.exempt.includes(path.split("?")[0]);
+  !REAUTH_CONFIG.exempt.includes(path.split("?")[0]) &&
+  !(typeof window !== "undefined" && isPublicPath(window.location.pathname));
 
 /**
  * Waits until the reader has a session again, starting the renewal (and so the cover) when none is

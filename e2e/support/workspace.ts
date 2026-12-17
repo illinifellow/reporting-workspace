@@ -139,7 +139,7 @@ export class Workspace {
    */
   async openCase(patientName: string): Promise<CaseRow> {
     const row = await this.api.caseOf(patientName);
-    await this.page.goto(`/case/${row.id}`);
+    await this.page.goto(`/cases/${row.id}`);
     await expect(
       this.page.locator("[data-panel-box]:visible").first(),
     ).toBeVisible({

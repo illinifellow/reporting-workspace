@@ -61,7 +61,12 @@ import { selectVisibleCases } from "@/modules/worklist/selectors";
 import type { WorklistCase } from "@/modules/worklist/types";
 import { isPaneId, type PaneId } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
-import { selectFocusedPane } from "@/modules/workstation/selectors";
+import {
+  selectFocusedPane,
+  selectPoppedPanes,
+} from "@/modules/workstation/selectors";
+import { isRemoteAction } from "@/modules/winsync/mirrored";
+import { claimPhrase } from "@/modules/voice/claims";
 import { VOICE_CONFIG } from "@/modules/voice/config";
 import { errorCodeOf } from "@/modules/voice/codes";
 import {
@@ -98,6 +103,8 @@ import type {
   PlannedStep,
   VoicePlan,
   VoiceStep,
+  VoiceMissReason,
+  VoiceSession,
   VoiceStepSource,
   VoiceUtterance,
 } from "@/modules/voice/types";
@@ -427,20 +434,27 @@ function* planRoundsSaga(
  *
  * @param utterance - The utterance.
  * @param tell - Whether to say so in the status bar (not when it already says why: offline).
+ * @param reason - Why: `unreachable` when the planner was needed and could not be reached or
+ *   refused, `nothingToUndo` when "undo" found nothing to take back; `unclear` by default.
  */
 function* notUnderstoodSaga(
   utterance: VoiceUtterance,
   tell = true,
+  reason: VoiceMissReason = "unclear",
 ): SagaIterator {
   const sources: MatchSources = yield call(sourcesSaga);
   yield put(
     voiceActions.NOT_UNDERSTOOD({
       utteranceId: utterance.id,
-      suggestions: suggestPhrases(
-        utterance.text,
-        sources,
-        VOICE_CONFIG.planner.suggestions,
-      ),
+      suggestions:
+        reason === "nothingToUndo"
+          ? []
+          : suggestPhrases(
+              utterance.text,
+              sources,
+              VOICE_CONFIG.planner.suggestions,
+            ),
+      reason,
     }),
   );
   if (tell)
@@ -492,7 +506,7 @@ export function* understandSaga(
     const mode: ReturnType<typeof selectVoiceMode> =
       yield select(selectVoiceMode);
     utterance = {
-      id: uuidv7(),
+      id: heard.id,
       seq: utterances.reduce((top, entry) => Math.max(top, entry.seq + 1), 0),
       mode,
       text: heard.text,
@@ -515,8 +529,42 @@ export function* understandSaga(
       Boolean(started),
     );
   } finally {
+    yield call(sessionOfOpenCaseSaga);
     yield put(voiceActions.UTTERANCE_SETTLED(utterance.id));
   }
+}
+
+/**
+ * Waits, up to `sessionWaitMs`, until the voice log is the session of the case open now: a phrase
+ * that opened another case stays live (followed into the new session's log) until that session is
+ * read, however slowly the case and its log load, so it shows in that case's log once.
+ *
+ * @returns Saga iterator; ends once the session fits, its reading failed, or the wait ran out.
+ */
+function* sessionOfOpenCaseSaga(): SagaIterator {
+  const fits = (session: VoiceSession | null, caseId: string | null) =>
+    (session?.caseId ?? null) === caseId;
+  const caseId: string | null = yield select(selectOpenCaseId);
+  if (fits((yield select(selectVoiceSession)) as VoiceSession | null, caseId))
+    return;
+  yield race({
+    read: call(function* () {
+      while (true) {
+        const action: Action = yield take([
+          voiceActions.SESSION_STARTED.type,
+          voiceActions.GET_SESSION_SUCCEEDED.type,
+          voiceActions.GET_SESSION_FAILED.type,
+        ]);
+        if (voiceActions.GET_SESSION_FAILED.match(action)) return;
+        const open: string | null = yield select(selectOpenCaseId);
+        if (
+          fits((yield select(selectVoiceSession)) as VoiceSession | null, open)
+        )
+          return;
+      }
+    }),
+    timeout: delay(VOICE_CONFIG.sessionWaitMs),
+  });
 }
 
 /** A phrase whose first commands already run while it is still being said. */
@@ -658,8 +706,16 @@ function* carryOutSaga(
     // The planner's failure is already in the status bar (offline, unreachable, refused).
     told = (yield select(selectVoicePlanFailed)) as boolean;
   }
-  if (!produced && !begun && route.kind !== "nothing")
-    yield call(notUnderstoodSaga, utterance, !told);
+  // A phrase "cancel" stopped while it was being planned was not misunderstood: it was cancelled.
+  const stoppedAt: string | null = yield select(selectVoiceCancelledAt);
+  const stopped = Boolean(stoppedAt && stoppedAt > heard.endedAt);
+  if (!produced && !begun && !stopped && route.kind !== "nothing")
+    yield call(
+      notUnderstoodSaga,
+      utterance,
+      !told,
+      told ? "unreachable" : "unclear",
+    );
   if (yield select(selectVoiceQuestion)) return;
   yield call(settledSaga, utterance.id);
   yield call(journalSaga, utterance.id);
@@ -707,7 +763,7 @@ function* undoSaga(
       );
     if (plan.steps.length || plan.left.length) return;
   }
-  yield call(notUnderstoodSaga, utterance, false);
+  yield call(notUnderstoodSaga, utterance, false, "nothingToUndo");
   yield put(
     statusActions.POST({
       source: "voice",
@@ -730,7 +786,7 @@ export function* bargeInSaga(
   const text = action.payload.text;
   const intent = matchControl(text) ?? matchControl(matchForm(text));
   if (intent !== "cancel" && intent !== "stopListening") return;
-  if (!(yield select(isMainWindow))) return;
+  if (!(yield call(carriesOutSaga, action, false))) return;
   yield put(voiceActions.CANCEL(action.payload.endedAt));
 }
 
@@ -1063,6 +1119,30 @@ const isMainWindow = (state: {
 }) => state.winsync.data.role?.kind !== "pane";
 
 /**
+ * Whether this window carries out a phrase: a main window carries out what it heard itself, and
+ * what a pane popped out of it into its own window heard; a phrase mirrored from another main
+ * window (a second tab of the workspace) is that window's to carry out. Every window of the
+ * computer shares the list of phrases already carried out ({@link claimPhrase}), so a phrase
+ * delivered again runs once.
+ *
+ * @param action - `voice/HEARD`, possibly mirrored (`meta.remote`).
+ * @param claim - Whether to claim the phrase (false for a look only, as barge-in does).
+ * @returns Saga iterator yielding true when this window carries it out.
+ */
+function* carriesOutSaga(
+  action: ReturnType<typeof voiceActions.HEARD>,
+  claim: boolean,
+): SagaIterator<boolean> {
+  if (!(yield select(isMainWindow))) return false;
+  if (isRemoteAction(action)) {
+    const popped: PaneId[] = yield select(selectPoppedPanes);
+    if (!action.payload.from || !popped.includes(action.payload.from))
+      return false;
+  }
+  return claim ? claimPhrase(action.payload.id) : true;
+}
+
+/**
  * Handles the phrase being said, finished phrases and clicked answers in the order they come,
  * feeding the executor: the commands at the start of a phrase run while it is still being said.
  *
@@ -1087,6 +1167,22 @@ export function* understandWatcherSaga(): SagaIterator {
       | ReturnType<typeof voiceActions.HEARD>
       | ReturnType<typeof voiceActions.ANSWERED> = yield take(incoming);
     if (!(yield select(isMainWindow))) continue;
+    if (
+      voiceActions.HEARD.match(action) &&
+      !(yield call(carriesOutSaga, action, true))
+    ) {
+      // Another window's phrase, or one already carried out: the words being said are dropped too.
+      early = null;
+      continue;
+    }
+    // The words being said in another main window are that window's; a window with a pane in its
+    // own window follows what that pane hears.
+    if (
+      voiceActions.PARTIAL.match(action) &&
+      isRemoteAction(action) &&
+      !((yield select(selectPoppedPanes)) as PaneId[]).length
+    )
+      continue;
     try {
       if (voiceActions.PARTIAL.match(action))
         early = yield call(partialSaga, action.payload, early, queue);

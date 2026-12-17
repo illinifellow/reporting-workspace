@@ -1,11 +1,12 @@
 /**
- * Renders a component inside a real store (every module's slices and sagas), the locale and the
- * hover-hint providers, so a test drives the same wiring the page does.
+ * Renders a component inside a real store (every module's slices and sagas), the guard, the locale
+ * and the hover-hint providers, so a test drives the same wiring the page does.
  */
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { Provider } from "react-redux";
 import { DwellHintProvider } from "@/components/dwellhint";
+import { GuardProvider } from "@/modules/guard/context";
 import { LocaleProvider } from "@/modules/i18n";
 import { createStore, type AppStore } from "@/store/configureStore";
 
@@ -21,9 +22,11 @@ export const renderWithStore = (
   store,
   ...render(
     <Provider store={store}>
-      <LocaleProvider>
-        <DwellHintProvider>{element}</DwellHintProvider>
-      </LocaleProvider>
+      <GuardProvider>
+        <LocaleProvider>
+          <DwellHintProvider>{element}</DwellHintProvider>
+        </LocaleProvider>
+      </GuardProvider>
     </Provider>,
   ),
 });

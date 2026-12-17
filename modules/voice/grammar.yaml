@@ -113,7 +113,92 @@ answers:
 # verbs that start such a phrase, and the words around the name that carry nothing.
 clickVerbs:
   [click, click on, press, tap, tap on, hit, push, choose, pick, select]
-controlWords: [the, button, tab, switch, icon, link, chip, on, a]
+controlWords:
+  [
+    the,
+    button,
+    tab,
+    switch,
+    icon,
+    link,
+    chip,
+    on,
+    a,
+    header,
+    column,
+    indicator,
+    block,
+    period,
+    step,
+  ]
+
+# Verbs that point at controls of one kind only: `roles` (the id's role), `states` (one of the
+# control's states); `action: focus` puts the cursor in the control instead of clicking it.
+pointing:
+  focus:
+    verbs:
+      [
+        focus,
+        focus on,
+        put the cursor in,
+        put the cursor into,
+        click into,
+        click in,
+        go to the,
+      ]
+    roles: [textbox, searchbox, combobox]
+    action: focus
+  fold:
+    verbs: [fold, unfold, collapse, expand, open up, close up]
+    states: [expanded, collapsed]
+    action: activate
+  show:
+    verbs: [show, show me, open, go to, switch to]
+    roles: [tab]
+    action: activate
+
+# Words that name a text field in general ("focus the report editor"): with an area's name they
+# reach the area's one field.
+fieldWords: [field, box, editor, input, text, area]
+
+# Key glyphs in the names of controls, as they are said ("click shift").
+glyphs:
+  "⇧": shift
+  "⌘": command
+  "⌥": option
+  "⌃": control
+  "↵": enter
+  "⏎": enter
+  "⌫": backspace
+  "⎋": escape
+  "⇥": tab
+
+# Words that say nothing about which command is meant: left out when an utterance is read for its
+# meaning, and when phrases close to an utterance nothing was made of are looked for.
+plainWords:
+  [
+    a,
+    an,
+    the,
+    this,
+    that,
+    it,
+    to,
+    into,
+    in,
+    on,
+    onto,
+    of,
+    for,
+    as,
+    at,
+    with,
+    my,
+    me,
+    is,
+    be,
+    again,
+  ]
 
 # Words that take back what was just said and put new words in their place, in one phrase ("open
 # case five, no, six"; "slice twelve, I mean fourteen"): the words after the marker replace as many
@@ -154,6 +239,27 @@ fillers:
       also,
     ]
   trailing: [please, now, for me, thanks, thank you, right now]
+
+# Free wording, when no phrase matched as written: the one command whose phrase every word of is
+# said in any order, synonyms read as their first word (enter, insert, paste → add), with at most
+# `extraWords` words said besides (plain words never count).
+meaning:
+  extraWords: 0
+  synonyms:
+    add:
+      [enter, insert, put, paste, attach, include, place, drop, append, stick]
+    show: [open, display, pull up, bring up, view, reveal, see, bring]
+    hide: [close, dismiss, exit, leave, quit, shut, get rid of]
+    remove: [delete, erase]
+    image: [picture, frame, snapshot]
+    turn on: [enable, switch on, activate]
+    turn off: [disable, switch off, deactivate]
+    bigger: [larger, wider, increase, grow]
+    smaller: [narrower, decrease, shrink, reduce]
+    worklist: [work list, case list, list of cases, queue]
+    settings: [preferences, options]
+    stats: [statistics, analytics]
+    sign: [finalize, finalise]
 
 # Words that join the commands of one utterance ("open the next case, then go to slice 12").
 # Commas join too. Longer joiners are tried first.
@@ -487,6 +593,7 @@ commands:
       "search {query}",
       "look up {query}",
       "filter by {query}",
+      "(enter|type|write) {query} (into|in) the (search|search box|search field|search bar)",
     ]
   worklist.clearSearch:
     [
@@ -632,6 +739,12 @@ commands:
       mark this as a key image,
       add it to the report,
       capture this image,
+      "(add|enter|insert|put|paste|attach|drop|include|place|send|save|capture|take) [a|the|this|that|another|one more] [current] key (image|slice|frame|picture) [to the report|into the report|in the report|onto the report|to report|into report|in report]",
+      "(add|enter|insert|put|paste|attach|drop|include|place|send) [a|the|this|that|the current|this current] (image|slice|frame|picture|view) (to|into|in|onto) [the] report",
+      "(add|enter|insert|put|paste|attach|drop|include|place|send) (it|this|that) (to|into|in|onto) [the] report",
+      "(add|enter|insert|put|attach|include|save|mark) (it|this|that|this image|this slice|the current image|the current slice) as [a] key image",
+      "(make|mark) (it|this|that|this image|this slice) [a] key image",
+      "key image (this|it|this one|that) [please]",
     ]
   viewer.reset:
     [
@@ -690,6 +803,13 @@ commands:
   report.heading.section: [section heading, make it a heading, heading]
   report.heading.subsection: [subsection heading, subheading]
   report.clearFormatting: [clear formatting, plain text, remove formatting]
+  report.text.insert:
+    [
+      "write down {text}",
+      "type the words {text}",
+      "insert the text {text}",
+      "(add|put) the words {text}",
+    ]
   report.conclusion:
     [
       generate conclusion,
@@ -989,6 +1109,7 @@ commands:
       list the commands,
       what are the commands,
       how do i use voice,
+      "(close|hide|dismiss|show|open) [the] (help|what you can say|what i can say|list of commands)",
     ]
   commands.palette: [show all commands, command palette, open the palette]
   settings.open: [settings, open settings, show settings, preferences]
@@ -999,6 +1120,8 @@ commands:
       leave settings,
       exit settings,
       back to work,
+      "(leave|close|exit|quit|hide) [the] (stats|statistics)",
+      back from the stats,
     ]
   settings.profile:
     [
@@ -1175,6 +1298,9 @@ commands:
       "open {section} stats",
       "stats for {section}",
       "show {section} in stats",
+      "show my {section}",
+      "show me my {section}",
+      "my {section}",
     ]
   stats.range:
     [

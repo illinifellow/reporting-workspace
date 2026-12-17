@@ -1,6 +1,7 @@
 /**
- * The outbox module's config: retry timing, the connectivity probe, the cross-tab lock and the
- * service worker's cache rules.
+ * The outbox module's config: retry timing, the connectivity probe, the cross-tab lock, which writes
+ * are background (dropped on refusal) and which ask before a discard, and the service worker's cache
+ * rules.
  */
 import { z } from "zod";
 import { parseConfig } from "@/config";
@@ -21,6 +22,8 @@ export const OUTBOX_CONFIG = parseConfig(
       lockName: z.string().min(1),
       channelName: z.string().min(1),
       signatureKind: z.string().min(1),
+      backgroundKinds: z.array(z.string().min(1)),
+      confirmDiscardKinds: z.array(z.string().min(1)),
       serviceWorker: z
         .object({
           scriptUrl: z.string().startsWith("/"),
@@ -44,3 +47,17 @@ export const OUTBOX_CONFIG = parseConfig(
 
 /** The config's shape. */
 export type OutboxConfig = typeof OUTBOX_CONFIG;
+
+/**
+ * @param kind - A write's kind.
+ * @returns `true` for a write the client makes on its own (`backgroundKinds`).
+ */
+export const isBackgroundKind = (kind: string): boolean =>
+  OUTBOX_CONFIG.backgroundKinds.includes(kind);
+
+/**
+ * @param kind - A write's kind.
+ * @returns `true` when discarding it loses the reader's work (`confirmDiscardKinds`).
+ */
+export const isConfirmDiscardKind = (kind: string): boolean =>
+  OUTBOX_CONFIG.confirmDiscardKinds.includes(kind);

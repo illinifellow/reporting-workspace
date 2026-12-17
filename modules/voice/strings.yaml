@@ -122,7 +122,9 @@ en:
     receivedAt: arrival
     keyImagesCount: key images
   notUnderstood:
-    title: We didn't understand this.
+    unclear: We didn't understand this.
+    unreachable: This needs the assistant, which could not be reached just now. Please say it again in a moment.
+    nothingToUndo: There is nothing voice can take back.
     try: "Try saying:"
   help:
     title: What you can say

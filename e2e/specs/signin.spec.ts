@@ -56,7 +56,7 @@ for (const [index, role] of ROLES.entries())
     const page = await context.newPage();
     await page.goto("/login");
     await page.getByLabel("Password").fill(passwordOf(role));
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
     await expect(
       page.getByRole("button", { name: `John Doe · ${role}` }),
     ).toBeVisible({ timeout: E2E_CONFIG.timeouts.navigation });
@@ -74,7 +74,7 @@ test.describe("refusals", () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/login/);
     await page.getByLabel("Password").fill("not-the-password");
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText(
       "That password is not correct. Please check it and try again.",
     );
@@ -100,12 +100,12 @@ test.describe("refusals", () => {
       last = await api.trySignIn("still-not-the-password", address);
     expect(last.status).toBe(401);
     expect(Number(last.retryAfter)).toBeGreaterThan(0);
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText(
       /Too many attempts\. Please wait \d+ seconds before trying again\./,
     );
     await page.getByLabel("Password").fill("one-more-guess");
-    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeDisabled();
     await context.close();
   });
 });

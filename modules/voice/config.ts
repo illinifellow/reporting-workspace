@@ -31,6 +31,13 @@ export const VOICE_CONFIG = parseConfig(
         .strict(),
       defaultMode: z.enum(VOICE_MODES),
       sessionGapMinutes: z.number().positive(),
+      sessionWaitMs: z.number().int().positive(),
+      claims: z
+        .object({
+          key: z.string().min(1),
+          keep: z.number().int().positive(),
+        })
+        .strict(),
       focusHighlightMs: z.number().int().positive(),
       cueMs: z.number().int().positive(),
       planner: z

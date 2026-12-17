@@ -57,6 +57,13 @@ export const REPORT_CONFIG = parseConfig(
         })
         .strict(),
       historySketchRows: z.number().int().positive(),
+      autoCheck: z
+        .object({
+          enabled: z.boolean(),
+          idleMs: z.number().int().positive(),
+          backoffMs: z.number().int().positive(),
+        })
+        .strict(),
       bionic: z
         .object({
           headShare: z.number().gt(0).lt(1),

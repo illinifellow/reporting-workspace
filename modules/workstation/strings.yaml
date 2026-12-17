@@ -56,13 +56,19 @@ en:
       returnPane: Return to the workspace
     menu: More actions for {pane}
     avatarHint: "{name} · {role}"
+    attention:
+      checkFindings: The background check found something in the report. Open the report to see it.
   welcome:
     wordmark: Reporting Workspace
     greetingMorning: "Good morning, {name}"
     greetingAfternoon: "Good afternoon, {name}"
     greetingEvening: "Good evening, {name}"
     prompt: Pick a case from the worklist to start
+    casePrompt: The case of {patient} ({study}) is open, and its panes are hidden
+    casePromptUnnamed: A case is open, and its panes are hidden
     shortcutsTitle: Shortcuts
+    missingTitle: This case doesn't exist, or you don't have access to it
+    missingMessage: The link may be incomplete, or the case may be assigned to someone else. Your worklist is right here.
   placeholders:
     viewer:
       title: The viewer is not connected yet
@@ -88,34 +94,56 @@ en:
     waiting: "{count, plural, one {# change is} other {# changes are}} waiting to be sent"
     failed: "We couldn't send {count, plural, one {# change} other {# changes}}"
     offline: You're offline. Your changes are kept on this computer and sent when the connection returns.
-    retryNow: Retry now
-    retryHint: Send every waiting change again now
+    retryNow: Send now
+    retryHint: Send every waiting change now.
+    retryAll: Retry all
+    retryAllHint: Send every change the server didn't accept again now.
+    discardRefused: Discard all refused
+    discardRefusedHint: Remove every change the server didn't accept from this computer.
     close: Close
     entry: "{what} · {subject}"
-    entryMeta: "Made at {time} · tried {attempts, plural, one {# time} other {# times}}"
+    madeToday: "made today at {time}"
+    madeOn: "made {day} at {time}"
+    attempts: "tried {attempts, plural, one {# time} other {# times}}"
+    retry: Retry
+    retryOneHint: Send this change again now.
     discard: Discard
     discardHint: Remove this change from this computer. It will not be sent.
+    openCase: Open the case
+    keep: Keep it
+    confirmTitle: Discard this change?
     kinds:
       report.version: Report text
       report.keyImage: Key image
       report.sign: Signature
-      report.reopen: Reopen
+      report.reopen: Reopening
       settings.state: Settings
       tracker.intervals: Reading time
+    # A number the change carries, after its case.
+    details:
+      tracker.intervals: "{minutes} min of reading"
+    # What a discard loses, asked before discarding a change of these kinds.
+    consequences:
+      report.version: The report text you wrote {made} will not reach the server, and it can't be brought back.
+      report.sign: Your signature will not reach the server, and the report stays unsigned until you sign it again.
+      report.keyImage: This key image will not reach the server, and the report will be sent without it.
+      report.reopen: The report will not be reopened on the server and stays signed.
     states:
       waiting: Waiting to be sent
       sending: Sending…
       failed: Not accepted by the server
     reasons:
-      network: The server could not be reached.
-      status5xx: The server ran into a problem. We'll keep trying.
-      status4xx: The server refused this change.
+      network: The server could not be reached. We'll send it as soon as the connection is back.
+      status5xx: The server ran into a problem. We'll keep trying on our own.
+      status4xx: The server didn't accept this change. You can retry it, or discard it if it's no longer needed.
       REPORT_VERSION_CONFLICT: The report was changed in another window. Open the case to choose which text to keep.
       SIGN_HASH_MISMATCH: The report changed after it was signed. Open the case and sign it again.
-      REPORT_LOCKED: The report is already signed.
-      REPORT_VALIDATION_FAILED: The report doesn't pass the sign checks yet. Open the case to see them.
-      HOLD_EXPIRED: The hold had already ended.
-      VALIDATION_FAILED: The server couldn't read this change.
-      UNKNOWN_KEY_IMAGE: A key image of the report hasn't reached the server yet.
+      REPORT_LOCKED: The report is already signed, so this change can't be applied. You can discard it.
+      REPORT_VALIDATION_FAILED: The report doesn't pass the sign checks yet. Open the case to see what needs attention.
+      HOLD_EXPIRED: The time to change your mind after signing had already ended. You can discard this change.
+      VALIDATION_FAILED: The server couldn't read this change, so retrying won't help. You can discard it.
+      UNKNOWN_KEY_IMAGE: A key image of the report hasn't reached the server yet. Retry once it has been sent.
+      NOT_FOUND: This case is no longer on the server. You can discard this change.
+      CASE_FORBIDDEN: This case is now assigned to someone else. You can discard this change.
   window:
     returnPane: Return to the workspace

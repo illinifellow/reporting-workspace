@@ -18,6 +18,21 @@
     gap: var(--iconButtonGap);
   }
 
+  /* The automatic review's quiet status beside the helpers; while it runs it takes the accent. */
+  .auto {
+    margin-left: var(--s2);
+    color: var(--secondaryTextColor);
+    font-size: var(--textCaption);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &[data-status="running"] {
+      color: var(--accentColor);
+    }
+  }
+
   .sign {
     display: flex;
     align-items: center;

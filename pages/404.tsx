@@ -1,6 +1,6 @@
 /**
- * `/404`: the page for an address the workspace does not have. Says so on the error plate and opens
- * the workspace by itself after the configured seconds.
+ * `/404`: the page for an address the workspace does not have. Says so calmly, large numeral and
+ * wordmark on the ground, with the way into the workspace.
  */
 import { resolveErrorStrings } from "@/modules/error";
 import { ErrorScreen } from "@/modules/error/screen";
@@ -12,7 +12,7 @@ const NotFoundPage = () => {
   const strings = useStrings(resolveErrorStrings).screen;
   return (
     <ErrorScreen
-      redirect
+      code={"404"}
       heading={strings.notFoundHeading}
       message={strings.notFoundMessage}
       actionLabel={strings.home}

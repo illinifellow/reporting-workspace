@@ -346,13 +346,30 @@ export const judge = (
 ): { passed: boolean; why: string } => {
   const fixture = fixtureOf(item.screen);
   const lists = [item.expect, ...(item.alt ?? [])];
+  // A click on a control marked with a command runs that command: either form is the same step.
+  const controls = sourcesOf(fixture).controls?.() ?? [];
+  const asCommand = (step: PlannedStep): PlannedStep => {
+    const control =
+      step.commandId === "ui.activate"
+        ? controls.find(
+            (candidate) =>
+              candidate.id === (step.args as { id?: unknown } | undefined)?.id,
+          )
+        : undefined;
+    return control?.command
+      ? { commandId: control.command, args: { ...(control.args ?? {}) } }
+      : step;
+  };
   // Opening Settings or Stats (or one of their sections) before changing what they show is
   // accepted: it shows the reader what changed.
-  const shown = steps.findIndex((step) => !NAVIGATION.test(step.commandId));
-  const trimmed = shown > 0 ? steps.slice(shown) : steps;
+  const resolved = steps.map(asCommand);
+  const shown = resolved.findIndex((step) => !NAVIGATION.test(step.commandId));
+  const trimmed = shown > 0 ? resolved.slice(shown) : resolved;
   const matched = lists.some(
     (list) =>
-      stepsMatch(list, steps, fixture) || stepsMatch(list, trimmed, fixture),
+      stepsMatch(list, steps, fixture) ||
+      stepsMatch(list, resolved, fixture) ||
+      stepsMatch(list, trimmed, fixture),
   );
   const restOk = item.rest ? Boolean(rest) : true;
   const passed = matched && restOk && !question;

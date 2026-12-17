@@ -456,11 +456,11 @@ export interface DockPanelDescriptor {
    */
   notice?: PaneVeilNotice;
   /**
-   * An opaque token for what the pane currently shows. When it changes while the pane is
-   * minified, the rail's background pulses until the pane is restored. The host decides
-   * what counts as a change; absent means the pane never asks for attention.
+   * Whether the pane asks the reader to look at it. While the pane is minified its rail's
+   * background pulses; an open pane shows nothing. The host decides when and clears it;
+   * absent means no request.
    */
-  revision?: string;
+  attention?: boolean;
   /**
    * The colour of the pulse glow, supplied by the consumer as any CSS colour (a
    * literal or a `var(--…)` reference). Sets the `--panePulseColor` hook the overlay

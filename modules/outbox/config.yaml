@@ -14,6 +14,17 @@ lockName: reporting-workspace.outbox
 channelName: reporting-workspace.outbox
 # The write kind whose arrival the "back online" notice names as the reader's signature.
 signatureKind: report.sign
+# Writes the client makes on its own, which the reader can neither fix nor redo (reading time). The
+# server refusing one as invalid (any 4xx but 401) drops it from the journal with a log line instead
+# of a red notice; a network or server fault retries it like any other write.
+backgroundKinds:
+  - tracker.intervals
+# Writes whose discard loses the reader's work: the sync centre asks before discarding one.
+confirmDiscardKinds:
+  - report.version
+  - report.sign
+  - report.keyImage
+  - report.reopen
 
 # The service worker keeps the app shell (pages, scripts, styles, fonts) for opening offline. It
 # never stores answers under the bypass prefixes: API answers live in the journal or nowhere.

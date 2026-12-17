@@ -131,6 +131,40 @@ describe("outbound journal", () => {
     expect(sent).toEqual(["/api/case-a/version", "/api/case-a/sign"]);
   });
 
+  it("drops reading time the server refuses as invalid, lets its lane go on, and retries it after a server fault", async () => {
+    // Was reported: a refused reading-time write showed a red notice and held two more behind it.
+    await appendWrite(
+      write("tracker.intervals", "tracker.intervals"),
+      database,
+    );
+    await appendWrite(
+      write("tracker.intervals", "tracker.intervals"),
+      database,
+    );
+    const events: DrainEvent[] = [];
+    let first = true;
+    await pass(() => {
+      if (!first) return "ok";
+      first = false;
+      return refuse(422, "VALIDATION_FAILED");
+    }, events);
+    expect(events.map((event) => event.type)).toEqual([
+      "sending",
+      "abandoned",
+      "sending",
+      "sent",
+    ]);
+    expect(await listRows(database)).toEqual([]);
+    await appendWrite(
+      write("tracker.intervals", "tracker.intervals"),
+      database,
+    );
+    await pass(() => refuse(503));
+    expect((await listRows(database)).map((row) => row.state)).toEqual([
+      "waiting",
+    ]);
+  });
+
   it("keeps every write when the network goes, and sends them in order once it returns", async () => {
     await appendWrite(write("case-a", "version"), database);
     await appendWrite(write("case-a", "sign"), database);

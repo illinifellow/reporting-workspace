@@ -44,7 +44,7 @@ In development every store change is written to the console with the whole state
 - **`workstation`** — the shell: side bar, dock host, welcome screen, sync centre, status bar mount, pane registry
 - **`dock`** — the dock engine: layout tree, measuring, resizing, drag and drop, folding, motion
 - **`worklist`** — case list in batches by keyset cursor, tabs, search, sort, cards or table, keyboard cursor
-- **`case`** — which case is open; `case/OPENED` is the signal every consumer listens to; `/case/<id>` routing
+- **`case`** — which case is open; `case/OPENED` is the signal every consumer listens to; `/cases/<id>` routing
 - **`patient`** — the patient sheet under the open case
 - **`viewer`** — the embedded OHIF viewer as one impersonal component
 - **`ohifext`** — the workspace's OHIF extension and the bridge between OHIF and the store

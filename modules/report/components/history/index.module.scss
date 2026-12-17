@@ -1,28 +1,21 @@
 /*
- * The History panel: session rows (a chevron opens a session into its saves), the picked row lit,
- * Restore pinned at the bottom while a version is on view.
+ * The History panel's own parts on top of the shared side panel rows: a chevron column opening a
+ * session into its saves, the time in mono, the kind label, the diff counts (added green, removed
+ * red), the Current / On view mark, Restore pinned at the bottom while a version is on view.
  */
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-}
-
-.empty {
-  margin: 0;
-  color: var(--mutedTextColor);
-  font-size: var(--textMeta);
-}
-
 .session {
   display: flex;
   flex-direction: column;
-  gap: var(--s1);
+  gap: var(--u);
 
   .sessionHead {
     display: flex;
-    align-items: flex-start;
-    gap: var(--s1);
+    align-items: center;
+    gap: var(--u);
+
+    > button:last-child {
+      flex: 1;
+    }
   }
 
   .chevronSpace {
@@ -33,90 +26,91 @@
   .versions {
     display: flex;
     flex-direction: column;
-    gap: var(--s1);
+    gap: var(--u);
     padding-left: calc(var(--u) * 15);
   }
 }
 
-/* A session row's sketch: the row's padding and its two lines (time, summary), a line tall each. */
+/* A session row's sketch: one line, as tall as a row. */
 .sketchRow {
   display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  gap: 2px;
+  align-items: center;
+  gap: var(--s2);
   flex: 1;
-  height: calc(var(--textMeta) * var(--lineHeight) * 2 + 2px + var(--s2) * 2);
-  padding: var(--s2) var(--s3);
+  height: calc(var(--textMeta) * var(--lineHeight) + var(--s1) * 2);
+  padding: var(--s1) var(--s2);
   box-sizing: border-box;
 
   .sketchTime {
-    --skeletonWidth: 40%;
+    --skeletonWidth: 20%;
     --skeletonHeight: var(--textMeta);
   }
 
   .sketchSummary {
-    --skeletonWidth: 75%;
+    --skeletonWidth: 45%;
     --skeletonHeight: var(--textMeta);
   }
 }
 
-.row {
+.time {
+  flex: none;
+  font-family: var(--monoFont);
+  font-weight: 600;
+  letter-spacing: var(--monoTracking);
+  word-spacing: var(--monoWordSpacing);
+}
+
+.kind {
+  flex: none;
+  color: var(--secondaryTextColor);
+  font-weight: 500;
+
+  &[data-kind="signed"] {
+    color: var(--accentColor);
+  }
+
+  &[data-kind="conflict"] {
+    color: var(--warnColor);
+  }
+}
+
+.stats {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: var(--s1);
   flex: 1;
   min-width: 0;
-  padding: var(--s2) var(--s3);
-  border: none;
-  border-radius: var(--radiusControl);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 
-  &:hover {
-    background: var(--hoverColor);
+  .added {
+    color: var(--infoColor);
   }
 
-  &[data-selected] {
-    background: var(--fieldColor);
+  .removed {
+    color: var(--errorColor);
   }
 
-  .rowTitle {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    font-weight: 600;
-  }
-
-  .time {
-    font-family: var(--monoFont);
-    letter-spacing: var(--monoTracking);
-    word-spacing: var(--monoWordSpacing);
-    font-size: var(--textMeta);
-  }
-
-  .kind {
-    color: var(--secondaryTextColor);
-    font-size: var(--textMeta);
-    font-weight: 500;
-
-    &[data-kind="signed"] {
-      color: var(--accentColor);
-    }
-
-    &[data-kind="conflict"] {
-      color: var(--warnColor);
-    }
-  }
-
-  .summary {
+  .images {
     overflow: hidden;
     color: var(--mutedTextColor);
-    font-size: var(--textMeta);
     text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+}
+
+.mark {
+  flex: none;
+  padding: 0 var(--s1);
+  border-radius: var(--radiusSmall);
+  font-weight: 600;
+
+  &[data-mark="current"] {
+    color: var(--accentSoftColor);
+  }
+
+  &[data-mark="shown"] {
+    background: var(--warnSurfaceColor);
+    color: var(--warnColor);
   }
 }
 

@@ -1,17 +1,23 @@
 /**
- * @file guard module — the one place an access decision is made. Commands, settings rows, sagas and
+ * @file guard module — the ONLY place an access decision is made. Commands, settings rows, sagas and
  * the server's routes and services ask {@link createGuard}; the decision itself is data in
  * `modules/guard/config.yaml`, evaluated by `modules/guard/config`.
  *
- * ROLE decides whether a user may act at all; STATUS decides whether the case lets the act run now.
- * Components and selectors take the guard from {@link selectGuard}, the server builds it from the
- * session's role; both read the same rules.
+ * THE LAW: ROLE decides whether a user may act at all, STATUS decides whether the case lets the act
+ * run now. Either "no" leaves the control in place, disabled, its title saying why. Rules know
+ * nothing about requests in flight.
+ *
+ * ONE ENTRY POINT, {@link createGuard}: components take it from `useGuard()`
+ * (`modules/guard/context`), sagas and selectors from {@link selectGuard}, the server builds it from
+ * the session's role; all of them read the same rules.
  */
 import { createSelector } from "@reduxjs/toolkit";
 import {
   evaluateGuardRule,
   GUARDS_DOCUMENT,
   parseGuardsConfig,
+  holdsGuardCondition,
+  type Condition,
   type GuardState,
 } from "@/modules/guard/config";
 import type { RootState } from "@/store/state";
@@ -26,15 +32,17 @@ export const ROLE_RULES = [
   "settings.own",
   "stats.own",
   "demo.reset",
-  "api.docs",
-  "diagnostics",
 ] as const;
 
 /** A role rule. */
 export type RoleRule = (typeof ROLE_RULES)[number];
 
 /** Rules that read the case's state. */
-export const STATE_RULES = ["report.edit", "report.reopen"] as const;
+export const STATE_RULES = [
+  "report.edit",
+  "report.reopen",
+  "report.leaveAsksSign",
+] as const;
 
 /**
  * Every rule the code asks. `modules/guard/config.yaml` must declare each exactly once; add the
@@ -71,6 +79,19 @@ export const createGuard =
   (role?: string | null): Guard =>
   (type, state) =>
     evaluateGuardRule(GUARDS_CONFIG[type], { state, role });
+
+/**
+ * Answers a condition another config states in the rules' `when` syntax (read with
+ * `readGuardCondition`), for a case.
+ *
+ * @param condition - The condition.
+ * @param state - The case's state; absent reads every field as unset.
+ * @returns Whether it holds.
+ */
+export const isGuardConditionMet = (
+  condition: Condition,
+  state?: Partial<GuardState> | null,
+): boolean => holdsGuardCondition(condition, state ?? {});
 
 /**
  * The guard for code with no user at hand (the server's services, state-only selectors): every

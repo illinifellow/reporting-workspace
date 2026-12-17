@@ -20,6 +20,17 @@ endOfSpeech:
 # Mode a session starts in when the reader has not chosen one in Settings → Voice.
 defaultMode: command
 
+# Phrases already carried out, kept by every window of this computer so a phrase runs once (a
+# phrase delivered again, mirrored from another window or replayed after a reload is dropped):
+# the storage key and how many of the newest phrase ids are kept.
+claims:
+  key: reporting-workspace.voice.claimed
+  keep: 200
+
+# Longest wait, ms, for the voice log of a case a phrase opened, so the phrase shows in that case's
+# log however slowly the case loads.
+sessionWaitMs: 15000
+
 # A new log session starts when the open case changes, or after this long without an utterance.
 sessionGapMinutes: 30
 

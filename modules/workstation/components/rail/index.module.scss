@@ -210,7 +210,7 @@
     }
   }
 
-  /* A status mark on the glyph's top-right (the Sync item): a small ring turning while work is in
+  /* A status mark on the glyph's top-right (the Sync item, a closed pane asking for attention): a small ring turning while work is in
      flight, else a dot in the state's colour (green when all is saved). It fades between states. */
   .mark {
     --railMarkSize: 7px;

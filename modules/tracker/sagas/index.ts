@@ -82,6 +82,15 @@ export const queueIntervals = async (
       kind: READING_INTERVALS_LANE,
       caseId: batch[0].caseId,
       epoch: null,
+      detail: {
+        minutes: Math.max(
+          1,
+          Math.round(
+            batch.reduce((total, interval) => total + interval.activeMs, 0) /
+              60_000,
+          ),
+        ),
+      },
       request: {
         path: READING_INTERVALS_PATH,
         method: "POST",

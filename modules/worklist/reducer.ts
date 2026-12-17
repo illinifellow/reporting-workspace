@@ -301,6 +301,8 @@ export const worklistSlice = createSlice({
     },
     /** Opens the first unread case in the worklist's sort, loaded or not (the saga asks the server). */
     OPEN_FIRST_UNREAD: () => undefined,
+    /** Leaves a missing case's address for the workspace, the worklist on screen (the saga does it). */
+    BACK_TO_LIST: () => undefined,
     /** Keeps a case read outside a list (the first unread case), so it can be named and opened. */
     CASE_RECEIVED: (state, action: PayloadAction<WorklistCase>) => {
       state.data.cases[action.payload.id] = action.payload;

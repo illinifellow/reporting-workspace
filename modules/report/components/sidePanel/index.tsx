@@ -3,6 +3,11 @@
  * edge like a tab, its top-right and bottom-right corners drawn outside as concave fillets that blend
  * into the pane edge; the left corners are plainly rounded. A narrow report pane lays it over the
  * text. Impersonal: title, close label and content come from the caller.
+ *
+ * Every panel lays its content out with the same parts, so History and Checks read as one family:
+ * {@link SidePanelGroup} (a titled group of rows), {@link SidePanelEmpty} (the muted empty line) and
+ * the row classes of {@link SIDE_PANEL_ROW} (`row` with `data-current`, `data-selected`,
+ * `data-tone="error"`; `rowLine`, `rowTitle`, `rowMeta`, `rowBody` inside).
  */
 import type { ReactNode } from "react";
 import { LuX } from "react-icons/lu";
@@ -54,6 +59,42 @@ export const SidePanel = ({
     </Scroller>
     {footer ? <div className={styles.footer}>{footer}</div> : null}
   </aside>
+);
+
+/** Class names of a side panel row and its parts (see the stylesheet for the states). */
+export const SIDE_PANEL_ROW = {
+  list: styles.list,
+  row: styles.row,
+  rowLine: styles.rowLine,
+  rowTitle: styles.rowTitle,
+  rowMeta: styles.rowMeta,
+  rowBody: styles.rowBody,
+} as const;
+
+/**
+ * @param props.title - The group's title, or omitted for none (a lone group carries no heading).
+ * @param props.children - Its rows.
+ * @returns A group of rows.
+ */
+export const SidePanelGroup = ({
+  title,
+  children,
+}: {
+  title?: string;
+  children: ReactNode;
+}) => (
+  <section className={styles.group}>
+    {title ? <h3 className={styles.groupTitle}>{title}</h3> : null}
+    {children}
+  </section>
+);
+
+/**
+ * @param props.children - What the panel says when it has nothing to list.
+ * @returns The muted empty line.
+ */
+export const SidePanelEmpty = ({ children }: { children: ReactNode }) => (
+  <p className={styles.empty}>{children}</p>
 );
 
 export default SidePanel;

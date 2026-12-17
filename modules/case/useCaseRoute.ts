@@ -1,6 +1,6 @@
 /**
  * @file case/useCaseRoute — keeps the address bar and the open case in step: opening a case puts
- * `/case/<id>` in the address (one history entry per case, so back and forward walk the cases),
+ * `/cases/<id>` in the address (one history entry per case, so back and forward walk the cases),
  * and an address typed, bookmarked or reached by back/forward opens its case; `/` closes it.
  * Used by the workspace page only; a pane in its own window follows the case over the window
  * channel and keeps its own address.
@@ -9,13 +9,14 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { caseActions } from "@/modules/case/reducer";
-import { selectOpenCaseId } from "@/modules/case/selectors";
-import { HOME_PATH } from "@/modules/routes";
+import {
+  selectMissingCaseId,
+  selectOpenCaseId,
+} from "@/modules/case/selectors";
+import { CASE_PATH, HOME_PATH } from "@/modules/routes";
 import { worklistActions } from "@/modules/worklist/reducer";
 
-/** The address prefix of an open case. */
-const CASE_PATH = "/case/";
-/** The query key the rewrite (`/case/<id>` onto the workspace page) puts the case id under. */
+/** The query key the rewrite (`/cases/<id>` onto the workspace page) puts the case id under. */
 const CASE_QUERY = "case";
 
 /**
@@ -23,7 +24,7 @@ const CASE_QUERY = "case";
  * @returns The address that shows it.
  */
 export const casePath = (id: string | null): string =>
-  id ? `${CASE_PATH}${encodeURIComponent(id)}` : HOME_PATH;
+  id ? `${CASE_PATH}/${encodeURIComponent(id)}` : HOME_PATH;
 
 /**
  * Binds the open case to the address. The address wins when it changes (load, back, forward);
@@ -32,7 +33,10 @@ export const casePath = (id: string | null): string =>
 export const useCaseRoute = (): void => {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const openCaseId = useAppSelector(selectOpenCaseId);
+  // A missing case keeps its address, so the reader sees what was asked for until leaving it.
+  const openId = useAppSelector(selectOpenCaseId);
+  const missingId = useAppSelector(selectMissingCaseId);
+  const openCaseId = openId ?? missingId;
   const routeId =
     typeof router.query[CASE_QUERY] === "string"
       ? router.query[CASE_QUERY]

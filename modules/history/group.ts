@@ -41,6 +41,15 @@ export const groupSessions = (
       last.stats = {
         words: last.stats.words,
         charsDelta: last.stats.charsDelta + version.stats.charsDelta,
+        ...(last.stats.wordsAdded !== undefined &&
+        version.stats.wordsAdded !== undefined
+          ? {
+              wordsAdded: last.stats.wordsAdded + version.stats.wordsAdded,
+              wordsRemoved:
+                (last.stats.wordsRemoved ?? 0) +
+                (version.stats.wordsRemoved ?? 0),
+            }
+          : {}),
         keyImagesAdded:
           last.stats.keyImagesAdded + version.stats.keyImagesAdded,
         keyImagesRemoved:

@@ -1,5 +1,5 @@
 /**
- * API documentation routes, behind the `api.docs` capability:
+ * API documentation routes, open to every signed-in user whatever the role:
  * - `GET /api/openapi.json` — the OpenAPI document;
  * - `GET /api/docs` — Swagger UI page;
  * - `GET /api/docs/{asset}` — its script, stylesheet and start-up script, same origin (the CSP allows
@@ -40,7 +40,7 @@ export const openApiRoute = defineRoute({
   path: "/api/openapi.json",
   summary: "The OpenAPI document of this API.",
   tags: ["docs"],
-  access: { kind: "session", capability: "api.docs" },
+  access: { kind: "session", capability: null },
   rateLimit: { routeClass: "read", by: "user" },
   responses: {
     200: {
@@ -63,7 +63,7 @@ export const docsPageRoute = defineRoute({
   path: "/api/docs",
   summary: "Interactive API documentation (Swagger UI).",
   tags: ["docs"],
-  access: { kind: "session", capability: "api.docs" },
+  access: { kind: "session", capability: null },
   rateLimit: { routeClass: "read", by: "user" },
   responses: {
     200: { description: "HTML page.", contentType: "text/html" },
@@ -83,7 +83,7 @@ export const docsAssetRoute = defineRoute({
   path: "/api/docs/{asset}",
   summary: "A file of the documentation page.",
   tags: ["docs"],
-  access: { kind: "session", capability: "api.docs" },
+  access: { kind: "session", capability: null },
   params: z
     .object({
       asset: z.enum(["swagger-ui.css", "swagger-ui-bundle.js", "init.js"]),

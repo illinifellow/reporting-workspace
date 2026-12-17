@@ -1,6 +1,7 @@
 /**
- * @file The application's route declarations: the workspace home, the sign-in page and the public
- * paths served without a session. The proxy (`proxy.ts`) and the pages read them from
+ * @file The application's route declarations: the workspace home, the sign-in page, the address of
+ * an open case (and its older form, which `next.config.js` redirects) and the public paths served
+ * without a session. The proxy (`proxy.ts`) and the pages read them from
  * `modules/routes/config.yaml`, so a page added to one list is never missing from the other.
  *
  * Depends on nothing but its config: the proxy runs before any page and must not pull the store or
@@ -16,6 +17,8 @@ export const ROUTES_CONFIG = parseConfig(
     .object({
       home: z.string().startsWith("/"),
       login: z.string().startsWith("/"),
+      case: z.string().startsWith("/"),
+      legacyCase: z.string().startsWith("/"),
       public: z.array(z.string().startsWith("/")).min(1),
     })
     .strict(),
@@ -28,6 +31,9 @@ export const HOME_PATH = ROUTES_CONFIG.home;
 
 /** The sign-in page. */
 export const LOGIN_PATH = ROUTES_CONFIG.login;
+
+/** The address prefix of an open case: `<CASE_PATH>/<id>`. */
+export const CASE_PATH = ROUTES_CONFIG.case;
 
 /**
  * Whether a path is served without a session.

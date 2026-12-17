@@ -56,8 +56,12 @@ export const outboxSlice = createSlice({
     KICK: () => undefined,
     /** Every failed or waiting write goes again now (the sync centre's "Retry now"). */
     RETRY_ALL: () => undefined,
+    /** One refused write goes again now (its row's "Retry"). */
+    RETRY: (_state, _action: PayloadAction<{ seq: number }>) => undefined,
     /** The reader gave up on one write. */
     DISCARD: (_state, _action: PayloadAction<{ seq: number }>) => undefined,
+    /** The reader gave up on every refused write ("Discard all refused"). */
+    DISCARD_REFUSED: () => undefined,
     CONNECTION_CHANGED: (state, action: PayloadAction<OutboxConnection>) => {
       state.ui.connection = action.payload;
     },
@@ -96,6 +100,11 @@ export const outboxSlice = createSlice({
     },
     DROPPED: (_state, _action: PayloadAction<{ items: OutboxItem[] }>) =>
       undefined,
+    /** A background write the server refused as invalid left the journal without a notice. */
+    ABANDONED: (
+      _state,
+      _action: PayloadAction<{ item: OutboxItem; error: OutboxFailure }>,
+    ) => undefined,
   },
 });
 

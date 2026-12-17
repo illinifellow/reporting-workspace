@@ -41,6 +41,26 @@ export const VOICE_GRAMMAR = parseConfig(
       selfCorrection: PHRASES,
       clickVerbs: PHRASES,
       controlWords: PHRASES,
+      plainWords: PHRASES,
+      pointing: z.record(
+        z.string().min(1),
+        z
+          .object({
+            verbs: PHRASES,
+            roles: PHRASES.optional(),
+            states: PHRASES.optional(),
+            action: z.enum(["activate", "focus"]),
+          })
+          .strict(),
+      ),
+      fieldWords: PHRASES,
+      meaning: z
+        .object({
+          extraWords: z.number().int().nonnegative(),
+          synonyms: z.record(z.string().min(1), PHRASES),
+        })
+        .strict(),
+      glyphs: z.record(z.string().min(1), z.string().min(1)),
       ordinals: z.record(z.string().min(1), z.number().int().positive()),
       fillers: z.object({ leading: PHRASES, trailing: PHRASES }).strict(),
       separators: PHRASES,

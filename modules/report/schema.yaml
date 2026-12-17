@@ -7,7 +7,7 @@ limits:
   # Nodes of every type, the document node included.
   maxNodes: 5000
   # Characters of text across the whole document, captions included.
-  maxTextLength: 100000
+  maxTextLength: 5000
   # Key image nodes.
   maxKeyImages: 60
   # Characters of one caption.

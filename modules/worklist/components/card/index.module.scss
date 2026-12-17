@@ -19,25 +19,29 @@
     box-shadow var(--durationFast) var(--easeStandard);
 
   &:hover {
-    background: var(--hoverColor);
+    background: var(--caseHoverColor);
   }
 
   &:has(.name:focus-visible) {
     box-shadow: var(--focusRingInset);
   }
 
-  &._open {
-    z-index: 1;
-    background: var(--openCaseColor);
-    box-shadow: var(--sheetCast);
-  }
-
-  &._open._current {
-    box-shadow: var(--focusRingInset), var(--sheetCast);
-  }
-
   &._current {
     box-shadow: var(--focusRingInset);
+  }
+
+  /* The open card and its patient sheet below are one surface: square bottom corners, the sheet's
+     fill, no line between them. */
+  &._open {
+    z-index: 1;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+    background: var(--openCaseColor);
+  }
+
+  &._open._current,
+  &._open:has(.name:focus-visible) {
+    box-shadow: var(--focusRingInsetOpenBottom);
   }
 
   &._sketch {

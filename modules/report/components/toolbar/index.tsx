@@ -12,6 +12,7 @@ import { CommandButton } from "@/modules/command/commandButton";
 import { useCommandViews } from "@/modules/command/useCommand";
 import { useStrings } from "@/modules/i18n";
 import styles from "@/modules/report/components/toolbar/index.module.scss";
+import { isDiffShown } from "@/modules/report/editor/diff";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { resolveReportStrings } from "@/modules/report/strings";
 
@@ -33,6 +34,7 @@ const ACTIVE_RULES: Readonly<Record<string, (editor: Editor) => boolean>> = {
   "report.underline": (editor) => editor.isActive("underline"),
   "report.bulletList": (editor) => editor.isActive("bulletList"),
   "report.orderedList": (editor) => editor.isActive("orderedList"),
+  "report.diff.toggle": (editor) => isDiffShown(editor.state),
 };
 
 /**

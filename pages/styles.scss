@@ -50,9 +50,12 @@
   /* The plate of a pressed or chosen control: the active segment tab, a secondary button. */
   --pressedColor: #2b2b2b;
   --fieldColor: #191919;
-  /* Text. */
-  --textColor: #f5f6f8;
-  --secondaryTextColor: #c3c7cf;
+  /* Text. A touch below pure white: on the graphite ground full white glares and the lines
+     start to shimmer in long reading. */
+  --textColor: #dfe1e5;
+  --secondaryTextColor: #b6bac2;
+  /* The report body, read for minutes at a time: one more step down. */
+  --reportTextColor: #d2d4d9;
   --mutedTextColor: #959aa5;
   /* Status colours: each only with a word beside it. */
   --infoColor: #6fbf8a;
@@ -141,6 +144,7 @@
   --pressedColor: #e6e3dc;
   --fieldColor: #ffffff;
   --textColor: #232120;
+  --reportTextColor: var(--textColor);
   --secondaryTextColor: #55524d;
   --mutedTextColor: #75716a;
   --infoColor: #2f7a4d;
@@ -227,6 +231,12 @@
   --focusRing: 0 0 0 var(--focusRingWidth) var(--focusRingColor);
   /* The same ring drawn inside a box (panes, cards, rows), so it never spills over a neighbour. */
   --focusRingInset: inset 0 0 0 var(--focusRingWidth) var(--focusRingColor);
+  /* The inset ring with its bottom edge left open, for a plate that continues below (the open case
+     joined to its patient sheet). */
+  --focusRingInsetOpenBottom:
+    inset 0 var(--focusRingWidth) 0 0 var(--focusRingColor),
+    inset var(--focusRingWidth) 0 0 0 var(--focusRingColor),
+    inset calc(-1 * var(--focusRingWidth)) 0 0 0 var(--focusRingColor);
   /* The violet tint of a selected item (rail entry, settings section, open case, current row); translucent, so it reads on any surface. */
   --accentTintColor: color-mix(
     in srgb,
@@ -392,19 +402,24 @@
   --chipInset: var(--s3); /* 12 */
   --chipDotSize: 6px;
   /* An open case's patient sheet slides out from under its card: it starts this far up, behind
-     the card, and the card casts this shadow over it. */
+     the card. */
   --sheetTuck: var(--radiusControl);
-  --sheetCast: 0 1px 3px rgb(0 0 0 / 12%);
-  /* The open case's plate (its card or table row), and the patient sheet tucked under it: the same
-     tone a touch darker, so the two read as one plate with a gentle step. Both are opaque: the
-     sheet's tucked top lies behind the card, and a translucent card would let it show through
-     its rounded corners as lighter notches. */
+  /* The open case's plate (its card or table row) and the patient sheet under it: one fill, so the
+     two read as one surface, lit a touch by the accent. Opaque: the sheet's tucked top lies behind
+     the card. */
   --openCaseColor: color-mix(
     in srgb,
     var(--accentSoftColor) 4%,
     var(--cardColor)
   );
-  --openCaseSheetColor: color-mix(in srgb, var(--openCaseColor) 94%, #000000);
+  /* A case card or row under the pointer: a light lift toward the hover fill, calmer than a
+     control's hover, so scanning the list does not flash. */
+  --caseHoverColor: color-mix(in srgb, var(--hoverColor) 45%, var(--cardColor));
+  /* The outline around the open case and its sheet together: an accent hairline and a soft glow,
+     both outside the plate, so they take no room. */
+  --openCaseOutline:
+    0 0 0 1px color-mix(in srgb, var(--accentSoftColor) 24%, transparent),
+    0 0 12px color-mix(in srgb, var(--accentSoftColor) 10%, transparent);
   /* One ladder of stacking layers, every surface ordered by what it is. */
   --layerContent: 1;
   --layerDockPane: 1;

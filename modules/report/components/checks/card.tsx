@@ -5,6 +5,7 @@
 import { LuInfo, LuSparkles, LuTriangleAlert } from "react-icons/lu";
 import Button from "@/components/button";
 import styles from "@/modules/report/components/checks/index.module.scss";
+import { SIDE_PANEL_ROW } from "@/modules/report/components/sidePanel";
 
 /** An action of a card. */
 export interface CheckCardAction {
@@ -55,16 +56,16 @@ export const CheckCard = ({
   const Icon = ICONS[tone];
   return (
     <article
-      className={styles.card}
+      className={`${SIDE_PANEL_ROW.row} ${styles.card}`}
       data-tone={tone}
       data-check-id={id}
-      data-focused={focused || undefined}
+      data-selected={focused || undefined}
     >
-      <h4 className={styles.cardTitle}>
+      <h4 className={SIDE_PANEL_ROW.rowLine}>
         <Icon className={styles.cardIcon} aria-hidden={"true"} />
-        {title}
+        <span className={SIDE_PANEL_ROW.rowTitle}>{title}</span>
       </h4>
-      {body ? <p className={styles.cardBody}>{body}</p> : null}
+      {body ? <p className={SIDE_PANEL_ROW.rowBody}>{body}</p> : null}
       {onShow || primary || dismiss ? (
         <div className={styles.cardActions}>
           {primary ? (

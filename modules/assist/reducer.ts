@@ -25,6 +25,15 @@ export interface AssistSuggestion {
  */
 export type AssistBlock = "offline" | "unavailable" | null;
 
+/** The automatic review's last state: `idle` before any run, then running, done or failed. */
+export interface AutoCheckState {
+  status: "idle" | "running" | "done" | "failed";
+  /** Suggestions the last finished run found. */
+  count: number;
+  /** When the last run finished (ISO time), or `null`. */
+  at: string | null;
+}
+
 /** State of the `assist` slice. */
 export interface AssistState {
   data: {
@@ -36,6 +45,8 @@ export interface AssistState {
   ui: {
     /** Features the server answered 404, 501 or 503 for, so their buttons say so. */
     unavailable: { conclusion: boolean; review: boolean; pdf: boolean };
+    /** The automatic review (see `modules/assist/sagas/autocheck.ts`). */
+    auto: AutoCheckState;
   };
   requests: {
     conclusion: RequestState;
@@ -48,7 +59,10 @@ export interface AssistState {
 /** Initial state. */
 export const ASSIST_INITIAL_STATE: AssistState = {
   data: { caseId: null, suggestions: [], accepted: 0 },
-  ui: { unavailable: { conclusion: false, review: false, pdf: false } },
+  ui: {
+    unavailable: { conclusion: false, review: false, pdf: false },
+    auto: { status: "idle", count: 0, at: null },
+  },
   requests: { conclusion: "idle", review: "idle", pdf: "idle" },
   errors: { conclusion: null, review: null, pdf: null },
 };
@@ -67,6 +81,36 @@ export const assistSlice = createSlice({
       };
       state.requests = { ...ASSIST_INITIAL_STATE.requests };
       state.errors = { ...ASSIST_INITIAL_STATE.errors };
+      state.ui.auto = { ...ASSIST_INITIAL_STATE.ui.auto };
+    },
+    /** The automatic review started on the idle report. */
+    AUTO_CHECK_STARTED: (state) => {
+      state.ui.auto.status = "running";
+    },
+    /** The automatic review finished: its suggestions replace the open ones. */
+    AUTO_CHECK_SUCCEEDED: (
+      state,
+      action: PayloadAction<{
+        caseId: string;
+        suggestions: AssistSuggestion[];
+        at: string;
+      }>,
+    ) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.data.suggestions = action.payload.suggestions;
+      state.ui.auto = {
+        status: "done",
+        count: action.payload.suggestions.length,
+        at: action.payload.at,
+      };
+    },
+    /** The automatic review failed or was skipped mid-way (nothing is shown as an error). */
+    AUTO_CHECK_FAILED: (state, action: PayloadAction<{ at: string }>) => {
+      state.ui.auto = {
+        status: "failed",
+        count: state.ui.auto.count,
+        at: action.payload.at,
+      };
     },
     /** Generate conclusion: flush the pending save, then `POST …/report/conclusion`. */
     POST_CONCLUSION: (state) => {

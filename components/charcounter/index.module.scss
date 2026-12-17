@@ -1,0 +1,35 @@
+/* The counter plate: a quiet mono pill; its tint says how close the text is to the limit. */
+.charcounter {
+  --charcounterSurfaceColor: var(--panelColor);
+
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--chipHeight) * 0.82);
+  padding: 0 var(--s2);
+  border: 0.0625rem solid var(--lineColor);
+  border-radius: var(--radiusRound);
+  font-family: var(--monoFont);
+  font-size: var(--textCaption);
+  line-height: 1;
+  color: var(--mutedTextColor);
+  background-color: var(--charcounterSurfaceColor);
+  user-select: none;
+  pointer-events: none;
+  transition: background-color var(--durationBase) var(--easeStandard);
+
+  &._warn {
+    background-color: color-mix(
+      in srgb,
+      var(--warnColor) 18%,
+      var(--charcounterSurfaceColor)
+    );
+  }
+
+  &._error {
+    background-color: color-mix(
+      in srgb,
+      var(--errorColor) 18%,
+      var(--charcounterSurfaceColor)
+    );
+  }
+}

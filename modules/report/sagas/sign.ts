@@ -17,6 +17,7 @@
  *   a 409 HOLD_EXPIRED means the hold ran out: the report is signed.
  */
 import { call, delay, put, race, select, take } from "redux-saga/effects";
+import { caseGuard } from "@/modules/guard";
 import { ApiRequestError } from "@/modules/http";
 import { logger } from "@/modules/logger";
 import { selectPriorsShown } from "@/modules/ohifext/selectors";
@@ -120,8 +121,8 @@ export function* signSaga() {
   if (!caseId || report.requests.sign === "pending" || report.data.signQueued)
     return;
   if (
-    report.data.caseStatus === "on_hold" ||
-    report.data.caseStatus === "signed"
+    report.data.caseStatus &&
+    !caseGuard("report.edit", { status: report.data.caseStatus })
   )
     return;
   yield put(reportActions.POST_SIGN());

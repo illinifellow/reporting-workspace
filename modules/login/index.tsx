@@ -8,6 +8,8 @@
  * the sign-in, or the workspace.
  */
 import { useEffect, useState, type FormEvent } from "react";
+import { Brandmark } from "@/components/brandmark";
+import { Wordmark } from "@/components/wordmark";
 import { Userpic } from "@/components/userpic";
 import { Likeness } from "@/components/userpic/likeness";
 import { Spinner } from "@/components/spinner";
@@ -110,8 +112,13 @@ export const Login = ({
   const blocked = pending || waitSeconds > 0;
   return (
     <main className={styles.login}>
+      <header className={styles.brand}>
+        <Brandmark className={styles.brandmark} />
+        <Wordmark tag={"h1"} className={styles.title}>
+          {strings.title}
+        </Wordmark>
+      </header>
       <form className={styles.card} onSubmit={submit} aria-busy={pending}>
-        <h1 className={styles.title}>{strings.title}</h1>
         {user ? (
           <div className={styles.person}>
             <Userpic

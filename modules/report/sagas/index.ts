@@ -552,13 +552,18 @@ export function* captureFailedSaga(
 }
 
 /**
- * Runs a named editor command.
+ * Runs a named editor command. While a past version is on view the history saga runs it instead
+ * (on that version taken as the new base, see `modules/history/sagas`).
  *
  * @param action - `report/EDITOR_COMMAND`.
  */
 export function* editorCommandSaga(
   action: ReturnType<typeof reportActions.EDITOR_COMMAND>,
 ) {
+  const viewingPast: boolean = yield select((state: RootState) =>
+    Boolean(state.history.data.preview),
+  );
+  if (viewingPast) return;
   yield call(runEditorCommand, action.payload.name, action.payload.args);
 }
 

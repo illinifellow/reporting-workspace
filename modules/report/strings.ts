@@ -9,6 +9,8 @@ export interface ReportStrings {
   toolbarLabel: string;
   /** Accessible name of the report's text area. */
   editorLabel: string;
+  /** Accessible name of the character counter (`{count}`, `{limit}`). */
+  counterLabel: string;
   /** Accessible name of the toolbar's three-dot menu, where the groups the pane cannot hold go. */
   toolbarMore: string;
   /** Hover hint of that menu. */
@@ -32,6 +34,11 @@ export interface ReportStrings {
     restoreSigned: string;
     viewing: string;
     back: string;
+    /** Marks of the newest version and of the one on view in the list. */
+    current: string;
+    shown: string;
+    /** The question asked at the first edit of a past version. */
+    continue: { title: string; lead: string; confirm: string; cancel: string };
     /** Legend of the preview's marks. */
     added: string;
     removed: string;

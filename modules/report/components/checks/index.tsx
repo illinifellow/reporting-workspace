@@ -14,7 +14,12 @@ import { selectOpenLateralityIssues } from "@/modules/laterality/selectors";
 import { resolveLateralityStrings } from "@/modules/laterality/strings";
 import { CheckCard } from "@/modules/report/components/checks/card";
 import styles from "@/modules/report/components/checks/index.module.scss";
-import { SidePanel } from "@/modules/report/components/sidePanel";
+import {
+  SIDE_PANEL_ROW,
+  SidePanel,
+  SidePanelEmpty,
+  SidePanelGroup,
+} from "@/modules/report/components/sidePanel";
 import { focusBlock, selectByQuote } from "@/modules/report/editor/bridge";
 import { reportActions } from "@/modules/report/reducer";
 import { selectReport, selectValidation } from "@/modules/report/selectors";
@@ -107,13 +112,12 @@ export const ChecksPanel = () => {
         </div>
       }
     >
-      <div ref={body} className={styles.groups}>
+      <div ref={body} className={SIDE_PANEL_ROW.list}>
         {count === 0 ? (
-          <p className={styles.empty}>{strings.panels.emptyChecks}</p>
+          <SidePanelEmpty>{strings.panels.emptyChecks}</SidePanelEmpty>
         ) : null}
         {errors.length ? (
-          <section className={styles.group}>
-            <h3 className={styles.groupTitle}>{strings.panels.errorsGroup}</h3>
+          <SidePanelGroup title={strings.panels.errorsGroup}>
             {errors.map((error) => (
               <CheckCard
                 key={error.code}
@@ -127,13 +131,10 @@ export const ChecksPanel = () => {
                 }
               />
             ))}
-          </section>
+          </SidePanelGroup>
         ) : null}
         {validation.warnings.length ? (
-          <section className={styles.group}>
-            <h3 className={styles.groupTitle}>
-              {strings.panels.warningsGroup}
-            </h3>
+          <SidePanelGroup title={strings.panels.warningsGroup}>
             {validation.warnings.map((warning) => (
               <CheckCard
                 key={warning.id}
@@ -144,11 +145,10 @@ export const ChecksPanel = () => {
                 onShow={() => focusBlock(warning.blockIndex)}
               />
             ))}
-          </section>
+          </SidePanelGroup>
         ) : null}
         {laterality.length ? (
-          <section className={styles.group}>
-            <h3 className={styles.groupTitle}>{lateralityStrings.group}</h3>
+          <SidePanelGroup title={lateralityStrings.group}>
             {laterality.map((issue) => {
               const copy = lateralityCopy(issue, lateralityStrings);
               return (
@@ -183,11 +183,10 @@ export const ChecksPanel = () => {
                 />
               );
             })}
-          </section>
+          </SidePanelGroup>
         ) : null}
         {suggestions.length ? (
-          <section className={styles.group}>
-            <h3 className={styles.groupTitle}>{strings.panels.aiGroup}</h3>
+          <SidePanelGroup title={strings.panels.aiGroup}>
             {suggestions.map((suggestion) => (
               <CheckCard
                 key={suggestion.id}
@@ -220,7 +219,7 @@ export const ChecksPanel = () => {
                 }}
               />
             ))}
-          </section>
+          </SidePanelGroup>
         ) : null}
       </div>
     </SidePanel>

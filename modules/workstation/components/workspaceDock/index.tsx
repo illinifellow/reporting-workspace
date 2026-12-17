@@ -8,7 +8,7 @@
  * arrangement the same way (no strip, no placeholder on screen) and comes back where it was when
  * it returns; its body here is only the placeholder, so its content runs in one window. In a
  * narrow window every pane but the focused one is held
- * folded. The arrangement the dock announces is saved; what it reports minified is mirrored for
+ * folded. A pane marked in the `attention` slice pulses its rail while minified. The arrangement the dock announces is saved; what it reports minified is mirrored for
  * the side bar. Prior viewer panes exist while the page gives them a body and a case is open; one
  * entering the arrangement lands under the viewer pane before it.
  */
@@ -20,6 +20,7 @@ import type {
   DockSource,
   DockState,
 } from "@/modules/dock/types";
+import { selectAttentionMarks } from "@/modules/attention/selectors";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
@@ -102,6 +103,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
   const railExpanded = useAppSelector(selectRailExpanded);
   const previewPane = useAppSelector(selectPreviewPane);
   const focusHighlight = useAppSelector(selectFocusHighlight);
+  const attentionMarks = useAppSelector(selectAttentionMarks);
   const present = useMemo<PaneId[]>(
     () => [
       ...PANE_IDS.filter((pane) => openCaseId || !CASE_PANES.includes(pane)),
@@ -144,6 +146,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
             screen === "workspace" &&
             (previewPane === pane || (focusHighlight && focused === pane)),
           folded: narrow && focused !== pane,
+          attention: Boolean(attentionMarks[pane]),
           content: (
             <div className={styles.surface} data-surface={`pane.${pane}`}>
               {isPopped ? <PoppedPane pane={pane} /> : contents[pane]}
@@ -182,6 +185,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
       contents,
       dispatch,
       titleFacts,
+      attentionMarks,
     ],
   );
   const onLayout = useCallback(

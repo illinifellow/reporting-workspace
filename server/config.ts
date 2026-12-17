@@ -142,6 +142,7 @@ const SERVER_CONFIG_SCHEMA = z
           .object({
             endpoint: z.url(),
             models: z.array(z.string().min(1)).min(1),
+            retryMs: z.array(z.number().int().positive()),
           })
           .strict(),
         claudeLocal: z

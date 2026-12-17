@@ -1,40 +1,119 @@
-/* Error screens: one plate centred on the ground (page) or in the pane (embedded), tokens only. */
+/* Error screens: a calm centred column on the ground (page) or a plate in the pane (embedded).
+   Page mode: the gradient wordmark, the status drawn large and faint, the heading at display size,
+   one sentence, the actions in a row and a small reference for support. Tokens only. */
 .error {
   min-height: 100vh;
   display: grid;
   place-items: center;
   padding: var(--s4);
-
-  &._embedded {
-    min-height: 0;
-    height: 100%;
-  }
+  background: var(--groundWash), var(--groundColor);
 
   .card {
-    width: min(100%, calc(var(--u) * 190));
+    width: min(100%, calc(var(--u) * 220));
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--s3);
-    padding: var(--s6);
-    background: var(--plateColor);
-    backdrop-filter: var(--surfaceBlur);
-    border-radius: var(--radiusTile);
+    text-align: center;
+    animation: errorRise var(--durationSlow) var(--easeEmphasized) both;
+  }
+
+  .wordmark {
+    margin: 0 0 var(--s5);
+    background: var(--wordmarkGradient);
+    background-clip: text;
+    color: transparent;
+    font-size: var(--textTitle);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  /* The status as a large numeral in the brand gradient, faint above the words. */
+  .code {
+    margin: 0 0 calc(var(--s3) * -1);
+    background: var(--wordmarkGradient);
+    background-clip: text;
+    color: transparent;
+    font-size: calc(var(--u) * 64);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    opacity: 0.35;
+    user-select: none;
   }
 
   .heading {
     margin: 0;
-    font-size: var(--textTitle);
+    max-width: calc(var(--u) * 180);
+    color: var(--textColor);
+    font-size: var(--textDisplay);
     font-weight: 600;
+    line-height: var(--leadTight);
+    text-wrap: balance;
   }
 
   .message,
-  .countdown {
+  .countdown,
+  .reference {
     margin: 0;
   }
 
-  .countdown {
+  .message {
+    max-width: calc(var(--u) * 200);
+    color: var(--secondaryTextColor);
+    text-wrap: pretty;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s2);
+    margin-top: var(--s3);
+  }
+
+  .countdown,
+  .reference {
     color: var(--secondaryTextColor);
     font-size: var(--textMeta);
+  }
+
+  .reference {
+    margin-top: var(--s2);
+    letter-spacing: 0.04em;
+    user-select: all;
+  }
+
+  /* In a pane: the plate, left-aligned, no wordmark or numeral. */
+  &._embedded {
+    min-height: 0;
+    height: 100%;
+    background: none;
+
+    .card {
+      width: min(100%, calc(var(--u) * 190));
+      align-items: flex-start;
+      padding: var(--s6);
+      text-align: left;
+      background: var(--plateColor);
+      backdrop-filter: var(--surfaceBlur);
+      border-radius: var(--radiusTile);
+      animation: none;
+    }
+
+    .heading {
+      font-size: var(--textTitle);
+    }
+
+    .actions {
+      margin-top: 0;
+    }
+  }
+}
+
+@keyframes errorRise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--s2));
   }
 }

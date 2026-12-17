@@ -1,19 +1,21 @@
 /*
- * The side panel: a card flush with the pane's right inner edge, a tile radius on the left corners
- * and concave fillets outside its right corners (radial gradients, so the card's colour flows into
- * the pane edge like a browser tab). Over the text when the pane is narrow.
+ * The side panel: a card flush with the pane's right inner edge, from the lower edge of the pane's
+ * toolbar (`--reportToolbar` anchor; the body's top without one) down to the bottom bar, a tile
+ * radius on the left corners and concave fillets outside its right corners (radial gradients, so
+ * the card's colour flows into the pane edge like a browser tab). The pane reserves its column
+ * (`--sidePanelWidth`) beside the text, or lets it lie over the text when the pane is narrow.
  */
 .panel {
   --sidePanelRadius: var(--radiusTile);
   --sidePanelColor: var(--popoverColor);
 
-  position: relative;
+  position: absolute;
+  top: anchor(--reportToolbar bottom, 0px);
+  right: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
-  flex: none;
-  width: calc(var(--u) * 140);
-  max-width: 75%;
-  margin: var(--sidePanelRadius) 0;
+  width: var(--sidePanelWidth);
   border-radius: var(--sidePanelRadius) 0 0 var(--sidePanelRadius);
   background: var(--sidePanelColor);
   min-height: 0;
@@ -82,15 +84,113 @@
     flex: none;
     padding: var(--s2) var(--s3) var(--s3);
   }
+
+  /* The content every panel shares: groups under small caps titles, dense rows, a muted empty line. */
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--u);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--u);
+
+    & + .group {
+      margin-top: var(--s2);
+    }
+  }
+
+  .groupTitle {
+    margin: 0;
+    padding: var(--s1) var(--s2);
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .empty {
+    margin: 0;
+    padding: var(--s1) var(--s2);
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+  }
+
+  /* A row: one line where it fits, the meta trailing. States: hover (only on pressable rows), the
+     newest/live item on the accent tint, the item on view or in focus ringed, an error on the error
+     tint. */
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--u);
+    min-width: 0;
+    padding: var(--s1) var(--s2);
+    border: none;
+    border-radius: var(--radiusControl);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--textMeta);
+    line-height: var(--lineHeight);
+    text-align: left;
+    transition: box-shadow var(--durationFast) var(--easeStandard);
+
+    &:is(button) {
+      cursor: pointer;
+
+      &:hover {
+        background: var(--hoverColor);
+      }
+    }
+
+    &[data-current] {
+      background: var(--accentSurfaceColor);
+    }
+
+    &[data-tone="error"] {
+      background: var(--errorSurfaceColor);
+    }
+
+    &[data-selected] {
+      box-shadow: var(--focusRingInset);
+    }
+  }
+
+  .rowLine {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .rowTitle {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    line-height: var(--leadSnug);
+  }
+
+  .rowMeta {
+    flex: none;
+    color: var(--mutedTextColor);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rowBody {
+    margin: 0;
+    color: var(--secondaryTextColor);
+  }
 }
 
 /* A narrow report pane: the panel lies over the text instead of beside it. */
 @container report (max-width: 560px) {
   .panel {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
     z-index: 2;
     max-width: 90%;
     box-shadow: var(--elevationMd);

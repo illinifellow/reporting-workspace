@@ -102,6 +102,11 @@ export interface OutboxRow {
   epoch: number | null;
   /** A later write with the same key replaces this one while it waits or failed. */
   supersedeKey: string | null;
+  /**
+   * Numbers the sync centre names the write by (`minutes` of reading time); absent in rows of
+   * earlier versions.
+   */
+  detail?: Record<string, number> | null;
   request: {
     path: string;
     method: "POST" | "PUT" | "PATCH" | "DELETE";

@@ -53,6 +53,7 @@ bindings:
   - { command: worklist.previous, chord: ArrowUp, leader: P }
   - { command: worklist.open, chord: Enter, leader: O }
   - { command: worklist.openFirstUnread, chord: Mod+Shift+Enter, leader: U }
+  - { command: worklist.back, chord: Mod+Shift+Backspace }
   - { command: worklist.refresh, leader: R }
   - { command: worklist.tab.today, leader: T }
   - { command: worklist.tab.drafts, leader: D }

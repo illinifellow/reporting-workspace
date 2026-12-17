@@ -1,7 +1,8 @@
 /**
  * The report pane: the open case's report in the editor (or a stored version on view from History),
  * the Checks or History panel at its right edge, the strip over the bottom bar, the bottom bar
- * (helpers, Sign, Reopen) and the conflict dialog. It posts the report's notices to the
+ * (helpers, Sign, Reopen), the conflict dialog and the question at the first edit of a past
+ * version. It posts the report's notices to the
  * workstation's toast stack (`modules/notices`): changes kept locally until the server has them,
  * merged, takeover.
  *
@@ -13,6 +14,7 @@ import { useStrings } from "@/modules/i18n";
 import { noticesActions } from "@/modules/notices/reducer";
 import { ChecksPanel } from "@/modules/report/components/checks";
 import { ConflictDialog } from "@/modules/report/components/conflictDialog";
+import { ContinueDialog } from "@/modules/report/components/continueDialog";
 import { ReportEditor } from "@/modules/report/components/editor";
 import {
   ReportFooterSketch,
@@ -103,6 +105,7 @@ export const ReportPane = () => {
       </div>
       {loaded ? <ReportFooter /> : <ReportFooterSketch />}
       <ConflictDialog />
+      <ContinueDialog />
     </div>
   );
 };

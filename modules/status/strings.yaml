@@ -6,6 +6,7 @@ en:
     reportReopened: Report reopened
     reportMerged: Changes from another window were merged into the report
     reportRestored: "Version from {time} restored"
+    reportContinued: "Continuing from the version of {time}"
     worklistUpdated: "Worklist updated {time}"
     worklistFailed: "The worklist could not be loaded. We'll try again."
     statsUpdated: "Stats updated {time}"

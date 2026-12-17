@@ -24,19 +24,36 @@
 #   any: [cond, ...]      at least one holds
 #   not: cond             the nested condition does not hold
 # Fields: `status` (unread, draft, on_hold, signed) and `signQueued` (a Sign waits in the outbox).
+#
+# THE LAW the rules keep: a rule reads the role OR the case's state, never both. Either "no" leaves
+# the control in place, disabled, with a title saying why. A role rule is also what a server route
+# names as its `capability`, and what the session lists as its capabilities.
+#
+# GUARDING A NEW FEATURE takes two steps: add its name to `ROLE_RULES` or `STATE_RULES`
+# (`modules/guard/index.ts`) and ask it — `useGuard()(name, state)` in a component,
+# `selectGuard(state)(name, state)` in a saga or selector, `caseGuard` or a route's `capability` on
+# the server; then write its rule here. No role or status check lives in feature code.
+#
+# Loaded natively via the webpack `yaml-loader` (see next.config.js) and the jest
+# `yamlTransform.cjs`, through the `@/modules/guard/config.yaml` alias.
 
 groups:
+  # Every role reads and writes its own cases.
   readers: [radiologist, tester, admin]
+  # The people who check the product: may wipe the demo data back to its seed.
   testers: [tester, admin]
-  admins: [admin]
 
 features:
   cases:
+    # Every case route that only reads: the worklist, a case, its images, voice log, PDF.
     cases.read: { allow: [readers] }
+    # Every case route that writes: report versions, key images, assist, dictation.
     cases.write: { allow: [readers] }
   report:
+    # The role half of signing: the Sign and Reopen routes and the Sign button.
     report.sign: { allow: [readers] }
-    # The text, key images and assist results may change while nothing has been signed.
+    # The text, key images and assist results may change while nothing has been signed; Sign is the
+    # last such change, so it runs under the same window (client and server alike).
     report.edit:
       when:
         status: [unread, draft]
@@ -47,10 +64,17 @@ features:
         any:
           - status: [on_hold]
           - signQueued: true
+    # Closing or reloading the tab asks first while the open case is a draft that waits for this
+    # reader's Sign; once a Sign is pressed or queued it leaves freely.
+    report.leaveAsksSign:
+      when:
+        status: [draft]
+        not: { signQueued: true }
   profile:
+    # The reader's own settings and preferences (the settings window and its routes).
     settings.own: { allow: [readers] }
+    # The reader's own statistics (the stats window, its commands and routes).
     stats.own: { allow: [readers] }
   tools:
+    # "Reset demo data" in the settings and its route.
     demo.reset: { allow: [testers] }
-    api.docs: { allow: [testers] }
-    diagnostics: { allow: [admins] }

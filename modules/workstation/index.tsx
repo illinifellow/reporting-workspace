@@ -23,7 +23,10 @@ import { Rail } from "@/modules/workstation/components/rail";
 import { WorkspaceDock } from "@/modules/workstation/components/workspaceDock";
 import type { PaneId } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
-import { selectScreen } from "@/modules/workstation/selectors";
+import {
+  selectScreen,
+  selectWorkspaceReady,
+} from "@/modules/workstation/selectors";
 import styles from "@/modules/workstation/index.module.scss";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
@@ -69,6 +72,9 @@ const FullScreen = ({
 const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   const dispatch = useAppDispatch();
   const screen = useAppSelector(selectScreen);
+  // The global preloader (`modules/boot`) covers the window until the workspace is ready; the shell
+  // stays hidden under it, so no half-drawn frame is ever painted.
+  const ready = useAppSelector(selectWorkspaceReady);
   const dockRef = useRef<HTMLDivElement>(null);
   useKeyboardLayer();
   useDesktopMenu();
@@ -80,7 +86,7 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
     dispatch(workstationActions.START());
   }, [dispatch]);
   return (
-    <div className={styles.workstation}>
+    <div className={styles.workstation} data-booting={ready ? undefined : true}>
       <Rail />
       <main className={styles.stage}>
         {/* THE DOCK STAYS LAID OUT UNDER A SCREEN, so every pane keeps its size and state; `inert`

@@ -65,7 +65,7 @@ export interface DockPaneRailProps {
    * drag-to-move. Passed by the consumer.
    */
   railHint?: string;
-  /** Pulses the rail's background: the pane changed since the reader last had it open. */
+  /** Pulses the rail's background: the pane asks the reader to look at it. */
   attention?: boolean;
   /** The pane's look variant (`flush`: no plate), as on its box. */
   variant?: string;

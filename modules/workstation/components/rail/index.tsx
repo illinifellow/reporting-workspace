@@ -22,6 +22,7 @@ import {
   type PointerEvent,
 } from "react";
 import { useDwellHint } from "@/components/dwellhint";
+import { selectAttentionMarks } from "@/modules/attention/selectors";
 import { usePresence } from "@/components/presence";
 import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
@@ -111,7 +112,8 @@ const DRAG_SLOP_PX = WORKSTATION_CONFIG.railDragSlop;
  * @param props.onContextMenu - Context menu handler.
  * @param props.badge - Short badge text, shown only when something waits.
  * @param props.mark - A status mark on the glyph's top-right (`spin`, or a dot `positive`,
- *   `accent`, `danger`, `muted`) and its words, which replace the hint; absent: none.
+ *   `accent`, `danger`, `muted`) and its words, which replace the hint and describe the button to
+ *   assistive technology; absent: none.
  * @returns The item.
  */
 const RailItem = ({
@@ -175,6 +177,7 @@ const RailItem = ({
       aria-current={active || undefined}
       aria-pressed={pressed}
       aria-label={label}
+      aria-description={mark?.hint}
       disabled={view.blocked !== null}
       onClick={onPress ? undefined : () => view.invoke("pointer")}
       {...onPress}
@@ -269,6 +272,14 @@ export const Rail = () => {
   const expanded = useAppSelector(selectRailExpanded);
   const screen = useAppSelector(selectScreen);
   const statuses = useAppSelector(selectPaneStatuses);
+  const attentionMarks = useAppSelector(selectAttentionMarks);
+  /** A closed pane asking for attention wears an accent dot saying why; any other pane none. */
+  const attentionMark = (status: PaneStatus) => {
+    const reason = attentionMarks[status.pane];
+    return status.closed && reason
+      ? { kind: "accent" as const, hint: strings.rail.attention[reason] }
+      : undefined;
+  };
   const syncOpen = useAppSelector(selectSyncOpen);
   // The server knows nothing of this computer's queue or connection: until hydration ends the
   // rail shows the mark the server drew, so a page opened offline hydrates without a mismatch.
@@ -393,6 +404,7 @@ export const Rail = () => {
                 event.preventDefault();
                 setMenuPane(menuPane === status.pane ? null : status.pane);
               }}
+              mark={attentionMark(status)}
             />
             {status.available && expanded ? (
               <span

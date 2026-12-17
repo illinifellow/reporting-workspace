@@ -1,6 +1,6 @@
 /**
  * @file Opening and closing a case: the card's name toggles the case and the address follows
- * (`/case/<id>` while open, the workspace when closed), a `/case/<id>` link opens that case
+ * (`/cases/<id>` while open, the workspace when closed), a `/cases/<id>` link opens that case
  * directly, and the open card unfolds the patient's details, clinical history and studies.
  *
  * Breaks when a card stops opening its case, a second press no longer closes it, the address and
@@ -22,7 +22,7 @@ test("opens and closes a case from its card", async ({
   const row = await api.caseOf(PATIENT);
   await workspace.open();
   await workspace.openButton(PATIENT).click();
-  await expect(page).toHaveURL(new RegExp(`/case/${row.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/cases/${row.id}$`));
   await workspace.waitForReport();
   await expect(workspace.statusBar).toContainText(`Opened ${PATIENT}`);
   await workspace.openButton(PATIENT).click();
@@ -33,7 +33,7 @@ test("opens and closes a case from its card", async ({
 });
 
 /**
- * A `/case/<id>` link opens that case with its report, and the card unfolds the patient's facts,
+ * A `/cases/<id>` link opens that case with its report, and the card unfolds the patient's facts,
  * history and studies as the server holds them.
  */
 test("opens a shared case link with the patient sheet", async ({
@@ -51,7 +51,7 @@ test("opens a shared case link with the patient sheet", async ({
     };
     target: { accession: string; studyInstanceUid: string };
   };
-  await expect(page).toHaveURL(new RegExp(`/case/${row.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/cases/${row.id}$`));
   const sheet = page.getByRole("region", {
     name: "Patient details of the open case",
   });

@@ -8,6 +8,8 @@
 import type { Reducer } from "@reduxjs/toolkit";
 import type { ForkEffect } from "redux-saga/effects";
 import { assistStore } from "@/modules/assist/registry";
+import { attentionStore } from "@/modules/attention/registry";
+import { bootStore } from "@/modules/boot/registry";
 import { caseStore } from "@/modules/case/registry";
 import { chunkStore } from "@/modules/chunk/registry";
 import { commandStore } from "@/modules/command/registry";
@@ -44,8 +46,10 @@ export interface StoreModule {
 
 /** Every store module. */
 export const STORE_MODULES: readonly StoreModule[] = [
+  bootStore,
   userStore,
   workstationStore,
+  attentionStore,
   caseStore,
   viewerStore,
   commandStore,
@@ -72,8 +76,10 @@ export const STORE_MODULES: readonly StoreModule[] = [
 
 /** Every slice reducer by root key; a module's slices are spread in here once. */
 export const ROOT_REDUCERS = {
+  ...bootStore.reducers,
   ...userStore.reducers,
   ...workstationStore.reducers,
+  ...attentionStore.reducers,
   ...caseStore.reducers,
   ...viewerStore.reducers,
   ...commandStore.reducers,

@@ -18,6 +18,10 @@ import {
 } from "@/modules/reauth";
 import rawStrings from "@/modules/reauth/strings.yaml";
 import styles from "@/modules/reauth/index.module.scss";
+import {
+  readRememberedPerson,
+  rememberPerson,
+} from "@/modules/user/lastPerson";
 import { selectProfile } from "@/modules/user/selectors";
 import { useAppSelector } from "@/store/hooks";
 
@@ -38,6 +42,11 @@ export const ReauthCover = () => {
   );
   const profile = useAppSelector(selectProfile);
   const strings = useStrings(resolveReauthStrings);
+  // The person is kept across loads, so the cover still says whose session it renews when the
+  // session lapsed before the profile could be read.
+  useEffect(() => {
+    if (profile) rememberPerson(profile);
+  }, [profile]);
   useEffect(() => {
     const root = document.getElementById(APP_ROOT_ID);
     if (!shown || !root) return undefined;
@@ -52,7 +61,7 @@ export const ReauthCover = () => {
       <Login
         notice={strings.notice}
         onSignedIn={completeSessionRenewal}
-        user={profile ?? undefined}
+        user={profile ?? readRememberedPerson()}
       />
     </div>,
     document.body,

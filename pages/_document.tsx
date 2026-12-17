@@ -1,6 +1,7 @@
 /**
  * Document shell: puts the theme from the cookie on <html> during the server render, so the first
- * paint is already in the reader's theme, and names the tab icon (without one the browser asks for
+ * paint is already in the reader's theme, and names the tab icons: the SVG mark, a 32 px PNG for
+ * browsers without SVG icons and the 180 px home-screen icon (without them the browser asks for
  * `/favicon.ico` and logs its 404 on every page).
  */
 import Document, {
@@ -44,6 +45,17 @@ export default class WorkspaceDocument extends Document<WorkspaceDocumentProps> 
         <Head>
           <meta name={"theme-color"} content={canvas} />
           <link rel={"icon"} href={"/favicon.svg"} type={"image/svg+xml"} />
+          <link
+            rel={"icon"}
+            href={"/favicon-32.png"}
+            type={"image/png"}
+            sizes={"32x32"}
+          />
+          <link
+            rel={"apple-touch-icon"}
+            href={"/apple-touch-icon.png"}
+            sizes={"180x180"}
+          />
         </Head>
         <body>
           <Main />

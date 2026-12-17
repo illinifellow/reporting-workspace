@@ -23,6 +23,8 @@ export interface OutboxWrite {
   subject?: string | null;
   epoch: number | null;
   supersedeKey?: string | null;
+  /** Numbers the sync centre names the write by (`minutes` of reading time). */
+  detail?: Record<string, number> | null;
   request: {
     path: string;
     method: OutboxRow["request"]["method"];
@@ -78,6 +80,7 @@ export const appendWrite = async (
     subject: write.subject ?? null,
     epoch: write.epoch,
     supersedeKey: write.supersedeKey ?? null,
+    detail: write.detail ?? null,
     request: {
       ...write.request,
       idempotencyKey: write.request.idempotencyKey ?? id,

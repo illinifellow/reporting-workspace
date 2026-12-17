@@ -28,7 +28,7 @@ export const isValidReturnToPath = (value: unknown): value is string =>
 /**
  * The sign-in address that returns to a path.
  *
- * @param returnTo - The path with its query (`/case/<id>?view=…`).
+ * @param returnTo - The path with its query (`/cases/<id>?view=…`).
  * @returns The sign-in path, with `next` unless `returnTo` is the home page or not app-local.
  */
 export const buildLoginPath = (returnTo: string): string =>

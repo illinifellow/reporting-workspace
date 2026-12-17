@@ -1,8 +1,10 @@
 /**
- * Application shell: the store, the theme, the locale and the global styles around every page.
+ * Application shell: the store, the guard, the theme, the locale and the global styles around every
+ * page.
  *
  * The theme starts from what the server rendered (`data-theme`); the store is created once per page
  * load; the service worker that keeps the app shell for offline use is registered once mounted. The
+ * global preloader (`modules/boot`) covers every page until it is ready to draw; the
  * sign-in cover (`modules/reauth`) stands over any page whose session lapses; a page that crashes while
  * rendering shows the error plate instead of a blank window (`modules/error/screen`).
  */
@@ -12,9 +14,10 @@ import { useEffect, useState } from "react";
 import { Provider } from "react-redux";
 import { APP_CONFIG } from "@/config";
 import { PageBoundary } from "@/modules/error/screen";
+import { BootCover } from "@/modules/boot/cover";
+import { GuardProvider } from "@/modules/guard/context";
 import { LocaleProvider } from "@/modules/i18n";
 import { LeaveGuard } from "@/modules/leave";
-import { ensureMonoFontLoaded } from "@/modules/monoFont";
 import { registerServiceWorker } from "@/modules/outbox";
 import { ReauthCover } from "@/modules/reauth/cover";
 import { THEME_CONFIG, ThemeProvider, themeFromCookie } from "@/modules/theme";
@@ -37,27 +40,29 @@ const App = ({ Component, pageProps }: AppProps) => {
   const [store] = useState(pageStore);
   const [initialTheme] = useState(readRenderedTheme);
   useEffect(() => {
-    ensureMonoFontLoaded();
     registerServiceWorker();
   }, []);
   return (
     <Provider store={store}>
-      <ThemeProvider initialTheme={initialTheme}>
-        <LocaleProvider>
-          <Head>
-            <title>{APP_CONFIG.productName}</title>
-            <meta
-              name={"viewport"}
-              content={"width=device-width, initial-scale=1"}
-            />
-          </Head>
-          <PageBoundary>
-            <Component {...pageProps} />
-          </PageBoundary>
-          <ReauthCover />
-          <LeaveGuard />
-        </LocaleProvider>
-      </ThemeProvider>
+      <GuardProvider>
+        <ThemeProvider initialTheme={initialTheme}>
+          <LocaleProvider>
+            <Head>
+              <title>{APP_CONFIG.productName}</title>
+              <meta
+                name={"viewport"}
+                content={"width=device-width, initial-scale=1"}
+              />
+            </Head>
+            <PageBoundary>
+              <Component {...pageProps} />
+            </PageBoundary>
+            <BootCover />
+            <ReauthCover />
+            <LeaveGuard />
+          </LocaleProvider>
+        </ThemeProvider>
+      </GuardProvider>
     </Provider>
   );
 };

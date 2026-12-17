@@ -14,6 +14,7 @@ import {
   type BasePaneId,
   type PaneId,
 } from "@/modules/workstation/panes";
+import { selectReaderSettled } from "@/modules/user/selectors";
 import type { RootState } from "@/store/state";
 
 /** @returns The focused pane. */
@@ -132,3 +133,10 @@ export const selectLayoutPanes = createSelector(
   [selectClosedPanes],
   (closed): PaneId[] => PANE_IDS.filter((pane) => !closed.includes(pane)),
 );
+
+/**
+ * @returns Whether the workspace can draw in one step: the saved shell is read and the reader is
+ * settled. Until then the global preloader covers the window.
+ */
+export const selectWorkspaceReady = (state: RootState) =>
+  selectShellHydrated(state) && selectReaderSettled(state);

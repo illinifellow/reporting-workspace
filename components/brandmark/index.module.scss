@@ -1,0 +1,10 @@
+/* The mark: a square box whose fill shows through the logo's strokes. Callers set
+   `--brandmarkSize` (default twice the display type size) and `--brandmarkFill`. */
+.brandmark {
+  flex: none;
+  display: block;
+  width: var(--brandmarkSize, calc(var(--textDisplay) * 2));
+  height: var(--brandmarkSize, calc(var(--textDisplay) * 2));
+  background: var(--brandmarkFill, currentColor);
+  mask: url("/logo.svg") center / contain no-repeat;
+}

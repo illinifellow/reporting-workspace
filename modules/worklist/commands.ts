@@ -7,6 +7,7 @@
  */
 import {
   LuArrowDown,
+  LuArrowLeft,
   LuArrowDownUp,
   LuArrowUp,
   LuFolderOpen,
@@ -113,6 +114,13 @@ export const WORKLIST_COMMANDS: readonly CommandDescriptor[] = [
     surface: () => "pane.worklist",
     when: (context) => (context.worklistUnreadCount ? null : "noUnread"),
     run: () => worklistActions.OPEN_FIRST_UNREAD(),
+  },
+  {
+    id: "worklist.back",
+    area: "worklist",
+    icon: LuArrowLeft,
+    surface: () => "pane.worklist",
+    run: () => worklistActions.BACK_TO_LIST(),
   },
   {
     id: "worklist.refresh",

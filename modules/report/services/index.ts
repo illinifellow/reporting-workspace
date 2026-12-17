@@ -51,6 +51,9 @@ export interface VersionMeta {
   stats: {
     words: number;
     charsDelta: number;
+    /** Words added and removed against the version before (absent on versions saved before these were counted). */
+    wordsAdded?: number;
+    wordsRemoved?: number;
     keyImagesAdded: number;
     keyImagesRemoved: number;
   };

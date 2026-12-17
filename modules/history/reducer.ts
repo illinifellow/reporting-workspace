@@ -17,6 +17,16 @@ export interface HistoryPreview {
   keyImageUrls: Record<string, string>;
 }
 
+/**
+ * An edit the reader tried on the version on view, held while the reader is asked whether to take
+ * that version as the base: the ProseMirror steps (as JSON) and the selection after them.
+ */
+export interface HistoryHeldEdit {
+  seq: number;
+  steps: unknown[];
+  selection: { anchor: number; head: number };
+}
+
 /** State of the `history` slice. */
 export interface HistoryState {
   data: {
@@ -31,6 +41,8 @@ export interface HistoryState {
     selectedSeq: number | null;
     /** Sessions the reader expanded, by their latest seq. */
     expanded: number[];
+    /** The edit held while "continue from this version?" is asked, or `null`. */
+    heldEdit: HistoryHeldEdit | null;
   };
   requests: {
     list: RequestState;
@@ -43,7 +55,7 @@ export interface HistoryState {
 /** Initial state. */
 export const HISTORY_INITIAL_STATE: HistoryState = {
   data: { caseId: null, versions: [], nextCursor: null, preview: null },
-  ui: { selectedSeq: null, expanded: [] },
+  ui: { selectedSeq: null, expanded: [], heldEdit: null },
   requests: { list: "idle", preview: "idle", restore: "idle" },
   errors: { list: null, preview: null, restore: null },
 };
@@ -105,8 +117,24 @@ export const historySlice = createSlice({
       state.requests.preview = "failure";
       state.errors.preview = action.payload;
     },
+    /**
+     * The reader typed, pasted or deleted in the version on view: the edit is held and the reader
+     * is asked whether to continue from that version. Ignored while a question is already open.
+     */
+    EDIT_ATTEMPTED: (state, action: PayloadAction<HistoryHeldEdit>) => {
+      if (state.ui.heldEdit || state.data.preview?.seq !== action.payload.seq)
+        return;
+      state.ui.heldEdit = action.payload;
+    },
+    /** "No": the held edit is dropped, the version stays on view read-only. */
+    EDIT_DECLINED: (state) => {
+      state.ui.heldEdit = null;
+    },
+    /** "Yes": the saga makes the version on view, with the held edit on top, the live text. */
+    EDIT_CONFIRMED: () => undefined,
     /** Back to the live report. */
     CLOSE_PREVIEW: (state) => {
+      state.ui.heldEdit = null;
       state.ui.selectedSeq = null;
       state.data.preview = null;
       state.requests.preview = "idle";
@@ -125,6 +153,7 @@ export const historySlice = createSlice({
     },
     POST_RESTORE_SUCCEEDED: (state) => {
       state.requests.restore = "success";
+      state.ui.heldEdit = null;
       state.ui.selectedSeq = null;
       state.data.preview = null;
     },

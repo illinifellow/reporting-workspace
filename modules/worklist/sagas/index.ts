@@ -33,7 +33,10 @@ import {
 } from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
 import { selectOpenCaseId } from "@/modules/case/selectors";
-import { apiRequest } from "@/modules/http";
+import { ApiRequestError, apiRequest } from "@/modules/http";
+import { isCaseId, isMissingCaseStatus } from "@/modules/case/id";
+import { selectMissingCaseId } from "@/modules/case/selectors";
+import { workstationActions } from "@/modules/workstation/reducer";
 import { logger } from "@/modules/logger";
 import { statusActions } from "@/modules/status/reducer";
 import { isIndexedDbAvailable, readSetting } from "@/modules/storage";
@@ -430,11 +433,6 @@ export function* moveCursorSaga(
   yield put(worklistActions.SET_CURSOR(visible[next].id));
 }
 
-/**
- * Opens a case.
- *
- * @param action - `worklist/OPEN_CASE`.
- */
 /** Actions after which the loaded cases' holds may differ. */
 const HOLD_TRIGGERS = [
   worklistActions.GET_CASES_SUCCESS.type,
@@ -490,12 +488,54 @@ export function* toggleCaseSaga(
   );
 }
 
+/**
+ * Checks that an id the worklist has not listed names a case of the reader's, once, before any
+ * pane asks for it.
+ *
+ * @param id - The case id.
+ * @returns `true` when the case is the reader's, or when the check failed for another reason (the
+ *   panes then report that failure themselves); `false` when the id is malformed, or the server
+ *   answers that the case is absent or someone else's.
+ */
+export function* checkCaseSaga(id: string): SagaIterator<boolean> {
+  if (!isCaseId(id)) {
+    logger.warn("case address is malformed", { caseId: id });
+    return false;
+  }
+  try {
+    yield call(apiRequest<unknown>, `/api/cases/${encodeURIComponent(id)}`);
+    return true;
+  } catch (error) {
+    if (error instanceof ApiRequestError && isMissingCaseStatus(error.status)) {
+      logger.warn("case address names no case of the reader's", {
+        caseId: id,
+        status: error.status,
+      });
+      return false;
+    }
+    return true;
+  }
+}
+
+/**
+ * Opens a case. A case the worklist has listed opens at once; any other (an address typed, pasted
+ * or bookmarked) is checked first, and one that is not the reader's is marked missing instead.
+ *
+ * @param action - `worklist/OPEN_CASE`.
+ */
 export function* openCaseSaga(
   action: ReturnType<typeof worklistActions.OPEN_CASE>,
-) {
+): SagaIterator {
   const item: WorklistCase | undefined = yield select(
     (state: RootState) => state.worklist.data.cases[action.payload],
   );
+  if (!item) {
+    const found: boolean = yield call(checkCaseSaga, action.payload);
+    if (!found) {
+      yield put(caseActions.MISSING({ id: action.payload }));
+      return;
+    }
+  }
   yield put(caseActions.OPENED({ id: action.payload }));
   yield put(
     statusActions.POST({
@@ -505,6 +545,17 @@ export function* openCaseSaga(
       tone: "ok",
     }),
   );
+}
+
+/** Leaves a missing case's address: clears it and brings the worklist back if it was closed. */
+export function* backToListSaga(): SagaIterator {
+  const missing: string | null = yield select(selectMissingCaseId);
+  if (missing) yield put(caseActions.CLOSED());
+  const closed: readonly string[] = yield select(
+    (state: RootState) => state.workstation.data.closed,
+  );
+  if (closed.includes("worklist"))
+    yield put(workstationActions.FOCUS_PANE("worklist"));
 }
 
 /** Opens the first unread case in the worklist's sort, asking the server so an unloaded one opens too. */
@@ -545,6 +596,7 @@ export const worklistEffects = () => [
   ),
   takeEvery(worklistActions.MOVE_CURSOR.type, moveCursorSaga),
   takeEvery(worklistActions.OPEN_CASE.type, openCaseSaga),
+  takeEvery(worklistActions.BACK_TO_LIST.type, backToListSaga),
   takeEvery(worklistActions.TOGGLE_CASE.type, toggleCaseSaga),
   fork(holdExpirySaga),
   takeLatest(worklistActions.OPEN_FIRST_UNREAD.type, openFirstUnreadSaga),

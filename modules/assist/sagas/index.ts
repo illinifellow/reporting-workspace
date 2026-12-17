@@ -7,6 +7,7 @@
  * - Review with AI: waits for the pending save, then `POST …/report/review`; each remark becomes a
  *   card in the Checks panel and a "please re-check" highlight on its quote. Apply replaces the quote
  *   in one editor transaction (the autosave stores it as a normal version); Dismiss drops it.
+ * - Automatic review: after an idle pause following an edit (see `sagas/autocheck.ts`).
  * - Download PDF: `GET …/report/pdf?seq=` of the saved version, downloaded as a file.
  * A route the server does not offer yet (404, 501) or a missing model (503) marks the helper
  * unavailable, so its button says so; no connection says so in the strip.
@@ -20,11 +21,17 @@ import {
   type ForkEffect,
 } from "redux-saga/effects";
 import { assistActions, type AssistSuggestion } from "@/modules/assist/reducer";
+import {
+  autoCheckSaga,
+  plainTextOf,
+  rememberChecked,
+} from "@/modules/assist/sagas/autocheck";
 import { caseActions } from "@/modules/case/reducer";
 import { ApiRequestError } from "@/modules/http";
 import { uuidv7 } from "@/modules/keyimage/uuid";
 import { logger } from "@/modules/logger";
 import {
+  getEditorDocument,
   highlight,
   highlightBlocks,
   rangeOfQuote,
@@ -246,6 +253,9 @@ export const syncSuggestionHighlights = (
       range.from,
       range.to,
       `${ASSIST_HIGHLIGHT_PREFIX}${suggestion.id}`,
+      suggestion.replacement
+        ? `${suggestion.problem}\n→ ${suggestion.replacement}`
+        : suggestion.problem,
     );
     if (id) shown.push(id);
   }
@@ -294,6 +304,7 @@ export function* reviewSaga() {
       }),
     );
     yield call(syncSuggestionHighlights, suggestions);
+    yield call(rememberChecked, caseId, plainTextOf(getEditorDocument()));
   } catch (error) {
     if (!isUnavailable(error))
       logger.error("report: review failed", { caseId }, error);
@@ -394,6 +405,7 @@ export function* pdfSaga() {
 export const assistEffects = (): ForkEffect[] => [
   takeLatest(assistActions.CONCLUSION_REQUESTED.type, conclusionSaga),
   takeLatest(assistActions.REVIEW_REQUESTED.type, reviewSaga),
+  takeLatest(reportActions.CHANGED.type, autoCheckSaga),
   takeLatest(assistActions.PDF_REQUESTED.type, pdfSaga),
   takeEvery(assistActions.APPLY_SUGGESTION.type, applySaga),
   takeEvery(

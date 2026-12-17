@@ -3,6 +3,7 @@
 en:
   toolbarLabel: Formatting
   editorLabel: Report text
+  counterLabel: "{count} of {limit} characters used"
   toolbarMore: More formatting
   toolbarMoreHint: More formatting that doesn't fit in the pane right now
   loading: Loading the report…
@@ -21,6 +22,8 @@ en:
     conflict: "This report was changed in another window. Your text here is kept and not saved yet."
     locked: This report was signed in another window, so it can't be changed here.
     latinOnly: Only English characters can be used in the report.
+    textLimit: "The report can hold up to {limit} characters, so this text wasn't added. Please shorten the report or add a shorter piece."
+    captionLimit: "A caption can hold up to {limit} characters, so this text wasn't added. Please keep the caption shorter."
     capturing: Adding key image…
     captureFailed: The key image could not be added. Please try again.
     captureRefused: "The key image could not be added: {reason}"
@@ -91,6 +94,10 @@ en:
     sentToClinic: Sent to the clinic
     readOnly: read-only
     openChecks: "{count, plural, one {# thing} other {# things}} to check"
+    autoChecking: Checking…
+    autoFound: "Checked {time} · {count} to review"
+    autoClean: "No issues · {time}"
+    autoFailed: "Couldn't check automatically · {time}"
   panels:
     close: Close
     checks: Checks
@@ -113,8 +120,15 @@ en:
     more: Show older versions
     restore: Restore this version
     restoreSigned: A signed report can't be restored to an older version.
-    viewing: "Viewing the version from {time}, compared with the one before"
-    back: Back to the report
+    viewing: "You are viewing the version of {time}. This is not the latest version."
+    back: Back to the latest
+    current: Current
+    shown: On view
+    continue:
+      title: You are viewing a past version
+      lead: Would you like to take this version as the base and continue editing? Your change will be saved as a new version; every earlier version stays in the history.
+      confirm: Yes, continue from this version
+      cancel: No, keep viewing
     added: Added text
     removed: Removed text
     you: you
@@ -128,6 +142,10 @@ en:
       signed: Signed
     summary:
       words: "{sign}{count, plural, one {# word} other {# words}}"
+      added: "+{count}"
+      removed: "−{count}"
+      addedTitle: "{count, plural, one {# word added} other {# words added}}"
+      removedTitle: "{count, plural, one {# word removed} other {# words removed}}"
       imageAdded: 1 image added
       imagesAdded: "{count, plural, one {# image} other {# images}} added"
       imageRemoved: 1 image removed

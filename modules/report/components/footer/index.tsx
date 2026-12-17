@@ -9,6 +9,7 @@
  */
 import { LuCheck, LuTriangleAlert } from "react-icons/lu";
 import Button from "@/components/button";
+import type { AutoCheckState } from "@/modules/assist/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
 import { useCommand } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -37,6 +38,7 @@ export const ReportFooter = () => {
   const validation = useAppSelector(selectValidation);
   const laterality = useAppSelector(selectOpenLateralityIssues);
   const suggestions = useAppSelector((state) => state.assist.data.suggestions);
+  const auto = useAppSelector((state) => state.assist.ui.auto);
   const now = useNow(report.data.caseStatus === "on_hold");
   const hold = holdStateOf(report.data.caseStatus, report.data.holdUntil, now);
   const sign = useCommand("report.sign");
@@ -52,6 +54,15 @@ export const ReportFooter = () => {
         {FOOTER_HELPERS.map((id) => (
           <CommandButton key={id} id={id} />
         ))}
+        {auto.status !== "idle" ? (
+          <span
+            className={styles.auto}
+            role={"status"}
+            data-status={auto.status}
+          >
+            {autoCheckText(auto, strings.footer)}
+          </span>
+        ) : null}
       </div>
       <div
         className={styles.sign}
@@ -132,6 +143,31 @@ export const ReportFooter = () => {
       </div>
     </footer>
   );
+};
+
+/**
+ * Words of the automatic review's status.
+ *
+ * @param auto - The automatic review's state (not `idle`).
+ * @param copy - Footer copy.
+ * @returns "Checking…", "Checked 14:05 · 2 to review", "No issues · 14:05" or the calm failure line.
+ */
+const autoCheckText = (
+  auto: AutoCheckState,
+  copy: Record<string, string>,
+): string => {
+  if (auto.status === "running") return copy.autoChecking;
+  const time = auto.at
+    ? new Date(auto.at).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+  if (auto.status === "failed")
+    return formatUiString(copy.autoFailed, { time });
+  return auto.count
+    ? formatUiString(copy.autoFound, { time, count: auto.count })
+    : formatUiString(copy.autoClean, { time });
 };
 
 export default ReportFooter;

@@ -26,8 +26,8 @@ test("signs, reopens during the hold and signs again", async ({
   await expect
     .poll(async () => (await api.caseOf(patient)).status)
     .toBe("on_hold");
-  await expect(page).not.toHaveURL(new RegExp(`/case/${row.id}$`));
-  await page.goto(`/case/${row.id}`);
+  await expect(page).not.toHaveURL(new RegExp(`/cases/${row.id}$`));
+  await page.goto(`/cases/${row.id}`);
   await workspace.waitForReport();
   const reopen = workspace.reportButton(/^Reopen · \d+:\d{2}$/);
   await expect(reopen).toBeVisible();
@@ -47,9 +47,9 @@ test("signs, reopens during the hold and signs again", async ({
   await expect
     .poll(async () => (await api.caseOf(patient)).status)
     .toBe("on_hold");
-  await expect(page).toHaveURL(/\/case\/[0-9a-f-]{36}$/);
-  await expect(page).not.toHaveURL(new RegExp(`/case/${row.id}$`));
-  const openedId = page.url().split("/case/")[1];
+  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/);
+  await expect(page).not.toHaveURL(new RegExp(`/cases/${row.id}$`));
+  const openedId = page.url().split("/cases/")[1];
   expect(unreadBefore).toContain(openedId);
 });
 

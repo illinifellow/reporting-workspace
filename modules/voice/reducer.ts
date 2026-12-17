@@ -14,15 +14,22 @@ import type {
   VoiceQuestion,
   VoiceSession,
   VoiceStep,
+  VoiceMissReason,
   VoiceUtterance,
 } from "@/modules/voice/types";
 import type { RequestError, RequestState } from "@/store/types";
+import { uuidv7 } from "@/modules/keyimage/uuid";
+import type { PaneId } from "@/modules/workstation/panes";
 
 /** How far listening got. */
 export type VoiceListenState = "idle" | "starting" | "listening" | "error";
 
 /** A finished phrase as the recogniser delivered it. */
 export interface HeardPayload {
+  /** The phrase's own id, made where it was heard: one phrase is carried out once by it. */
+  id: string;
+  /** The pane of the window that heard it when that is a pane's own window, else `null`. */
+  from: PaneId | null;
   text: string;
   confidence: number | null;
   /** ISO times. */
@@ -120,7 +127,11 @@ const carryLive = (
   const liveIds = new Set(live.map((utterance) => utterance.id));
   // A live phrase the server already stores comes back in `incoming`; the live copy, which still
   // follows its running steps, is the one kept.
-  const stored = incoming.filter((utterance) => !liveIds.has(utterance.id));
+  const stored = incoming.filter(
+    (utterance, index) =>
+      !liveIds.has(utterance.id) &&
+      incoming.findIndex((other) => other.id === utterance.id) === index,
+  );
   let next = stored.reduce((top, entry) => Math.max(top, entry.seq + 1), 0);
   return [
     ...stored,
@@ -168,8 +179,18 @@ export const voiceSlice = createSlice({
       state.data.partial = action.payload;
     },
     /** A phrase ended; the voice saga turns it into steps. */
-    HEARD: (state, _action: PayloadAction<HeardPayload>) => {
-      state.data.partial = "";
+    HEARD: {
+      reducer: (state, _action: PayloadAction<HeardPayload>) => {
+        state.data.partial = "";
+      },
+      /**
+       * @param heard - The phrase; a new id and `from: null` (heard in this window's own pane
+       *   layout) unless given.
+       */
+      prepare: (
+        heard: Omit<HeardPayload, "id" | "from"> &
+          Partial<Pick<HeardPayload, "id" | "from">>,
+      ) => ({ payload: { id: uuidv7(), from: null, ...heard } }),
     },
     /** Cancels every step still waiting (said "cancel", or the Cancel command). */
     CANCEL: {
@@ -247,6 +268,8 @@ export const voiceSlice = createSlice({
     },
     /** A phrase joined the log (its steps pending). */
     UTTERANCE_ADDED: (state, action: PayloadAction<VoiceUtterance>) => {
+      // A phrase joins the log once, however often it is delivered (mirrored from another window).
+      if (utteranceOf(state, action.payload.id)) return;
       state.data.utterances.push(action.payload);
       if (state.data.session)
         state.data.session.endedAt = action.payload.endedAt;
@@ -276,19 +299,28 @@ export const voiceSlice = createSlice({
     /** Nothing was made of a phrase: the log says so, with phrases close to it. */
     NOT_UNDERSTOOD: (
       state,
-      action: PayloadAction<{ utteranceId: string; suggestions: string[] }>,
+      action: PayloadAction<{
+        utteranceId: string;
+        suggestions: string[];
+        reason: VoiceMissReason;
+      }>,
     ) => {
-      const utterance = utteranceOf(state, action.payload.utteranceId);
-      if (utterance)
-        utterance.notUnderstood = { suggestions: action.payload.suggestions };
+      const { utteranceId, suggestions, reason } = action.payload;
+      const utterance = utteranceOf(state, utteranceId);
+      if (utterance) utterance.notUnderstood = { suggestions, reason };
     },
     /** Steps the planner returned after the phrase joined the log. */
     STEPS_ADDED: (
       state,
       action: PayloadAction<{ utteranceId: string; steps: VoiceStep[] }>,
     ) => {
-      utteranceOf(state, action.payload.utteranceId)?.steps.push(
-        ...action.payload.steps,
+      const utterance = utteranceOf(state, action.payload.utteranceId);
+      if (!utterance) return;
+      // A step joins its phrase once, however often it is delivered (mirrored from another
+      // window): a second copy would never be updated and would wait in the log forever.
+      const known = new Set(utterance.steps.map((step) => step.id));
+      utterance.steps.push(
+        ...action.payload.steps.filter((step) => !known.has(step.id)),
       );
     },
     /** A step moved: running, done, failed or cancelled. */

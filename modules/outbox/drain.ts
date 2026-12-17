@@ -11,10 +11,13 @@
  * - 5xx and 429 keep the write waiting and hold its lane until the next pass (`retrying`).
  * - 409 DATASET_EPOCH_STALE means the dataset was reset: every write of that dataset and older
  *   leaves (`dropped`).
+ * - Any other refusal of a background write (`backgroundKinds`: reading time) removes it
+ *   (`abandoned`): the reader can neither fix nor redo it, and its lane moves on.
  * - Any other refusal marks the write failed with the reason (`refused`); it stays in the journal
  *   for the reader to retry or discard.
  */
 import { ApiRequestError } from "@/modules/http";
+import { isBackgroundKind } from "@/modules/outbox/config";
 import type { OutboxRow } from "@/modules/storage";
 
 /** What a pass reads and writes. */
@@ -32,7 +35,8 @@ export type DrainEvent =
   | { type: "refused"; row: OutboxRow; error: ApiRequestError }
   | { type: "retrying"; row: OutboxRow; error: ApiRequestError }
   | { type: "offline"; rows: OutboxRow[] }
-  | { type: "dropped"; rows: OutboxRow[] };
+  | { type: "dropped"; rows: OutboxRow[] }
+  | { type: "abandoned"; row: OutboxRow; error: ApiRequestError };
 
 /** How a pass ended. */
 export interface DrainOutcome {
@@ -128,6 +132,16 @@ export const drainJournal = async (
       }
       if (error.code === "DATASET_EPOCH_STALE" && row.epoch !== null) {
         onEvent({ type: "dropped", rows: await store.dropEpoch(row.epoch) });
+        continue;
+      }
+      if (
+        isBackgroundKind(row.kind) &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.status !== 429
+      ) {
+        await store.remove(row.seq);
+        onEvent({ type: "abandoned", row: sending, error });
         continue;
       }
       held.add(row.lane);
