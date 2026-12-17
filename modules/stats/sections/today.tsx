@@ -3,14 +3,12 @@
  * by this time of day, the pace line climbs over the band of the usual day, and the day's work
  * stretches and breaks sit on a clock below.
  */
-import { Skeleton } from "@/components/skeleton";
 import { useStrings } from "@/modules/i18n";
 import { Card } from "@/modules/stats/components/card";
 import { Lines } from "@/modules/stats/components/lines";
 import { Tiles, type TileDatum } from "@/modules/stats/components/tiles";
 import { Timeline } from "@/modules/stats/components/timeline";
 import { STATS_CONFIG } from "@/modules/stats/config";
-import styles from "@/modules/stats/sections/index.module.scss";
 import { LOADING, useViews, valueText } from "@/modules/stats/sections/views";
 import type { StatsPace } from "@/modules/stats/services";
 import {
@@ -107,6 +105,25 @@ const paceTiles = (pace: StatsPace, strings: StatsStrings): TileDatum[] => {
   ];
 };
 
+/** A day with nothing yet, the sample the tiles are sketched from while the pace loads. */
+const SKETCH_PACE: StatsPace = {
+  range: { from: "", to: "", timeZone: "" },
+  nowMinute: 0,
+  frame: [0, 0],
+  baselineDays: 0,
+  usual: [],
+  today: [],
+  figures: {
+    cases: 0,
+    usualCases: 0,
+    activeMs: 0,
+    usualActiveMs: 0,
+    medianActiveMs: 0,
+    usualMedianActiveMs: 0,
+    stretchMs: 0,
+  },
+};
+
 /** @returns The Today sub-screen. */
 export const Today = () => {
   const strings = useStrings(resolveStatsStrings);
@@ -120,16 +137,7 @@ export const Today = () => {
       {pace.status === "ready" ? (
         <Tiles tiles={paceTiles(pace.value, strings)} />
       ) : (
-        <div className={styles.tileRow}>
-          {[0, 1, 2, 3].map((index) => (
-            <Skeleton
-              key={index}
-              shape={"plate"}
-              width={"100%"}
-              height={`${HEIGHTS.tiles}px`}
-            />
-          ))}
-        </div>
+        <Tiles sketch tiles={paceTiles(SKETCH_PACE, strings)} />
       )}
       <Card
         failedText={strings.failed}

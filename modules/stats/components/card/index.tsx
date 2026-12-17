@@ -1,6 +1,6 @@
 /**
  * A chart tile: title, a short note in plain words, an optional legend, and the chart once its
- * answer is in; a skeleton plate of the chart's own height while it loads, a sentence when it
+ * answer is in; a skeleton plate of the chart's own height (or the chart's own sketch) while it loads, a sentence when it
  * failed or the period has nothing to draw. The plate and the chart share the height, and the
  * legend stands above the plate as it will above the chart, so nothing jumps when the chart
  * replaces it.
@@ -26,6 +26,8 @@ export interface CardProps<TValue> {
   view: CardView<TValue>;
   /** Height of the chart (and of its skeleton) as a CSS length. */
   height: string;
+  /** Drawn while the answer loads in place of the plate, when the chart has a sketch of its own. */
+  sketch?: ReactNode;
   /** Whether the answer has nothing to draw. */
   isEmpty?: (value: TValue) => boolean;
   /** Draws the chart. */
@@ -47,6 +49,7 @@ export const Card = <TValue,>({
   legend,
   view,
   height,
+  sketch,
   isEmpty,
   render,
   failedText,
@@ -55,7 +58,9 @@ export const Card = <TValue,>({
 }: CardProps<TValue>) => {
   const body = (() => {
     if (view.status === "loading")
-      return <Skeleton shape={"plate"} width={"100%"} height={height} />;
+      return (
+        sketch ?? <Skeleton shape={"plate"} width={"100%"} height={height} />
+      );
     if (view.status === "failed")
       return <p className={styles.message}>{failedText}</p>;
     if (isEmpty?.(view.value))

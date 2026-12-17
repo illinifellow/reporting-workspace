@@ -1,10 +1,4 @@
-/* Layout of the Stats sub-screens: tile rows, chart pairs that wrap, the list of reads. */
-.tileRow {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 100), 1fr));
-  gap: var(--s3);
-}
-
+/* Layout of the Stats sub-screens: chart pairs that wrap, the list of reads. */
 .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 200), 1fr));

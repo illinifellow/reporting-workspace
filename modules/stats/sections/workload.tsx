@@ -9,7 +9,7 @@ import { Calendar } from "@/modules/stats/components/calendar";
 import { Card } from "@/modules/stats/components/card";
 import { Columns } from "@/modules/stats/components/columns";
 import { StepScale } from "@/modules/stats/components/legend";
-import { Tiles } from "@/modules/stats/components/tiles";
+import { Tiles, type TileDatum } from "@/modules/stats/components/tiles";
 import { Timeline } from "@/modules/stats/components/timeline";
 import { STATS_CONFIG } from "@/modules/stats/config";
 import styles from "@/modules/stats/sections/index.module.scss";
@@ -26,6 +26,7 @@ import {
   hourColumns,
   isoWeekday,
   restSummary,
+  type RestSummary,
   shortDate,
   STEP_COUNT,
   toMinutes,
@@ -42,6 +43,52 @@ export const Workload = () => {
   const { views, range } = useViews("workload");
   const workload = views.workload ?? LOADING;
   const common = { failedText: strings.failed, emptyText: strings.empty };
+  /**
+   * The rest and rhythm tiles.
+   *
+   * @param rest - The period's rest summary.
+   * @returns Tile data.
+   */
+  const restTiles = (rest: RestSummary): TileDatum[] => [
+    {
+      key: "longest",
+      label: copy.longestStretch,
+      value: formatDuration(rest.longestMinutes * 60_000),
+      fill: null,
+      mark: null,
+      caption: copy.longestStretchCaption,
+    },
+    {
+      key: "longDays",
+      label: copy.longDays,
+      value: String(rest.longDays),
+      fill: rest.days ? rest.longDays / rest.days : 0,
+      mark: null,
+      caption: valueText(copy.longDaysCaption, {
+        days: rest.longDays,
+        total: rest.days,
+      }),
+    },
+    {
+      key: "breaks",
+      label: copy.breaks,
+      value: String(Math.round(rest.breaks)),
+      fill: null,
+      mark: null,
+      caption: copy.breaksCaption,
+    },
+    {
+      key: "late",
+      label: copy.late,
+      value: `${Math.round(rest.reads ? (100 * rest.lateReads) / rest.reads : 0)}${strings.units.percent}`,
+      fill: rest.reads ? rest.lateReads / rest.reads : 0,
+      mark: null,
+      caption: valueText(copy.lateCaption, {
+        cases: rest.lateReads,
+        hour: STATS_CONFIG.lateHour,
+      }),
+    },
+  ];
   const weekColumns = (
     value: StatsWorkload,
     pick: (week: StatsWorkload["weeks"][number]) => number,
@@ -213,53 +260,10 @@ export const Workload = () => {
         view={workload}
         height={`${HEIGHTS.tiles}px`}
         isEmpty={(value) => value.days.length === 0}
-        render={(value) => {
-          const rest = restSummary(value.days, value.hours);
-          return (
-            <Tiles
-              tiles={[
-                {
-                  key: "longest",
-                  label: copy.longestStretch,
-                  value: formatDuration(rest.longestMinutes * 60_000),
-                  fill: null,
-                  mark: null,
-                  caption: copy.longestStretchCaption,
-                },
-                {
-                  key: "longDays",
-                  label: copy.longDays,
-                  value: String(rest.longDays),
-                  fill: rest.days ? rest.longDays / rest.days : 0,
-                  mark: null,
-                  caption: valueText(copy.longDaysCaption, {
-                    days: rest.longDays,
-                    total: rest.days,
-                  }),
-                },
-                {
-                  key: "breaks",
-                  label: copy.breaks,
-                  value: String(Math.round(rest.breaks)),
-                  fill: null,
-                  mark: null,
-                  caption: copy.breaksCaption,
-                },
-                {
-                  key: "late",
-                  label: copy.late,
-                  value: `${Math.round(rest.reads ? (100 * rest.lateReads) / rest.reads : 0)}${strings.units.percent}`,
-                  fill: rest.reads ? rest.lateReads / rest.reads : 0,
-                  mark: null,
-                  caption: valueText(copy.lateCaption, {
-                    cases: rest.lateReads,
-                    hour: STATS_CONFIG.lateHour,
-                  }),
-                },
-              ]}
-            />
-          );
-        }}
+        sketch={<Tiles sketch tiles={restTiles(restSummary([], []))} />}
+        render={(value) => (
+          <Tiles tiles={restTiles(restSummary(value.days, value.hours))} />
+        )}
       />
       <Card
         {...common}
