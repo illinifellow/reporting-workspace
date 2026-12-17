@@ -139,7 +139,7 @@ export interface CommandDescriptor {
   palette?: boolean;
   /**
    * Availability: `null` when it may run now, else the key of the reason (in the strings'
-   * `reasons` block) shown on the button's title, in the palette and in the status bar.
+   * `reasons` block) shown in the button's hover hint, in the palette and in the status bar.
    */
   when?: (context: CommandContext, args: unknown) => string | null;
   /**

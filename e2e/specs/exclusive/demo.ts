@@ -1,6 +1,9 @@
 /**
  * @file Demo reset from Settings → Data: a tester resets every case back to where the run started;
- * a radiologist sees the action unavailable and why. Runs last: it undoes every other test's work.
+ * a radiologist sees the action unavailable and why.
+ *
+ * Around the chain: the reset prepares a demo, never a report. It rewrites every case and every
+ * user's settings, so it runs last, after every other test, and undoes their work.
  *
  * Breaks when the reset stops restoring the cases' statuses, the worklist keeps showing the old
  * statuses after it, or a role without the right can start it.
@@ -10,7 +13,12 @@ import { seedStatusPath } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";
 import { Workspace } from "@/e2e/support/workspace";
 
-/** A radiologist sees Reset demo data unavailable, with the reason. */
+/**
+ * A radiologist sees Reset demo data disabled, with a hint naming who can reset. The reset
+ * rewrites every case and every user's settings, so only a tester may start it.
+ *
+ * Fails when the button is enabled for a radiologist or the hint gives no reason.
+ */
 test("withholds the reset from a radiologist", async ({ openBrowser, api }) => {
   const { page } = await openBrowser("radiologist");
   const workspace = new Workspace(page, api);
@@ -24,8 +32,12 @@ test("withholds the reset from a radiologist", async ({ openBrowser, api }) => {
 });
 
 /**
- * A tester's reset brings every case back to its status at the start, and the worklist shows it.
- * Runs only with `E2E_RESET=1`: the reset rewrites every case on the server.
+ * A tester's reset, confirmed in its dialog, brings every case back to its status at the
+ * start of the run, and the worklist's Drafts count follows. Runs only with `E2E_RESET=1`:
+ * the reset rewrites every case and every user's settings on the server.
+ *
+ * Fails when a case keeps a status from the run or the worklist still counts the old
+ * statuses.
  */
 test("resets the demo data", async ({ page, workspace, api }) => {
   test.skip(

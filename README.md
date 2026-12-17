@@ -27,18 +27,18 @@ The application is one Next.js project: the pages and the API live together, the
 | Worklist    | cases with status Unread, Draft, On hold, Signed; tabs, search, sort, cards or a table by pane width    |
 | Viewer      | embedded OHIF viewer: target study and priors, scroll, window/level, zoom, pan, measurements, layouts   |
 | Report      | rich text (headings, bold, italic, underline, lists), undo and redo, a prefilled draft per case         |
-| Key images  | captured from the viewer into the caret, by button, shortcut or drag; caption under each; move, delete  |
-| Saving      | autosave with a constant indicator (saved, saving, offline, failed), exact restore after a reload       |
-| Two windows | one editing tab per case, a three-way merge or an explicit choice when two windows changed one report   |
+| Key images  | Add key image on every viewport, `Shift+K` or an `Alt` drag, into the caret; caption; move, delete      |
+| Saving      | autosave, its state in the status bar's one status line, exact restore after a reload                   |
+| Two windows | one editing tab per case (the first, or the one that takes over), a merge or a choice on a conflict     |
 | Sign        | sign checks, a 10-minute hold with Reopen, then the report is signed for good and read-only             |
-| Checks      | blocking sign checks, warnings, a deterministic laterality check, AI review suggestions                 |
-| AI helpers  | Generate conclusion and Review with AI through a language model (Gemini on the stand)                   |
+| Checks      | sign checks, a laterality check, AI review remarks; Fix for one clear edit, Dismiss, Fix all            |
+| AI helpers  | Generate conclusion and Review with AI through a language model (Claude Haiku 5.5 on the stand)         |
 | History     | every saved version with its time, characters added and removed, an excerpt, its difference and Restore |
-| Offline     | every write waits in a browser journal and is sent in order when the server answers again               |
+| Offline     | every write waits in an IndexedDB journal and is sent in order when the server answers again            |
 | Keyboard    | command palette (⌘K / Ctrl+K), chords, a Space leader key, every shortcut rebindable in Settings        |
 | PDF         | Download PDF of the report, with patient panel, key images and signature block                          |
 | Stats       | the reader's own reading statistics: Today, Speed, Second looks, Reporting, Workload                    |
-| Layout      | a dock of panes the reader can resize, move, fold, close and pop out into separate browser windows      |
+| Layout      | a dock of panes to resize, move, fold, close and pop out; the theme switch sits on the side rail        |
 | Voice       | dictation into the report and spoken commands in the Voice pane                                         |
 | Desktop     | an optional Electron window around the same web app (`electron/`)                                       |
 
@@ -69,6 +69,8 @@ You need a Mac, Linux or Windows computer with a terminal. No database server, D
 
    Type the password you want, press Enter, and copy the printed `.env` line into `.env`.
 
+   The owner's own `.env` points `DATABASE_URL`, the four `R2_*` variables and `SIGNATURE_SECRET` at the same Neon database, R2 bucket and signature key as the stand, so a local run and the stand show one set of cases, and every write made locally (a probe, a test, a demo reset) is a write to the stand's data. Leave those variables empty for a private sandbox.
+
 6. Start the app:
 
    ```bash
@@ -79,7 +81,7 @@ You need a Mac, Linux or Windows computer with a terminal. No database server, D
 
 7. Open [https://localhost:3000](https://localhost:3000), type your password and press Enter.
 
-On the first request the server creates the embedded database in `.data/pglite`, creates the tables from `server/db/schema.ts` and fills it with six generated phantom cases (synthetic lumbar and cervical spine MR studies, some with priors, with fictional patients and prefilled reports). Their image files go to `.data/storage`. Both folders are ignored by git. Delete `.data/` to start over from nothing.
+Without `DATABASE_URL`, on the first request the server creates the embedded database in `.data/pglite`, creates the tables from `server/db/schema.ts` and fills it with six generated phantom cases (synthetic lumbar and cervical spine MR studies, some with priors, with fictional patients and prefilled reports). Their image files go to `.data/storage`. Both folders are ignored by git. Delete `.data/` to start over from nothing.
 
 Other commands:
 
@@ -138,14 +140,16 @@ Secrets never live in YAML. They are environment variables, all listed with an e
 - **`DATABASE_URL`** — Neon Postgres connection string; when unset: embedded PGlite in `.data/pglite`
 - **`AUTH_PASSWORD_HASH_RADIOLOGIST`, `_TESTER`, `_ADMIN`** — argon2id hash per role; when unset: that role cannot sign in
 - **`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`** — private Cloudflare R2 bucket; when unset: local folder `.data/storage`
-- **`LLM_PROVIDER`** — `gemini`, `fake` or `claude-local`; when unset: `llm.provider` from `server/config.yaml` (`fake`)
-- **`GEMINI_API_KEY`** — Gemini API key (Google AI Studio); when unset: with `gemini`: the AI buttons answer 503
+- **`SIGNATURE_SECRET`** — key of the HMAC that signs every report (32 characters or more), shared by local and the stand; when unset: signing fails with an error naming it
+- **`LLM_PROVIDER`** — `anthropic` on the stand (Claude Haiku 5.5, `llm.anthropic.model`), `claude-local` on the developer's machine, `fake` in the tests and the end-to-end suite, `gemini` also available; when unset: `llm.provider` from `server/config.yaml` (`fake`)
+- **`ANTHROPIC_API_KEY`** — Claude API key; when unset: with `anthropic`: the AI buttons answer 503
+- **`GEMINI_API_KEY`**, **`GEMINI_API_KEYS`** — Gemini API keys; when unset: with `gemini`: the AI buttons answer 503
 
 ## How the open questions are answered
 
-**How a key image is placed and moved in the text.** A key image is a block of its own in the report document, holding only the image id and an editable caption. It goes where the report's caret is, three ways: the "Add key image" button in the viewer's toolbar, the shortcut `Shift+K` while a viewer has the focus, or dragging a frame from a viewport onto the report while holding `Alt` (a line shows where it will land). The editor remembers its caret while the focus is in the viewer, so the reader can scroll to the right slice and press the button without clicking back into the text. The capture is the viewport as the reader set it up (window, zoom, rotation, own measurements) without the level labels and corner text, and its caption is filled from what the frame shows ("Sag T2, right parasagittal, L4-L5, image 7/15"). The image moves by pressing it and carrying it to the drop line, or with `Alt+↑` / `Alt+↓`; the caption is edited in place under the image; the image is removed by its remove button or by Backspace/Delete while it is selected, with Undo.
+**How a key image is placed and moved in the text.** A key image is a block of its own in the report document, holding only the image id and an editable caption. It goes where the report's caret is, three ways: the "Add key image" button at the bottom of every viewport (it adds the image of that viewport), the shortcut `Shift+K` while a viewer has the focus, or dragging a frame from a viewport onto the report while holding `Alt` (a line shows where it will land). The editor remembers its caret while the focus is in the viewer, so the reader can scroll to the right slice and press the button without clicking back into the text. The capture is the viewport as the reader set it up (window, zoom, rotation, own measurements) without the level labels, corner text and the button itself, and its caption is filled from what the frame shows ("Sag T2, right parasagittal, L4-L5, image 7/15"). The image moves by pressing it and carrying it to the drop line, or with `Alt+↑` / `Alt+↓`; the caption is edited in place under the image; the image is removed by its remove button or by Backspace/Delete while it is selected, with Undo.
 
-**What happens when two tabs disagree.** In one browser, one tab edits a case at a time: the tab that opened the case last takes a Web Lock for it and the other turns read-only and says so. Across browsers or computers, every save names the version it grew from (`baseSeq`); the server appends a version only on top of the latest one and answers 409 with the latest version otherwise. The client then merges three ways (the common base, its own text, the other text). A clean merge is saved as a new version and the reader sees "Merged with changes made in another window"; when the two texts cannot be merged, a dialog shows both with their differences and the reader picks which one stays. The other text is never lost: it stays in the version history.
+**What happens when two tabs disagree.** In one browser, one tab edits a case at a time: the tab that opened the case first holds a Web Lock for it, and every later tab turns read-only, says so and offers "Edit here instead" to take the lock over; when the editing tab closes, the next one takes the lock and reloads the report. Across browsers or computers, every save names the version it grew from (`baseSeq`); the server appends a version only on top of the latest one and answers 409 with the latest version otherwise. The client then merges three ways (the common base, its own text, the other text). A clean merge is saved as a new version and the reader sees "Merged with changes made in another window"; when the two texts cannot be merged, a dialog shows both with their differences and the reader picks which one stays. The other text is never lost: it stays in the version history.
 
 **What happens to a key image when the text around it is deleted.** Nothing. The image is a top-level block, so deleting text before or after it never takes it along; it goes away only when it is selected and removed on purpose.
 
@@ -155,10 +159,11 @@ Secrets never live in YAML. They are environment variables, all listed with an e
 
 ## How it is built, in short
 
-- **Frontend:** Next.js 16 (Pages Router), React 18, Redux Toolkit with redux-saga, CSS Modules (Sass), TipTap (ProseMirror) for the report, OHIF Viewer 3.13.19 embedded as a module (not an iframe), Dexie over IndexedDB, a service worker for opening offline.
-- **Backend:** Next.js API routes, zod schemas on every input and output, Drizzle ORM over Neon Postgres (or PGlite locally), argon2id passwords, opaque session tokens in an httpOnly cookie, rate limits and idempotency keys stored in Postgres.
+- **Frontend:** Next.js 16 (Pages Router), React 18, Redux Toolkit with redux-saga, CSS Modules (Sass), TipTap (ProseMirror) for the report, OHIF Viewer 3.13.19 embedded as a module (not an iframe), Dexie over IndexedDB (the only browser storage of the workspace; `localStorage` holds only the viewer libraries' own keys), a service worker for opening offline.
+- **Backend:** Next.js API routes, zod schemas on every input and output, Drizzle ORM over Neon Postgres (or PGlite when `DATABASE_URL` is unset), argon2id passwords, opaque session tokens in an httpOnly cookie, rate limits and idempotency keys stored in Postgres.
 - **Storage:** DICOMweb files (series lists, metadata, frames) and key images (re-encoded to WebP) in a private Cloudflare R2 bucket, served only through session-checked routes.
 - **Structure:** `components/` (impersonal UI parts), `modules/` (one folder per domain, each with its own slice, sagas, selectors, config and strings), `pages/`, `server/`, `store/` (wiring only).
+- **One look:** one `Chip` component for every status, code and date; every inline notice (report strip rows, risks, conflicts) is a notice plate (`components/noticePlate`); one status line in the status bar.
 - **One path for input:** every action is a command; buttons, shortcuts, the palette and voice all send `command/INVOKE`, so a button, its chord and its spoken phrase never disagree.
 
 The full picture is in [docs/architecture.md](docs/architecture.md).
@@ -171,7 +176,7 @@ yarn test
 
 `yarn test` runs jest with `NODE_OPTIONS=--experimental-vm-modules` and two workers. The flag is needed because PGlite, `@react-pdf/renderer` and the avatar library are ES modules only; started without it, the jest config stops at once and says so. Two projects share the config: `client` (jsdom: components, modules, store) and `server` (Node: the route layer and the services on an in-memory PGlite database). The server suites call the real route handlers, so they cover the API end to end: malformed, huge and deeply nested input, extra fields, a foreign id, XSS in text, a forged image, 409, 423, 429 and the hold. See [docs/operations.md](docs/operations.md#tests).
 
-`yarn e2e` walks through the workspace the way a radiologist does, in headless Chrome against the running development server: signing in with each role, the worklist, the viewer, writing, versions and signing a report, the helpers, working offline, settings, the dock, voice and the demo reset. It needs the three passwords in `RW_PASSWORD_RADIOLOGIST`, `RW_PASSWORD_ADMIN` and `RW_PASSWORD_TESTER`, starts by resetting the demo data, and leaves its report, traces and screenshots in `e2e-results/`. How it is arranged is in [docs/operations.md](docs/operations.md#end-to-end-suite).
+`yarn e2e` walks through the workspace the way a radiologist does, in headless Chrome against the running development server: signing in with each role, the worklist, the viewer, writing, versions and signing a report, the helpers, working offline, settings, the dock, voice and the demo reset. It needs the three passwords in `RW_PASSWORD_RADIOLOGIST`, `RW_PASSWORD_ADMIN` and `RW_PASSWORD_TESTER`, works only in the cases `e2e/config/e2e.yaml` gives it, resets the demo data only with `E2E_RESET=1`, and leaves its report, traces and screenshots in `e2e-results/`. How it is arranged is in [docs/operations.md](docs/operations.md#end-to-end-suite).
 
 ## Deployment
 
@@ -181,7 +186,7 @@ The stand runs on Vercel, the database on Neon, the files in Cloudflare R2. Verc
 
 - **No error tracking service**; errors go to the structured server log only.
 - **One user and one locale** (English). Adding a locale is a line in `config/app.yaml` and a block in each `strings.yaml`.
-- **The demo data is a closed snapshot**: no way to add cases from the interface; Reset demo data brings the initial set back.
+- **The demo data is a closed snapshot**: no way to add cases from the interface. Reset demo data (tester and admin) brings back the initial cases, reports and statistics and clears every user's settings; local and the stand share one database, so a reset from either resets both.
 
 ## Documentation
 

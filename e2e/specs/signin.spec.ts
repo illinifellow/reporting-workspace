@@ -54,7 +54,13 @@ const signedOutContext = async (
 const ROLES = Object.keys(E2E_CONFIG.roles) as E2eRole[];
 
 for (const [index, role] of ROLES.entries())
-  /** The role's password opens the workspace as John Doe in that role. */
+  /**
+   * The role's password opens the workspace as John Doe in that role. The role decides what
+   * the user may do (a radiologist signs, a tester resets the demo data), so the wrong role
+   * would give the wrong rights.
+   *
+   * Fails when the password no longer opens the workspace or opens it under another role.
+   */
   test(`signs in as ${role}`, async ({ browser, guard }) => {
     const context = await signedOutContext(browser, guard, index);
     const page = await context.newPage();
@@ -69,7 +75,13 @@ for (const [index, role] of ROLES.entries())
   });
 
 test.describe("refusals", () => {
-  /** A wrong password keeps the sign-in page, says so and clears the field. */
+  /**
+   * A wrong password keeps the sign-in page, shows a plain message and clears the field. The
+   * reader learns at once what went wrong, and nobody gets in without the password.
+   *
+   * Fails when a wrong password opens the workspace, the message is missing or changed, or
+   * the field keeps the wrong password.
+   */
   test("refuses a wrong password", async ({ browser, guard }) => {
     guard.allow("401");
     guard.allow("the server responded with a status of 401");
@@ -89,7 +101,11 @@ test.describe("refusals", () => {
 
   /**
    * After the free failures an address must wait: the next attempt is refused with the wait in
-   * seconds, and Continue stays disabled until it ends.
+   * seconds, and Sign in stays disabled until it ends. The wait stops password guessing
+   * against the radiologist's account while telling a real user how long to wait.
+   *
+   * Fails when the server stops returning a wait after repeated failures, the page does not
+   * show it, or Sign in can be pressed before the wait ends.
    */
   test("makes repeated failures wait", async ({ browser, guard, api }) => {
     guard.allow(/\b(401|429)\b/);

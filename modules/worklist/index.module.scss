@@ -261,5 +261,11 @@
     z-index: 1;
     display: block;
     min-width: 0;
+
+    /* In a placeholder row: the copy control's own line height (a button's), so its run of text
+       stands where the value will. */
+    &._sketch {
+      line-height: normal;
+    }
   }
 }

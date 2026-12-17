@@ -5,7 +5,7 @@
  * Renders the active hover-hint as an info `(i)` glyph plus its text, fading in
  * when a hint arrives and out when it clears. It is impersonal and reusable: it
  * takes the hint via prop and knows nothing about who raised it or where it is
- * mounted (the workstation status bar drops it into its centre slot).
+ * mounted (the workstation status bar drops it into its right side).
  *
  * Whether it scrolls is decided by REAL measurement, not a length guess: the
  * reactive {@link useOverflowMeasure} hook compares the rendered text width to

@@ -24,7 +24,7 @@ export type ReportVersionKind =
   | "reopened";
 
 /**
- * Saving state, shown in the report strip and the status bar's report segment:
+ * Saving state, shown in the report strip and, when nothing newer is on show, the status bar's status line:
  * `prefilled` (only the prefill exists), `saved`, `pending` (changes typed, waiting for the
  * settle), `saving`, `failed` (with a reason), `offline` (kept locally, waiting for the network),
  * `conflict` (the server moved ahead; the local text is kept).

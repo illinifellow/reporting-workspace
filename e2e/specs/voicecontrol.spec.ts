@@ -43,7 +43,13 @@ const startListening = async (
 const sliceOf = async (workspace: Workspace): Promise<number> =>
   Number(/image (\d+)\//.exec(await workspace.viewerTitle.innerText())?.[1]);
 
-/** "Sign the report" asks first; "no" leaves the report as it was. */
+/**
+ * "Sign the report" asks for a spoken yes first, and "no" withdraws the question with the
+ * report unsigned. Signing cannot be taken back, so a misheard phrase must never sign.
+ *
+ * Fails when voice signs without asking, the question does not go away on no, or the report
+ * is signed after no.
+ */
 test("asks before signing and takes no for an answer", async ({
   page,
   workspace,
@@ -58,7 +64,12 @@ test("asks before signing and takes no for an answer", async ({
   await expect(workspace.reportButton("Sign")).toBeEnabled();
 });
 
-/** A phrase that corrects itself goes where it was corrected to. */
+/**
+ * "Go to slice three, no, four" ends on slice four. People correct themselves while
+ * talking, and the viewer must follow the correction, not the slip.
+ *
+ * Fails when the viewer lands on three or on neither.
+ */
 test("runs a self-corrected phrase as corrected", async ({
   page,
   workspace,
@@ -71,7 +82,15 @@ test("runs a self-corrected phrase as corrected", async ({
     .toBe(4);
 });
 
-/** Without the planner, local phrases still run and a planner phrase says why it did nothing. */
+/**
+ * With the planner unreachable, a phrase only the planner knows is marked not understood
+ * with the reason ("can't be reached right now"), while "next slice" still moves the
+ * viewer. Degraded condition: the model service is down; voice keeps the phrases it knows
+ * by itself, so reading the case hands-free still works.
+ *
+ * Fails when the lost planner silences the local phrases or the reader gets no reason for
+ * the phrase that did nothing.
+ */
 test("keeps the local phrases working when the planner is unreachable", async ({
   page,
   workspace,

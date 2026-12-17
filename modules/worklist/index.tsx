@@ -23,6 +23,7 @@ import Button from "@/components/button";
 import { EmptyState } from "@/components/emptyState";
 import { valueRuns } from "@/components/paneSegments";
 import Scroller from "@/components/scroller";
+import { SKELETON_FILL, SkeletonText } from "@/components/skeleton";
 import { useSkeletonFit } from "@/components/skeleton/fit";
 import Search from "@/components/search";
 import SegmentTabs from "@/components/segmentTabs";
@@ -106,6 +107,20 @@ const useWidth = () => {
   return [ref, size] as const;
 };
 
+/**
+ * Unseen stand-ins for a placeholder row's words (figure spaces), as wide as a typical value; an
+ * unread case, the most common, shows no priors and no edit time, so those cells hold one mark.
+ */
+const SKETCH_WORDS = {
+  name: "\u2007".repeat(16),
+  demo: "\u2007".repeat(7),
+  region: "\u2007".repeat(6),
+  description: "\u2007".repeat(30),
+  accession: "\u2007".repeat(12),
+  time: "\u2007".repeat(8),
+  none: "\u2007",
+} as const;
+
 /** @returns The worklist pane. */
 export const Worklist = () => {
   const dispatch = useAppDispatch();
@@ -147,9 +162,12 @@ export const Worklist = () => {
     width >=
     gridMinWidth(shown.map((column) => WORKLIST_COLUMNS[column])) * em +
       inset * 2;
-  // Measured once the cards' list is in the pane (the table draws its own rows).
+  // Measured once the cards' list, or the table's body, is in the pane.
   const sketchFit = useSkeletonFit<HTMLUListElement>(1, fillPane && !wide);
-  const placeholders = fillPane ? sketchFit.count : knownPlaceholders;
+  const tableFit = useSkeletonFit<HTMLDivElement>(1, fillPane && wide);
+  const placeholders = fillPane
+    ? (wide ? tableFit : sketchFit).count
+    : knownPlaceholders;
   useEffect(() => {
     if (!cursorId) return;
     bodyRef.current
@@ -205,8 +223,8 @@ export const Worklist = () => {
   );
   const columnsById: Record<SortKey, DataGridColumn<WorklistCase, SortKey>> = {
     patientName: {
+      placeholderCell: <SkeletonText>{SKETCH_WORDS.name}</SkeletonText>,
       ...WORKLIST_COLUMNS.patientName,
-      placeholderWidth: "60%",
       heading: sortHeader("patientName"),
       cell: (item) => (
         <button
@@ -221,7 +239,9 @@ export const Worklist = () => {
       ),
     },
     ageYears: {
-      placeholderWidth: "70%",
+      placeholderCell: (
+        <SkeletonText className={"mono"}>{SKETCH_WORDS.demo}</SkeletonText>
+      ),
       heading: sortHeader("ageYears"),
       ...WORKLIST_COLUMNS.ageYears,
       cell: (item) => (
@@ -232,7 +252,7 @@ export const Worklist = () => {
       ),
     },
     region: {
-      placeholderWidth: "80%",
+      placeholderCell: <SkeletonText>{SKETCH_WORDS.region}</SkeletonText>,
       heading: sortHeader("region"),
       ...WORKLIST_COLUMNS.region,
       cell: (item) => (
@@ -240,7 +260,7 @@ export const Worklist = () => {
       ),
     },
     description: {
-      placeholderWidth: "80%",
+      placeholderCell: <SkeletonText>{SKETCH_WORDS.description}</SkeletonText>,
       heading: sortHeader("description"),
       ...WORKLIST_COLUMNS.description,
       cell: (item) => (
@@ -254,7 +274,11 @@ export const Worklist = () => {
       ),
     },
     accession: {
-      placeholderWidth: "80%",
+      placeholderCell: (
+        <span className={`${styles.copyCell} ${styles._sketch} mono`}>
+          <SkeletonText>{SKETCH_WORDS.accession}</SkeletonText>
+        </span>
+      ),
       heading: sortHeader("accession"),
       ...WORKLIST_COLUMNS.accession,
       cell: (item) => (
@@ -271,7 +295,11 @@ export const Worklist = () => {
       ),
     },
     studyDate: {
-      placeholderWidth: "80%",
+      placeholderCell: (
+        <SkeletonText className={"mono"}>
+          {formatStudyDate(new Date().toISOString())}
+        </SkeletonText>
+      ),
       heading: sortHeader("studyDate"),
       ...WORKLIST_COLUMNS.studyDate,
       cell: (item) => (
@@ -284,7 +312,7 @@ export const Worklist = () => {
       ),
     },
     receivedAt: {
-      placeholderWidth: "70%",
+      placeholderCell: <SkeletonText>{SKETCH_WORDS.time}</SkeletonText>,
       heading: sortHeader("receivedAt"),
       ...WORKLIST_COLUMNS.receivedAt,
       cell: (item) => (
@@ -299,7 +327,7 @@ export const Worklist = () => {
       ),
     },
     waiting: {
-      placeholderWidth: "60%",
+      placeholderCell: <SkeletonText>{SKETCH_WORDS.time}</SkeletonText>,
       heading: sortHeader("waiting"),
       ...WORKLIST_COLUMNS.waiting,
       cell: (item) => (
@@ -318,7 +346,7 @@ export const Worklist = () => {
       ),
     },
     priorsCount: {
-      placeholderWidth: "60%",
+      placeholderCell: <SkeletonText>{SKETCH_WORDS.none}</SkeletonText>,
       heading: sortHeader("priorsCount"),
       ...WORKLIST_COLUMNS.priorsCount,
       cell: (item) => (
@@ -344,7 +372,7 @@ export const Worklist = () => {
       ),
     },
     keyImagesCount: {
-      placeholderWidth: "40%",
+      placeholderCell: <SkeletonText>{SKETCH_WORDS.none}</SkeletonText>,
       heading: sortHeader("keyImagesCount"),
       ...WORKLIST_COLUMNS.keyImagesCount,
       cell: (item) => (
@@ -354,7 +382,14 @@ export const Worklist = () => {
       ),
     },
     status: {
-      placeholder: "chip",
+      placeholderCell: (
+        <StatusChip
+          status={"unread"}
+          holdUntil={null}
+          now={0}
+          className={SKELETON_FILL}
+        />
+      ),
       heading: sortHeader("status"),
       ...WORKLIST_COLUMNS.status,
       cell: (item) => (
@@ -362,7 +397,7 @@ export const Worklist = () => {
       ),
     },
     updatedAt: {
-      placeholderWidth: "70%",
+      placeholderCell: <SkeletonText>{SKETCH_WORDS.none}</SkeletonText>,
       heading: sortHeader("updatedAt"),
       ...WORKLIST_COLUMNS.updatedAt,
       cell: (item) => (
@@ -456,6 +491,7 @@ export const Worklist = () => {
             }
             empty={null}
             placeholders={placeholders}
+            bodyRef={tableFit.ref}
           />
         ) : null}
         {!wide && !failed && !empty ? (

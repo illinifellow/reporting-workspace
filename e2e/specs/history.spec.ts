@@ -1,7 +1,7 @@
 /**
  * @file Report versions across windows: the history shows what each save added and restores an
  * older version; a report changed in two browsers merges or asks which text to keep; a case open in
- * two tabs of one browser is editable in the newest tab only.
+ * two tabs of one browser is editable in one tab at a time, the first unless the other takes over.
  *
  * Chain step: editing the report, under the conditions that threaten the text: a second browser, a
  * second tab, an older version brought back. The core chain holds when no edit is lost and only one
@@ -16,8 +16,12 @@ import { expect, test } from "@/e2e/support/fixtures";
 import { Workspace } from "@/e2e/support/workspace";
 
 /**
- * The history shows what the latest saves added, and restoring the prefilled version takes the
- * later text away and records a restore on the server.
+ * The history shows what the latest save added (marked as inserted text), and restoring the
+ * prefilled version takes that text out of the report and records a restore on the server.
+ * The radiologist relies on it to undo a wrong turn without retyping the report.
+ *
+ * Fails when a version stops showing its added text, the restore leaves later text in the
+ * report, or the server keeps no restore version.
  */
 test("restores an older version from the history", async ({
   workspace,
@@ -54,8 +58,12 @@ test("restores an older version from the history", async ({
 });
 
 /**
- * Two browsers edit different paragraphs of one report: the later save merges both, and the
- * server's latest version holds both texts.
+ * Two browsers edit different paragraphs of one report: the later save either merges both
+ * texts on the server or asks which text to keep, and the kept text reaches the server. A
+ * radiologist working from two computers never loses an edit without being asked.
+ *
+ * Fails when the second save overwrites the first without a merge or a question, or the
+ * chosen text does not reach the server.
  */
 test("merges edits made in two browsers", async ({
   workspace,
@@ -108,8 +116,13 @@ test("merges edits made in two browsers", async ({
 });
 
 /**
- * Opening the case in a second tab of the same browser takes it over: the first tab turns
- * read-only and says why; when the second tab closes, the first can write again.
+ * The tab that opened the case first keeps editing it; a second tab of the same browser turns
+ * read-only, says why and offers "Edit here instead". Taking over makes the second tab the editor
+ * and the first read-only; once the second tab closes, the first writes again. Two tabs writing one
+ * report would overwrite each other's saves.
+ *
+ * Fails when both tabs are editable at once, the read-only tab gives no reason, the take-over does
+ * not move the editing, or the first tab stays read-only after the second is gone.
  */
 test("keeps a case editable in one tab only", async ({
   workspace,
@@ -122,12 +135,22 @@ test("keeps a case editable in one tab only", async ({
   const secondWorkspace = new Workspace(second, api);
   await second.goto(`/cases/${row.id}`);
   await secondWorkspace.waitForReport();
+  await expect(secondWorkspace.pane("report")).toContainText(
+    "This case is being edited in another tab, so it is read-only here.",
+  );
+  await expect(secondWorkspace.editor).toHaveAttribute(
+    "contenteditable",
+    "false",
+  );
+  await expect(workspace.editor).toHaveAttribute("contenteditable", "true");
+  await secondWorkspace
+    .pane("report")
+    .getByRole("button", { name: "Edit here instead" })
+    .first()
+    .click();
   await expect(secondWorkspace.editor).toHaveAttribute(
     "contenteditable",
     "true",
-  );
-  await expect(workspace.pane("report")).toContainText(
-    "This case is being edited in another tab, so it is read-only here.",
   );
   await expect(workspace.editor).toHaveAttribute("contenteditable", "false");
   await second.close();

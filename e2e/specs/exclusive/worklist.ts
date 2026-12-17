@@ -2,8 +2,8 @@
  * @file Worklist: the tabs and their counts, search, sorting, loading in batches with stand-in rows,
  * and the switch between cards (narrow pane) and the table (wide pane).
  *
- * Exclusive: the tab, the sort and the pane width are the reader's view, kept for the user across
- * browsers, so these tests run while no other test reads the worklist.
+ * Around the chain, exclusive: the tab, the sort and the pane width are the reader's view, kept
+ * for the user across browsers, so these tests run while no other test reads the worklist.
  *
  * Breaks when a count disagrees with the server, search or sort stop narrowing or ordering the
  * list, the next batch arrives without its stand-in rows, or the pane width no longer picks the
@@ -17,7 +17,12 @@ test.describe("worklist", () => {
     await workspace.resetLayout();
   });
 
-  /** Every tab shows the server's count of its statuses, and picking one lists only those. */
+  /**
+   * Every tab shows the server's count of its statuses, the unread count matches, and picking
+   * Drafts lists only the drafts. The counts tell the radiologist how much work is waiting.
+   *
+   * Fails when a count disagrees with the server or a tab lists cases of other statuses.
+   */
   test("tabs show the server's counts", async ({ page, workspace, api }) => {
     const totals = await api.totals();
     const all = totals.unread + totals.draft + totals.on_hold + totals.signed;
@@ -43,7 +48,14 @@ test.describe("worklist", () => {
     await expect(workspace.caseButtons.first()).toBeVisible();
   });
 
-  /** Search narrows the list by name or accession; clearing it brings the whole list back. */
+  /**
+   * Search narrows the list to one case by name or by accession, says when nothing matches,
+   * and clearing it brings the whole list back. Finding a case a clinician calls about must
+   * take seconds.
+   *
+   * Fails when a search returns other cases, misses the case, shows no empty message, or the
+   * cleared search keeps the list narrowed.
+   */
   test("search finds by name and accession", async ({
     page,
     workspace,
@@ -67,8 +79,12 @@ test.describe("worklist", () => {
   });
 
   /**
-   * The list arrives in batches: scrolling to the end shows one stand-in row per case of the next
-   * batch, then the cases themselves.
+   * The list arrives in batches of 10: scrolling to the end shows one stand-in row per case of
+   * the next batch while it loads, then the cases replace them. The reader sees that more is
+   * coming instead of a list that seems to end.
+   *
+   * Fails when the next batch never loads, arrives without stand-in rows, or leaves stand-in
+   * rows behind.
    */
   test("loads the next batch behind stand-in rows", async ({
     page,
@@ -98,7 +114,11 @@ test.describe("worklist", () => {
   });
 
   /**
-   * A wide pane shows the table, whose headers sort the list both ways; a narrow one shows cards.
+   * A wide pane shows the table, whose Patient header sorts the list both ways; a narrow pane
+   * shows cards again. The pane width picks the view that fits, so the list stays readable at
+   * any size.
+   *
+   * Fails when the width no longer switches the view or the header does not sort.
    */
   test("switches between cards and a sortable table", async ({
     page,

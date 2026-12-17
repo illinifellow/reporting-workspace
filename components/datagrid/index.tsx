@@ -52,6 +52,12 @@ export interface DataGridColumn<Row, Id extends string = string> {
    */
   placeholder?: "bar" | "chip";
   placeholderWidth?: string;
+  /**
+   * The cell as a placeholder row draws it, in place of `placeholder`: the consumer's sketch of
+   * the cell at a typical value (a filled run of text, a filled chip), so the arriving cell lands
+   * on it; absent: the `placeholder` mark.
+   */
+  placeholderCell?: ReactNode;
 }
 
 /** Props of {@link DataGrid}. */
@@ -92,6 +98,11 @@ export interface DataGridProps<Row, Id extends string = string> {
    * per column at its width and alignment; 0 or absent: none.
    */
   placeholders?: number;
+  /**
+   * Goes on the body that holds the rows and placeholder rows as its direct children, so a host
+   * can count how many placeholder rows fill its pane.
+   */
+  bodyRef?: RefObject<HTMLDivElement>;
 }
 
 /** Computed track sizes. */
@@ -311,6 +322,7 @@ export const DataGrid = <Row, Id extends string = string>({
   onRowEnter,
   onRowLeave,
   placeholders = 0,
+  bodyRef,
 }: DataGridProps<Row, Id>) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
@@ -385,7 +397,7 @@ export const DataGrid = <Row, Id extends string = string>({
             ))}
           </div>
         </div>
-        <div className={styles.body}>
+        <div ref={bodyRef} className={styles.body}>
           {pinned != null && (
             <div
               className={styles.pinned}
@@ -407,6 +419,7 @@ export const DataGrid = <Row, Id extends string = string>({
               className={classnames(styles.row, styles._placeholder)}
               style={{ gridTemplateColumns: sizing.tracks }}
               data-placeholder
+              aria-hidden={"true"}
             >
               {shown.map((column) => (
                 <div
@@ -417,10 +430,12 @@ export const DataGrid = <Row, Id extends string = string>({
                   )}
                   data-column-key={column.id}
                 >
-                  <Skeleton
-                    shape={column.placeholder ?? "bar"}
-                    width={column.placeholderWidth}
-                  />
+                  {column.placeholderCell ?? (
+                    <Skeleton
+                      shape={column.placeholder ?? "bar"}
+                      width={column.placeholderWidth}
+                    />
+                  )}
                 </div>
               ))}
             </div>

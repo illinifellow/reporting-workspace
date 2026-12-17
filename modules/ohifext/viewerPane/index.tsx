@@ -1,6 +1,6 @@
 /**
  * The body of a viewer pane: the embedded OHIF viewer on the studies the pane shows (`panes.ts`),
- * its instance id being the pane id, with OHIF's own toolbar ("Add key image" among its buttons). The `viewer.*` commands reach the viewer of the last focus through chords, the
+ * its instance id being the pane id, with OHIF's own toolbar and an "Add key image" button at the bottom of every viewport. The `viewer.*` commands reach the viewer of the last focus through chords, the
  * palette and voice; a press anywhere in the pane makes this pane's viewer that viewer first. `useViewerPanes` gives the page every viewer pane of
  * the open case with its body and its title fact.
  */

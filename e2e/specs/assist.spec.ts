@@ -19,7 +19,14 @@ import { CONCLUSION_TEXT, REVIEW_PROBLEM } from "@/e2e/support/models";
 /** The conclusion and the review write into one case, one after the other. */
 test.describe.configure({ mode: "default" });
 
-/** Generate conclusion replaces the Conclusion section and saves it as a version. */
+/**
+ * Generate conclusion writes the stand-in conclusion into the Conclusion section, and the
+ * server's latest version holds it. The radiologist signs what the server keeps, so a
+ * conclusion shown on screen but never saved would be lost at signing.
+ *
+ * Fails when the button stops writing the conclusion into the report or the text never
+ * reaches the server.
+ */
 test("generates the conclusion", async ({ workspace, api }) => {
   const row = await workspace.openCase(caseOwnedBy("assist"));
   await workspace.reportButton("Generate conclusion").click();
@@ -31,7 +38,14 @@ test("generates the conclusion", async ({ workspace, api }) => {
     .toContain(CONCLUSION_TEXT);
 });
 
-/** Review with AI puts a remark into Checks; Apply writes its replacement into the report. */
+/**
+ * Review with AI lists the stand-in remark in Checks, and Apply writes its replacement into
+ * the report and onto the server. A remark the radiologist accepts must change the report
+ * that gets signed, not only the screen.
+ *
+ * Fails when the remark does not appear in Checks, Apply leaves the text unchanged, or the
+ * applied text is not saved.
+ */
 test("applies a review remark", async ({ workspace, api }) => {
   const row = await workspace.openCase(caseOwnedBy("assist"));
   await workspace.reportButton("Review with AI").click();
@@ -49,7 +63,13 @@ test("applies a review remark", async ({ workspace, api }) => {
     .toContain("(reviewed)");
 });
 
-/** Download PDF saves a PDF file of the open report. */
+/**
+ * Download PDF hands over a real PDF file (a `.pdf` name, the `%PDF-` header and a body of
+ * more than 2000 bytes). The radiologist uses it to send or keep the report outside the
+ * workspace.
+ *
+ * Fails when the download does not start, the file is not a PDF, or it comes out empty.
+ */
 test("downloads the report as a PDF", async ({ page, workspace }) => {
   await workspace.openCase(caseOwnedBy("pdf"));
   const [download] = await Promise.all([

@@ -1,5 +1,5 @@
 /**
- * The toolbar's view toggles of one OHIF instance, after "Add key image":
+ * The toolbar's view toggles of one OHIF instance:
  * - compare: in the toolbar while the viewer holds a prior of the same region; a press asks the platform,
  *   which hangs the prior beside the study (`sagas/`) and says back whether it does;
  * - slice link: scrolls the series on screen together (OHIF's image slice synchronizer), shown with

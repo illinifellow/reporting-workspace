@@ -21,7 +21,15 @@ test.use({
   ],
 });
 
-/** Offline edit and Sign wait in the queue, survive a reload and drain when back online. */
+/**
+ * With the browser offline, an edit and Sign wait on this computer (the Sync popover lists
+ * the signature), both survive a reload, and once the network returns the case reaches On
+ * hold with the offline text and the queue is empty. Degraded condition: no network in the
+ * middle of the chain; the chain still completes, the case opened, read, edited and signed.
+ *
+ * Fails when the offline text or the signature is lost, the reload drops either, the Sync
+ * popover stops showing the queue, or the queue does not drain when the network is back.
+ */
 test("queues an offline edit and signature, then delivers them", async ({
   page,
   context,

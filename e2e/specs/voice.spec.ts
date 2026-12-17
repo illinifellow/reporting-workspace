@@ -42,7 +42,12 @@ const startListening = async (
 const sliceOf = async (workspace: Workspace): Promise<number> =>
   Number(/image (\d+)\//.exec(await workspace.viewerTitle.innerText())?.[1]);
 
-/** "next slice" moves the viewer one slice on, and the voice log says it is done. */
+/**
+ * "Next slice" moves the viewer exactly one slice on, and the voice log records the command.
+ * A radiologist with both hands busy steps through the images by voice.
+ *
+ * Fails when a heard command does not run, runs twice, or leaves no line in the voice log.
+ */
 test("runs a spoken command", async ({ page, workspace }) => {
   await startListening(page, workspace);
   await workspace.waitForImages();
@@ -54,7 +59,14 @@ test("runs a spoken command", async ({ page, workspace }) => {
   await expect(workspace.paneBody("voice")).toContainText("Next slice");
 });
 
-/** In dictation, speech is written into the report where the cursor is. */
+/**
+ * "Dictation mode" switches voice to dictation, spoken words land in the report at the
+ * cursor and reach the server, and "command mode" switches back. Dictation is how a
+ * radiologist writes the report hands-free.
+ *
+ * Fails when the mode does not switch, dictated words miss the report or the server, or
+ * voice stays stuck in dictation.
+ */
 test("dictates into the report", async ({ page, workspace, api }) => {
   await startListening(page, workspace);
   await workspace.typeAtEnd(" ");
@@ -75,7 +87,14 @@ test("dictates into the report", async ({ page, workspace, api }) => {
   await expect(workspace.paneBody("voice")).toContainText("Command");
 });
 
-/** A request with several meanings asks which one; the picked choice runs. */
+/**
+ * A request the planner reads two ways asks "Which one?" with both choices, and the picked
+ * choice runs (one slice on). Guessing would move the case somewhere the radiologist did
+ * not ask for.
+ *
+ * Fails when the question is not asked, a choice is missing, or the picked choice does not
+ * run.
+ */
 test("asks which one when a request is ambiguous", async ({
   page,
   workspace,

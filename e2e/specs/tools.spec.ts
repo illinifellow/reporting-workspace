@@ -19,7 +19,14 @@ const STATS_SCREENS = [
   "Workload",
 ];
 
-/** The palette (⌘K) lists commands by title and runs the picked one; Escape closes it. */
+/**
+ * The palette (⌘K) lists commands by title, Escape closes it, and a picked command runs
+ * (here it shows the stats). The palette is the radiologist's fastest way to any action
+ * without the mouse.
+ *
+ * Fails when ⌘K does not open the palette, typing does not find the command, Escape leaves
+ * it open, or the picked command does nothing.
+ */
 test("runs a command from the palette", async ({ page, workspace }) => {
   await workspace.open();
   await page.keyboard.press("ControlOrMeta+k");
@@ -35,7 +42,13 @@ test("runs a command from the palette", async ({ page, workspace }) => {
   await expect(page.locator('[data-surface="stats"]')).toBeVisible();
 });
 
-/** ⌘, opens Settings and Escape returns to the workspace. */
+/**
+ * ⌘, opens Settings with its sections and Escape returns to the workspace with its cases.
+ * A shortcut that opens a screen and cannot leave it would trap the reader away from work.
+ *
+ * Fails when the shortcut stops opening Settings or Escape no longer brings the workspace
+ * back.
+ */
 test("opens and leaves settings from the keyboard", async ({
   page,
   workspace,
@@ -52,7 +65,12 @@ test("opens and leaves settings from the keyboard", async ({
   await expect(workspace.caseButtons.first()).toBeVisible();
 });
 
-/** Every Stats screen loads its numbers and draws at least one chart. */
+/**
+ * Every Stats screen opens under its own heading, loads its numbers and draws at least one
+ * chart. The radiologist reads their own pace and workload there.
+ *
+ * Fails when a screen does not open, shows a loading error, or draws no chart.
+ */
 test("renders every stats screen", async ({ page, workspace }) => {
   await workspace.open();
   await workspace.rail

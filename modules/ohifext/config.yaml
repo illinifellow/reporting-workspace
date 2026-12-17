@@ -68,7 +68,7 @@ cornerText:
     ageWeeks: "{value}WK"
     ageDays: "{value}D"
 
-# The toolbar's view toggles, after "Add key image": compare (the prior beside the study) and slice
+# The toolbar's view toggles: compare (the prior beside the study) and slice
 # link (both series scroll together, offered while comparing). Ids are OHIF button ids, icons the
 # names they are registered under.
 viewTools:
@@ -133,8 +133,8 @@ comparison:
     chest: [chest]
   spineLetters: { c: cervical, t: thoracic, l: lumbar, s: lumbar }
 
-# The viewer pane's loading sketch. `tools`: OHIF's toolbar buttons after "Add key image" and the
-# view toggles, in order: `menu` is a tool with its menu caret, `icon` a bare button (Length with
+# The viewer pane's loading sketch. `tools`: OHIF's toolbar buttons after the view
+# toggles, in order: `menu` is a tool with its menu caret, `icon` a bare button (Length with
 # its menu, Zoom, Pan, Rotate, Window level, Capture, Layout, Crosshairs, Reset with its menu).
 # `railGlyphs`: the glyphs of the collapsed right panel's rail (open the series panel, expand).
 sketch:

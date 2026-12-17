@@ -3,7 +3,7 @@
  * collapsing a pane to a strip and expanding it restores its width, and a pane opened in its own
  * window can be returned to the workspace.
  *
- * Exclusive: the layout is the reader's, kept for the user across browsers.
+ * Around the chain, exclusive: the layout is the reader's, kept for the user across browsers.
  *
  * Breaks when a round trip loses a pane's size, a collapsed pane stays narrow, or a popped-out pane
  * cannot be brought back.
@@ -58,7 +58,13 @@ test.describe("dock", () => {
     await workspace.openCase(PATIENT);
   });
 
-  /** Close the viewer, show it from the side bar: every pane is back at its size. */
+  /**
+   * Closing the viewer and showing it again from the side bar puts the viewer and the report
+   * back at their sizes. A radiologist who hides a pane for a moment expects the layout they
+   * set up, not a new one.
+   *
+   * Fails when the round trip changes either pane's width or height.
+   */
   test("closes and shows a pane at the same size", async ({ workspace }) => {
     const viewer = workspace.pane("viewer");
     const report = workspace.pane("report");
@@ -76,7 +82,12 @@ test.describe("dock", () => {
     await expect.poll(() => sizeOf(report)).toEqual(before.report);
   });
 
-  /** Collapse folds the report to a strip; Expand brings back its width. */
+  /**
+   * Collapse folds the report to a strip under a third of its width, and Expand brings back
+   * the size it had. The strip frees room for the images without losing the report's place.
+   *
+   * Fails when the pane does not narrow or comes back at another size.
+   */
   test("collapses a pane to a strip and expands it", async ({
     page,
     workspace,
@@ -95,8 +106,12 @@ test.describe("dock", () => {
   });
 
   /**
-   * The report opens in its own window and leaves the dock; returned from that window, it is back
-   * in the workspace and the window closes.
+   * The report opens in its own window and leaves the dock; Return from that window puts it
+   * back in the workspace and closes the window. A radiologist with a second screen moves the
+   * report there and back without losing it.
+   *
+   * Fails when the window does not open with the report, the pane stays in the dock too, or
+   * Return leaves the window open or the report missing.
    */
   test("pops a pane out and returns it", async ({ context, workspace }) => {
     const report = workspace.pane("report");

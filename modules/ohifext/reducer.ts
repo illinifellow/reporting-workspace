@@ -4,7 +4,7 @@
  * `data` holds the open case's studies and level maps (caption data of key images), and per
  * running viewer instance its studies,
  * loaded series, active viewport and the image it shows; `activeInstanceId` is the viewer that had
- * the last focus (the one "Add key image", the toolbar and the viewer chords act on). `ui` holds
+ * the last focus (the one the toolbar, the viewer chords, the palette and voice act on; the "Add key image" button over a viewport acts on its own viewport). `ui` holds
  * each viewer's mouse tool. Actions in `viewer/*` come from the OHIF bridge
  * (`sagas/`) and from the `viewer.*` commands (`RUN`).
  */
