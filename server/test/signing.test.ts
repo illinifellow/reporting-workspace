@@ -1,6 +1,5 @@
 /**
- * Signing and its statistics facts on phantom data: the sign checks ported from the clinical
- * backend, the document-hash guard of an offline sign, the read fact and day roll-up written in the
+ * Signing and its statistics facts on phantom data: the sign checks, the document-hash guard of an offline sign, the read fact and day roll-up written in the
  * sign transaction, reading intervals with their work stretches, reopening, and the dataset-epoch
  * header, the reader's zone kept from each sign and reopen. Breaks if a report without a Conclusion can be signed, a sign of a document the
  * radiologist did not see goes through, a signed read is missing from the statistics or counted

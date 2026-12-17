@@ -4829,25 +4829,6 @@
 :root[data-theme="milk"] :where(.ohifViewer) [class*="version"] {
   color: rgb(from var(--viewerTypePrimary) r g b/0.55) !important;
 }
-:root[data-theme="milk"] :where(.ohifViewer) [id^="thumbnail-"] .bg-background {
-  background-color: var(--viewerViewportStageFill) !important;
-}
-:root[data-theme="milk"]
-  :where(.ohifViewer)
-  .bg-secondary-dark.z-20
-  button:not(.bg-highlight):not([aria-pressed="true"]):not(
-    [data-state="on"]
-  ):not([data-state="open"])
-  svg,
-:root[data-theme="milk"]
-  :where(.ohifViewer)
-  .bg-popover.z-20
-  button:not(.bg-highlight):not([aria-pressed="true"]):not(
-    [data-state="on"]
-  ):not([data-state="open"])
-  svg {
-  color: var(--viewerTypePrimary) !important;
-}
 :root[data-theme="milk"] {
 }
 
@@ -5033,6 +5014,10 @@
 :where(.ohifViewer) [data-side].bg-muted.border-input.text-primary-foreground {
   background-color: var(--viewerFillPane) !important;
   border-color: var(--viewerHighlight) !important;
+}
+/* A thumbnail's image lies on the image stage's black in both themes, as the viewport does. */
+:where(.ohifViewer) [id^="thumbnail-"] .bg-background {
+  background-color: var(--viewerViewportStageFill) !important;
 }
 /* The toolbar's one text button ("Add key image", `components/labelbutton`): the workstation's soft
    violet, the only colour of the toolbar. Bare like every toolbar button: no plate on hover, only

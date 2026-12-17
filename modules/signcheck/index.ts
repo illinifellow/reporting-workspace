@@ -1,8 +1,7 @@
 /**
  * Sign checks: the rules a report must pass before it is signed, shared by the server and the editor.
  *
- * Ported from the report text validation of the clinical reporting backend this product follows,
- * keeping the rules that apply to one free-text report: the indication (History) section exists and
+ * The rules that apply to one free-text report: the indication (History) section exists and
  * holds text, the impression (Conclusion) section exists and holds text. Its third rule, no Cyrillic
  * text, is enforced on every save here (422 NON_LATIN_TEXT), so a stored version cannot break it.
  * The rules read the document's structure (heading sections) instead of `HEADER:` lines. Titles,

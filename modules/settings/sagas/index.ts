@@ -113,6 +113,22 @@ export function* readPreferencesSaga() {
   }
 }
 
+/**
+ * Puts every pane back on the app's theme: a switch of the app's theme ends each pane's own theme,
+ * so all panes, torn-off windows included, follow the new one. Saved and synced as any preference.
+ */
+export function* clearPaneThemesSaga() {
+  const preferences: Preferences = yield select(selectPreferences);
+  if (Object.keys(preferences.display.paneThemes).length === 0) return;
+  yield put(
+    settingsActions.SET_PREFERENCE({
+      section: "display",
+      key: "paneThemes",
+      value: {},
+    }),
+  );
+}
+
 /** Writes the preferences after a change and says so. */
 export function* writePreferencesSaga() {
   const preferences: Preferences = yield select(selectPreferences);
@@ -302,11 +318,13 @@ export const settingsEffects = () => [
   takeLatest(settingsActions.RESET_DEMO.type, resetDemoSaga),
   takeEvery(settingsActions.TOGGLE_THEME.type, function* () {
     yield call(toggleTheme);
+    yield call(clearPaneThemesSaga);
   }),
   takeEvery(
     settingsActions.SET_THEME.type,
     function* (action: ReturnType<typeof settingsActions.SET_THEME>) {
       yield call(showTheme, action.payload);
+      yield call(clearPaneThemesSaga);
     },
   ),
 ];

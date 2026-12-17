@@ -9,7 +9,7 @@
  * output into the Jest report, where it read as a failure in a passing run and
  * buried genuine warnings from elsewhere.
  *
- * The naive remedy — a blanket `jest.spyOn(console, "warn").mockImplementation()`
+ * The naive fix — a blanket `jest.spyOn(console, "warn").mockImplementation()`
  * in the global setup — is worse than the noise: it hides every unexpected
  * warning in the entire suite, including the ones that signal real defects.
  * This helper is the opposite of that. It is installed per describe block, it

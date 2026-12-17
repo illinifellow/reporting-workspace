@@ -1,5 +1,5 @@
-# Rules a report must pass before it can be signed: the report text rules of the clinical reporting
-# backend this product follows, ported to a report made of heading sections. The server refuses a
+# Rules a report must pass before it can be signed, for a report made of heading sections. The
+# server refuses a
 # sign that breaks one (422 REPORT_VALIDATION_FAILED); the editor runs the same rules to show them
 # before the radiologist presses Sign.
 

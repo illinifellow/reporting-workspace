@@ -1,11 +1,17 @@
 /**
- * Pane themes: a pane set apart (the report) keeps the light or dark mode the reader chose, whatever
- * the app's theme does later, and a toggle press always lands on the theme opposite to what the pane
- * shows. Breaks if the toggle reads the app's theme where the pane has its own (the button would
- * do nothing on the first press after the app's theme changed), if "same as the app" leaves a stale
- * entry, or if a stored record from before the preference existed stops loading.
+ * Pane themes: a pane set apart (the report) shows the light or dark mode the reader chose until the
+ * app's theme is next switched, which puts every pane back on the app's theme; a toggle press always
+ * lands on the theme opposite to what the pane shows. Breaks if the toggle reads the app's theme
+ * where the pane has its own (the first press would do nothing), if "same as the app" leaves a stale
+ * entry, if a switch of the app's theme leaves a pane on its own theme, or if a stored record from
+ * before the preference existed stops loading.
  */
-import { mergePreferences } from "@/modules/settings/sagas";
+import { runSaga } from "redux-saga";
+import {
+  clearPaneThemesSaga,
+  mergePreferences,
+} from "@/modules/settings/sagas";
+import { SETTINGS_CONFIG } from "@/modules/settings/config";
 import {
   flippedPaneMode,
   paneThemeOf,
@@ -15,11 +21,10 @@ import {
 import { themeOfMode } from "@/modules/theme";
 
 describe("pane themes", () => {
-  it("follows the app while nothing is chosen, and keeps a chosen mode whatever the app shows", () => {
+  it("follows the app while nothing is chosen, and shows a chosen mode", () => {
     expect(paneThemeOf({}, "report")).toBeUndefined();
     const chosen = withPaneTheme({}, "report", "light");
     expect(paneThemeOf(chosen, "report")).toBe(themeOfMode("light"));
-    // The app's theme is not an input: the pane shows light under either app theme.
     expect(paneThemeOf(chosen, "worklist")).toBeUndefined();
   });
 
@@ -60,5 +65,34 @@ describe("pane themes", () => {
       mergePreferences({ display: { paneThemes: { report: "light" } } }).display
         .paneThemes,
     ).toEqual({ report: "light" });
+  });
+
+  it("puts every pane back on the app's theme when the app's theme is switched", async () => {
+    const run = async (paneThemes: Record<string, "light" | "dark">) => {
+      const dispatched: unknown[] = [];
+      const state = {
+        settings: {
+          data: {
+            preferences: {
+              ...SETTINGS_CONFIG.defaults,
+              display: { ...SETTINGS_CONFIG.defaults.display, paneThemes },
+            },
+          },
+        },
+      };
+      await runSaga(
+        {
+          dispatch: (action) => dispatched.push(action),
+          getState: () => state,
+        },
+        clearPaneThemesSaga,
+      ).toPromise();
+      return dispatched;
+    };
+    expect(await run({ report: "light" })).toEqual([
+      setPaneTheme({ report: "light" }, "report", null),
+    ]);
+    // Nothing set apart: nothing to save, no "saved" notice.
+    expect(await run({})).toEqual([]);
   });
 });

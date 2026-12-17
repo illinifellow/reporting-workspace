@@ -2,7 +2,8 @@
  * Pane themes: a pane the reader set apart shows in a theme mode of its own (the report light while
  * the app stays dark). The choice is a preference (`display.paneThemes`, by pane family), so it is
  * kept in IndexedDB, synced to the account and mirrored to every window; a pane not listed follows
- * the app's theme, and a listed one keeps its mode when the app's theme changes.
+ * the app's theme. A switch of the app's theme clears every entry (`clearPaneThemesSaga`), so a
+ * pane's own theme lasts until the next switch of the app's theme.
  */
 import { settingsActions } from "@/modules/settings/reducer";
 import { selectPreferences } from "@/modules/settings/selectors";

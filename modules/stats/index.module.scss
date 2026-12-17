@@ -197,8 +197,3 @@
     --scrollCastInsetBottom: var(--plateInset);
   }
 }
-
-/* The light theme's chart palette: a theme selector outranks the module root by necessity. */
-:global(:root[data-theme="milk"]) .screen {
-  --chartHighlightColor: var(--accentColor);
-}

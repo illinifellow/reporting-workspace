@@ -227,8 +227,8 @@ export const PREFERENCES_SCHEMA = z
         bionicReading: z.boolean(),
         textSize: z.enum(["small", "medium", "large"]),
         /**
-         * The theme mode a pane shows in, by pane family, apart from the app's theme; a pane not
-         * listed follows the app.
+         * The theme mode a pane shows in, by pane family, apart from the app's theme, until the
+         * app's theme is next switched; a pane not listed follows the app.
          */
         paneThemes: z.record(z.string(), z.enum(THEME_MODES)),
       })
