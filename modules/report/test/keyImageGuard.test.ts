@@ -234,7 +234,12 @@ describe("one capture request inserts one image", () => {
 
   test("an answer heard again for the same request adds nothing", async () => {
     (insertKeyImage as jest.Mock).mockReset().mockReturnValue(false);
-    const editor = { isDestroyed: false } as Editor;
+    const editor = {
+      isDestroyed: false,
+      state: stateOf(paragraph("text")),
+      on: () => editor,
+      off: () => editor,
+    } as unknown as Editor;
     registerEditor(editor, "case-1");
     try {
       expect(await urlsSet()).toBe(1);

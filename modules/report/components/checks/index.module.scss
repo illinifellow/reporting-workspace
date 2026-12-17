@@ -163,6 +163,16 @@
   color: var(--mutedTextColor);
   font-size: var(--textMeta);
 
+  // The legend and each sample fade in as a kind or a mark appears.
+  &,
+  .legendLine > * {
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
   // One line of samples (the kinds present, then the kinds of mark); its lines close together,
   // the samples on one line apart.
   .legendLine {

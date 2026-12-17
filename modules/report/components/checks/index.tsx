@@ -8,10 +8,16 @@
  * phrase in the text opens its card. Each kind of check has its colour: the card's glyph and the
  * check's mark in the text share it, and the mark's line says whether the check has a concrete edit
  * (wavy, tinted) or only points at a place (dotted). A legend at the bottom names the kinds present
- * (glyph in its colour, name) and the kinds of mark. The panel
+ * (glyph in its colour, name) and the kinds of mark in the text right now (read from the editor),
+ * each sample drawn as its mark, the line in the muted tone since the colour belongs to the kind. The panel
  * closes by itself once its last check is resolved (`sagas/checksPanel.ts`).
  */
-import { useEffect, useRef, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import type { IconType } from "react-icons";
 import {
   LuArrowLeftRight,
@@ -55,7 +61,12 @@ import {
   splitPlace,
   suggestionKindOf,
 } from "@/modules/report/checkKinds";
-import { focusBlock, selectByQuote } from "@/modules/report/editor/bridge";
+import {
+  focusBlock,
+  highlightKindsShown,
+  selectByQuote,
+  subscribeHighlightKinds,
+} from "@/modules/report/editor/bridge";
 import { lateralityCopy } from "@/modules/report/explain";
 import { reportActions } from "@/modules/report/reducer";
 import {
@@ -155,6 +166,19 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
       ...suggestionKinds.map(({ kind }) => kind),
     ]),
   ];
+  // The kinds of mark in the text right now: the legend names only those.
+  const marks = useSyncExternalStore(
+    subscribeHighlightKinds,
+    highlightKindsShown,
+    () => "",
+  ).split(" ");
+  const markSamples = (
+    [
+      ["added", styles.legendAdded, strings.panels.legendAdded],
+      ["fixable", styles.legendFixable, strings.panels.legendFixable],
+      ["warning", styles.legendWarning, strings.panels.legendWarning],
+    ] as const
+  ).filter(([mark]) => marks.includes(mark));
   return (
     <SidePanel
       presence={presence}
@@ -165,43 +189,46 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
       closeLabel={strings.panels.close}
       onClose={() => dispatch(reportActions.SET_PANEL(null))}
       footer={
-        <div className={styles.legend} aria-label={strings.panels.legendTitle}>
-          {kinds.length ? (
-            <p className={styles.legendLine}>
-              {kinds.map((kind) => {
-                const Icon = KIND_ICONS[kind];
-                return (
-                  <span
-                    key={kind}
-                    className={styles.legendKind}
-                    style={
-                      {
-                        "--legendKindColor": colorOfKind(kind),
-                      } as CSSProperties
-                    }
-                  >
-                    <Icon
-                      className={styles.legendKindIcon}
-                      aria-hidden={"true"}
-                    />
-                    {strings.panels[kindKey(kind)]}
+        kinds.length || markSamples.length ? (
+          <div
+            className={styles.legend}
+            aria-label={strings.panels.legendTitle}
+          >
+            {kinds.length ? (
+              <p className={styles.legendLine}>
+                {kinds.map((kind) => {
+                  const Icon = KIND_ICONS[kind];
+                  return (
+                    <span
+                      key={kind}
+                      className={styles.legendKind}
+                      style={
+                        {
+                          "--legendKindColor": colorOfKind(kind),
+                        } as CSSProperties
+                      }
+                    >
+                      <Icon
+                        className={styles.legendKindIcon}
+                        aria-hidden={"true"}
+                      />
+                      {strings.panels[kindKey(kind)]}
+                    </span>
+                  );
+                })}
+              </p>
+            ) : null}
+            {markSamples.length ? (
+              <p className={styles.legendLine}>
+                {markSamples.map(([mark, className, label]) => (
+                  <span key={mark} className={className}>
+                    {label}
                   </span>
-                );
-              })}
-            </p>
-          ) : null}
-          <p className={styles.legendLine}>
-            <span className={styles.legendAdded}>
-              {strings.panels.legendAdded}
-            </span>
-            <span className={styles.legendFixable}>
-              {strings.panels.legendFixable}
-            </span>
-            <span className={styles.legendWarning}>
-              {strings.panels.legendWarning}
-            </span>
-          </p>
-        </div>
+                ))}
+              </p>
+            ) : null}
+          </div>
+        ) : null
       }
     >
       <div ref={body} className={SIDE_PANEL_ROW.list}>

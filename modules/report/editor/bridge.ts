@@ -22,6 +22,7 @@
  * - `insertBlocksAt(block, nodes)` — inserts sections or paragraphs and puts the caret in the last;
  *   `focusCaption(block)` — puts the caret in a key image's caption;
  * - `highlight(...)` / `removeHighlights(...)` — text highlights by kind (see `highlights.ts`);
+ *   `subscribeHighlightKinds` / `highlightKindsShown` tell which kinds are in the text now;
  * - `runEditorCommand(name, args?)` — toolbar and chord actions by name, and voice's text actions
  *   (`text.insert`, `text.select`, `text.replace`, `text.deleteLastSentence`, `text.scratch`, …);
  * - `hasQuote`, `hasSelection`, `canScratchDictation`, `textBeforeCaret` — what voice asks first.
@@ -38,6 +39,7 @@ import {
   moveKeyImage,
   setSelectionAsCaption,
 } from "@/modules/report/editor/keyImageRules";
+import { highlightsOf } from "@/modules/report/editor/highlights";
 import type { KeyImageTarget } from "@/modules/keyimage/types";
 
 let current: { editor: Editor; caseId: string } | null = null;
@@ -70,7 +72,10 @@ export const claimKeyImageRequest = (requestId: string): boolean => {
  * @param caseId - The case whose report it shows.
  */
 export const registerEditor = (editor: Editor, caseId: string): void => {
+  current?.editor.off("transaction", refreshHighlightKinds);
   current = { editor, caseId };
+  editor.on("transaction", refreshHighlightKinds);
+  refreshHighlightKinds();
 };
 
 /**
@@ -79,8 +84,55 @@ export const registerEditor = (editor: Editor, caseId: string): void => {
  * @param editor - The editor being destroyed.
  */
 export const unregisterEditor = (editor: Editor): void => {
-  if (current?.editor === editor) current = null;
+  if (current?.editor !== editor) return;
+  editor.off("transaction", refreshHighlightKinds);
+  current = null;
+  refreshHighlightKinds();
 };
+
+/** Listeners told when the set of highlight kinds in the text changes. */
+const highlightKindListeners = new Set<() => void>();
+
+/** The highlight kinds in the registered editor's text, sorted and space-separated. */
+let shownHighlightKinds = "";
+
+/** Reads the highlight kinds in the text and tells the listeners when the set changed. */
+function refreshHighlightKinds(): void {
+  const next =
+    current && !current.editor.isDestroyed
+      ? [
+          ...new Set(
+            highlightsOf(current.editor.state).map(
+              (highlight) => highlight.kind,
+            ),
+          ),
+        ]
+          .sort()
+          .join(" ")
+      : "";
+  if (next === shownHighlightKinds) return;
+  shownHighlightKinds = next;
+  highlightKindListeners.forEach((listener) => listener());
+}
+
+/**
+ * Subscribes to the highlight kinds in the text (for `useSyncExternalStore`).
+ *
+ * @param listener - Called whenever a kind appears in the text or its last highlight goes.
+ * @returns Unsubscribes.
+ */
+export const subscribeHighlightKinds = (listener: () => void): (() => void) => {
+  highlightKindListeners.add(listener);
+  return () => {
+    highlightKindListeners.delete(listener);
+  };
+};
+
+/**
+ * @returns The highlight kinds in the registered editor's text now (a highlight on its way out
+ *   no longer counts), sorted and space-separated; empty without an editor or highlights.
+ */
+export const highlightKindsShown = (): string => shownHighlightKinds;
 
 /**
  * @param caseId - Expected case, or omitted for any.
