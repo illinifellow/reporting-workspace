@@ -34,7 +34,7 @@ export const VOICE_CONFIG = parseConfig(
       sessionWaitMs: z.number().int().positive(),
       claims: z
         .object({
-          key: z.string().min(1),
+          prefix: z.string().min(1),
           keep: z.number().int().positive(),
         })
         .strict(),

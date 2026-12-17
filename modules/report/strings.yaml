@@ -69,6 +69,10 @@ en:
     applyAllHint: Fixes every check that has one clear fix, in one step; one undo takes them all back.
     applyAllSigned: A signed report can't be changed.
     dismissAll: Dismiss all
+    # The same actions when only one check is open: they act on that one.
+    applyOne: Fix
+    applyOneHint: Makes the check's one clear fix; one undo takes it back.
+    dismissOne: Dismiss
     review: Review
     checksApplied: "Fixed {applied}"
     checksAppliedLeft: "Fixed {applied} · {left} left to review"

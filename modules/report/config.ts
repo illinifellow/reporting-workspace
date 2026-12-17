@@ -69,6 +69,7 @@ export const REPORT_CONFIG = parseConfig(
           reclaimAfterReload: z.boolean(),
           remountGraceMs: z.number().int().nonnegative(),
           popOutHandoffMs: z.number().int().positive(),
+          holderKeepMs: z.number().int().positive(),
         })
         .strict(),
       autoCheck: z

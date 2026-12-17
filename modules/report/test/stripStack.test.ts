@@ -39,7 +39,12 @@ describe("stripStackOf", () => {
   /** A past version on view and the check result show together, the version above the checks. */
   it("stacks the past version and the checks in the configured order", () => {
     const rows = stripStackOf(
-      { ...QUIET, versionAt: "2026-12-17T15:37:00.000Z", checks: CHECKS },
+      {
+        ...QUIET,
+        versionAt: "2026-12-17T15:37:00.000Z",
+        checks: CHECKS,
+        fixable: 2,
+      },
       ORDER,
     );
     expect(rows.map((row) => row.id)).toEqual(["version", "checks"]);
@@ -62,6 +67,16 @@ describe("stripStackOf", () => {
       ORDER,
     );
     expect(clean.actions).toEqual([]);
+  });
+
+  /** Fix all is offered only while an open check has one clear edit; Dismiss all and Review stay. */
+  it("offers Fix all only when a check can be fixed", () => {
+    const actionsWith = (fixable?: number) =>
+      stripStackOf({ ...QUIET, checks: CHECKS, fixable }, ORDER)[0].actions;
+    expect(actionsWith(0)).toEqual(["dismissAll", "review"]);
+    expect(actionsWith(undefined)).toEqual(["dismissAll", "review"]);
+    expect(actionsWith(1)).toEqual(["applyAll", "dismissAll", "review"]);
+    expect(actionsWith(3)).toEqual(["applyAll", "dismissAll", "review"]);
   });
 
   /** Every message coexists; a transient notice no longer hides the save failure or the lock. */

@@ -5,6 +5,7 @@
  *   of the test's browser contexts. At the end of the test anything not allowed (`allowedConsole` /
  *   `allowedRequests` in `e2e.yaml`, the test's `allowErrors` option, or `guard.allow` during the
  *   test) fails it; everything recorded is attached to the report for `summary.md`.
+ *   It also aborts every request naming a case under `protectedCases` in `e2e.yaml`.
  * - `models` (automatic): deterministic stand-ins of the routes backed by a language model, on the
  *   test's context and every context `openBrowser` opens (`support/models.ts`).
  * - `api`: the workspace's HTTP API with the page's session (cookies shared with the browser).
@@ -125,12 +126,32 @@ const watchContext = (context: BrowserContext, record: GuardRecord): void => {
     });
     page.on("requestfailed", (failed) => {
       const reason = failed.failure()?.errorText ?? "failed";
-      if (reason === "net::ERR_ABORTED") return;
+      // Aborted by the page itself, or by the protected-case shield of the suite.
+      if (
+        reason === "net::ERR_ABORTED" ||
+        reason === "net::ERR_BLOCKED_BY_CLIENT"
+      )
+        return;
       record.requests.push(`${reason} ${failed.method()} ${failed.url()}`);
     });
   };
   context.pages().forEach(watchPage);
   context.on("page", watchPage);
+};
+
+/**
+ * Aborts every request of a context that names a protected case (`protectedCases` in `e2e.yaml`):
+ * its API calls and its page address alike, so no test reaches a case people work in.
+ *
+ * @param context - The context.
+ */
+const shieldContext = async (context: BrowserContext): Promise<void> => {
+  const ids = E2E_CONFIG.protectedCases;
+  if (!ids.length) return;
+  await context.route(
+    (url) => ids.some((id) => url.pathname.split("/").includes(id)),
+    (route) => route.abort("blockedbyclient"),
+  );
 };
 
 /**
@@ -180,6 +201,7 @@ export const test = base.extend<Fixtures>({
       };
       const extra: AllowedPattern[] = [...allowErrors];
       watchContext(context, record);
+      await shieldContext(context);
       await use({
         allow: (pattern) => extra.push(pattern),
         watch: (other) => watchContext(other, record),
@@ -221,6 +243,7 @@ export const test = base.extend<Fixtures>({
       });
       opened.push(context);
       guard.watch(context);
+      await shieldContext(context);
       await installModelStandIns(context);
       return { context, page: await context.newPage() };
     });

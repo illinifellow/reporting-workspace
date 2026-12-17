@@ -19,12 +19,19 @@ test("withholds the reset from a radiologist", async ({ openBrowser, api }) => {
   const settings = page.locator('[data-surface="settings"]');
   const reset = settings.getByRole("button", { name: "Reset demo data" });
   await expect(reset).toBeDisabled();
-  await expect(reset).toHaveAttribute("title", /can reset the demo data/);
+  await expect(reset).toHaveAttribute("data-hint", /can reset the demo data/);
   await workspace.closeSettings();
 });
 
-/** A tester's reset brings every case back to its status at the start, and the worklist shows it. */
+/**
+ * A tester's reset brings every case back to its status at the start, and the worklist shows it.
+ * Runs only with `E2E_RESET=1`: the reset rewrites every case on the server.
+ */
 test("resets the demo data", async ({ page, workspace, api }) => {
+  test.skip(
+    process.env.E2E_RESET !== "1",
+    "the demo reset runs only with E2E_RESET=1",
+  );
   const seed = JSON.parse(fs.readFileSync(seedStatusPath(), "utf8")) as Record<
     string,
     string

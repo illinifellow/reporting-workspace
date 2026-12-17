@@ -23,6 +23,12 @@ import {
   type ReportState,
 } from "@/modules/report/reducer";
 import { saveSaga } from "@/modules/report/sagas";
+import {
+  deleteLocalValue,
+  pruneLocalRows,
+  readLocalRow,
+  writeLocalValue,
+} from "@/modules/storage";
 import { selectPoppedPanes } from "@/modules/workstation/selectors";
 import type { RootState } from "@/store/state";
 
@@ -80,12 +86,15 @@ export const wasEditingBeforeReload = (caseId: string): boolean => {
 /** Session storage key of this window family's token. */
 const familyKey = (): string => `${REPORT_CONFIG.caseLock.namePrefix}.family`;
 
+/** Key prefix of the records naming the window family that edits a case. */
+const holderPrefix = (): string =>
+  `${REPORT_CONFIG.caseLock.namePrefix}.holder:`;
+
 /**
  * @param caseId - Case.
- * @returns Local storage key naming the window family that edits the case.
+ * @returns Key of the IndexedDB `local` row naming the window family that edits the case.
  */
-const holderKey = (caseId: string): string =>
-  `${REPORT_CONFIG.caseLock.namePrefix}.holder:${caseId}`;
+const holderKey = (caseId: string): string => `${holderPrefix()}${caseId}`;
 
 /** This window's family token, once read. */
 let familyToken: string | null = null;
@@ -123,17 +132,25 @@ export const windowFamilyToken = (): string => {
 };
 
 /**
- * Records in local storage that this window's family edits the case, or clears the record when
- * it is this family's.
+ * Records in the workspace IndexedDB (`local` store, shared by every window of the browser) that
+ * this window's family edits the case, or clears the record when it is this family's. Writing a
+ * record also prunes the records older than `caseLock.holderKeepMs`.
  *
  * @param caseId - Case.
  * @param editing - Whether this window now edits the case.
+ * @returns Settles once the record is written or the failure logged.
  */
-export const recordFamilyHolder = (caseId: string, editing: boolean): void => {
+export const recordFamilyHolder = async (
+  caseId: string,
+  editing: boolean,
+): Promise<void> => {
   try {
-    if (editing) localStorage.setItem(holderKey(caseId), windowFamilyToken());
-    else if (localStorage.getItem(holderKey(caseId)) === windowFamilyToken())
-      localStorage.removeItem(holderKey(caseId));
+    if (editing) {
+      await writeLocalValue(holderKey(caseId), windowFamilyToken());
+      await pruneLocalRows(holderPrefix(), {
+        olderThan: Date.now() - REPORT_CONFIG.caseLock.holderKeepMs,
+      });
+    } else await deleteLocalValue(holderKey(caseId), windowFamilyToken());
   } catch (error) {
     logger.error(
       "report: the case lock holder could not be stored",
@@ -146,12 +163,21 @@ export const recordFamilyHolder = (caseId: string, editing: boolean): void => {
 /**
  * @param caseId - Case.
  * @returns Whether another window of this family edits the case (a popped-out report pane or the
- *   tab it returns to).
+ *   tab it returns to); false when the record is older than `caseLock.holderKeepMs` or unreadable.
  */
-export const isHeldByFamily = (caseId: string): boolean => {
+export const isHeldByFamily = async (caseId: string): Promise<boolean> => {
   try {
-    return localStorage.getItem(holderKey(caseId)) === windowFamilyToken();
-  } catch {
+    const row = await readLocalRow(holderKey(caseId));
+    return (
+      row?.value === windowFamilyToken() &&
+      row.updatedAt >= Date.now() - REPORT_CONFIG.caseLock.holderKeepMs
+    );
+  } catch (error) {
+    logger.error(
+      "report: the case lock holder could not be read",
+      { caseId },
+      error,
+    );
     return false;
   }
 };
@@ -299,16 +325,20 @@ export interface CaseLockChannel {
  * Opens a case's lock as a saga channel.
  *
  * @param caseId - Case.
+ * @param reclaim - Take the lock even when another tab holds it (this tab or its family held it).
  * @returns The channel emitting `owner` and `shadowed` (closing it lets the lock go) and the
  *   take-over.
  */
-export const createCaseLockChannel = (caseId: string): CaseLockChannel => {
+export const createCaseLockChannel = (
+  caseId: string,
+  reclaim: boolean,
+): CaseLockChannel => {
   let lock: CaseLock | null = null;
   const channel = eventChannel<CaseLockStatus>((emit) => {
     lock = openCaseLock({
       locks: navigator.locks,
       name: caseLockName(caseId),
-      reclaim: wasEditingBeforeReload(caseId) || isHeldByFamily(caseId),
+      reclaim,
       onChange: emit,
       onError: (error) =>
         logger.error("report: case lock failed", { caseId }, error),
@@ -379,9 +409,11 @@ export function* caseLockSaga(
   // The editor mounted again while this window's saga still holds the case.
   if (casesWithLockSaga.has(caseId)) return;
   casesWithLockSaga.add(caseId);
+  const heldByFamily: boolean = yield call(isHeldByFamily, caseId);
   const { channel, takeOver, isOwner }: CaseLockChannel = yield call(
     createCaseLockChannel,
     caseId,
+    wasEditingBeforeReload(caseId) || heldByFamily,
   );
   const ofCase =
     (type: string) =>
@@ -412,7 +444,8 @@ export function* caseLockSaga(
         });
         if (!remounted) break;
         // The pane came back while its window held the case: take it back from the family.
-        if (!isOwner() && isHeldByFamily(caseId)) yield call(takeOver);
+        const familyHolds: boolean = yield call(isHeldByFamily, caseId);
+        if (!isOwner() && familyHolds) yield call(takeOver);
         if (previous !== "none")
           yield put(reportActions.LOCK_CHANGED(previous));
         continue;

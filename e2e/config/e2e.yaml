@@ -63,11 +63,18 @@ cases:
   sign: Arnold Schwarzenegger
   autoNextFirst: Meryl Streep
   validation: Natalie Portman
-  assist: Sandra Bullock
-  pdf: Denzel Washington
+  assist: Natalie Portman
+  pdf: Cate Blanchett
   offline: Emma Stone
   voice: Scarlett Johansson
-  worklist: Morgan Freeman
+  worklist: Cate Blanchett
+
+# Cases no test may open or write, by id: people work in them on this server. Every request a
+# test browser makes to one of them is aborted, so a stray click or Auto Next never reaches them.
+protectedCases:
+  - zwaponwos6h
+  - DcXxjRkuSne
+  - eyZ6MbDaZK4
 
 # Console messages and failed requests a page may show without failing its test: substrings of
 # the message or of the request URL. Anything else fails the test.

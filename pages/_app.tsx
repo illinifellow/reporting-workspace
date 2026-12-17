@@ -17,11 +17,13 @@ import { PageBoundary } from "@/modules/error/screen";
 import { BootCover } from "@/modules/boot/cover";
 import { GuardProvider } from "@/modules/guard/context";
 import { LocaleProvider } from "@/modules/i18n";
+import { logger } from "@/modules/logger";
 import { LeaveGuard } from "@/modules/leave";
 import { LeaveConfirm } from "@/modules/leave/confirm";
 import { registerServiceWorker } from "@/modules/outbox";
 import { ReauthCover } from "@/modules/reauth/cover";
 import { SignOutConfirm } from "@/modules/user/signout";
+import { migrateLegacyLocalStorage } from "@/modules/storage";
 import { THEME_CONFIG, ThemeProvider, themeFromCookie } from "@/modules/theme";
 import { pageStore } from "@/store/configureStore";
 import "@/pages/styles.scss";
@@ -43,6 +45,13 @@ const App = ({ Component, pageProps }: AppProps) => {
   const [initialTheme] = useState(readRenderedTheme);
   useEffect(() => {
     registerServiceWorker();
+    migrateLegacyLocalStorage().catch((error: unknown) =>
+      logger.error(
+        "storage: earlier local values could not be moved",
+        {},
+        error,
+      ),
+    );
   }, []);
   return (
     <Provider store={store}>

@@ -3,24 +3,36 @@
  * states come from `sidePanel`): the tone glyph, the actions under the text, the legend of
  * highlight kinds at the bottom.
  */
+@property --checkHeadLine {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .card {
   gap: var(--s1);
 
-  /* The head line: the kind's glyph, where it points (a mono chip), what kind it is. */
+  /* The head line: the kind's glyph, what kind it is, where it points (a mono chip). A label that
+     wraps keeps the glyph and the chip on its first line. */
   .head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--s2);
     min-width: 0;
     margin: 0;
     font-size: inherit;
     font-weight: inherit;
+    line-height: var(--leadSnug);
+    // One line of the label, resolved here (`@property` below) so the chip, which sets its own line
+    // height, centres on this line rather than its own.
+    --checkHeadLine: 1lh;
   }
 
-  /* The glyph carries the severity by its colour alone. */
+  /* The glyph carries the severity by its colour alone. Its box is one line of the label tall, the
+     square glyph centred in it, so it sits on the first line's optical centre. */
   .cardIcon {
     width: var(--iconSize);
-    height: var(--iconSize);
+    height: 1lh;
     flex: none;
     // The kind's colour (`--cardIconColor`, the colour of its mark in the text), else the tone's.
     color: var(--cardIconColor, var(--mutedTextColor));
@@ -42,6 +54,9 @@
      ellipsis. */
   .where {
     flex: 0 1 auto;
+    // Centred on the label's first line: the chip is taller than the line, so it reaches over it by
+    // half the difference on each side.
+    margin-block: calc((var(--checkHeadLine) - var(--chipHeight)) / 2);
   }
 
   /* The label takes the room left and is never cut: it wraps between its words, never narrower
@@ -50,7 +65,6 @@
     flex: 0 1 auto;
     min-width: min-content;
     font-weight: 600;
-    line-height: var(--leadSnug);
   }
 
   /* The change itself, the card's focus: in the report face at the body size, as every diff marks it. */
@@ -100,6 +114,12 @@
     @starting-style {
       opacity: 0;
     }
+  }
+
+  /* Dismiss is a bare word without a plate at rest: pulled out by its own inset, so its word ends on
+     the card's content edge. */
+  .dismiss {
+    margin-inline-end: calc(-1 * var(--s2));
   }
 
   /* Two alternatives as one segmented pair: joined plates, the seam a hairline of the panel. */

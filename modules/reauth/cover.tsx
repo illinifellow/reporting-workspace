@@ -7,7 +7,7 @@
  * workspace. A successful sign-in drops the cover in every window and the refused requests go out
  * again.
  */
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { shallowEqual } from "react-redux";
 import { defineStrings, useStrings } from "@/modules/i18n";
@@ -23,6 +23,7 @@ import {
   readRememberedPerson,
   rememberPerson,
 } from "@/modules/user/lastPerson";
+import type { LoginUser } from "@/modules/login";
 import { selectSignInPerson } from "@/modules/user/mark";
 import { useAppSelector } from "@/store/hooks";
 
@@ -45,9 +46,21 @@ export const ReauthCover = () => {
   const strings = useStrings(resolveReauthStrings);
   // The person is kept across loads, so the cover still says whose session it renews when the
   // session lapsed before the profile could be read.
+  const [remembered, setRemembered] = useState<LoginUser | undefined>();
   useEffect(() => {
-    if (person) rememberPerson(person);
+    if (person) void rememberPerson(person);
   }, [person]);
+  // Read when the cover rises, while the store knows no person (the profile was never read).
+  useEffect(() => {
+    if (!shown || person) return undefined;
+    let current = true;
+    void readRememberedPerson().then((stored) => {
+      if (current) setRemembered(stored);
+    });
+    return () => {
+      current = false;
+    };
+  }, [shown, person]);
   useEffect(() => {
     const root = document.getElementById(APP_ROOT_ID);
     if (!shown || !root) return undefined;
@@ -63,7 +76,7 @@ export const ReauthCover = () => {
         notice={strings.notice}
         grounded={false}
         onSignedIn={completeSessionRenewal}
-        user={person ?? readRememberedPerson()}
+        user={person ?? remembered}
       />
     </div>,
     document.body,

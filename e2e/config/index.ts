@@ -38,6 +38,7 @@ export interface E2eConfig {
   chromeArgs: string[];
   channel: string;
   cases: Record<string, string>;
+  protectedCases: string[];
   allowedConsole: string[];
   allowedRequests: string[];
   reportedWarnings: string[];
@@ -59,6 +60,7 @@ const REQUIRED_KEYS: (keyof E2eConfig)[] = [
   "chromeArgs",
   "channel",
   "cases",
+  "protectedCases",
   "allowedConsole",
   "allowedRequests",
   "reportedWarnings",

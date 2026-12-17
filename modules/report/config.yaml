@@ -119,3 +119,7 @@ caseLock:
   remountGraceMs: 1500
   # A tab whose report pane pops out keeps the lock this long for the pane's window to take it.
   popOutHandoffMs: 30000
+  # The record naming the window family that edits a case (IndexedDB `local` store) counts this
+  # long after it was written; older records — of windows that crashed or closed without letting
+  # go — are ignored and pruned.
+  holderKeepMs: 43200000

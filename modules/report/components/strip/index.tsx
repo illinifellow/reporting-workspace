@@ -14,6 +14,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
+  LuCheck,
   LuCheckCheck,
   LuHistory,
   LuListChecks,
@@ -22,6 +23,7 @@ import {
   LuPencil,
   LuInfo,
   LuUndo2,
+  LuX,
 } from "react-icons/lu";
 import Button, { COMPACT } from "@/components/button";
 import NoticePlate, { type NoticeTone } from "@/components/noticePlate";
@@ -108,6 +110,12 @@ const ACTION_ICONS: Record<StripAction, typeof LuInfo> = {
   review: LuListChecks,
 };
 
+/** The glyphs of the bulk check actions when they act on the one open check. */
+const SINGLE_ICONS: Partial<Record<StripAction, typeof LuInfo>> = {
+  applyAll: LuCheck,
+  dismissAll: LuX,
+};
+
 /** The look of each action button: Back to the latest leads, Fix all in the positive green. */
 const ACTION_VARIANTS: Partial<Record<StripAction, string>> = {
   backToLatest: "primary",
@@ -159,12 +167,14 @@ const StripRow = ({
     </>
   );
   const signed = caseStatus === "on_hold" || caseStatus === "signed";
+  // With one open check the bulk actions read as acting on it: Fix and Dismiss, not "all".
+  const single = entry.id === "checks" && params.count === 1;
   const labels: Record<StripAction, string> = {
     restore: strings.history.restore,
     backToLatest: strings.strip.backToLatest,
     takeOver: strings.strip.takeOver,
-    applyAll: strings.strip.applyAll,
-    dismissAll: strings.strip.dismissAll,
+    applyAll: single ? strings.strip.applyOne : strings.strip.applyAll,
+    dismissAll: single ? strings.strip.dismissOne : strings.strip.dismissAll,
     review: strings.strip.review,
   };
   const run: Record<StripAction, () => void> = {
@@ -219,7 +229,8 @@ const StripRow = ({
             entry.actions.length ? (
               <>
                 {entry.actions.map((action) => {
-                  const ActionIcon = ACTION_ICONS[action];
+                  const ActionIcon =
+                    (single && SINGLE_ICONS[action]) || ACTION_ICONS[action];
                   // A signed report takes no edits: neither Restore nor Fix all.
                   const blocked =
                     (action === "restore" || action === "applyAll") && signed;
@@ -239,7 +250,9 @@ const StripRow = ({
                             ? strings.history.restoreSigned
                             : strings.strip.applyAllSigned
                           : action === "applyAll"
-                            ? strings.strip.applyAllHint
+                            ? single
+                              ? strings.strip.applyOneHint
+                              : strings.strip.applyAllHint
                             : undefined
                       }
                       onClick={run[action]}

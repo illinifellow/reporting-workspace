@@ -10,11 +10,13 @@
 }
 
 // The host of a viewport's actions (`keyImageButton.tsx`): no box of its own, so an action places
-// itself on the viewport; while the pointer is over the viewport its actions brighten.
+// itself on the viewport. Faint at rest; while the pointer is over the viewport its actions take the
+// soft accent and come up; the action under the pointer is at full strength.
 .action {
   display: contents;
 }
 
 :hover > .action {
-  --viewportActionOpacity: 0.7;
+  --viewportActionOpacity: 0.8;
+  --viewportActionColor: var(--accentSoftColor);
 }

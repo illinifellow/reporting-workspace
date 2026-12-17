@@ -1139,7 +1139,9 @@ function* carriesOutSaga(
     if (!action.payload.from || !popped.includes(action.payload.from))
       return false;
   }
-  return claim ? claimPhrase(action.payload.id) : true;
+  if (!claim) return true;
+  const claimed: boolean = yield call(claimPhrase, action.payload.id);
+  return claimed;
 }
 
 /**

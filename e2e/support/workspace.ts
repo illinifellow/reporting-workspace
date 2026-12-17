@@ -191,8 +191,9 @@ export class Workspace {
   }
 
   /**
-   * Gives the viewer the keyboard by clicking near the bottom of its first viewport (a click
-   * without a drag changes nothing in the image), so viewer shortcuts reach it.
+   * Gives the viewer the keyboard by clicking near the bottom of its first viewport, a quarter of
+   * its width in from the left (a click without a drag changes nothing in the image, and Add key
+   * image sits at the bottom centre), so viewer shortcuts reach it.
    */
   async focusViewer(): Promise<void> {
     const viewport = this.paneBody("viewer")
@@ -200,7 +201,7 @@ export class Workspace {
       .first();
     const box = await viewport.boundingBox();
     if (!box) throw new Error("No viewport on screen");
-    await this.page.mouse.click(box.x + box.width / 2, box.y + box.height - 12);
+    await this.page.mouse.click(box.x + box.width / 4, box.y + box.height - 12);
   }
 
   /**

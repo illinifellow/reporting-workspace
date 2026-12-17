@@ -157,7 +157,12 @@ export const CheckCard = ({
             ))
           )}
           {dismiss ? (
-            <Button variant={"ghost"} size={MINI} onClick={dismiss.onPress}>
+            <Button
+              className={styles.dismiss}
+              variant={"ghost"}
+              size={MINI}
+              onClick={dismiss.onPress}
+            >
               {dismiss.label}
             </Button>
           ) : null}

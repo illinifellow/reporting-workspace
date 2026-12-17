@@ -47,7 +47,7 @@ test("signs, reopens during the hold and signs again", async ({
   await expect
     .poll(async () => (await api.caseOf(patient)).status)
     .toBe("on_hold");
-  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/cases\/[^/?#]+$/);
   await expect(page).not.toHaveURL(new RegExp(`/cases/${row.id}$`));
   const openedId = page.url().split("/cases/")[1];
   expect(unreadBefore).toContain(openedId);
@@ -69,7 +69,7 @@ test("refuses to sign a report that fails the sign checks", async ({
   await expect(workspace.editor.getByRole("heading")).toHaveCount(0);
   await expect(sign).toBeDisabled();
   await expect(sign).toHaveAttribute(
-    "title",
+    "data-hint",
     /needs a fix before it can be signed/,
   );
   await expect(workspace.reportButton(/things? to check/)).toBeVisible();

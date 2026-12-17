@@ -8,7 +8,10 @@
  *   grew from (version 2);
  * - `keyImageOutbox` — captured key images waiting for their upload, with their bytes (version 2);
  * - `outbox` — the outbound journal: every write the client makes, in order, until the server has it
- *   (version 4; the reading intervals version 3 kept in `readingIntervals` move into it).
+ *   (version 4; the reading intervals version 3 kept in `readingIntervals` move into it);
+ * - `local` — small values of this browser shared by its windows and never sent to the server (the
+ *   last signed-in person, the window family editing a case, the voice phrases already carried out),
+ *   one row per key (version 5).
  * Schema changes add a Dexie version below with an upgrade, so data written by every earlier version
  * opens cleanly. Raising `epoch` in `config.yaml` wipes every store once (an origin-wide reset).
  */
@@ -30,6 +33,14 @@ const STORAGE_CONFIG = parseConfig(
 export interface SettingRow {
   key: string;
   value: unknown;
+  updatedAt: number;
+}
+
+/** A value of this browser kept in the `local` store. */
+export interface LocalRow {
+  key: string;
+  value: unknown;
+  /** When the row was written (ms since the epoch); rows are pruned by it. */
   updatedAt: number;
 }
 
@@ -136,6 +147,7 @@ export class WorkspaceDatabase extends Dexie {
   reportDrafts!: Table<ReportDraftRow, string>;
   keyImageOutbox!: Table<KeyImageOutboxRow, string>;
   outbox!: Table<OutboxRow, number>;
+  local!: Table<LocalRow, string>;
 
   /**
    * @param name - Database name (tests pass their own).
@@ -178,6 +190,7 @@ export class WorkspaceDatabase extends Dexie {
           })),
         );
       });
+    this.version(5).stores({ local: "key, updatedAt" });
   }
 }
 
@@ -214,12 +227,14 @@ export const getWorkspaceDatabase = (
           database.reportDrafts,
           database.keyImageOutbox,
           database.outbox,
+          database.local,
         ],
         async () => {
           await database.settings.clear();
           await database.reportDrafts.clear();
           await database.keyImageOutbox.clear();
           await database.outbox.clear();
+          await database.local.clear();
           await database.meta.put({
             id: EPOCH_ROW_ID,
             value: STORAGE_CONFIG.epoch,
@@ -276,4 +291,110 @@ export const deleteSettings = async (
 ): Promise<void> => {
   const target = database ?? (await getWorkspaceDatabase());
   await target.settings.bulkDelete(keys);
+};
+
+/**
+ * Reads a value of this browser.
+ *
+ * @param key - Row key.
+ * @param database - Database (defaults to the workspace one).
+ * @returns The stored row, or `undefined`.
+ */
+export const readLocalRow = async (
+  key: string,
+  database?: WorkspaceDatabase,
+): Promise<LocalRow | undefined> => {
+  const target = database ?? (await getWorkspaceDatabase());
+  return target.local.get(key);
+};
+
+/**
+ * Writes a value of this browser, replacing the row of the key.
+ *
+ * @param key - Row key.
+ * @param value - Structured-cloneable value.
+ * @param database - Database (defaults to the workspace one).
+ */
+export const writeLocalValue = async (
+  key: string,
+  value: unknown,
+  database?: WorkspaceDatabase,
+): Promise<void> => {
+  const target = database ?? (await getWorkspaceDatabase());
+  await target.local.put({ key, value, updatedAt: Date.now() });
+};
+
+/**
+ * Deletes a value of this browser; with `expected`, only while the stored value still equals it
+ * (checked and deleted in one transaction, so a value another window wrote meanwhile stays).
+ *
+ * @param key - Row key.
+ * @param expected - The value the row must hold to be deleted; omitted deletes it whatever it holds.
+ * @param database - Database (defaults to the workspace one).
+ */
+export const deleteLocalValue = async (
+  key: string,
+  expected?: string | number | boolean,
+  database?: WorkspaceDatabase,
+): Promise<void> => {
+  const target = database ?? (await getWorkspaceDatabase());
+  await target.transaction("rw", target.local, async () => {
+    if (
+      expected !== undefined &&
+      (await target.local.get(key))?.value !== expected
+    )
+      return;
+    await target.local.delete(key);
+  });
+};
+
+/**
+ * Writes a value only when the key holds none yet. The check and the write are one IndexedDB
+ * transaction, so of several windows claiming one key at once exactly one succeeds.
+ *
+ * @param key - Row key.
+ * @param value - Structured-cloneable value.
+ * @param database - Database (defaults to the workspace one).
+ * @returns True when this call wrote the row; false when the key was taken before.
+ */
+export const claimLocalKey = async (
+  key: string,
+  value: unknown,
+  database?: WorkspaceDatabase,
+): Promise<boolean> => {
+  const target = database ?? (await getWorkspaceDatabase());
+  return target.transaction("rw", target.local, async () => {
+    if (await target.local.get(key)) return false;
+    await target.local.add({ key, value, updatedAt: Date.now() });
+    return true;
+  });
+};
+
+/**
+ * Prunes the rows whose key starts with a prefix: rows written before `olderThan`, then all but the
+ * `keep` newest.
+ *
+ * @param prefix - Key prefix of the rows.
+ * @param limits - `keep`: how many newest rows stay; `olderThan`: rows written before this moment
+ *   (ms since the epoch) go. Either may be omitted.
+ * @param database - Database (defaults to the workspace one).
+ */
+export const pruneLocalRows = async (
+  prefix: string,
+  limits: { keep?: number; olderThan?: number },
+  database?: WorkspaceDatabase,
+): Promise<void> => {
+  const target = database ?? (await getWorkspaceDatabase());
+  await target.transaction("rw", target.local, async () => {
+    const rows = await target.local.where("key").startsWith(prefix).toArray();
+    const newestFirst = rows.sort(
+      (left, right) => right.updatedAt - left.updatedAt,
+    );
+    const doomed = newestFirst.filter(
+      (row, index) =>
+        (limits.olderThan !== undefined && row.updatedAt < limits.olderThan) ||
+        (limits.keep !== undefined && index >= limits.keep),
+    );
+    await target.local.bulkDelete(doomed.map((row) => row.key));
+  });
 };

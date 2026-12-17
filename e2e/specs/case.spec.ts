@@ -47,6 +47,7 @@ test("opens a shared case link with the patient sheet", async ({
       displayName: string;
       sex: string;
       ageYears: number;
+      birthDate: string;
       weightKg: number | null;
     };
     target: { accession: string; studyInstanceUid: string };
@@ -56,13 +57,19 @@ test("opens a shared case link with the patient sheet", async ({
     name: "Patient details of the open case",
   });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("definition").first()).toHaveText(
+  // The card's top line holds the name, age and sex; the sheet only what the card does not.
+  const cardTop = workspace.openButton(PATIENT).locator("xpath=..");
+  await expect(workspace.openButton(PATIENT)).toHaveText(
     detail.patient.displayName,
   );
-  await expect(sheet).toContainText(
-    detail.patient.sex === "F" ? "Female" : "Male",
+  await expect(cardTop).toContainText(`${detail.patient.ageYears}y`);
+  await expect(
+    cardTop.locator(`[data-sex="${detail.patient.sex}"]`),
+  ).toHaveCount(1);
+  await expect(sheet).toContainText("Date of birth");
+  await expect(sheet.getByRole("definition").first()).toContainText(
+    detail.patient.birthDate.slice(0, 4),
   );
-  await expect(sheet).toContainText(`${detail.patient.ageYears}y`);
   if (detail.patient.weightKg !== null)
     await expect(sheet).toContainText(`${detail.patient.weightKg} kg`);
   await expect(sheet).toContainText("Clinical history");

@@ -5,6 +5,7 @@ import { createSelector } from "@reduxjs/toolkit";
 import type { ReportCaseStatus } from "@/modules/report/reducer";
 import { caseGuard, selectGuard } from "@/modules/guard";
 import { selectOpenLateralityIssues } from "@/modules/laterality/selectors";
+import { planApplyAll } from "@/modules/report/checksBulk";
 import { validateReport, type ValidationResult } from "@/modules/validator";
 import { checkStatusOf } from "@/modules/report/checkStatus";
 import { REPORT_CONFIG } from "@/modules/report/config";
@@ -281,8 +282,19 @@ export const selectStripStack = createSelector(
     (state: RootState) => Object.keys(state.keyImage.ui.pending).length > 0,
     (state: RootState) => state.assist.ui.auto,
     selectOpenChecks,
+    selectOpenLateralityIssues,
+    (state: RootState) => state.assist.data.suggestions,
   ],
-  (report, versionAt, versionViewOnly, capturing, auto, openChecks) =>
+  (
+    report,
+    versionAt,
+    versionViewOnly,
+    capturing,
+    auto,
+    openChecks,
+    laterality,
+    suggestions,
+  ) =>
     stripStackOf(
       {
         versionAt,
@@ -293,6 +305,7 @@ export const selectStripStack = createSelector(
         saveReason: report.ui.saveReason,
         shadowed: report.ui.lock === "shadowed",
         caseId: report.data.caseId,
+        fixable: planApplyAll(laterality, suggestions).length,
         checks: checkStatusOf({
           auto,
           ...openChecks,

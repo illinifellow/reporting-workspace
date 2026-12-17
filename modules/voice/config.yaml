@@ -22,9 +22,9 @@ defaultMode: command
 
 # Phrases already carried out, kept by every window of this computer so a phrase runs once (a
 # phrase delivered again, mirrored from another window or replayed after a reload is dropped):
-# the storage key and how many of the newest phrase ids are kept.
+# the key prefix of their rows in the IndexedDB `local` store and how many of the newest are kept.
 claims:
-  key: reporting-workspace.voice.claimed
+  prefix: "voice.claim:"
   keep: 200
 
 # Longest wait, ms, for the voice log of a case a phrase opened, so the phrase shows in that case's

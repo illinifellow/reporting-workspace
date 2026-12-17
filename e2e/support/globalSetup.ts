@@ -5,8 +5,9 @@
  * 1. Waits until the sign-in page answers 200 (the development server may still be compiling).
  * 2. Signs each role in through `POST /api/session` and stores its cookie as a Playwright storage
  *    state, so tests start signed in without spending the server's sign-in limit.
- * 3. Resets the demo data (`POST /api/demo/reset`, settings included), so every run starts from the
- *    seed. `E2E_RESET=0` skips it, for a quick rerun of a few tests that own untouched cases.
+ * 3. With `E2E_RESET=1`, resets the demo data (`POST /api/demo/reset`, settings included), so the
+ *    run starts from the seed. Off by default: a reset rewrites every case and every user's
+ *    settings on the server, the cases people work in included.
  * 4. Records every case's status at the start (`seed.json`) for the demo-reset test.
  *
  * A failure here stops the run with what failed and what the server answered.
@@ -170,7 +171,7 @@ const globalSetup = async (): Promise<void> => {
   await waitForServer();
   const roles = Object.keys(E2E_CONFIG.roles) as E2eRole[];
   for (const [index, role] of roles.entries()) await signIn(role, index);
-  if (process.env.E2E_RESET !== "0") await resetDemo();
+  if (process.env.E2E_RESET === "1") await resetDemo();
   await recordSeed();
 };
 

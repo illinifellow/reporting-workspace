@@ -37,7 +37,7 @@ export type StripAction =
   | "dismissAll"
   | "review";
 
-/** Check status keys that carry a count of open checks: their row offers Fix all, Dismiss all and Review. */
+/** Check status keys that carry a count of open checks: their row offers Dismiss all and Review, and Fix all while a check has one clear edit. */
 const CHECKS_WITH_COUNT = ["checksFound", "checksOpen", "checksFailedFound"];
 
 /** One row of the stack. */
@@ -68,6 +68,8 @@ export interface StripStackInput {
   caseId: string | null;
   /** The check status (`modules/report/checkStatus.ts`). */
   checks: ReportStripMessage | null;
+  /** How many open checks carry one clear edit: Fix all is offered only when there is one. */
+  fixable?: number;
 }
 
 /**
@@ -110,7 +112,11 @@ export const stripStackOf = (
       "checks",
       input.checks,
       CHECKS_WITH_COUNT.includes(input.checks.key)
-        ? ["applyAll", "dismissAll", "review"]
+        ? [
+            ...((input.fixable ?? 0) > 0 ? (["applyAll"] as const) : []),
+            "dismissAll",
+            "review",
+          ]
         : [],
       "checks",
     );

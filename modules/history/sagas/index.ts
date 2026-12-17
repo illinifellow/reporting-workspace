@@ -36,6 +36,7 @@ import { HISTORY_CONFIG } from "@/modules/history/config";
 import { historyActions, type HistoryState } from "@/modules/history/reducer";
 import { apiRequest, ApiRequestError } from "@/modules/http";
 import { logger } from "@/modules/logger";
+import { outboxActions } from "@/modules/outbox/reducer";
 import { reportActions, type ReportState } from "@/modules/report/reducer";
 import { flushSaga } from "@/modules/report/sagas/sign";
 import {
@@ -98,9 +99,19 @@ export function* getVersionsSaga(
 }
 
 /**
+ * @param action - Any action.
+ * @returns `true` for the outbox's word that the connection is back.
+ */
+const isBackOnline = (action: { type: string; payload?: unknown }): boolean =>
+  action.type === outboxActions.CONNECTION_CHANGED.type &&
+  action.payload === "online";
+
+/**
  * Measures the report's changes from the version before the reader's current editing sitting
  * ({@link diffBaselineOf}): a reload inside the sitting finds the same version again. The editor
- * takes it as its diff baseline; nothing changes when it is the loaded version itself.
+ * takes it as its diff baseline; nothing changes when it is the loaded version itself. A report
+ * opened without a connection is measured once the connection returns (a newer report load
+ * cancels the wait).
  *
  * @param action - `report/GET_REPORT_SUCCEEDED`.
  */
@@ -108,6 +119,7 @@ export function* diffBaselineSaga(
   action: ReturnType<typeof reportActions.GET_REPORT_SUCCEEDED>,
 ) {
   const { caseId, seq } = action.payload;
+  if (!navigator.onLine) yield take(isBackOnline);
   try {
     const page: VersionPage = yield call(fetchVersionPage, caseId);
     const profile: UserProfile | null = yield select(selectProfile);

@@ -1,0 +1,12 @@
+# Keys earlier versions kept in the browser's localStorage. On every load each is removed once it is
+# carried into IndexedDB, so they disappear from every browser that ran an earlier version.
+# Values carried into the `local` store: localStorage key → `local` row key (JSON values).
+move:
+  lastPerson: user.lastPerson
+# Values dropped without carrying them over: they describe only windows of the earlier version.
+drop:
+  - theme
+  - reporting-workspace.voice.claimed
+# Prefixes of dropped keys (one key per case).
+dropPrefixes:
+  - "reporting-workspace.case.holder:"

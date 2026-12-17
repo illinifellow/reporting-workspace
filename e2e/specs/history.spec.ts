@@ -32,7 +32,7 @@ test("restores an older version from the history", async ({
   const rows = report.getByRole("button", { name: /\d+ words|Prefill/ });
   await expect(rows.first()).toBeVisible();
   await rows.first().click();
-  await expect(report).toContainText("Viewing the version from");
+  await expect(report).toContainText("Viewing the version of");
   await expect(
     report.locator('[class*="inserted"]', { hasText: "History check" }).first(),
   ).toBeVisible();
@@ -123,7 +123,7 @@ test("keeps a case editable in one tab only", async ({
     "true",
   );
   await expect(workspace.pane("report")).toContainText(
-    "This case is open for editing in another tab, so it is read-only here.",
+    "This case is being edited in another tab, so it is read-only here.",
   );
   await expect(workspace.editor).toHaveAttribute("contenteditable", "false");
   await second.close();
