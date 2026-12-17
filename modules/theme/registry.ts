@@ -54,6 +54,27 @@ export const THEME_NAMES: readonly ThemeName[] = THEME_CONFIG.themes.map(
  * @param candidate - Anything.
  * @returns True for a configured theme name.
  */
+/** The modes a theme is of. */
+export const THEME_MODES = ["light", "dark"] as const;
+
+/** A theme's mode: light or dark. */
+export type ThemeMode = (typeof THEME_MODES)[number];
+
+/**
+ * @param mode - A mode.
+ * @returns The first configured theme of that mode, the default theme when none is.
+ */
+export const themeOfMode = (mode: ThemeMode): ThemeName =>
+  THEME_CONFIG.themes.find((theme) => theme.mode === mode)?.name ??
+  THEME_CONFIG.defaultTheme;
+
+/**
+ * @param theme - A theme name.
+ * @returns Its mode; `dark` for a name the config does not hold.
+ */
+export const modeOfTheme = (theme: ThemeName): ThemeMode =>
+  THEME_CONFIG.themes.find((entry) => entry.name === theme)?.mode ?? "dark";
+
 export const isThemeName = (candidate: unknown): candidate is ThemeName =>
   typeof candidate === "string" && THEME_NAMES.includes(candidate);
 

@@ -33,7 +33,13 @@ toolbar:
     foldRank: 2
   - commands: [report.clearFormatting, report.setCaption]
     foldRank: 1
-  - commands: [report.diff.toggle, report.checks.toggle, report.history]
+  - commands:
+      [
+        report.diff.toggle,
+        report.checks.toggle,
+        report.history,
+        report.theme.toggle,
+      ]
     pinned: true
 
 # Kinds of text highlight (decorations, never stored in the document).

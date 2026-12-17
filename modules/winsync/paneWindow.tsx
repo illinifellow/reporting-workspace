@@ -1,12 +1,14 @@
 /**
  * The frame of a pane window: the pane's name and "Return to the workspace" on top, the pane's
- * body below, on the base layer with the bezel on every side (no side bar in a pane window).
+ * body below, on the base layer with the bezel on every side (no side bar in a pane window). A
+ * pane the reader set apart (`display.paneThemes`) shows its tile in its own theme.
  */
 import { useEffect, type ReactNode } from "react";
 import { LuSquareArrowDownLeft } from "react-icons/lu";
 import Button from "@/components/button";
 import { HoverHintProvider } from "@/components/hoverHint";
 import { useStrings } from "@/modules/i18n";
+import { paneThemeOf, selectPaneThemes } from "@/modules/settings/paneTheme";
 import { settingsActions } from "@/modules/settings/reducer";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
 import { userActions } from "@/modules/user/reducer";
@@ -16,7 +18,7 @@ import { WORKSTATION_CONFIG } from "@/modules/workstation/config";
 import { paneFamily, type PaneId } from "@/modules/workstation/panes";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 import styles from "@/modules/winsync/paneWindow.module.scss";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import Scroller from "@/components/scroller";
 import { Notices } from "@/modules/notices";
 
@@ -34,6 +36,7 @@ export const PaneWindow = ({
 }) => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveWorkstationStrings);
+  const theme = paneThemeOf(useAppSelector(selectPaneThemes), paneFamily(pane));
   useEffect(() => {
     dispatch(userActions.GET_ME());
     dispatch(settingsActions.READ_PREFERENCES());
@@ -49,6 +52,7 @@ export const PaneWindow = ({
         <section
           className={styles.tile}
           data-surface={`pane.${pane}`}
+          data-theme={theme}
           data-variant={
             WORKSTATION_CONFIG.panes.find(
               (entry) => entry.id === paneFamily(pane),

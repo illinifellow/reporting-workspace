@@ -14,6 +14,7 @@ export interface SettingsStrings {
   profile: Record<string, string>;
   display: Record<string, string> & {
     themes: Record<string, string>;
+    reportThemes: Record<string, string>;
     textSizes: Record<string, string>;
   };
   workflow: Record<string, string>;

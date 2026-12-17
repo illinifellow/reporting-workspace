@@ -11,6 +11,7 @@ import rawSettingsConfig from "@/modules/settings/config.yaml";
 import { ROLE_RULES } from "@/modules/guard";
 import { SECTION_GLYPHS, type SectionGlyph } from "@/modules/settings/glyphs";
 import { hasDistinctPairs } from "@/modules/settings/seriesOrder";
+import { THEME_MODES } from "@/modules/theme/registry";
 
 /** Sections of the settings screen. */
 export const SECTION_IDS = [
@@ -38,6 +39,7 @@ export const CONTROL_NAMES = [
   "profileOrganization",
   "profileRole",
   "theme",
+  "reportTheme",
   "targetLayout",
   "priorLayout",
   "seriesOrder",
@@ -225,6 +227,11 @@ export const PREFERENCES_SCHEMA = z
       .object({
         bionicReading: z.boolean(),
         textSize: z.enum(["small", "medium", "large"]),
+        /**
+         * The theme mode a pane shows in, by pane family, apart from the app's theme; a pane not
+         * listed follows the app.
+         */
+        paneThemes: z.record(z.string(), z.enum(THEME_MODES)),
       })
       .strict(),
     workflow: z

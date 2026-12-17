@@ -2103,6 +2103,7 @@ export const DockRoot = ({
               data-carried={dragState?.panelId === panel.id || undefined}
               data-chrome={panel.chrome ?? "pane"}
               data-variant={panel.variant}
+              data-theme={panel.theme}
               data-focused={panel.focused || undefined}
               data-highlighted={panel.highlighted || undefined}
               onPointerDownCapture={

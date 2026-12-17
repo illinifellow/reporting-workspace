@@ -74,6 +74,12 @@ sections:
               description: themeDescription,
               control: theme,
             }
+          - {
+              kind: action,
+              label: reportTheme,
+              description: reportThemeDescription,
+              control: reportTheme,
+            }
           - kind: choice
             preference: display.textSize
             label: textSize
@@ -311,6 +317,8 @@ defaults:
   display:
     bionicReading: false
     textSize: medium
+    # Panes shown in a theme of their own (`light` or `dark`), by pane family; absent follows the app.
+    paneThemes: {}
   workflow:
     pinActiveCase: true
     autoNext: true

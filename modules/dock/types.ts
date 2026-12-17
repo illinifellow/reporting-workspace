@@ -492,6 +492,13 @@ export interface DockPanelDescriptor {
    * dock only publishes it as `data-variant` on the box; the chrome stylesheet reads it.
    */
   variant?: string;
+  /**
+   * A theme the pane shows its whole box in (header and body), apart from the page's: a theme
+   * name of the app's stylesheet, published as `data-theme` on the box so every design token
+   * resolves from that theme inside it. Opaque to the dock, which never asks what it names;
+   * absent, the pane follows the page's theme.
+   */
+  theme?: string;
   /** Whether the pane holds the keyboard focus; published as `data-focused`. */
   focused?: boolean;
   /**

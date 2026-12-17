@@ -22,8 +22,12 @@
 @use "diffmarks";
 
 :root,
-:root[data-theme="graphite"] {
+:root[data-theme="graphite"],
+:where([data-theme="graphite"]) {
   color-scheme: dark;
+  /* Shows an element only in this theme (a glyph naming the other theme). */
+  --darkOnlyDisplay: block;
+  --lightOnlyDisplay: none;
   /* Surfaces, darkest to lightest. */
   --groundColor: #000000;
   // The ground stays black: one diagonal from the top-right corner, where a cool tint of the
@@ -148,8 +152,11 @@
   --chartSeries3: #e8706a;
 }
 
-:root[data-theme="milk"] {
+:root[data-theme="milk"],
+:where([data-theme="milk"]) {
   color-scheme: light;
+  --darkOnlyDisplay: none;
+  --lightOnlyDisplay: block;
   --groundColor: #dad7d0;
   --groundStop0: #d3d2dc;
   --groundStop1: #dad7d0;
@@ -239,7 +246,8 @@
   --chartSeries3: #e0546a;
 }
 
-:root {
+:root,
+:where([data-theme]) {
   /* Avatar hues of a portrait-less userpic: the same in both themes, since its letters are always
      white and the dark theme's paler hues would not carry them; each tint blends two neighbours. */
   --userpicHueA: #1365fc;

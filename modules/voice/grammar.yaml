@@ -874,6 +874,14 @@ commands:
       what's wrong with the report,
       show the checks,
     ]
+  report.theme.toggle:
+    [
+      report theme,
+      switch the report theme,
+      flip the report theme,
+      light report,
+      dark report,
+    ]
   report.panel.close:
     [close the panel, close history, close checks, hide the panel]
   report.history.restore:

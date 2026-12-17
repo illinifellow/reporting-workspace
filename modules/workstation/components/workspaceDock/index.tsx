@@ -54,6 +54,7 @@ import {
 } from "@/modules/workstation/selectors";
 import { resolveWorkstationStrings } from "@/modules/workstation/strings";
 import styles from "@/modules/workstation/components/workspaceDock/index.module.scss";
+import { paneThemeOf, selectPaneThemes } from "@/modules/settings/paneTheme";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 /** Props of {@link WorkspaceDock}. */
@@ -104,6 +105,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
   const railExpanded = useAppSelector(selectRailExpanded);
   const previewPane = useAppSelector(selectPreviewPane);
   const focusHighlight = useAppSelector(selectFocusHighlight);
+  const paneThemes = useAppSelector(selectPaneThemes);
   const attentionMarks = useAppSelector(selectAttentionMarks);
   // The case is being edited in another tab: every pane of the case here is put out of reach,
   // with a way to take the editing over.
@@ -150,6 +152,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
               : config?.variant,
           min: config?.min,
           minHeight: config?.minHeight,
+          theme: paneThemeOf(paneThemes, paneFamily(pane)),
           focused: screen === "workspace" && focused === pane,
           highlighted:
             screen === "workspace" &&
@@ -202,6 +205,7 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
       screen,
       previewPane,
       focusHighlight,
+      paneThemes,
       focused,
       narrow,
       contents,

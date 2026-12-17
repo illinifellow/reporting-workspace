@@ -31,6 +31,12 @@ en:
     themes:
       graphite: Graphite
       milk: Milk
+    reportTheme: Report theme
+    reportThemeDescription: Shows the report in a theme of its own, for example light while the rest of the workspace stays dark.
+    reportThemes:
+      follow: Same as the app
+      light: Light
+      dark: Dark
     textSize: Text size
     textSizeDescription: The size of the text across the workspace.
     textSizes:
@@ -39,7 +45,7 @@ en:
       large: Large
     bionic: Bionic reading
     resetSection: Display settings
-    resetSectionDescription: Puts the text size and bionic reading back to their defaults.
+    resetSectionDescription: Puts the text size, bionic reading and the report theme back to their defaults.
     bionicDescription: Sets the start of each word in bold so the eye moves faster through the report.
   workflow:
     pinActiveCase: Pin the active case

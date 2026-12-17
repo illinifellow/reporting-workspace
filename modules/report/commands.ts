@@ -50,6 +50,8 @@ import {
   hasSelection,
 } from "@/modules/report/editor/bridge";
 import { reportActions } from "@/modules/report/reducer";
+import { togglePaneTheme } from "@/modules/settings/paneTheme";
+import { ThemeFlipGlyph } from "@/modules/theme/flipglyph";
 
 /**
  * Builds a report action command.
@@ -201,6 +203,16 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
   actionCommand("report.diff.toggle", "panels", LuGitCompareArrows, () =>
     reportActions.EDITOR_COMMAND({ name: "diff.toggle" }),
   ),
+  {
+    // The report pane's own theme: flips it to the theme opposite to what it shows, and the
+    // choice then stays when the app's theme changes (`modules/settings/paneTheme`).
+    id: "report.theme.toggle",
+    area: "report",
+    icon: ThemeFlipGlyph,
+    surface: () => "pane.report",
+    run: (_args, context) =>
+      togglePaneTheme(context.preferences.display.paneThemes, "report"),
+  },
   {
     id: "report.panel.close",
     area: "report",

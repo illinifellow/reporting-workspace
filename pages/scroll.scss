@@ -16,7 +16,8 @@
  */
 
 :root,
-:root[data-theme="graphite"] {
+:root[data-theme="graphite"],
+:where([data-theme="graphite"]) {
   /* The dark family lifts a wash toward white and sinks a cast toward black. */
   --washColor: rgb(255 255 255);
   --castColor: rgb(0 0 0);
@@ -29,7 +30,8 @@
   --sectionCastColor: rgb(from var(--castColor) r g b / 0.09);
 }
 
-:root[data-theme="milk"] {
+:root[data-theme="milk"],
+:where([data-theme="milk"]) {
   /* The light family draws wash and cast from one warm neutral. */
   --washColor: rgb(64 50 24);
   --castColor: var(--washColor);

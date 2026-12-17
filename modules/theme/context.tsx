@@ -37,6 +37,19 @@ let switchTheme: ((theme: ThemeName) => void) | null = null;
 let shownTheme: ThemeName | null = null;
 
 /**
+ * @returns The theme the page shows: the mounted provider's, else the one on <html>, else the
+ * default (server render, tests without a provider).
+ */
+export const currentTheme = (): ThemeName => {
+  if (shownTheme) return shownTheme;
+  const rendered =
+    typeof document === "undefined"
+      ? undefined
+      : document.documentElement.dataset.theme;
+  return isThemeName(rendered) ? rendered : THEME_CONFIG.defaultTheme;
+};
+
+/**
  * Switches to the next configured theme, as the Display setting would. Does nothing while no
  * provider is mounted (server render, tests without one).
  */

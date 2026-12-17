@@ -1,0 +1,15 @@
+.flipglyph {
+  .sun,
+  .moon {
+    width: 100%;
+    height: 100%;
+  }
+
+  .sun {
+    display: var(--darkOnlyDisplay);
+  }
+
+  .moon {
+    display: var(--lightOnlyDisplay);
+  }
+}
