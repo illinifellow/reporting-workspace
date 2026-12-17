@@ -14,7 +14,7 @@
 import { Brand } from "@/components/brand";
 import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
 import classNames from "classnames";
-import { KeyCaps } from "@/components/keycaps";
+import { KeyBadge } from "@/components/keyBadge";
 import { findCommand } from "@/modules/command/catalog";
 import { useCommand } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -100,7 +100,7 @@ const ShortcutRow = ({ id }: { id: string }) => {
       onClick={() => view.invoke("pointer")}
     >
       <span className={"truncate"}>{view.title}</span>
-      <KeyCaps keys={view.chordKeys ?? view.leaderKeys ?? []} />
+      <KeyBadge keys={view.chordKeys ?? view.leaderKeys ?? []} />
     </button>
   );
 };

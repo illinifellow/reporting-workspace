@@ -2,7 +2,7 @@
  * Display controls: the theme chips (Graphite or Milk), which save through the theme module
  * rather than a preference and say so in the status bar.
  */
-import FilterChips from "@/components/filterchips";
+import Radios from "@/components/radios";
 import { useStrings } from "@/modules/i18n";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
 import { statusActions } from "@/modules/status/reducer";
@@ -15,15 +15,13 @@ export const ThemeControl = () => {
   const strings = useStrings(resolveSettingsStrings).display;
   const { theme, setTheme } = useTheme();
   return (
-    <FilterChips
-      chips={THEME_NAMES.map((name) => ({
-        key: name,
-        text: strings.themes[name],
-        tone: "neutral",
-        count: null,
-      }))}
-      selectedKeys={[theme]}
-      onPick={(name) => {
+    <Radios
+      options={Object.fromEntries(
+        THEME_NAMES.map((name) => [name, { label: strings.themes[name] }]),
+      )}
+      value={theme}
+      onChange={(name) => {
+        if (!name) return;
         setTheme(name);
         dispatch(
           statusActions.POST({

@@ -8,7 +8,8 @@
  *
  * The pane only renders; loading, saving and key images are the sagas' work (`sagas/index.ts`).
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePresence } from "@/components/presence";
 import { EmptyState } from "@/components/emptyState";
 import { useStrings } from "@/modules/i18n";
 import { noticesActions } from "@/modules/notices/reducer";
@@ -77,10 +78,40 @@ export const ReportPane = () => {
   }, [dispatch, notice, strings]);
   const document = report.data.unsavedDocument ?? report.data.savedDocument;
   const loaded = caseId && document && report.requests.load === "success";
+  // The side panel slides in and out: the last one shown stays mounted while it leaves.
+  const panelOpen = Boolean(loaded && panel);
+  const panelPresence = usePresence<HTMLElement>(panelOpen);
+  const [shownPanel, setShownPanel] = useState(panel);
+  if (panel && panel !== shownPanel) setShownPanel(panel);
+  // The strip's stack height: the text pads its end by it, so its last line scrolls clear.
+  const [stackHeight, setStackHeight] = useState(0);
   return (
-    <div className={styles.report} data-surface={"report"} data-lock={lock}>
+    <div
+      className={styles.report}
+      data-surface={"report"}
+      data-lock={lock}
+      style={
+        {
+          ...(report.ui.panelSize.x !== null && {
+            "--sidePanelDragged": `${report.ui.panelSize.x}px`,
+          }),
+          ...(report.ui.panelSize.y !== null && {
+            "--sidePanelDraggedHeight": `${report.ui.panelSize.y}px`,
+          }),
+        } as React.CSSProperties
+      }
+    >
       <div className={styles.body}>
-        <div className={styles.main}>
+        <div
+          className={styles.main}
+          style={
+            stackHeight
+              ? ({
+                  "--stripStackRoom": `calc(${stackHeight}px + var(--s2))`,
+                } as React.CSSProperties)
+              : undefined
+          }
+        >
           {report.requests.load === "failure" ? (
             <EmptyState icon={PANE_ICONS.report} title={strings.loadFailed} />
           ) : loaded ? (
@@ -98,10 +129,14 @@ export const ReportPane = () => {
           ) : (
             <ReportSketch label={strings.loading} />
           )}
-          <ReportStrip />
+          <ReportStrip onHeight={setStackHeight} />
         </div>
-        {loaded && panel === "checks" ? <ChecksPanel /> : null}
-        {loaded && panel === "history" ? <HistoryPanel /> : null}
+        {panelPresence.mounted && shownPanel === "checks" ? (
+          <ChecksPanel presence={panelPresence} />
+        ) : null}
+        {panelPresence.mounted && shownPanel === "history" ? (
+          <HistoryPanel presence={panelPresence} />
+        ) : null}
       </div>
       {loaded ? <ReportFooter /> : <ReportFooterSketch />}
       <ConflictDialog />

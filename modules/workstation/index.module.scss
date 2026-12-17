@@ -50,6 +50,9 @@
     /* The side bar's own inset right of its tiles is the gap to the first pane, equal to its
        inset on the left, so the dock and the full screens add none on that side. */
     --dockInsetStart: 0px;
+    /* The status bar below centres its line in its own height, so the half above the line is the
+       gap to the panes, equal to the half below it to the window's edge; the dock adds none. */
+    --dockInsetBottom: 0px;
     position: relative;
     min-width: 0;
     min-height: 0;

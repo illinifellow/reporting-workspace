@@ -20,10 +20,9 @@ import {
 import {
   MicrophoneControl,
   MicTestControl,
-  PushToTalkControl,
   SpeechPauseControl,
   VoiceModeControl,
-  VoiceProviderControl,
+  VoiceLanguageControl,
 } from "@/modules/settings/controls/voice";
 import { ShortcutsSection } from "@/modules/shortcuts/views";
 import { ColumnChooser } from "@/modules/worklist/components/columnChooser";
@@ -44,9 +43,8 @@ export const SETTINGS_CONTROLS: Readonly<
   microphone: MicrophoneControl,
   micTest: MicTestControl,
   voiceMode: VoiceModeControl,
-  pushToTalk: PushToTalkControl,
   speechPause: SpeechPauseControl,
-  voiceProvider: VoiceProviderControl,
+  voiceLanguage: VoiceLanguageControl,
   demoReset: DemoResetControl,
   worklistColumns: ColumnChooser,
 };

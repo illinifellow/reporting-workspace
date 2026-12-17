@@ -22,7 +22,10 @@ export interface SettingsStrings {
     layouts: Record<string, string>;
     planes: Record<string, string>;
   };
-  voice: Record<string, string> & { modes: Record<string, string> };
+  voice: Record<string, string> & {
+    modes: Record<string, string>;
+    languages: Record<string, string>;
+  };
   data: Record<string, string>;
   /** States of every Reset button and the per-row reset to default. */
   resets: {

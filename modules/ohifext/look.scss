@@ -140,9 +140,11 @@
   --viewerTypeBody: var(--textBody);
   --viewerTypeSmall: var(--textCaption);
   --viewerTypeTiny: var(--textCaption);
-  --viewerExamTargetTag: var(--infoColor);
-  --viewerExamPriorTag: #7fc0d8;
-  --viewerExamTagPlatePart: 28%;
+  /* The study tags stay off the case status colours (violet, amber, green): the target's tag is
+     the text colour on its tint, a prior's the muted text on a fainter one. */
+  --viewerExamTargetTag: var(--textColor);
+  --viewerExamPriorTag: var(--mutedTextColor);
+  --viewerExamTagPlatePart: 14%;
   /* The viewer's side panels start on the pane title's line. */
   --viewerSidePaneInset: var(--panePadding);
   --viewerExamThreadCenter: calc(
@@ -169,8 +171,16 @@
   --viewerExamDotOffset: calc(
     var(--viewerExamHeadPad) + var(--viewerExamHeadLine) / 2
   );
-  --viewerSeriesGridMin: 100px;
-  --viewerSeriesGridGap: 4px;
+  /* The series grid: as many columns as fit cards of at least the minimum width, every column an
+     equal share of the row (a card grows until one more column fits, so it stays under twice the
+     minimum); one gap across and down; one inset inside a card on all four sides, and one gap
+     between its preview, its description and its metrics line. */
+  --viewerSeriesGridMin: 84px;
+  --viewerSeriesGridGap: var(--viewerSpacingSm);
+  --viewerSeriesCardInset: var(--viewerSpacingXs);
+  --viewerSeriesCardGap: var(--viewerSpacingXs);
+  --viewerSeriesPreviewAspect: 1;
+  --viewerSeriesLabelLine: 16px;
   --viewerSeriesStripGap: 6px;
   --viewerSeriesStripMark: 14px;
   --viewerSeriesStripMarkGap: var(--viewerSpacingSm);
@@ -179,6 +189,8 @@
   --viewerSidePaneControlGap: var(--viewerSpacingSm);
   --viewerSidePaneIconStroke: 0.84px;
   --viewerSidePaneCollapseInk: 15.9px;
+  /* A collapsed side panel's rail: the strip its glyphs centre on. */
+  --viewerSidePaneRail: 33px;
   --viewerMarkGap: var(--viewerSpacingLg);
   --viewerThinline: 1px;
   --viewerExamContentFill: var(--viewerFillApp);
@@ -344,8 +356,8 @@
   > .bg-background {
   padding-inline: 0 !important;
   margin-inline: 0 !important;
-  width: 33px !important;
-  min-width: 33px !important;
+  width: var(--viewerSidePaneRail) !important;
+  min-width: var(--viewerSidePaneRail) !important;
 }
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableLeftPanel"]:has(
@@ -401,13 +413,6 @@
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableLeftPanel"]
   [id^="thumbnail-"].h-\[40px\]
-  svg:has(#status-warning) {
-  width: var(--viewerSeriesStripMark) !important;
-  height: var(--viewerSeriesStripMark) !important;
-}
-:where(.ohifViewer)
-  [data-panel-id="viewerLayoutResizableLeftPanel"]
-  [id^="thumbnail-"].h-\[40px\]
   .items-center.justify-between
   > .flex.h-full.items-center {
   align-items: center !important;
@@ -458,6 +463,44 @@
 :where(.ohifViewer) .bg-secondary-dark.z-20 .absolute.left-0,
 :where(.ohifViewer) .bg-popover.z-20 .absolute.left-0 {
   left: var(--viewerSidePaneInset) !important;
+}
+/* While the toolbar folds, the fold (⋮) ends the row in place of the cluster's inset: its glyph
+   ends on the pane's content inset; over a collapsed right panel it centres on the rail, so the
+   fold and the rail's glyphs share one vertical axis (`viewerPane` reads the inset). The right
+   rail's strip keeps to the pane's outer edge whatever width the panel group gives it. */
+:where(.ohifViewer) {
+  --viewerToolbarEndInset: calc(
+    var(--viewerSidePaneInset) -
+      (var(--viewerControlHeight) - var(--iconSize)) / 2
+  );
+}
+:where(.ohifViewer):has(
+  [data-panel-id="viewerLayoutResizableRightPanel"]
+    [data-cy^="side-panel-header"]
+    svg[viewBox="0 0 17 10"]
+) {
+  --viewerToolbarEndInset: calc(
+    (var(--viewerSidePaneRail) - var(--viewerControlHeight)) / 2
+  );
+}
+:where(.ohifViewer)
+  .bg-secondary-dark.z-20
+  .absolute.left-1\/2
+  > *
+  > *:has([data-toolbar-fold="true"]),
+:where(.ohifViewer)
+  .bg-popover.z-20
+  .absolute.left-1\/2
+  > *
+  > *:has([data-toolbar-fold="true"]) {
+  border-right-width: 0 !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableRightPanel"]:has(
+    [data-cy^="side-panel-header"] svg[viewBox="0 0 17 10"]
+  )
+  > .bg-background {
+  margin-left: auto !important;
 }
 :where(.ohifViewer) .bg-secondary-dark.z-20 .absolute.right-0,
 :where(.ohifViewer) .bg-popover.z-20 .absolute.right-0 {
@@ -594,11 +637,22 @@
   .pointer-events-none.absolute.inset-0.rounded-md.border-highlight {
   border-color: var(--viewerHighlight) !important;
 }
+/* The image stage runs to the pane's bottom edge with no band under it, and takes the pane's own
+   bottom corners, clipping to them, so neither the stage nor the active viewport's frame ever
+   crosses the pane's rounded edge. */
 :where(.ohifViewer) [data-panel-id="viewerLayoutResizableViewportGridPanel"] {
   box-sizing: border-box !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
+  background-color: transparent !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableViewportGridPanel"]
+  > * {
   background-color: var(--viewerViewportStageFill) !important;
+  border-bottom-left-radius: var(--radiusTile) !important;
+  border-bottom-right-radius: var(--radiusTile) !important;
+  overflow: clip !important;
 }
 :where(.ohifViewer) .group-hover\/pane\:border-highlight\/50 {
   border-color: transparent !important;
@@ -1960,7 +2014,7 @@
   max-width: 100% !important;
   min-width: 0 !important;
   grid-template-columns: repeat(
-    auto-fit,
+    auto-fill,
     minmax(min(var(--viewerSeriesGridMin), 100%), 1fr)
   ) !important;
   gap: var(--viewerSeriesGridGap) !important;
@@ -2057,14 +2111,87 @@
   .h-\[170px\] {
   display: flex !important;
   flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 2px !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
   height: auto !important;
-  padding: 2px 2px 6px !important;
+  padding: 0 !important;
   min-width: 0 !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
+}
+// A card's column: the preview across the card's width at its aspect, then the description and the
+// metrics line, each a full line inside the card, on one inset from every edge.
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableLeftPanel"]
+  .bg-bkg-low.grid.gap-\[4px\]
+  [id^="thumbnail-"]
+  .flex-col.gap-\[2px\].p-\[4px\],
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableLeftPanel"]
+  .bg-background.grid.gap-\[4px\]
+  [id^="thumbnail-"]
+  .flex-col.gap-\[2px\].p-\[4px\] {
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: var(--viewerSeriesCardGap) !important;
+  padding: var(--viewerSeriesCardInset) !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableLeftPanel"]
+  .bg-bkg-low.grid.gap-\[4px\]
+  [id^="thumbnail-"]
+  .h-\[114px\].w-\[128px\],
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableLeftPanel"]
+  .bg-background.grid.gap-\[4px\]
+  [id^="thumbnail-"]
+  .h-\[114px\].w-\[128px\] {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: var(--viewerSeriesPreviewAspect) !important;
+  flex: none !important;
+  > .relative,
+  > .relative > img,
+  > .relative > .bg-background {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableLeftPanel"]
+  .bg-bkg-low.grid.gap-\[4px\]
+  [id^="thumbnail-"]
+  .h-\[52px\],
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableLeftPanel"]
+  .bg-background.grid.gap-\[4px\]
+  [id^="thumbnail-"]
+  .h-\[52px\] {
+  gap: var(--viewerSeriesCardGap) !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  .min-h-\[18px\] {
+    width: 100% !important;
+    height: var(--viewerSeriesLabelLine) !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    line-height: var(--viewerSeriesLabelLine) !important;
+  }
+  .h-\[12px\] {
+    height: var(--viewerSeriesLabelLine) !important;
+    gap: var(--viewerSeriesCardGap) !important;
+    min-width: 0 !important;
+    > *,
+    > * > * {
+      flex: none !important;
+      padding: 0 !important;
+      line-height: var(--viewerSeriesLabelLine) !important;
+      white-space: nowrap !important;
+    }
+  }
 }
 :where(.ohifViewer)
   [id^="thumbnail-"].w-full
@@ -2194,7 +2321,7 @@
 }
 :where(.ohifViewer) .overlay-text,
 :where(.ohifViewer) .ViewportOrientationMarkers > div {
-  font-size: var(--viewerTypeSmall) !important;
+  font-size: var(--textCaption) !important;
   line-height: 1.4 !important;
   font-weight: 400 !important;
   font-family: var(--viewerFixedFont) !important;
@@ -3561,9 +3688,19 @@
   [data-study]
   .bg-background.grid {
   grid-template-columns: repeat(
-    auto-fit,
+    auto-fill,
     minmax(min(var(--viewerSeriesGridMin), 100%), 1fr)
   ) !important;
+}
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableLeftPanel"]
+  [data-study]
+  .bg-bkg-low.grid.gap-\[4px\],
+:where(.ohifViewer)
+  [data-panel-id="viewerLayoutResizableLeftPanel"]
+  [data-study]
+  .bg-background.grid.gap-\[4px\] {
+  row-gap: var(--viewerSeriesGridGap) !important;
 }
 :where(.ohifViewer)
   [data-panel-id="viewerLayoutResizableLeftPanel"]
@@ -4130,9 +4267,10 @@
     opacity: 1;
   }
 }
+// Menu sheets cast scroll lifts; a series card's selected plate (also `.bg-popover`) is no sheet.
 :where([data-ohif-portal]) .bg-popover:not([data-cy="data-row"]),
 :where(.ohifViewer [data-panel-id="viewerLayoutResizableLeftPanel"])
-  .bg-popover:not([data-cy="data-row"]) {
+  .bg-popover:not([data-cy="data-row"], [id^="thumbnail-"] *) {
   --viewerScrollShadeInset: var(--viewerSpacingSm);
   --viewerScrollShadeInsetInline: var(--viewerSpacingSm);
   --viewerScrollShadeGap: 0.7px;
@@ -4141,9 +4279,9 @@
 :where([data-ohif-portal]) .bg-popover:not([data-cy="data-row"])::before,
 :where([data-ohif-portal]) .bg-popover:not([data-cy="data-row"])::after,
 :where(.ohifViewer [data-panel-id="viewerLayoutResizableLeftPanel"])
-  .bg-popover:not([data-cy="data-row"])::before,
+  .bg-popover:not([data-cy="data-row"], [id^="thumbnail-"] *)::before,
 :where(.ohifViewer [data-panel-id="viewerLayoutResizableLeftPanel"])
-  .bg-popover:not([data-cy="data-row"])::after {
+  .bg-popover:not([data-cy="data-row"], [id^="thumbnail-"] *)::after {
   content: "" !important;
   position: sticky !important;
   display: block !important;
@@ -4157,7 +4295,7 @@
 }
 :where([data-ohif-portal]) .bg-popover:not([data-cy="data-row"])::before,
 :where(.ohifViewer [data-panel-id="viewerLayoutResizableLeftPanel"])
-  .bg-popover:not([data-cy="data-row"])::before {
+  .bg-popover:not([data-cy="data-row"], [id^="thumbnail-"] *)::before {
   top: 0 !important;
   translate: 0
     calc(
@@ -4174,7 +4312,7 @@
 }
 :where([data-ohif-portal]) .bg-popover:not([data-cy="data-row"])::after,
 :where(.ohifViewer [data-panel-id="viewerLayoutResizableLeftPanel"])
-  .bg-popover:not([data-cy="data-row"])::after {
+  .bg-popover:not([data-cy="data-row"], [id^="thumbnail-"] *)::after {
   bottom: 0 !important;
   translate: 0
     var(--viewerScrollShadeInsetBottom, var(--viewerScrollShadeInset, 0px)) !important;
@@ -4190,14 +4328,14 @@
 @container scroll-state(scrollable: top) {
   :where([data-ohif-portal]) .bg-popover:not([data-cy="data-row"])::before,
   :where(.ohifViewer [data-panel-id="viewerLayoutResizableLeftPanel"])
-    .bg-popover:not([data-cy="data-row"])::before {
+    .bg-popover:not([data-cy="data-row"], [id^="thumbnail-"] *)::before {
     opacity: 1;
   }
 }
 @container scroll-state(scrollable: bottom) {
   :where([data-ohif-portal]) .bg-popover:not([data-cy="data-row"])::after,
   :where(.ohifViewer [data-panel-id="viewerLayoutResizableLeftPanel"])
-    .bg-popover:not([data-cy="data-row"])::after {
+    .bg-popover:not([data-cy="data-row"], [id^="thumbnail-"] *)::after {
     opacity: 1;
   }
 }
@@ -4547,15 +4685,17 @@
 :where(.ohifViewer) .cine-fps-range-popover .bg-primary.absolute {
   background-color: var(--viewerHighlight) !important;
 }
+/* The series cards and rows carry no modality word and no warning triangle: a card's corner mark
+   (its square and the word), a row's word and the series' message mark are not drawn; a
+   document's row drops its load bar too. */
 :where(.ohifViewer)
-  [id^="thumbnail-"][data-series-document]
-  .absolute.bottom-0.left-0,
+  [id^="thumbnail-"]
+  .absolute.bottom-0.left-0:has([data-cy="series-modality-label"]),
 :where(.ohifViewer)
   [id^="thumbnail-"][data-series-document]
   .min-w-\[4px\].rounded,
-:where(.ohifViewer)
-  [id^="thumbnail-"][data-series-document]
-  [data-cy="series-modality-label"] {
+:where(.ohifViewer) [id^="thumbnail-"] [data-cy="series-modality-label"],
+:where(.ohifViewer) [id^="thumbnail-"] [id^="display-set-tooltip-"] {
   display: none !important;
 }
 :root[data-theme="milk"] {
@@ -4563,8 +4703,6 @@
   --viewerHighlightRgb: 19 101 252;
   --viewerHighlightLight: #1395fc;
   --viewerPurple: #9544a9;
-  --viewerExamPriorTag: #3d7f97;
-  --viewerExamTagPlatePart: 14%;
   --viewerHaze: rgb(64 50 24);
   --viewerFillApp: #dad7d0;
   --viewerFillMain: #dad7d0;
@@ -4903,6 +5041,8 @@
   padding: 0 var(--s2) 0 var(--glyphAllowance) !important;
   color: var(--accentSoftColor) !important;
   background: transparent !important;
+  /* The one labelled action of the bar reads at full strength, never at the idle glyphs' dim. */
+  opacity: 1 !important;
 }
 :where(.ohifViewer)
   .bg-popover.z-20
@@ -4934,17 +5074,6 @@
   padding: var(--viewerSpacingMd) var(--viewerSidePaneInset);
   font-size: var(--viewerTypeBody);
   color: var(--viewerTypeSubtle) !important;
-}
-/* The series list's modality keeps its whole word; the description takes what is left. */
-:where(.ohifViewer) [data-cy="series-modality-label"] {
-  flex: none;
-}
-/* A prior study's tag is neutral: the viewer carries no blue. */
-:root {
-  --viewerExamPriorTag: #b7b7b7;
-}
-:root[data-theme="milk"] {
-  --viewerExamPriorTag: #5c5a56;
 }
 /* The measurement panel's header as the reference draws it: the collapse button at the panel's
    inner (left) edge on the series panel's inset and row height, the panel's tab icons at the right

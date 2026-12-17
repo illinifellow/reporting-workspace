@@ -11,7 +11,6 @@ describe("formatDateTime", () => {
     expect(formatDateTime("2025-07-09T00:00:00Z", "birthDate")).toBe(
       "9 Jul 2025",
     );
-    expect(formatDateTime("2025-07-09", "studyHeaderDate")).toBe("07/09/2025");
   });
 
   /** The PDF prints the signing time in the signer's zone, with its name. */

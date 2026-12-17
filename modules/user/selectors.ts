@@ -23,6 +23,7 @@ export const selectGetMeRequest = (state: RootState) =>
   state.user.requests.getMe;
 
 /**
+ * @param state - Root state.
  * @returns Whether the reader is settled: the profile is read, or reading it failed (the page then
  * says what failed instead of waiting forever).
  */

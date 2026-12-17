@@ -1,6 +1,7 @@
 /**
  * The composer: what voice hears right now, read-only — the live phrase (or a prompt), a level
- * waveform, the mode as quiet text, the microphone button and the push-to-talk hint.
+ * waveform, the mode as quiet text, the microphone button and the push-to-talk hint with an
+ * optional quiet control at its end.
  *
  * Impersonal: every word, the microphone's handlers and the frame source come through props. The
  * waveform and the glow move with the voice without a React render (see `useMeter`); the box keeps
@@ -34,6 +35,8 @@ export interface ComposerProps {
   mode: string;
   /** The push-to-talk hint under the row. */
   hint: string;
+  /** A quiet control at the right end of the hint line. */
+  hintAction?: ReactNode;
   /** Whether the microphone listens. */
   listening: boolean;
   /** The microphone button's accessible name. */
@@ -65,6 +68,7 @@ export const Composer = ({
   prompt,
   mode,
   hint,
+  hintAction,
   listening,
   micLabel,
   micHandlers,
@@ -121,7 +125,10 @@ export const Composer = ({
           <LuMic aria-hidden={"true"} />
         </button>
       </div>
-      <p className={styles.hint}>{hint}</p>
+      <div className={styles.foot}>
+        <p className={styles.hint}>{hint}</p>
+        {hintAction}
+      </div>
     </div>
   );
 };

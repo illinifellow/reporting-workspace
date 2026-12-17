@@ -380,14 +380,60 @@ describe("voice log", () => {
     expect((list.json as { sessions: unknown[] }).sessions).toHaveLength(1);
     const log = await callEndpoint(voiceSessionEndpoint, {
       method: "GET",
-      url: `/api/voice/sessions/${sessionId}?cursor=0`,
-      query: { id: sessionId, cursor: "0" },
+      url: `/api/voice/sessions/${sessionId}?before=1`,
+      query: { id: sessionId, before: "1" },
       cookie,
     });
     expect(log.json).toMatchObject({
-      utterances: [{ seq: 1, steps: [{ status: "pending" }] }],
-      nextCursor: null,
+      utterances: [{ seq: 0, steps: [{ status: "pending" }] }],
+      hasMore: false,
     });
+  });
+
+  // A long log is read in windows of at most `voice.pageSize` phrases, newest first, however many
+  // the client asks for; earlier ones come with `before`.
+  it("caps a log window at the page size and reads earlier windows with before", async () => {
+    const { pageSize } = SERVER_CONFIG.voice;
+    const start = 1000;
+    const total = start + pageSize + 3;
+    for (let seq = start; seq < total; seq += 1) {
+      const tail = String(seq).padStart(4, "0");
+      await send(
+        utterance(
+          seq,
+          `0193b8f0-0000-7000-8000-00000001${tail}`,
+          `0193b8f0-0000-7000-8000-00000002${tail}`,
+        ),
+      );
+    }
+    const latest = await callEndpoint(voiceSessionEndpoint, {
+      method: "GET",
+      url: `/api/voice/sessions/${sessionId}?limit=${total * 2}`,
+      query: { id: sessionId, limit: String(total * 2) },
+      cookie,
+    });
+    const window = latest.json as {
+      utterances: { seq: number }[];
+      hasMore: boolean;
+    };
+    expect(window.utterances).toHaveLength(pageSize);
+    expect(window.utterances[0].seq).toBe(total - pageSize);
+    expect(window.utterances.at(-1)?.seq).toBe(total - 1);
+    expect(window.hasMore).toBe(true);
+    const earlier = await callEndpoint(voiceSessionEndpoint, {
+      method: "GET",
+      url: `/api/voice/sessions/${sessionId}?before=${total - pageSize}`,
+      query: { id: sessionId, before: String(total - pageSize) },
+      cookie,
+    });
+    const before = (earlier.json as { utterances: { seq: number }[] })
+      .utterances;
+    expect(before.slice(-3).map((each) => each.seq)).toEqual([
+      start,
+      start + 1,
+      start + 2,
+    ]);
+    expect(before.every((each) => each.seq < total - pageSize)).toBe(true);
   });
 
   it("stores a step of a command without arguments (JSON null) as an empty object", async () => {

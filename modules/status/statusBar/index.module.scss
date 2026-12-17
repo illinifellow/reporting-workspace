@@ -12,9 +12,11 @@
   min-width: 0;
   height: var(--statusBarHeight);
   padding: 0 calc(var(--dockGap) + var(--s1));
-  color: var(--secondaryTextColor);
+  // Ambient: the muted text step, one below the secondary.
+  color: var(--mutedTextColor);
   font-family: var(--monoFont);
-  font-size: var(--textMeta);
+  // The bar is ambient: the caption step, below the text it sits under.
+  font-size: var(--textCaption);
   letter-spacing: var(--monoTracking);
   word-spacing: var(--monoWordSpacing);
 
@@ -25,8 +27,7 @@
     min-width: 0;
   }
 
-  .context,
-  .hint {
+  .context {
     display: flex;
     align-items: center;
     gap: var(--s2);
@@ -34,15 +35,31 @@
     margin: 0;
   }
 
-  .hint {
-    gap: var(--s1);
-    color: var(--hintColor);
+  /* The report state and a passing message share one place: the message lies over the state,
+     shows for a moment and fades away, the state beneath showing again. Out of flow and pinned to
+     the right edge, the message never holds width: the slot is as wide as the state alone, and a
+     longer message covers what lies left of it while it shows. */
+  .stack {
+    --statusMessageTime: 4s;
+    position: relative;
+    display: flex;
+    min-width: 0;
+
+    .context._transient {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      white-space: nowrap;
+      background: var(--statusBarColor, var(--groundColor));
+      animation: statusPass var(--statusMessageTime) var(--easeStandard) both;
+    }
   }
 
-  .hintIcon {
-    width: var(--textMeta);
-    height: var(--textMeta);
-    flex: none;
+  /* The hover-hint readout takes the gap and glyph box of the entries beside it. */
+  .hint {
+    --hoverHintGap: var(--s2);
+    --hoverHintGlyphSize: var(--textMeta);
   }
 
   .dot {
@@ -96,5 +113,18 @@
     gap: var(--s2);
     min-width: 0;
     max-width: calc(var(--u) * 120);
+  }
+}
+
+/* Top level: `@keyframes` cannot sit inside a selector. A passing message shows, holds, then
+   fades; the state under it hides while it holds and returns as it fades. */
+@keyframes statusPass {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
   }
 }

@@ -7,6 +7,7 @@
  */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { DocumentNode } from "@/modules/report/schema";
+import type { StripRowId } from "@/modules/report/stripStack";
 import type { RequestError, RequestState } from "@/store/types";
 
 /** Stored status of a case's report. */
@@ -36,7 +37,8 @@ export type ReportSaveState =
 export interface ReportStripMessage {
   /** Copy key in `modules/report/strings.yaml` → `strip`. */
   key: string;
-  tone: "default" | "busy" | "error";
+  /** `warn` and `done` belong to the check status (see `modules/report/checkStatus.ts`). */
+  tone: "default" | "busy" | "error" | "warn" | "done";
   params?: Record<string, string | number>;
 }
 
@@ -96,6 +98,9 @@ export interface ReportState {
     clinicalHistory: string;
     /** Raised whenever the editor must start over from the store's document (reload, choice). */
     loadId: number;
+    /** The version the case was opened on: the changes toggle measures against it, kept across reloads
+     *  of the same case (lock regained, another tab saved), reset when a case is opened. */
+    diffBaseline: DocumentNode | null;
   };
   ui: {
     save: ReportSaveState;
@@ -106,6 +111,8 @@ export interface ReportState {
     /** Whether the editor has focus now. */
     focused: boolean;
     strip: ReportStripMessage | null;
+    /** Signatures of strip rows the reader closed, by row id (`modules/report/stripStack.ts`). */
+    stripDismissed: Partial<Record<StripRowId, string>>;
     /** Whether the Latin-only hint was shown for this case already. */
     latinHintShown: boolean;
     /** Why "Set as caption" cannot apply to the selection now (reason key), or `null`. */
@@ -116,6 +123,8 @@ export interface ReportState {
     /** Whether the choice dialog of an unmergeable conflict is open. */
     conflictDialog: boolean;
     panel: ReportPanel | null;
+    /** The side panel's size the reader dragged it to, per axis (px), or `null` for the default. */
+    panelSize: { x: number | null; y: number | null };
     /** Sign checks the server refused the last sign with. */
     signIssues: SignIssue[];
     /** The check the reader clicked in the text (highlight id), shown in the Checks panel. */
@@ -155,6 +164,7 @@ export const REPORT_INITIAL_STATE: ReportState = {
     signedAt: null,
     clinicalHistory: "",
     loadId: 0,
+    diffBaseline: null,
   },
   ui: {
     save: "idle",
@@ -162,12 +172,14 @@ export const REPORT_INITIAL_STATE: ReportState = {
     hasCaret: false,
     focused: false,
     strip: null,
+    stripDismissed: {},
     latinHintShown: false,
     captionBlock: "captionNoImage",
     lock: "none",
     mounted: false,
     conflictDialog: false,
     panel: null,
+    panelSize: { x: null, y: null },
     signIssues: [],
     notice: null,
     focusedCheck: null,
@@ -231,6 +243,14 @@ export const reportSlice = createSlice({
       state.ui.panel = panel;
       state.ui.mounted = mounted;
     },
+    /** The document the report's changes are measured from (`diffBaselineSaga`). */
+    DIFF_BASELINE_SET: (
+      state,
+      action: PayloadAction<{ caseId: string; document: DocumentNode }>,
+    ) => {
+      if (action.payload.caseId !== state.data.caseId) return;
+      state.data.diffBaseline = action.payload.document;
+    },
     GET_REPORT_SUCCEEDED: (
       state,
       action: PayloadAction<ReportLoadedPayload>,
@@ -243,6 +263,7 @@ export const reportSlice = createSlice({
       state.data.epoch = loaded.epoch;
       state.data.savedDocument = loaded.document;
       state.data.unsavedDocument = loaded.unsavedDocument;
+      state.data.diffBaseline ??= loaded.document;
       state.data.keyImageUrls = {
         ...state.data.keyImageUrls,
         ...loaded.keyImageUrls,
@@ -372,6 +393,13 @@ export const reportSlice = createSlice({
     },
     SET_STRIP: (state, action: PayloadAction<ReportStripMessage | null>) => {
       state.ui.strip = action.payload;
+    },
+    /** Closes one strip row until what it says changes. */
+    DISMISS_STRIP: (
+      state,
+      action: PayloadAction<{ id: StripRowId; signature: string }>,
+    ) => {
+      state.ui.stripDismissed[action.payload.id] = action.payload.signature;
     },
     LATIN_REJECTED: (state) => {
       state.ui.latinHintShown = true;
@@ -548,6 +576,13 @@ export const reportSlice = createSlice({
     },
     SET_PANEL: (state, action: PayloadAction<ReportPanel | null>) => {
       state.ui.panel = action.payload;
+    },
+    /** The reader dragged the side panel's seam: its size on that axis, in pixels. */
+    SET_PANEL_SIZE: (
+      state,
+      action: PayloadAction<{ axis: "x" | "y"; size: number }>,
+    ) => {
+      state.ui.panelSize[action.payload.axis] = action.payload.size;
     },
     KEY_IMAGE_URLS_SET: (
       state,

@@ -6,12 +6,15 @@ sections:
   - { id: history, open: true }
   - { id: studies, open: true }
 
+# Patient facts the sheet lists, top to bottom. The case card (and the table row) already shows the
+# name, sex and age, so the sheet holds only what they do not.
+facts: [birthDate, weight]
+
 # Whether the sheet is shown on a first visit.
 shown: true
 
 # Browser-storage key of the reader's choices (sheet shown, sections open).
 settingKey: patient.sheet
 
-
 # Rows the loading sketch draws: fact rows of the patient section, study rows of the studies.
-sketch: { facts: 5, studies: 2 }
+sketch: { facts: 2, studies: 2 }

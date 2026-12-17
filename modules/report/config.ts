@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawReportConfig from "@/modules/report/config.yaml";
+import { STRIP_ROW_IDS } from "@/modules/report/stripStack";
 
 /** Validated `config.yaml`. */
 export const REPORT_CONFIG = parseConfig(
@@ -48,6 +49,7 @@ export const REPORT_CONFIG = parseConfig(
       ),
       sketchSections: z.array(z.number().int().positive()).min(1),
       footerHelpers: z.array(z.string().min(1)).min(1),
+      stripOrder: z.array(z.enum(STRIP_ROW_IDS)).min(1),
       timings: z
         .object({
           stripTransientMs: z.number().int().positive(),

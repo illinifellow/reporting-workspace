@@ -2,7 +2,7 @@
  * Pure transforms from the stats answers to what the charts draw: calendar weeks and their colour
  * steps, time and value ticks, the pace curves, rates per 100 cases with their thin-data rules, the
  * day's stretches on a clock axis, the kept share of the draft, and the number formats the screen
- * prints. No React, no store: every chart component takes their output.
+ * prints, and the rest-and-rhythm summary. No React, no store: every chart component takes their output.
  */
 import {
   STATS_CONFIG,
@@ -12,6 +12,7 @@ import {
 import type {
   Bout,
   Break,
+  DayStretches,
   StatsKind,
   StatsPace,
   StatsWindow,
@@ -642,4 +643,74 @@ export const spreadLabels = (
       ]),
     ),
   );
+};
+
+/** Rest and rhythm of a period, from its day stretches and hourly counts. */
+export interface RestSummary {
+  /** Worked days in the period. */
+  days: number;
+  /** Median over worked days of the longest stretch, in minutes. */
+  longestMinutes: number;
+  /** Worked days with a stretch of at least `longStretchMinutes`. */
+  longDays: number;
+  /** Median over worked days of breaks taken (stretches minus one). */
+  breaks: number;
+  /** Cases signed from `lateHour` on. */
+  lateReads: number;
+  /** All cases signed in the period. */
+  reads: number;
+}
+
+/**
+ * Sums up rest and rhythm: how long the reader goes without a break, how often, how many breaks a
+ * day carries and how much is read late in the evening.
+ *
+ * @param days - Day stretches (minutes since local midnight); days without stretches are skipped.
+ * @param hours - Cases signed per local hour, 24 entries.
+ * @param lateHour - First late hour (default `lateHour` of the config).
+ * @param longMinutes - Shortest long stretch (default `longStretchMinutes`).
+ * @returns The summary; zeros when nothing was worked.
+ */
+export const restSummary = (
+  days: DayStretches[],
+  hours: number[],
+  lateHour: number = STATS_CONFIG.lateHour,
+  longMinutes: number = STATS_CONFIG.longStretchMinutes,
+): RestSummary => {
+  const worked = days.filter((day) => day.stretches.length > 0);
+  const longest = worked.map((day) =>
+    Math.max(...day.stretches.map((stretch) => stretch.to - stretch.from)),
+  );
+  return {
+    days: worked.length,
+    longestMinutes: worked.length ? median(longest) : 0,
+    longDays: longest.filter((minutes) => minutes >= longMinutes).length,
+    breaks: worked.length
+      ? median(worked.map((day) => day.stretches.length - 1))
+      : 0,
+    lateReads: hours.slice(lateHour).reduce((total, count) => total + count, 0),
+    reads: hours.reduce((total, count) => total + count, 0),
+  };
+};
+
+/**
+ * Columns of cases per hour of day, trimmed to the hours from the first to the last one with reads
+ * (at least the configured day frame), late hours highlighted.
+ *
+ * @param hours - Cases signed per local hour, 24 entries.
+ * @param lateHour - First late hour (default `lateHour` of the config).
+ * @returns Columns keyed by the hour (`"7"` … `"23"`).
+ */
+export const hourColumns = (
+  hours: number[],
+  lateHour: number = STATS_CONFIG.lateHour,
+): ColumnDatum[] => {
+  const used = hours.flatMap((count, hour) => (count > 0 ? [hour] : []));
+  const first = Math.min(STATS_CONFIG.dayStartHour, ...used);
+  const last = Math.max(STATS_CONFIG.dayEndHour - 1, ...used);
+  return hours.slice(first, last + 1).map((value, index) => ({
+    key: String(first + index),
+    value,
+    highlight: first + index >= lateHour,
+  }));
 };

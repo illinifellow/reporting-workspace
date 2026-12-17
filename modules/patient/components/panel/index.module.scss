@@ -2,21 +2,42 @@
    that tucks the sheet under something above it sets `--patientPanelTuck`: the plate then starts
    that far up, behind it, and its content keeps the usual inset below the tuck; it may also square
    the plate's top corners (`--patientPanelTopRadius`), so nothing of them shows beside it, and set
-   its fill (`--patientPanelColor`). */
+   its fill (`--patientPanelColor`). A host that names itself the `patientPanel` inline-size
+   container lays the sections out as side-by-side columns once it is wide enough for them. */
 .panel {
+  // The section chevron's size: the heading text and the studies timeline both stand after it.
+  --panelChevronSize: 12px;
+  // The sheet's monospaced values (dates, weights, accessions, the clinical history) are set at
+  // the field step, as a field's text is.
+  --panelValueSize: var(--textCaption);
+
   display: flex;
   flex-direction: column;
   gap: var(--s3);
   min-width: 0;
   // The same inset as the case card above it, so card and sheet text share one line.
   padding: var(--s4);
-  padding-top: calc(var(--s4) + var(--patientPanelTuck, 0px));
+  padding-top: calc(
+    var(--patientPanelTopInset, var(--s4)) + var(--patientPanelTuck, 0px)
+  );
   border-radius: var(--patientPanelTopRadius, var(--radiusControl))
     var(--patientPanelTopRadius, var(--radiusControl)) var(--radiusControl)
     var(--radiusControl);
   background: var(--patientPanelColor, var(--cardColor));
   color: var(--textColor);
   font-size: var(--textMeta);
+
+  /* Wide enough in a `patientPanel` host: one column per section, side by side, each top-aligned,
+     so their headings share one line; the gap between columns equals the plate's inset. */
+  @container patientPanel (min-width: 60rem) {
+    &:not(._failed) {
+      display: grid;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      align-items: start;
+      gap: var(--s4);
+    }
+  }
 
   &._failed {
     flex-direction: row;
@@ -71,8 +92,8 @@
 
     .chevron {
       flex: none;
-      width: 12px;
-      height: 12px;
+      width: var(--panelChevronSize);
+      height: var(--panelChevronSize);
       transition: transform var(--durationFast) var(--easeStandard);
     }
 
@@ -87,114 +108,195 @@
     min-width: 0;
   }
 
-  .facts {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--s3);
-    row-gap: var(--s1);
-    margin: 0;
-  }
-
-  .fact {
-    display: contents;
-  }
-
-  .label {
-    color: var(--mutedTextColor);
-    white-space: nowrap;
-  }
-
-  .value {
-    min-width: 0;
-    margin: 0;
-    color: var(--textColor);
-  }
-
-  .sex {
-    display: flex;
-  }
-
-  .history {
-    margin: 0;
-    color: var(--secondaryTextColor);
-    line-height: var(--lineHeight);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .sketchLines {
+  /* Key/value rows, one chip high and one step apart: the label, a dashed leader, the value at
+     the right edge in monospace. Studies use the same rows. */
+  .rows {
     display: flex;
     flex-direction: column;
-    gap: var(--s2);
-  }
-
-  .studies {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
+    gap: var(--s1);
     margin: 0;
     padding: 0;
     list-style: none;
+  }
 
-    /* With priors, a dot per study on one thread down the left edge. */
-    &._thread {
-      position: relative;
-      padding-left: var(--s3);
+  .row {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    line-height: var(--chipHeight);
+  }
 
-      &::before {
-        content: "";
-        position: absolute;
-        top: calc(var(--chipHeight) / 2);
-        bottom: calc(var(--chipHeight) / 2);
-        left: calc(var(--chipDotSize) / 2 - 0.5px);
-        width: 1px;
-        background: var(--lineColor);
-      }
+  .label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--secondaryTextColor);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 
-      .study::before {
-        content: "";
-        position: absolute;
-        top: calc(var(--chipHeight) / 2 - var(--chipDotSize) / 2);
-        left: calc(var(--s3) * -1);
-        width: var(--chipDotSize);
-        height: var(--chipDotSize);
-        border-radius: var(--radiusRound);
-        background: var(--mutedTextColor);
-      }
+  .value {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--textColor);
+    font-size: var(--panelValueSize);
+    text-align: end;
+  }
 
-      .study:first-child::before {
-        background: var(--accentSoftColor);
-      }
-    }
+  .missing {
+    color: var(--mutedTextColor);
+    font-style: italic;
+  }
+
+  // The clinical history is the read-only multi-line field: the referrer's words in the field face
+  // at the sheet's value size; it grows with its text up to a few lines, then scrolls; the text
+  // selects and the field's copy button copies it whole.
+  .history {
+    --historyMaxLines: 8;
+    // The sunken read-only plate of the sheet.
+    --fieldAreaBgColor: var(--sunkenCardColor);
+  }
+
+  .historyText {
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-height: var(--controlHeightCompact);
+    max-height: calc(
+      var(--historyMaxLines) * var(--lineHeight) * var(--panelValueSize) +
+        var(--s2) * 2
+    );
+    margin: 0;
+    border: none;
+    background: transparent;
+    color: var(--textColor);
+    font-family: var(--monoFont);
+    font-size: var(--panelValueSize);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
+    line-height: var(--lineHeight);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    field-sizing: content;
+    resize: none;
+    overflow-y: auto;
+    outline: none;
+    cursor: text;
+    user-select: text;
+  }
+
+  /* Sketches stand where the content will: one row per line, as tall as a real row, the label at
+     the start and the value at the end, so nothing jumps when the content arrives. */
+  .sketchRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    min-width: 0;
+    height: var(--chipHeight);
+  }
+
+  .sketchHead {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+  }
+
+  /* The clinical history's read-only well, sketched as the well itself with its lines inside. */
+  .sketchWell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: var(--s3);
+    border-radius: var(--radiusControl);
+    background: var(--sunkenCardColor);
   }
 
   .study {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 2px;
     min-width: 0;
+
+    /* Its head line never runs past the card: when the tag, accession and date do not fit, the
+       date wraps onto a line of its own at the trailing end (the leader gives way first). */
+    > .row:first-child {
+      flex-wrap: wrap;
+    }
+
+    .value {
+      flex: none;
+      margin-left: auto;
+    }
   }
 
-  .studyLine {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    min-width: 0;
-    min-height: var(--chipHeight);
+  /* Studies stand further apart than plain rows: each is a three-line block. */
+  .rows._studies {
+    --studiesGap: var(--s3);
+    gap: var(--studiesGap);
+  }
+
+  /* With priors, a dot per study on one thread down the left edge: the case's timeline. */
+  // The timeline runs under the section chevron, and the study text starts where the heading's
+  // text starts.
+  .rows._thread {
+    --threadInset: calc(var(--panelChevronSize) + var(--s1));
+    position: relative;
+    padding-left: var(--threadInset);
+
+    // The thread runs from each study's dot down to the next one's, so it ends at the last dot
+    // however many lines the last study takes.
+    .study:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: calc(var(--chipHeight) / 2);
+      bottom: calc(var(--chipHeight) / -2 - var(--studiesGap));
+      left: calc(var(--threadInset) * -1 + var(--panelChevronSize) / 2 - 0.5px);
+      width: 1px;
+      background: var(--lineColor);
+    }
+
+    .study::before {
+      content: "";
+      position: absolute;
+      top: calc(var(--chipHeight) / 2 - var(--chipDotSize) / 2);
+      left: calc(
+        var(--threadInset) * -1 +
+          (var(--panelChevronSize) - var(--chipDotSize)) / 2
+      );
+      width: var(--chipDotSize);
+      height: var(--chipDotSize);
+      border-radius: var(--radiusRound);
+      background: var(--mutedTextColor);
+    }
+
+    .study:first-child::before {
+      background: var(--accentSoftColor);
+    }
   }
 
   .tag {
     flex: none;
+    // On the row's baseline: its letters stand on the line the accession and date stand on.
+    align-self: baseline;
     display: inline-flex;
     align-items: center;
-    height: calc(var(--chipHeight) - var(--u) * 3);
-    padding: 0 var(--s2);
+    // A small capital label with one inset on every side.
+    margin-right: var(--s2);
+    padding: var(--s1);
     border-radius: var(--radiusSmall);
     background: var(--hoverColor);
     color: var(--secondaryTextColor);
-    font-size: var(--textCaption);
-    font-weight: 500;
+    font-family: var(--chipFont);
+    font-size: var(--textChip);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
 
     &._target {
       background: var(--accentTintColor);
@@ -202,25 +304,24 @@
     }
   }
 
+  /* A study's accession and date are never cut: the leader between them gives way first. */
   .accession {
-    flex: 0 1 auto;
-    width: auto;
+    display: block;
+    flex: none;
+    font-size: var(--panelValueSize);
+    min-width: 0;
     color: var(--textColor);
   }
 
-  .date {
-    flex: none;
-    margin-left: auto;
-    color: var(--mutedTextColor);
-    font-size: var(--textCaption);
-  }
-
   .description {
-    color: var(--secondaryTextColor);
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--mutedTextColor);
   }
 
+  /* The study's DICOM UID stays behind a quiet "UID" that copies it whole. */
   .uid {
-    width: auto;
+    flex: none;
     color: var(--mutedTextColor);
     font-size: var(--textCaption);
   }

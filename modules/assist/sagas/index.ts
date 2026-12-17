@@ -36,6 +36,7 @@ import {
   highlightBlocks,
   rangeOfQuote,
   removeHighlights,
+  removeStrayBlock,
   replaceQuote,
 } from "@/modules/report/editor/bridge";
 import {
@@ -246,7 +247,7 @@ export const syncSuggestionHighlights = (
   removeHighlights(shown);
   shown = [];
   for (const suggestion of suggestions) {
-    const range = rangeOfQuote(suggestion.quote);
+    const range = rangeOfQuote(suggestion.quote, suggestion.blockIndex);
     if (!range) continue;
     const id = highlight(
       "recheck",
@@ -333,15 +334,22 @@ export function* applySaga(
       ),
   );
   if (!suggestion) return;
-  const applied: boolean = yield call(
-    replaceQuote,
-    suggestion.quote,
-    suggestion.replacement,
-    "added",
-  );
-  if (applied)
+  const { blockIndex } = suggestion;
+  // A repeated stray paragraph goes whole; every other suggestion replaces its quote.
+  const applied: boolean =
+    blockIndex !== undefined
+      ? yield call(removeStrayBlock, suggestion.quote, blockIndex)
+      : yield call(
+          replaceQuote,
+          suggestion.quote,
+          suggestion.replacement,
+          "added",
+        );
+  if (applied) {
     yield put(assistActions.SUGGESTION_APPLIED({ id: suggestion.id }));
-  else {
+    if (blockIndex !== undefined)
+      yield put(assistActions.BLOCK_REMOVED({ blockIndex }));
+  } else {
     // The quoted text changed since the review: the remark no longer fits.
     yield put(assistActions.DISMISS_SUGGESTION({ id: suggestion.id }));
     yield put(

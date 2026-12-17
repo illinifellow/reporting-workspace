@@ -456,8 +456,20 @@ function* focusSaga(action: ReturnType<typeof workstationActions.FOCUS_PANE>) {
     yield put(viewerActions.INSTANCE_FOCUSED({ instanceId: action.payload }));
 }
 
-/** Captures a key image for the report. */
-function* captureSaga(
+/** Capture failures worth another attempt: the viewport has not drawn its image yet. */
+const TRANSIENT_CAPTURE_CODES = new Set(["NO_IMAGE", "RENDER_FAILED"]);
+
+/** Waits before each repeated capture attempt, in ms; its length is the number of repeats. */
+const CAPTURE_RETRY_DELAYS_MS = [250, 600, 1200];
+
+/**
+ * Captures a key image for the report. A viewport that has no image drawn yet (a slice still loading,
+ * a render in flight) is tried again after {@link CAPTURE_RETRY_DELAYS_MS}; any other failure answers
+ * at once.
+ *
+ * @param action - `keyImage/CAPTURE_REQUESTED`.
+ */
+export function* captureSaga(
   action: ReturnType<typeof keyImageActions.CAPTURE_REQUESTED>,
 ) {
   const { requestId, target, viewport } = action.payload;
@@ -476,12 +488,30 @@ function* captureSaga(
   }
   const priorStudyUids: string[] = yield select(selectPriorStudyUids);
   const levelMaps: Record<string, LevelMap> = yield select(selectLevelMaps);
+  let attempt = 0;
   try {
-    const frame: CapturedFrame = yield call(
-      handle.capture,
-      viewport?.viewportId,
-      { priorStudyUids, levelMaps },
-    );
+    let frame: CapturedFrame | null = null;
+    while (!frame) {
+      try {
+        frame = yield call(handle.capture, viewport?.viewportId, {
+          priorStudyUids,
+          levelMaps,
+        });
+      } catch (error) {
+        const retryable =
+          error instanceof CaptureError &&
+          TRANSIENT_CAPTURE_CODES.has(error.code) &&
+          attempt < CAPTURE_RETRY_DELAYS_MS.length;
+        if (!retryable) throw error;
+        logger.warn("viewer: key image capture retried", {
+          requestId,
+          code: error.code,
+          attempt: attempt + 1,
+        });
+        yield delay(CAPTURE_RETRY_DELAYS_MS[attempt]);
+        attempt += 1;
+      }
+    }
     yield put(
       keyImageActions.CAPTURED({
         requestId,
@@ -500,6 +530,9 @@ function* captureSaga(
     const debug = String((error as Error)?.message ?? error);
     logger.error("viewer: key image capture failed", {
       requestId,
+      instanceId,
+      viewportId: viewport?.viewportId ?? null,
+      attempts: attempt + 1,
       code,
       debug,
     });
@@ -513,7 +546,11 @@ function* publishStudiesSaga() {
   yield call(publishCaseStudies, studies);
 }
 
-/** Effects of the bridge. */
+/**
+ * Effects of the bridge, registered once by the root saga.
+ *
+ * @returns The forked watchers.
+ */
 export const viewerEffects = (): ForkEffect[] => [
   fork(registrySaga),
   takeLatest(caseActions.OPENED.type, getCaseSaga),

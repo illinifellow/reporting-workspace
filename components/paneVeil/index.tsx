@@ -116,6 +116,7 @@ export const PaneVeil = ({ active, notice, className }: PaneVeilProps) => {
       }
       role={"status"}
       aria-live={"polite"}
+      data-pane-veil={true}
     >
       <div className={styles.card}>
         <div className={styles.head}>

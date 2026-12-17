@@ -11,6 +11,10 @@ export interface ReportStrings {
   editorLabel: string;
   /** Accessible name of the character counter (`{count}`, `{limit}`). */
   counterLabel: string;
+  /** Accessible name and hover hint of the field's copy button. */
+  copyButton: string;
+  /** The same once the text is copied. */
+  copiedButton: string;
   /** Accessible name of the toolbar's three-dot menu, where the groups the pane cannot hold go. */
   toolbarMore: string;
   /** Hover hint of that menu. */
@@ -32,18 +36,12 @@ export interface ReportStrings {
     more: string;
     restore: string;
     restoreSigned: string;
-    viewing: string;
-    back: string;
     /** Marks of the newest version and of the one on view in the list. */
     current: string;
     shown: string;
     /** The question asked at the first edit of a past version. */
     continue: { title: string; lead: string; confirm: string; cancel: string };
-    /** Legend of the preview's marks. */
-    added: string;
-    removed: string;
     you: string;
-    session: string;
     today: string;
     yesterday: string;
     kinds: Record<string, string>;

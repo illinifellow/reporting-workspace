@@ -340,6 +340,10 @@ export const voiceSessions = pgTable(
   },
   (table) => [
     index("voice_sessions_user_idx").on(table.userId, table.startedAt),
+    // One session per case and user, and one General session (no case) per user.
+    unique("voice_sessions_user_case_key")
+      .on(table.userId, table.caseId)
+      .nullsNotDistinct(),
   ],
 );
 

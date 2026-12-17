@@ -4,10 +4,13 @@
  * highlight kinds at the bottom.
  */
 .card {
+  /* The glyph sits on the title's first line optical centre, however many lines the title takes. */
   .cardIcon {
+    align-self: flex-start;
     width: var(--iconSize);
     height: var(--iconSize);
     flex: none;
+    margin-top: calc((1lh - var(--iconSize)) / 2);
     color: var(--mutedTextColor);
   }
 
@@ -29,24 +32,22 @@
     margin-top: var(--s1);
   }
 
-  .show {
-    margin-left: auto;
+  /* A card that knows its place in the text answers the pointer: a ring, and the place shown. */
+  &[data-reveals]:hover {
+    outline: 1px solid var(--lineColor);
+    outline-offset: -1px;
   }
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s3);
+  // Lines of the legend close together; the samples on one line apart.
+  gap: var(--s1) var(--s3);
   color: var(--mutedTextColor);
   font-size: var(--textMeta);
 
-  .legendAdded,
-  .legendRecheck {
-    padding: 0 var(--s1);
-    border-radius: var(--radiusSmall);
-  }
-
+  // The samples are drawn as the marks in the text are: square ends, no inset of their own.
   .legendAdded {
     background: var(--accentSurfaceColor);
   }
@@ -54,6 +55,8 @@
   .legendRecheck {
     background: var(--warnSurfaceColor);
     text-decoration: underline wavy var(--warnColor);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }

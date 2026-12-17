@@ -17,6 +17,7 @@ import {
   daySegments,
   formatDuration,
   formatMinutes,
+  hourColumns,
   hourTicks,
   isoWeekday,
   isThin,
@@ -28,6 +29,7 @@ import {
   percent,
   perHundred,
   rateAllowed,
+  restSummary,
   sectionRequests,
   spreadLabels,
   stepOf,
@@ -321,5 +323,65 @@ describe("pace, rates and date series", () => {
       14,
     );
     expect([apart.get("a"), apart.get("b")]).toEqual([10, 60]);
+  });
+});
+
+/** Rest and rhythm: wrong sums here tell a reader they rested when they did not. */
+describe("rest and rhythm", () => {
+  const hours = Array.from({ length: 24 }, (_, hour) =>
+    hour === 9 ? 10 : hour === 21 ? 3 : 0,
+  );
+  /** Longest stretch, long days, breaks and late cases come from the stretches and hours as worked. */
+  it("sums up stretches, breaks and late cases", () => {
+    const summary = restSummary(
+      [
+        {
+          date: "2026-12-01",
+          stretches: [{ from: 480, to: 630, reads: 8, activeMs: 0 }],
+        },
+        {
+          date: "2026-12-02",
+          stretches: [
+            { from: 480, to: 540, reads: 4, activeMs: 0 },
+            { from: 560, to: 620, reads: 4, activeMs: 0 },
+            { from: 1260, to: 1300, reads: 3, activeMs: 0 },
+          ],
+        },
+        { date: "2026-12-03", stretches: [] },
+      ],
+      hours,
+      20,
+      120,
+    );
+    expect(summary).toEqual({
+      days: 2,
+      longestMinutes: 105,
+      longDays: 1,
+      breaks: 1,
+      lateReads: 3,
+      reads: 13,
+    });
+  });
+  /** A period with no work gives zeros, never NaN or -Infinity. */
+  it("gives zeros for an empty period", () => {
+    expect(restSummary([], Array(24).fill(0), 20, 120)).toEqual({
+      days: 0,
+      longestMinutes: 0,
+      longDays: 0,
+      breaks: 0,
+      lateReads: 0,
+      reads: 0,
+    });
+  });
+  /** The hour axis widens to evening work and marks late hours. */
+  it("widens the hour frame to late work and highlights late hours", () => {
+    const columns = hourColumns(hours, 20);
+    expect(columns[0].key).toBe("7");
+    expect(columns[columns.length - 1]).toEqual({
+      key: "21",
+      value: 3,
+      highlight: true,
+    });
+    expect(columns.find((column) => column.key === "9")?.highlight).toBe(false);
   });
 });

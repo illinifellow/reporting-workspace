@@ -35,9 +35,34 @@ control:
       go back to how it was,
     ]
   scratchThat: [scratch that, strike that, delete what i just said]
+  # The modes are Control and Dictate; the older names (commands, dictation) stay as synonyms.
   commandMode:
-    [command mode, commands mode, switch to commands, switch to command mode]
-  dictationMode: [dictation mode, start dictation, switch to dictation, dictate]
+    [
+      control,
+      control mode,
+      switch to control,
+      switch voice to control,
+      commands,
+      command mode,
+      commands mode,
+      switch to commands,
+      switch to command mode,
+      switch voice to commands,
+      switch voice to command mode,
+    ]
+  dictationMode:
+    [
+      dictate,
+      dictate mode,
+      switch to dictate,
+      switch voice to dictate,
+      dictation,
+      dictation mode,
+      start dictation,
+      switch to dictation,
+      switch voice to dictation,
+      switch voice to dictation mode,
+    ]
 
 # Spoken edits of the report text, answered in dictation mode when they are the whole utterance,
 # and in command mode too. `{quote}` and `{with}` capture the rest of the phrase.

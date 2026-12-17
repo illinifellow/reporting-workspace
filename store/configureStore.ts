@@ -13,6 +13,7 @@ import {
 import createSagaMiddleware from "redux-saga";
 import { all } from "redux-saga/effects";
 import { logger, setFailureSnapshot } from "@/modules/logger";
+import { createGlideMiddleware } from "@/modules/voice/glide";
 import { ROOT_REDUCERS, STORE_MODULES } from "@/store/registry";
 import { buildStoreSnapshot } from "@/store/snapshot";
 import type { RootState } from "@/store/state";
@@ -56,14 +57,15 @@ export const createStore = (preloadedState?: Partial<RootState>) => {
   const sagaMiddleware = createSagaMiddleware({
     onError: (error) => logger.error("saga crashed", {}, error),
   });
+  const glideMiddleware = createGlideMiddleware(rootReducer);
   const store = configureStore({
     reducer: rootReducer,
     preloadedState,
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({ thunk: false }).concat(
         logsStateChanges
-          ? [sagaMiddleware, stateChangeLogger]
-          : [sagaMiddleware],
+          ? [glideMiddleware, sagaMiddleware, stateChangeLogger]
+          : [glideMiddleware, sagaMiddleware],
       ),
   });
   sagaMiddleware.run(rootSaga);

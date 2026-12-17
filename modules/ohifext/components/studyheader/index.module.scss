@@ -9,14 +9,19 @@
   line-height: 1.5;
   text-align: left;
 
+  // A narrow row wraps instead of clipping: the date moves to a second line (still at the right
+  // edge), then the identifier, which is shortened with an ellipsis on its own line; the tag stays
+  // whole beside the caret.
   .identity {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--viewerSpacingXs) var(--viewerSpacingSm);
     width: 100%;
     min-width: 0;
-    height: var(--viewerExamHeadLine);
-    font-size: var(--viewerTypeSmall);
+    min-height: var(--viewerExamHeadLine);
+    font-size: var(--textMeta);
+    line-height: var(--viewerExamHeadLine);
   }
 
   .caret {
@@ -27,25 +32,29 @@
     transition: transform var(--viewerTransitionTime) ease;
   }
 
+  // A tag as the patient sheet draws its study tags: small capitals with an equal inset on all
+  // four sides, on a tint of its tone.
   .tag {
     display: inline-flex;
     flex: none;
     align-items: center;
     max-width: 100%;
-    height: 14px;
     overflow: hidden;
-    padding: 0 var(--viewerSpacingSm);
-    border-radius: var(--viewerRoundMd);
+    padding: var(--s1);
+    border-radius: var(--radiusSmall);
     color: var(--viewerExamPriorTag);
     background-color: color-mix(
       in srgb,
-      var(--viewerExamPriorTag) var(--viewerExamTagPlatePart),
+      var(--viewerExamPriorTag) calc(var(--viewerExamTagPlatePart) / 2),
       transparent
     );
-    font-size: var(--viewerTypeTiny);
-    font-weight: 700;
+    font-family: var(--chipFont);
+    font-size: var(--textChip);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: 0.04em;
     text-transform: uppercase;
 
     &[data-tone="primary"] {
@@ -58,25 +67,21 @@
     }
   }
 
-  // Trimmed to the capitals so the letters, not the font box, sit centred on the plate; the padding
-  // keeps descenders inside the clip and the margin gives that room back.
   .tagLabel {
-    display: block;
     overflow: hidden;
-    padding-block: 0.25em;
-    margin-block: -0.25em;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-box: trim-both cap alphabetic;
   }
 
   .identifier {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
-    color: var(--viewerTypePrimary);
-    font-family: var(--viewerFixedFont);
-    font-weight: 600;
+    color: var(--textColor);
+    font-family: var(--monoFont);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
+    font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -84,9 +89,10 @@
   .date {
     flex: none;
     margin-left: auto;
-    color: var(--viewerTypeDim);
-    font-family: var(--viewerTypeFont);
-    font-size: var(--viewerTypeSmall);
+    color: var(--secondaryTextColor);
+    font-family: var(--monoFont);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
     font-weight: 400;
     white-space: nowrap;
   }
@@ -95,8 +101,8 @@
     width: 100%;
     height: var(--viewerExamHeadLine);
     overflow: hidden;
-    color: var(--viewerTypeDim);
-    font-size: var(--viewerTypeTiny);
+    color: var(--secondaryTextColor);
+    font-size: var(--textCaption);
     font-weight: 400;
     line-height: var(--viewerExamHeadLine);
     text-overflow: ellipsis;

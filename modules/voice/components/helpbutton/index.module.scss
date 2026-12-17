@@ -1,0 +1,5 @@
+/* The plate's "?" at the caption step: its box and glyph follow the caption line it ends. */
+.help {
+  --iconButtonBox: calc(var(--textCaption) * var(--leadSnug));
+  --iconButtonGlyph: var(--textCaption);
+}

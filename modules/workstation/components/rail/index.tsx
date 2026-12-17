@@ -21,9 +21,10 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import { selectAttentionMarks } from "@/modules/attention/selectors";
 import { usePresence } from "@/components/presence";
+import { StatusMark, type StatusMarkState } from "@/components/statusmark";
 import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
 import { useCommand } from "@/modules/command/useCommand";
@@ -39,8 +40,9 @@ import {
   selectPaneStatuses,
   selectRailExpanded,
   selectScreen,
-  selectSyncMark,
   selectSyncOpen,
+  selectSyncStatus,
+  SERVER_SYNC_STATUS,
   type PaneStatus,
 } from "@/modules/workstation/selectors";
 import { workstationActions } from "@/modules/workstation/reducer";
@@ -68,7 +70,6 @@ export const paneStateWord = (
           ? "collapsed"
           : "open";
 
-/** How the Sync item draws each state of the journal. */
 /** A store that never changes, for telling the hydrating render from the ones after it. */
 const subscribeNever = () => () => undefined;
 
@@ -83,14 +84,6 @@ const useHydrated = (): boolean =>
     () => true,
     () => false,
   );
-
-const SYNC_MARK_KINDS = {
-  saved: "positive",
-  sending: "spin",
-  waiting: "accent",
-  failed: "danger",
-  offline: "muted",
-} as const;
 
 /** Pointer travel (px) after which a press on the handle is a drag rather than a click. */
 const DRAG_SLOP_PX = WORKSTATION_CONFIG.railDragSlop;
@@ -111,9 +104,9 @@ const DRAG_SLOP_PX = WORKSTATION_CONFIG.railDragSlop;
  * @param props.meta - Muted second line (expanded only).
  * @param props.onContextMenu - Context menu handler.
  * @param props.badge - Short badge text, shown only when something waits.
- * @param props.mark - A status mark on the glyph's top-right (`spin`, or a dot `positive`,
- *   `accent`, `danger`, `muted`) and its words, which replace the hint and describe the button to
- *   assistive technology; absent: none.
+ * @param props.mark - A status mark on the glyph's top-right (its {@link StatusMarkState}) and its
+ *   words, which replace the hint and describe the button to assistive technology; absent: no mark
+ *   (a mark leaving shrinks out).
  * @returns The item.
  */
 const RailItem = ({
@@ -148,13 +141,13 @@ const RailItem = ({
   onContextMenu?: (event: MouseEvent) => void;
   badge?: string;
   mark?: {
-    kind: "spin" | "positive" | "accent" | "danger" | "muted";
+    state: StatusMarkState;
     hint: string;
   };
 }) => {
   const view = useCommand(id, args);
   // The hint shows in the status bar (no browser tooltip); a mark's words replace it.
-  const hintHandlers = useDwellHint(mark?.hint ?? view.hint);
+  const hintHandlers = useHoverHint(mark?.hint ?? view.hint);
   const Icon = view.icon;
   const point = (on: boolean, handler?: () => void) => () => {
     handler?.();
@@ -188,11 +181,7 @@ const RailItem = ({
       <span className={styles.tile}>
         {Icon ? <Icon className={styles.icon} aria-hidden={"true"} /> : null}
         {badge ? <span className={`${styles.badge} mono`}>{badge}</span> : null}
-        <span
-          className={styles.mark}
-          data-mark={mark?.kind}
-          aria-hidden={"true"}
-        />
+        <StatusMark state={mark?.state ?? "none"} className={styles.mark} />
       </span>
       <span className={styles.text}>
         <span className={`${styles.label} truncate`}>{label}</span>
@@ -273,19 +262,19 @@ export const Rail = () => {
   const screen = useAppSelector(selectScreen);
   const statuses = useAppSelector(selectPaneStatuses);
   const attentionMarks = useAppSelector(selectAttentionMarks);
-  /** A closed pane asking for attention wears an accent dot saying why; any other pane none. */
+  /** A closed pane asking for attention wears a breathing dot saying why; any other pane none. */
   const attentionMark = (status: PaneStatus) => {
     const reason = attentionMarks[status.pane];
     return status.closed && reason
-      ? { kind: "accent" as const, hint: strings.rail.attention[reason] }
+      ? { state: "pending" as const, hint: strings.rail.attention[reason] }
       : undefined;
   };
   const syncOpen = useAppSelector(selectSyncOpen);
   // The server knows nothing of this computer's queue or connection: until hydration ends the
   // rail shows the mark the server drew, so a page opened offline hydrates without a mismatch.
   const hydrated = useHydrated();
-  const clientSyncMark = useAppSelector(selectSyncMark);
-  const syncMark = hydrated ? clientSyncMark : "saved";
+  const clientSyncStatus = useAppSelector(selectSyncStatus);
+  const syncStatus = hydrated ? clientSyncStatus : SERVER_SYNC_STATUS;
   const profile = useAppSelector(selectProfile);
   const role = useAppSelector(selectRole);
   const [menuPane, setMenuPane] = useState<PaneId | null>(null);
@@ -293,7 +282,7 @@ export const Rail = () => {
   const listenPress = useListenPress(listening);
   const toggleCommand = useCommand("dock.toggleRail");
   const toggleHint = toggleCommand.hint;
-  const toggleHandlers = useDwellHint(toggleHint);
+  const toggleHandlers = useHoverHint(toggleHint);
   const avatarHint = profile
     ? formatUiString(strings.rail.avatarHint, {
         name: profile.displayName,
@@ -446,6 +435,13 @@ export const Rail = () => {
             label={strings.rail.listen}
             pressed={listening}
             onPress={listenPress}
+            // Listening is told by the shared status mark, breathing on the glyph's corner like the
+            // Sync item's, not by a lit plate.
+            mark={
+              listening
+                ? { state: "pending", hint: strings.rail.listening }
+                : undefined
+            }
           />
         </li>
         <li className={styles.syncRow}>
@@ -454,8 +450,8 @@ export const Rail = () => {
             label={strings.rail.sync}
             active={syncOpen}
             mark={{
-              kind: SYNC_MARK_KINDS[syncMark],
-              hint: strings.rail.syncStates[syncMark],
+              state: syncStatus.mark,
+              hint: strings.rail.syncStates[syncStatus.word],
             }}
           />
           <SyncCentre open={syncOpen} />

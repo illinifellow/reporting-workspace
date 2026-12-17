@@ -9,44 +9,31 @@
   flex: 1;
   min-height: 0;
 
-  /* The character counter, bottom-end over the text's reserved bottom room: shown while the
-     editor is hovered or focused, and by itself once the text nears the limit. */
-  .counter {
-    position: absolute;
-    z-index: 2;
-    right: var(--panePadding);
-    bottom: var(--s2);
-    opacity: var(--opacityHidden);
-    visibility: hidden;
-    transition:
-      opacity var(--durationBase) var(--easeStandard),
-      visibility 0s linear var(--durationBase);
-  }
+  /* The report text sits in the multi-line field, full bleed in the pane: no edge, no radius, no
+     fill and no focus outline (the text and the pills stay on the pane's own plate), the pane's inset at
+     the sides; a read-only report is dimmed as a whole. */
+  .area {
+    // A narrow pane's side panel takes the room below the field (`--reportPanelBottom`).
+    margin-bottom: var(--reportPanelBottom, 0px);
+    // The counter ends on the pane's content inset, the line the Sign button below ends on.
+    --fieldAreaCounterInset: var(--panePadding);
+    --fieldAreaBgColor: transparent;
+    --fieldAreaPillBgColor: transparent;
+    --fieldAreaFocusColor: transparent;
+    --fieldAreaBorderWidth: 0;
+    --fieldAreaRadius: 0;
+    --fieldAreaInsetInline: var(--panePadding);
+    --fieldLockedOpacity: var(--opacityNotice);
 
-  &:hover .counter,
-  &:focus-within .counter,
-  .counter[data-level="warn"],
-  .counter[data-level="error"] {
-    opacity: var(--opacityVisible);
-    visibility: visible;
-    transition:
-      opacity var(--durationBase) var(--easeStandard),
-      visibility 0s linear 0s;
+    flex: 1 1 auto;
   }
 
   .scroller {
     position: relative;
-    flex: 1;
-    min-height: 0;
     overflow-y: auto;
-    padding: var(--s2) var(--panePadding) var(--s6);
     --scrollCastInsetX: var(--panePadding);
     --scrollCastInsetTop: var(--s2);
-    --scrollCastInsetBottom: var(--s6);
-  }
-
-  &[data-editable="false"] .document {
-    opacity: var(--opacityNotice);
+    --scrollCastInsetBottom: var(--s2);
   }
 
   /* Bionic reading: the head of every word in bold, while the setting is on. */
@@ -57,14 +44,24 @@
 
 /* ProseMirror's root element (the editor sets this class on it). */
 .document {
+  // The drop line is placed against the document.
+  position: relative;
   min-height: 100%;
+  // Room for the strip's stack over the footer (`--stripStackRoom`, set by the pane).
+  padding-bottom: var(--stripStackRoom, 0px);
   outline: none;
   /* Report text is copied, read-only previews included. */
   user-select: text;
   color: var(--reportTextColor);
+  // The report is set in the monospaced face, as the clinical history it answers.
+  font-family: var(--monoFont);
+  // The monospaced face reads heavy at its regular weight in a long text: the body takes the light
+  // end of its weight axis; headings keep their bold.
+  font-weight: 300;
   font-size: var(--textBody);
   line-height: var(--lineHeight);
-  overflow-wrap: break-word;
+  // A word longer than the column breaks: the report never scrolls sideways.
+  overflow-wrap: anywhere;
 
   // The pane's ring already says the report has focus; a second ring on the text box
   // would be cut by the pane's scroller.
@@ -102,7 +99,8 @@
     font-weight: 700;
   }
 
-  > :first-child {
+  > :first-child,
+  > .dropIndicator:first-child + * {
     margin-top: 0;
   }
 
@@ -120,20 +118,26 @@
     outline: none;
   }
 
+  /* The caret beside a key image is the text caret: a blinking vertical line one text line high,
+     never ProseMirror's horizontal gap bar. */
   :global(.ProseMirror-gapcursor)::after {
-    border-top-color: var(--textColor);
+    top: 0;
+    width: 0;
+    height: 1lh;
+    border-top: none;
+    border-left: 1px solid var(--reportTextColor);
   }
+
+  /* Text marks are plain tints with square ends: the report is running text, not chips. */
 
   /* Text added by a generator: a soft tint fading out over the kind's duration. */
   .added {
-    border-radius: var(--radiusSmall);
     animation: addedFade var(--highlightFadeMs) var(--easeStandard) forwards;
   }
 
   /* Dictated text: a soft tint that clears from the first character to the last, with a blurred
      edge, over the kind's duration. */
   .dictated {
-    border-radius: var(--radiusSmall);
     background-image: linear-gradient(
       90deg,
       transparent 0 33%,
@@ -153,27 +157,17 @@
     cursor: pointer;
   }
 
-  /* Changes against the version the report was opened on, in the History +/− colours. */
-  .diffAdded {
-    border-radius: var(--radiusSmall);
-    background: color-mix(in srgb, var(--infoColor) 16%, transparent);
-  }
-
-  .diffRemoved {
-    color: var(--errorColor);
-    text-decoration: line-through;
-    text-decoration-color: var(--errorColor);
-    background: color-mix(in srgb, var(--errorColor) 10%, transparent);
-    border-radius: var(--radiusSmall);
-    user-select: none;
-  }
-
-  /* Where a dragged frame would land. */
+  /* Where a dragged frame or key image would land: a line across the column, centred in the gap
+     between the two blocks (the drop zone measures it into `--dropLineTop`), out of the flow so
+     showing it never moves the text. */
   .dropIndicator {
-    height: 2px;
-    margin: -1px 0;
-    border-radius: var(--radiusRound);
-    background: var(--accentColor);
+    position: absolute;
+    top: var(--dropLineTop);
+    left: 0;
+    right: 0;
+    height: var(--guideLineWidth);
+    margin-top: calc(var(--guideLineWidth) / -2);
+    background: var(--guideLineColor);
     pointer-events: none;
   }
 }
@@ -194,4 +188,15 @@
   to {
     background: transparent;
   }
+}
+
+/* Changes against the version the report was opened on, marked as every diff marks them; top level
+   because `composes` takes a single-class block. */
+.diffAdded {
+  composes: diffAdded from global;
+}
+
+.diffRemoved {
+  composes: diffRemoved from global;
+  user-select: none;
 }

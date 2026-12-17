@@ -31,6 +31,7 @@ import {
   useFloatingParentNodeId,
   useHover,
   useInteractions,
+  useMergeRefs,
   useRole,
   type Placement,
 } from "@floating-ui/react";
@@ -45,6 +46,7 @@ import {
 } from "react";
 import { LuCheck, LuChevronRight, LuEllipsisVertical } from "react-icons/lu";
 import { useHoverHint } from "@/components/hoverHint";
+import { usePresence } from "@/components/presence";
 import FloatingScrollbar from "@/components/scrollbar";
 import styles from "@/components/menu/index.module.scss";
 
@@ -343,6 +345,9 @@ const MenuChoiceRow = ({
       shift({ padding: VIEWPORT_MARGIN }),
     ],
   });
+  // The side surface stays mounted while it plays the shared popover exit.
+  const presence = usePresence<HTMLDivElement>(shown);
+  const surfaceRef = useMergeRefs([refs.setFloating, presence.ref]);
   const { getReferenceProps, getFloatingProps } = useInteractions([
     useHover(context, { enabled, handleClose: safePolygon() }),
     useClick(context, { enabled }),
@@ -375,11 +380,12 @@ const MenuChoiceRow = ({
       >
         {item.label}
       </MenuRow>
-      {shown && (
+      {presence.mounted && (
         <FloatingPortal>
           <MenuSurface
-            ref={refs.setFloating}
+            ref={surfaceRef}
             style={floatingStyles}
+            {...presence.exitProps}
             {...getFloatingProps()}
           >
             {Object.entries(options).map(([key, option]) => (
@@ -448,6 +454,9 @@ const MenuNode = ({
     useRole(context, { role: "menu" }),
   ]);
   const shown = open && !empty;
+  // The surface stays mounted while it plays the shared popover exit.
+  const presence = usePresence<HTMLDivElement>(shown);
+  const surfaceRef = useMergeRefs([refs.setFloating, presence.ref]);
   const close = () => setOpen(false);
   // A press on the trigger or the surface never reaches the row or pane underneath (a card that
   // would open, a header that would start a drag).
@@ -468,12 +477,13 @@ const MenuNode = ({
       >
         {trigger ?? <LuEllipsisVertical />}
       </button>
-      {shown && (
+      {presence.mounted && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false}>
             <MenuSurface
-              ref={refs.setFloating}
+              ref={surfaceRef}
               style={floatingStyles}
+              {...presence.exitProps}
               {...getFloatingProps(keepPressHere)}
             >
               {items.map((item) =>

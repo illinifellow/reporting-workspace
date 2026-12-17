@@ -75,7 +75,10 @@
     border-radius: var(--radiusControl);
     background: var(--cardColor);
     color: var(--secondaryTextColor);
-    font-size: var(--textMeta);
+    font-family: var(--chipFont);
+    font-size: var(--textChip);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
     line-height: var(--leadTight);
     padding-block: var(--s1);
   }

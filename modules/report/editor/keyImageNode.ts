@@ -7,12 +7,15 @@
  * handle, selectable as a whole, and guarded by the rules of `keyImageRules`: Alt+↑ / Alt+↓ move it,
  * Backspace or Delete beside it select it first and remove it on the second press.
  */
-import { Node, mergeAttributes } from "@tiptap/core";
+import { Extension, Node, mergeAttributes } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import type { ComponentType } from "react";
 import {
   CAPTION_NODE,
   KEY_IMAGE_NODE,
+  dropRepeatedKeyImages,
+  leaveKeyImage,
   moveKeyImage,
   selectKeyImageBeforeDeleting,
 } from "@/modules/report/editor/keyImageRules";
@@ -34,6 +37,35 @@ export interface KeyImageOptions {
   view: ComponentType<ReactNodeViewProps> | null;
 }
 
+/**
+ * Keeps every key image unique and whole: Enter on an image or in its caption leaves the image
+ * instead of splitting it, and any repeated id is removed after each change. Runs before the list and
+ * paragraph Enter handlers (high priority); an extension, so the schema's block order stays as is.
+ */
+const KeyImageGuard = Extension.create({
+  name: "keyImageGuard",
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => {
+        const tr = leaveKeyImage(this.editor.state);
+        if (!tr) return false;
+        this.editor.view.dispatch(tr);
+        return true;
+      },
+    };
+  },
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      key: new PluginKey("keyImageGuard"),
+      appendTransaction: (transactions, _before, state) =>
+        transactions.some((transaction) => transaction.docChanged)
+          ? dropRepeatedKeyImages(state)
+          : null,
+    }),
+  ],
+});
+
 /** The key image node. */
 export const KeyImage = Node.create<KeyImageOptions>({
   name: KEY_IMAGE_NODE,
@@ -44,6 +76,7 @@ export const KeyImage = Node.create<KeyImageOptions>({
   isolating: true,
   defining: true,
   addOptions: () => ({ view: null }),
+  addExtensions: () => [KeyImageGuard],
   addAttributes: () => ({
     id: {
       default: null,

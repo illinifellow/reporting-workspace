@@ -43,11 +43,11 @@ One set of tokens in every toolbar, footer and header: a 28 px square box (`--ic
 ### Type
 
 - **Text face** `--textFont`: Inter, then the system sans.
-- **Mono face** `--monoFont`: Decima Mono X (`public/fonts`), loaded by `modules/monoFont` with the text face's vertical metrics so both share one baseline.
+- **Mono face** `--monoFont`: Martian Mono (`public/fonts`, one variable file per subset), loaded by `modules/monoFont` with the text face's vertical metrics so both share one baseline.
 
 The mono face is for values the eye scans and compares: numbers, dates, times, durations, counts, ages, accession numbers, ids, window and level, the whole status bar, statistics figures. The text face is for words: names, titles, headings, prose, labels. A label with a value keeps the label in the text face and sets only the value in mono (`modules/i18n/valuetext.tsx`). Mono runs are set a little tighter (`--monoTracking`, `--monoWordSpacing`).
 
-Sizes are named roles: `--textDisplay`, `--textTitle`, `--textPaneTitle`, `--textLead`, `--textBody`, `--textControl`, `--textMeta`, `--textCaption`; the reader's text size setting scales them. Report headings carry a faint violet tint (`--headingTintColor`). Bionic reading (an optional setting) sets the head of every word in bold as a decoration, never in the stored document.
+Sizes come from one four-step scale in `pages/styles.scss`: `--textCaption` (small capitals, chips, keycaps, counts, chart axes), `--textBody` (everything read, in either face), `--textTitle`, `--textDisplay`; role names (`--textPaneTitle`, `--textControl`, `--textMeta`, `--textChip`) point at a step and the reader's text size setting scales the body. The monospace face is drawn at the text face's visual size (`modules/monoFont` `sizeAdjust`), so one token reads as one size in either face. Every chip (status, value, study tag, tone tab, voice choice) is set in `--chipFont` (the monospace face) at `--textChip`. Report headings carry a faint violet tint (`--headingTintColor`). Bionic reading (an optional setting) sets the head of every word in bold as a decoration, never in the stored document.
 
 ### Motion
 
@@ -69,7 +69,7 @@ Stacking order is named: `--layerContent`, `--layerDockPane`, `--layerDockRail`,
 - **`dialog`, `confirm`** — a centred panel over a dimmed workspace; the question before an act that cannot be undone
 - **`noticestack`** — toasts
 - **`foldbar`** — a row that moves the controls it cannot hold into a "⋯" menu, least important first; controls never shrink
-- **`keycaps`** — a shortcut drawn as one cap per key
+- **`keyBadge`** — a shortcut drawn as one cap per key
 - **`copy2clipboard`** — a value that copies itself on a click and ticks until the pointer leaves
 - **`skeleton`** — filled shapes standing in for content while it loads; real content replaces them without a jump
 - **`scrollbar`, `scroller`** — the one floating scrollbar of the app, drawn over a natively scrolling box
@@ -78,7 +78,7 @@ Stacking order is named: `--layerContent`, `--layerDockPane`, `--layerDockRail`,
 - **`ranklist`** — a numbered list the reader rearranges
 - **`sexmark`** — a patient's sex as a small glyph in a muted blue or pink
 - **`userpic`** — a person's mark: initials on a tinted disc or a generated portrait
-- **`emptyState`, `spinner`, `presence`, `dwellhint`, `errorBoundary`, `datagrid`, `filterchips`, `fieldline`** — supporting parts
+- **`emptyState`, `spinner`, `presence`, `hoverHint`, `errorBoundary`, `datagrid`, `filterchips`, `fieldline`** — supporting parts
 
 ## Conventions
 

@@ -17,7 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import { Skeleton } from "@/components/skeleton";
 import styles from "@/components/datagrid/index.module.scss";
 
@@ -239,7 +239,7 @@ const HeadingCell = <Row, Id extends string>({
   <div
     className={classnames(styles.heading, alignClasses(column.align))}
     data-column-key={column.id}
-    {...useDwellHint(column.headingHint)}
+    {...useHoverHint(column.headingHint)}
   >
     {typeof column.heading === "function" ? column.heading() : column.heading}
   </div>

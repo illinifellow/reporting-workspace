@@ -4,14 +4,23 @@
 import { createSelector } from "@reduxjs/toolkit";
 import type { RootState } from "@/store/state";
 
-/** @returns The journal in sending order. */
+/**
+ * @param state - Root state.
+ * @returns The journal in sending order.
+ */
 export const selectOutboxItems = (state: RootState) => state.outbox.data.items;
 
-/** @returns Whether the server answers. */
+/**
+ * @param state - Root state.
+ * @returns Whether the server answers.
+ */
 export const selectOutboxConnection = (state: RootState) =>
   state.outbox.ui.connection;
 
-/** @returns When the last write reached the server, or `null`. */
+/**
+ * @param state - Root state.
+ * @returns When the last write reached the server, or `null`.
+ */
 export const selectOutboxLastSentAt = (state: RootState) =>
   state.outbox.data.lastSentAt;
 

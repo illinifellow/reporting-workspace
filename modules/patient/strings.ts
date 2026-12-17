@@ -23,8 +23,11 @@ export interface PatientStrings {
   noHistory: string;
   target: string;
   prior: string;
+  studyUid: string;
   /** Name of a copy control, `{value}`. */
   copy: string;
+  /** Name of a copy control once its value is copied. */
+  copied: string;
   copyFailed: string;
   failed: string;
   retry: string;

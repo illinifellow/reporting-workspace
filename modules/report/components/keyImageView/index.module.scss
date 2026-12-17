@@ -1,16 +1,28 @@
 /*
- * A key image: the frame at its natural pixel size, shrunk proportionally only when wider than the
- * text column; the caption under it in the meta size; handle and remove button in a column to the
- * right of the frame, faint at rest and raised on hover.
+ * A key image: the block spans the text column; the frame keeps its natural pixel size, shrunk
+ * proportionally to the column's width when wider; the caption under it in the meta size. The frame
+ * is the drag grip of the block (image and caption move together). The remove control stands in the
+ * field's end gutter, on the copy button's axis and in its look (a bare glyph), shown while the
+ * block is hovered, focused or selected.
  */
 .keyImage {
+  position: relative;
   margin: var(--s3) 0;
-  width: fit-content;
   max-width: 100%;
 
   .frame {
-    position: relative;
+    width: fit-content;
     max-width: 100%;
+
+    // Pressed and carried to a new place (`followKeyImagePointer`).
+    &[data-movable] {
+      cursor: grab;
+    }
+  }
+
+  // Draggable only while the report is editable.
+  .frame[draggable="true"] {
+    cursor: grab;
   }
 
   .image {
@@ -30,56 +42,64 @@
     background: var(--skeletonColor);
   }
 
+  // The gutter column, centred on the field's copy button: one inset past the text column's end,
+  // the button's width.
   .actions {
     position: absolute;
     top: 0;
-    left: calc(100% + var(--s2));
+    left: calc(100% + var(--fieldAffordanceInset));
     display: flex;
     flex-direction: column;
     gap: var(--s1);
-    opacity: var(--opacityQuiet);
-    transition: opacity var(--durationFast) var(--easeStandard);
+    width: var(--fieldAffordanceSize);
+    opacity: var(--opacityHidden);
+    visibility: hidden;
+    transition:
+      opacity var(--durationFast) ease,
+      visibility 0s linear var(--durationFast);
   }
 
   &:hover .actions,
-  &._selected .actions,
-  .actions:focus-within {
-    opacity: 1;
+  &:focus-within .actions,
+  &._selected .actions {
+    opacity: var(--opacityVisible);
+    visibility: visible;
+    transition:
+      opacity var(--durationFast) ease,
+      visibility 0s linear 0s;
   }
 
-  .handle,
+  // The copy button's look: a bare glyph in the muted colour, the accent on hover.
   .remove {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: calc(var(--u) * 12);
-    height: calc(var(--u) * 12);
+    width: var(--fieldAffordanceSize);
+    height: var(--fieldAffordanceSize);
+    margin: 0;
     padding: 0;
     border: none;
-    border-radius: var(--radiusRound);
-    background: var(--cardColor);
-    color: var(--textColor);
+    border-radius: var(--radiusSmall);
+    background-color: transparent;
+    color: var(--mutedTextColor);
     cursor: pointer;
+    transition: color var(--durationFast);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--accentColor);
+    }
 
     svg {
-      width: calc(var(--u) * 7);
-      height: calc(var(--u) * 7);
+      font-size: var(--textBody);
     }
-
-    &:hover {
-      background: var(--hoverColor);
-    }
-  }
-
-  .handle {
-    cursor: grab;
   }
 
   // The caption sits close under the frame, on its left edge.
   .caption {
     margin-top: var(--s1);
     color: var(--mutedTextColor);
-    font-size: var(--textMeta);
+    font-size: var(--textCaption);
     line-height: var(--lineHeight);
 
     &:has(> :global(.ProseMirror-trailingBreak):only-child)::before {

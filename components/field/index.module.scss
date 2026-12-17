@@ -269,3 +269,220 @@
     outline-color: var(--errorColor);
   }
 }
+
+// THE MULTI-LINE FIELD (`FieldArea`, `area.tsx`). The box is the plate; the consumer's body sits in
+// it with the field's text inset; the counter, status and copy affordances float over it, one inset
+// from the box edges. The box's edge, radius and insets read call-site custom properties with the
+// field's values as their fallbacks, so a consumer (the report pane: full bleed, no edge) restyles
+// the plate without restating it.
+.field._textarea {
+  // One inset for every in-field affordance, so they read as an aligned set.
+  --fieldAffordanceInset: var(--s2);
+  // The pill is a piece of the well it sits in.
+  --fieldPillBgColor: var(
+    --fieldAreaPillBgColor,
+    var(--fieldAreaBgColor, var(--fieldBgColor))
+  );
+  // The side of the square copy button.
+  --fieldAffordanceSize: 1.5rem;
+  // The end gutter the body keeps for the copy button: the button with its inset on both sides. A
+  // consumer places its own end-side controls in it, centred on the button
+  // (`calc(100% + var(--fieldAffordanceInset))` from the text column's end, `--fieldAffordanceSize` wide).
+  --fieldAffordanceGutter: calc(
+    var(--fieldAffordanceSize) + var(--fieldAffordanceInset) * 2
+  );
+  // Room the bottom affordance row needs at the end of the body's content: the pill, and a gap above it.
+  --fieldAffordanceRow: calc(var(--chipHeight) * 0.82 + var(--s1));
+
+  width: 100%;
+
+  .box {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    border: var(--fieldAreaBorderWidth, 0.0625rem) solid var(--fieldBorderColor);
+    border-radius: var(--fieldAreaRadius, var(--radiusControl));
+    background-color: var(--fieldAreaBgColor, var(--fieldBgColor));
+    color: var(--textColor);
+    transition:
+      opacity var(--durationFast),
+      var(--themeTransition);
+
+    &[data-readonly="true"] {
+      opacity: var(--fieldLockedOpacity, var(--opacityVisible));
+    }
+
+    // The accent edge on hover only while the text is typed into.
+    &[data-readonly="false"]:hover {
+      border-color: var(--fieldBorderHoverColor);
+    }
+
+    &:has(> .areaControl:focus-within) {
+      outline: 0.0625rem solid var(--fieldAreaFocusColor, var(--accentColor));
+    }
+  }
+
+  // The bottom pills share one chip: the counter at the bottom-end, the status at the bottom-start.
+  .counter,
+  .status {
+    position: absolute;
+    z-index: 2;
+    bottom: var(--fieldAffordanceInset);
+    display: flex;
+    align-items: center;
+    height: calc(var(--chipHeight) * 0.82);
+    padding: 0 calc(var(--chipPaddingX) * 0.75);
+    border-radius: var(--chipRadius);
+    border: 0.0625rem solid var(--lineColor);
+    font-family: var(--monoFont);
+    font-size: calc(var(--textChip) * 0.95);
+    line-height: var(--leadFlat);
+    color: var(--mutedTextColor);
+    background-color: var(--fieldPillBgColor);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  // Shown while the box is hovered or focused, and by itself in the warning and error zones.
+  .counter {
+    // A host may set the counter's own end inset (`--fieldAreaCounterInset`) to line it up with
+    // controls outside the field.
+    right: var(--fieldAreaCounterInset, var(--fieldAffordanceInset));
+    opacity: var(--opacityHidden);
+    visibility: hidden;
+    transition:
+      opacity var(--durationFast) ease,
+      visibility 0s linear var(--durationFast),
+      background-color var(--durationBase) var(--easeStandard);
+
+    &._warn {
+      background-color: color-mix(
+        in srgb,
+        var(--warnColor) 16%,
+        var(--fieldPillBgColor)
+      );
+    }
+
+    &._error {
+      background-color: color-mix(
+        in srgb,
+        var(--errorColor) 16%,
+        var(--fieldPillBgColor)
+      );
+    }
+  }
+
+  .box:hover .counter,
+  .box:focus-within .counter,
+  .counter._warn,
+  .counter._error {
+    opacity: var(--opacityVisible);
+    visibility: visible;
+    transition:
+      opacity var(--durationFast) ease,
+      visibility 0s linear 0s,
+      background-color var(--durationBase) var(--easeStandard);
+  }
+
+  // The status stays visible while mounted: its presence is the signal.
+  .status {
+    left: var(--fieldAffordanceInset);
+    opacity: var(--opacityVisible);
+    visibility: visible;
+    transition: background-color var(--durationBase) var(--easeStandard);
+  }
+
+  // The copy button, top-end, revealed with the counter so the two behave as a pair.
+  .copyButton {
+    position: absolute;
+    z-index: 2;
+    top: var(--fieldAffordanceInset);
+    right: var(--fieldAffordanceInset);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--fieldAffordanceSize);
+    height: var(--fieldAffordanceSize);
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radiusSmall);
+    background-color: transparent;
+    color: var(--mutedTextColor);
+    cursor: pointer;
+    opacity: var(--opacityHidden);
+    visibility: hidden;
+    transition:
+      color var(--durationFast),
+      opacity var(--durationFast) ease,
+      visibility 0s linear var(--durationFast),
+      var(--themeTransition);
+
+    &:hover {
+      color: var(--accentColor);
+    }
+
+    &._copied {
+      color: var(--infoColor);
+    }
+
+    svg {
+      font-size: var(--textBody);
+    }
+  }
+
+  .box:hover .copyButton,
+  .box:focus-within .copyButton {
+    opacity: var(--opacityVisible);
+    visibility: visible;
+    transition:
+      color var(--durationFast),
+      opacity var(--durationFast) ease,
+      visibility 0s linear 0s,
+      var(--themeTransition);
+  }
+
+  // The body's text inset: a step above and below, a step and a half at the sides.
+  .areaControl {
+    box-sizing: border-box;
+    padding: var(--fieldAreaInsetBlock, var(--s2))
+      var(--fieldAreaInsetInline, var(--s3));
+  }
+
+  &._copyable .areaControl {
+    padding-right: var(--fieldAffordanceGutter);
+  }
+
+  // The bottom pills float over the body's bottom corners; the body runs to the box's foot (its
+  // scroll cast with it) and, while a pill is mounted (the counter only while editable), keeps the
+  // pill row as padding after its content, so the last line scrolled to the end sits clear of the
+  // pills. A scroller's bottom cast is pulled back over that padding.
+  .box:has(> .counter, > .status) > .areaControl {
+    --scrollCastInsetBottom: calc(
+      var(--fieldAreaInsetBlock, var(--s2)) + var(--fieldAffordanceRow)
+    );
+
+    padding-bottom: calc(
+      var(--fieldAreaInsetBlock, var(--s2)) + var(--fieldAffordanceRow)
+    );
+  }
+
+  // Fill: the field flexes to its parent's full height and the body to the box's.
+  &._fill {
+    min-height: 0;
+    height: 100%;
+
+    .box {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .areaControl {
+      flex: 1;
+      min-height: 0;
+    }
+  }
+}

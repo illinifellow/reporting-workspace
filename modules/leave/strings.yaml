@@ -1,0 +1,21 @@
+# Questions asked before the app itself switches or closes a case with work left behind.
+en:
+  # The case waits for this reader's signature.
+  signTitle: "Leave without signing?"
+  signLead: "The report of {case} is not signed yet. If you leave now, the case will wait for your signature and will not be delivered. Would you like to stay and sign it, or leave anyway?"
+  signStay: "Stay and sign"
+  signGo: "Leave without signing"
+  # Typed text of the case is still on its way to the server.
+  taskTitle: "Leave this case unfinished?"
+  taskLead: "You have made changes to {case}, and they are still being saved. Your changes are kept. Would you like to close it or switch to another case anyway?"
+  taskStay: "Stay on this case"
+  taskGo: "Leave the case"
+ru:
+  signTitle: "Уйти, не подписав?"
+  signLead: "Отчёт по случаю {case} ещё не подписан. Если уйти сейчас, случай будет ждать вашей подписи и не будет доставлен. Остаться и подписать или всё равно уйти?"
+  signStay: "Остаться и подписать"
+  signGo: "Уйти без подписи"
+  taskTitle: "Уйти, не завершив случай?"
+  taskLead: "Вы внесли изменения в случай {case}, и они ещё сохраняются. Изменения не пропадут. Всё равно закрыть его или перейти к другому случаю?"
+  taskStay: "Остаться в случае"
+  taskGo: "Уйти из случая"

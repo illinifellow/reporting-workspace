@@ -37,6 +37,9 @@ export interface HeardPayload {
   endedAt: string;
 }
 
+/** How the Voice pane stood before the help brought it up: closed or folded. */
+export type VoiceHelpFrom = "closed" | "folded";
+
 /** State of the `voice` slice. */
 export interface VoiceState {
   data: {
@@ -48,8 +51,8 @@ export interface VoiceState {
     /** Whether the session is stored on the server (its first utterance was sent). */
     sessionStored: boolean;
     utterances: VoiceUtterance[];
-    /** Cursor of the session's next log page, `null` on the last. */
-    nextCursor: number | null;
+    /** Whether phrases said before the loaded window remain on the server. */
+    hasMore: boolean;
     question: VoiceQuestion | null;
     /** The phrase being said, live. */
     partial: string;
@@ -63,6 +66,8 @@ export interface VoiceState {
     expanded: string[];
     /** Whether the Voice pane shows the "What can I say?" list instead of the log. */
     helpOpen: boolean;
+    /** How the Voice pane stood before "?" brought it up for the help (restored when the help closes), or `null`. */
+    helpFrom: VoiceHelpFrom | null;
     /** Where the floating transcript was dropped (px from the window's top-left), or `null`. */
     floating: { x: number; y: number } | null;
     /** When "cancel" was last heard (ISO), so phrases said before it and not yet run are dropped. */
@@ -71,11 +76,13 @@ export interface VoiceState {
   requests: {
     sessions: RequestState;
     session: RequestState;
+    older: RequestState;
     plan: RequestState;
   };
   errors: {
     sessions: RequestError;
     session: RequestError;
+    older: RequestError;
     plan: RequestError;
   };
 }
@@ -88,7 +95,7 @@ export const VOICE_INITIAL_STATE: VoiceState = {
     session: null,
     sessionStored: false,
     utterances: [],
-    nextCursor: null,
+    hasMore: false,
     question: null,
     partial: "",
   },
@@ -98,11 +105,12 @@ export const VOICE_INITIAL_STATE: VoiceState = {
     listeningSince: null,
     expanded: [],
     helpOpen: false,
+    helpFrom: null,
     floating: null,
     cancelledAt: null,
   },
-  requests: { sessions: "idle", session: "idle", plan: "idle" },
-  errors: { sessions: null, session: null, plan: null },
+  requests: { sessions: "idle", session: "idle", older: "idle", plan: "idle" },
+  errors: { sessions: null, session: null, older: null, plan: null },
 };
 
 /**
@@ -110,6 +118,27 @@ export const VOICE_INITIAL_STATE: VoiceState = {
  * @param utteranceId - Utterance id.
  * @returns The utterance of the current log, or `undefined`.
  */
+/**
+ * The log with an earlier window put in front of it: phrases already in the log are not repeated,
+ * and the order stays by seq.
+ *
+ * @param current - The loaded log.
+ * @param older - The phrases said before it.
+ * @returns The joined log.
+ */
+export const prependOlder = (
+  current: readonly VoiceUtterance[],
+  older: readonly VoiceUtterance[],
+): VoiceUtterance[] => {
+  const known = new Set(current.map((utterance) => utterance.id));
+  return [
+    ...older
+      .filter((utterance) => !known.has(utterance.id))
+      .sort((first, second) => first.seq - second.seq),
+    ...current,
+  ];
+};
+
 /**
  * The log of a new session: its stored utterances, then the phrases still being carried out —
  * one that opened another case keeps running and is logged in that case's session, numbered after
@@ -214,7 +243,7 @@ export const voiceSlice = createSlice({
       state.data.session = action.payload;
       state.data.sessionStored = false;
       state.data.utterances = carryLive(state.data.utterances, []);
-      state.data.nextCursor = null;
+      state.data.hasMore = false;
       state.data.question = null;
       state.ui.expanded = [];
     },
@@ -248,7 +277,7 @@ export const voiceSlice = createSlice({
       action: PayloadAction<{
         session: VoiceSession;
         utterances: VoiceUtterance[];
-        nextCursor: number | null;
+        hasMore: boolean;
       }>,
     ) => {
       state.requests.session = "success";
@@ -258,9 +287,35 @@ export const voiceSlice = createSlice({
         state.data.utterances,
         action.payload.utterances,
       );
-      state.data.nextCursor = action.payload.nextCursor;
+      state.data.hasMore = action.payload.hasMore;
       state.data.question = null;
       state.ui.expanded = [];
+    },
+    /** `GET /api/voice/sessions/{id}?before=`: the phrases said before the loaded window. */
+    GET_OLDER: (state) => {
+      state.requests.older = "pending";
+      state.errors.older = null;
+    },
+    GET_OLDER_SUCCEEDED: (
+      state,
+      action: PayloadAction<{
+        sessionId: string;
+        utterances: VoiceUtterance[];
+        hasMore: boolean;
+      }>,
+    ) => {
+      state.requests.older = "success";
+      // An answer for a session no longer current is dropped.
+      if (state.data.session?.id !== action.payload.sessionId) return;
+      state.data.utterances = prependOlder(
+        state.data.utterances,
+        action.payload.utterances,
+      );
+      state.data.hasMore = action.payload.hasMore;
+    },
+    GET_OLDER_FAILED: (state, action: PayloadAction<RequestError>) => {
+      state.requests.older = "failure";
+      state.errors.older = action.payload;
     },
     GET_SESSION_FAILED: (state, action: PayloadAction<RequestError>) => {
       state.requests.session = "failure";
@@ -373,6 +428,12 @@ export const voiceSlice = createSlice({
     /** Shows or hides the "What can I say?" list; without a payload, flips it. */
     SET_HELP: (state, action: PayloadAction<boolean | undefined>) => {
       state.ui.helpOpen = action.payload ?? !state.ui.helpOpen;
+    },
+    /** The plate's "?" was pressed (`voice.help`); the help saga decides what shows. */
+    HELP_PRESSED: () => undefined,
+    /** How the Voice pane stood before "?" brought it up, or `null` once that no longer matters. */
+    SET_HELP_FROM: (state, action: PayloadAction<VoiceHelpFrom | null>) => {
+      state.ui.helpFrom = action.payload;
     },
     TOGGLE_STEP: (state, action: PayloadAction<string>) => {
       state.ui.expanded = state.ui.expanded.includes(action.payload)

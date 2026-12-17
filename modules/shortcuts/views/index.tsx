@@ -2,7 +2,7 @@
  * Settings → Shortcuts: one keymap shown three ways — Keyboard, Leader map, List — with the view
  * switch in the header and each view's subtitle under it.
  */
-import FilterChips from "@/components/filterchips";
+import SegmentTabs from "@/components/segmentTabs";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
@@ -27,17 +27,18 @@ export const ShortcutsSection = () => {
             leader: SHORTCUTS_CONFIG.leader.label,
           })}
         </p>
-        <FilterChips
-          chips={(["keyboard", "leader", "list"] as const).map((key) => ({
+        <SegmentTabs
+          segments={(["keyboard", "leader", "list"] as const).map((key) => ({
             key,
-            text: strings.views[key],
-            tone: "neutral",
+            label: strings.views[key],
+            accent: "neutral",
             count: null,
           }))}
-          selectedKeys={[view]}
-          onPick={(key) =>
+          activeKeys={[view]}
+          onSelect={(key) =>
             dispatch(shortcutsActions.SET_VIEW(key as typeof view))
           }
+          variant={"calm"}
         />
       </div>
       {view === "keyboard" ? (

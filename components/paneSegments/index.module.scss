@@ -53,6 +53,8 @@
     // pane is. A qualifier hugging the name keeps the name's own strength.
     &:not(:first-child):not(._bare) {
       opacity: var(--paneSegmentRecessedOpacity);
+      // The facts are read, not named: regular weight beside the semibold name.
+      font-weight: 400;
     }
 
     // A rendered mark is an atomic inline box: it sits on the line as one item and is

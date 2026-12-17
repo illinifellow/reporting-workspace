@@ -15,6 +15,9 @@
 
 @use "scroll";
 @use "ground";
+@use "glide";
+@use "breath";
+@use "diffmarks";
 
 :root,
 :root[data-theme="graphite"] {
@@ -63,7 +66,7 @@
   --textColor: #dfe1e5;
   --secondaryTextColor: #b6bac2;
   /* The report body, read for minutes at a time: one more step down. */
-  --reportTextColor: #d2d4d9;
+  --reportTextColor: #a2a6ae;
   --mutedTextColor: #959aa5;
   /* Status colours: each only with a word beside it. */
   --infoColor: #6fbf8a;
@@ -111,6 +114,12 @@
     var(--warnColor) 14%,
     var(--panelColor)
   );
+  /* The positive wash: text a version added. */
+  --infoSurfaceColor: color-mix(
+    in srgb,
+    var(--infoColor) 14%,
+    var(--panelColor)
+  );
   /* Toggle switch. */
   --switchTrackBgColor: #3a3a3a;
   --switchKnobBgColor: #f4f4f4;
@@ -154,6 +163,8 @@
   --shellColor: #ecebe6;
   --panelColor: #f4f2ec;
   --cardColor: #fbf9f3;
+  /* On milk a hovered case card only warms a touch: the dark theme's mix reads as a muddy grey here. */
+  --caseHoverColor: color-mix(in srgb, var(--hoverColor) 22%, var(--cardColor));
   --popoverColor: #ffffff;
   --sunkenCardColor: #ebe9e3;
   --hoverColor: #e6e3dc;
@@ -198,6 +209,12 @@
   --warnSurfaceColor: color-mix(
     in srgb,
     var(--warnColor) 12%,
+    var(--panelColor)
+  );
+  /* The positive wash: text a version added. */
+  --infoSurfaceColor: color-mix(
+    in srgb,
+    var(--infoColor) 12%,
     var(--panelColor)
   );
   --switchTrackBgColor: #cfccc5;
@@ -284,8 +301,7 @@
      menu labels, status chip words, empty states, hints). A label with a value keeps the label in
      the text face and sets only the value in mono (`ValueText`); both share one baseline, the mono
      face being laid out with the text face's vertical metrics (`modules/monoFont`). */
-  --monoFont:
-    "Decima Mono X", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --monoFont: "Martian Mono", ui-monospace, monospace;
   /* Mono text is set tighter than the face's own metrics: its letters close up slightly and
      its word space halves, so "3 h 19 m" reads as one figure instead of four islands. Every
      declaration of --monoFont sets these two with it. */
@@ -302,6 +318,8 @@
   --motionEnter: 160ms;
   --motionExit: 120ms;
   --motionRise: var(--s1);
+  /* A drawer attached to an edge (a report side panel) slides this far in from that edge. */
+  --motionSlide: var(--s4);
   --motionScale: 0.98;
   --durationBreath: 1600ms;
   --durationSpin: 800ms;
@@ -350,19 +368,24 @@
   --iconRowInset: calc(var(--panePadding) - var(--glyphAllowance)); /* 6 */
   --plateInsetBox: calc(var(--plateInset) - var(--glyphAllowance)); /* 12 */
   --focusRingOffsetOutside: 2px;
-  /* Type roles. ONE body size everywhere (the reader's text size), the viewer included; one step
-     down for captions, counts and keycaps; larger only for report headings,
-     patient names, screen titles and the welcome line. */
+  /* The type scale: four steps, in either face (the monospace face is drawn at the text face's
+     visual size, `modules/monoFont`).
+     - caption: small capitals, chips, keycaps, counts, chart axes;
+     - body: everything read (names, exam lines, values, prose, labels, controls, meta lines);
+     - title: dialog and screen titles;
+     - display: the one large line of a screen.
+     Role names below point at a step; no other font size is declared anywhere. */
+  --textCaption: calc(var(--textBody) - 2px); /* 12 */
   --textBody: var(--textSize);
-  --textCaption: calc(var(--textBody) - 1px);
+  --textTitle: 18px;
+  --textDisplay: 26px;
   --textMeta: var(--textBody);
+  /* Every chip (status, value, study tag, badge) is set in the monospace face at the caption step. */
+  --textChip: var(--textCaption);
+  --chipFont: var(--monoFont);
   /* A pane header's line (its name and facts) and a compact text button's label. */
   --textPaneTitle: var(--textBody);
   --textControl: var(--textBody);
-  --textLead: 15px;
-  --textTitle: 18px;
-  /* The one large line of a screen: the welcome greeting. */
-  --textDisplay: 26px;
   --leadFlat: 1;
   --leadTight: 1.2;
   --leadSnug: 1.3;
@@ -403,8 +426,12 @@
     transparent
   );
   --paneVeilSaturate: 0.6;
-  --paneVeilShadeCentre: color-mix(in srgb, var(--panelColor) 70%, transparent);
-  --paneVeilShadeEdge: color-mix(in srgb, var(--panelColor) 90%, transparent);
+  --paneVeilShadeCentre: color-mix(
+    in srgb,
+    var(--groundColor) 70%,
+    transparent
+  );
+  --paneVeilShadeEdge: color-mix(in srgb, var(--groundColor) 90%, transparent);
   --railAttentionTime: 1.4s;
   /* Theme switch transition of colour properties. */
   --themeTransition:
@@ -414,6 +441,14 @@
   /* Chips: status chips, filter tabs. */
   --chipHeight: calc(var(--u) * 11); /* 22 */
   --chipGap: var(--s1);
+  /* A quiet value chip (accession, date) and its glyph. */
+  --chipPaddingX: var(--s2);
+  --chipRadius: var(--radiusSmall);
+  --infoChipGlyph: calc(var(--u) * 6); /* 12 */
+  /* The dashed leader between a label and its value (a form's question and answer), and the
+     same line under the pointer: only denser, never tinted. */
+  --guideColor: var(--lineColor);
+  --guideHoverColor: color-mix(in srgb, var(--lineColor), var(--textColor) 25%);
   /* A chip's text stands this far from its ends (a leading dot or glyph a unit closer). */
   --chipInset: var(--s3); /* 12 */
   --chipDotSize: 6px;
@@ -433,10 +468,19 @@
   --caseHoverColor: color-mix(in srgb, var(--hoverColor) 45%, var(--cardColor));
   /* The outline around the open case and its sheet together: an accent hairline and a soft glow,
      both outside the plate, so they take no room. */
+  --openCaseLineColor: color-mix(
+    in srgb,
+    var(--accentSoftColor) 24%,
+    transparent
+  );
   --openCaseOutline:
-    0 0 0 1px color-mix(in srgb, var(--accentSoftColor) 24%, transparent),
+    0 0 0 1px var(--openCaseLineColor),
     0 0 12px color-mix(in srgb, var(--accentSoftColor) 10%, transparent);
   /* One ladder of stacking layers, every surface ordered by what it is. */
+  /* A guide line drawn while the reader moves something (a pane seam under the pointer, where a
+     dragged image lands): one pixel in the positive green. */
+  --guideLineColor: var(--infoColor);
+  --guideLineWidth: 1px;
   --layerContent: 1;
   --layerDockPane: 1;
   --layerDockSeam: 2;
@@ -570,4 +614,11 @@ textarea,
 :root:has([data-ground="flat"]) {
   --groundStop0: var(--groundColor);
   --groundStop1: var(--groundColor);
+}
+
+/* While a key image is carried (`followKeyImagePointer`) the whole page shows the grabbing hand and
+   selects no text. */
+html[data-moving-block] {
+  cursor: grabbing;
+  user-select: none;
 }

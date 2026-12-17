@@ -31,7 +31,10 @@ export interface UserState {
     role: string | null;
     capabilities: string[];
   };
-  ui: Record<string, never>;
+  ui: {
+    /** Whether the sign-out question is on screen. */
+    signOutAsked: boolean;
+  };
   requests: { getMe: RequestState; deleteSession: RequestState };
   errors: { getMe: RequestError; deleteSession: RequestError };
 }
@@ -39,7 +42,7 @@ export interface UserState {
 /** Initial state. */
 export const USER_INITIAL_STATE: UserState = {
   data: { profile: null, role: null, capabilities: [] },
-  ui: {},
+  ui: { signOutAsked: false },
   requests: { getMe: "idle", deleteSession: "idle" },
   errors: { getMe: null, deleteSession: null },
 };
@@ -65,7 +68,16 @@ export const userSlice = createSlice({
       state.requests.getMe = "failure";
       state.errors.getMe = action.payload;
     },
+    /** Asks the reader to confirm signing out (`modules/user/signout`). */
+    ASK_SIGN_OUT: (state) => {
+      state.ui.signOutAsked = true;
+    },
+    /** The reader backed out of signing out. */
+    SIGN_OUT_DECLINED: (state) => {
+      state.ui.signOutAsked = false;
+    },
     DELETE_SESSION: (state) => {
+      state.ui.signOutAsked = false;
       state.requests.deleteSession = "pending";
       state.errors.deleteSession = null;
     },

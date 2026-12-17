@@ -105,6 +105,16 @@ import type { RootState } from "@/store/state";
 /** A capture request the viewer has not answered within this long fails. */
 export const CAPTURE_TIMEOUT_MS = REPORT_CONFIG.timings.captureTimeoutMs;
 
+/** Strip reason (`strings.yaml` `reasons`) for each viewer capture failure code; others read generic. */
+export const CAPTURE_FAILURE_REASONS: Readonly<Record<string, string>> = {
+  NO_VIEWER: "captureNoViewer",
+  NO_VIEWPORT: "captureNoViewer",
+  NO_IMAGE: "captureNoImage",
+  RENDER_FAILED: "captureRenderFailed",
+  ENCODE_FAILED: "captureRenderFailed",
+  TIMEOUT: "captureTimeout",
+};
+
 /**
  * Compares two documents by content.
  *
@@ -457,6 +467,12 @@ export function* capturedSaga(
       : null);
   if (!caseId || block) {
     if (target.kind === "drop") yield call(forgetDrop, requestId);
+    logger.warn("key image refused", {
+      caseId,
+      requestId,
+      target: target.kind,
+      reason: block ?? "noCase",
+    });
     yield put(
       reportActions.SET_STRIP({
         key: "captureRefused",
@@ -468,15 +484,37 @@ export function* capturedSaga(
   }
   const id = uuidv7();
   yield put(reportActions.KEY_IMAGE_URL_SET({ id, url: image.blobUrl }));
-  const inserted: boolean = yield call(insertKeyImage, {
-    caseId,
-    id,
-    caption: buildCaption(meta),
-    target,
-    requestId,
-  });
+  let inserted = false;
+  try {
+    inserted = yield call(insertKeyImage, {
+      caseId,
+      id,
+      caption: buildCaption(meta),
+      target,
+      requestId,
+    });
+  } catch (error) {
+    logger.error(
+      "key image insert failed",
+      { caseId, requestId, id, target: target.kind },
+      error,
+    );
+  }
   if (!inserted) {
-    yield put(reportActions.SET_STRIP({ key: "captureFailed", tone: "error" }));
+    logger.warn("key image not inserted", {
+      caseId,
+      requestId,
+      id,
+      target: target.kind,
+      reason: "editorUnavailable",
+    });
+    yield put(
+      reportActions.SET_STRIP({
+        key: "captureRefused",
+        tone: "error",
+        params: { reasonKey: "editorUnavailable" },
+      }),
+    );
     return;
   }
   try {
@@ -494,7 +532,7 @@ export function* capturedSaga(
     yield call(appendWrite, yield call(keyImageWrite, row, subject));
     yield put(outboxActions.KICK());
   } catch (error) {
-    logger.error("key image queue failed", { caseId }, error);
+    logger.error("key image queue failed", { caseId, requestId, id }, error);
     yield put(reportActions.SET_STRIP({ key: "uploadFailed", tone: "error" }));
   }
 }
@@ -544,11 +582,25 @@ export function* captureFailedSaga(
     (state: RootState) => state.report.ui.mounted,
   );
   if (!mounted) return;
+  const caseId: string | null = yield select(
+    (state: RootState) => state.case.data.openId,
+  );
+  const reasonKey = CAPTURE_FAILURE_REASONS[action.payload.code];
   logger.warn("key image capture failed", {
+    caseId,
+    requestId: action.payload.requestId,
     code: action.payload.code,
     debug: action.payload.debug,
   });
-  yield put(reportActions.SET_STRIP({ key: "captureFailed", tone: "error" }));
+  yield put(
+    reasonKey
+      ? reportActions.SET_STRIP({
+          key: "captureRefused",
+          tone: "error",
+          params: { reasonKey },
+        })
+      : reportActions.SET_STRIP({ key: "captureFailed", tone: "error" }),
+  );
 }
 
 /**

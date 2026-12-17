@@ -143,6 +143,8 @@ export interface StatsWorkload {
   /** Roll-ups of worked days. */
   rollups: { date: string; casesSigned: number; activeMs: number }[];
   weeks: { key: string; reads: number; activeMs: number }[];
+  /** Cases signed in each local hour, index 0–23. */
+  hours: number[];
 }
 
 /** One stretch of work. */

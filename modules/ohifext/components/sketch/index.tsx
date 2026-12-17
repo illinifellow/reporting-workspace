@@ -2,28 +2,27 @@
  * The viewer pane's loading sketch: the shape of the embedded OHIF viewer, drawn over the pane from
  * the moment it opens until the viewer's first hanging is on screen, then faded out.
  *
- * Element for element it follows the viewer as it lands: the series panel (its tab row, its filter
- * row and one block per study of the pane, each a header and a two-column grid of series cards), the
- * image area divided into the reader's remembered layout, and the collapsed tool rail at the right
- * edge. Filled shapes only (`components/skeleton`), breathing, inert and hidden from assistive
- * technology, while covering the viewer that loads beneath it.
+ * Element for element it follows the viewer as it lands at the pane's width: the toolbar ("Add key
+ * image", the view toggles while a prior can be compared, the configured tools, and the fold mark
+ * taking what the row has no width for), the series panel (its header row and one block per study,
+ * each a header and the series grid at the panel's width; absent while a narrow viewer keeps it
+ * closed), the image area divided into the grid the viewer will hang, and the collapsed right
+ * panel's rail. Filled shapes only (`components/skeleton`), breathing, inert and hidden from
+ * assistive technology, while covering the viewer that loads beneath it.
  */
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Skeleton } from "@/components/skeleton";
 import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import styles from "@/modules/ohifext/components/sketch/index.module.scss";
 
 /**
  * How many series cards each study is sketched with. The case carries no series count before the
- * viewer reads the study; four fill two rows of the panel's two-column grid.
+ * viewer reads the study; four fill two rows of the series grid at the panel's opening width.
  */
 export const SERIES_SKETCH_COUNT = 4;
 
-/**
- * The viewer toolbar's icon buttons after its "Add key image" text button, as the groups it draws
- * them in (the measure tool with its menu caret, the tools, the overflow caret).
- */
-export const TOOLBAR_SKETCH_GROUPS: readonly number[] = [1, 9, 1];
+/** The view toggles the toolbar adds after "Add key image" while a prior can be compared. */
+export const VIEW_TOGGLE_COUNT = Object.keys(OHIFEXT_CONFIG.viewTools).length;
 
 /** Inputs of {@link sketchShapeOf}. */
 export interface ViewerSketchInput {
@@ -80,8 +79,10 @@ export const sketchShapeOf = ({
 export interface ViewerSketchProps extends ViewerSketchInput {
   /** Whether the viewer beneath is ready: the sketch fades out and stops taking presses. */
   revealed: boolean;
-  /** Whether the viewer's series panel is closed (a narrow viewer): drawn as its slim strip. */
+  /** Whether the viewer's series panel is closed (a narrow viewer): nothing is drawn for it. */
   panelClosed?: boolean;
+  /** Whether a prior can be compared: the view toggles stand after "Add key image". */
+  comparable?: boolean;
   /** Extra class from the host, for its layout. */
   className?: string;
 }
@@ -94,13 +95,19 @@ export interface ViewerSketchProps extends ViewerSketchInput {
 const SeriesSketch = () => (
   <span className={styles.card}>
     <Skeleton shape={"plate"} className={styles.preview} />
-    <Skeleton shape={"bar"} width={"70%"} />
-    <Skeleton shape={"bar"} width={"40%"} />
+    <span className={styles.label}>
+      <Skeleton shape={"bar"} width={"70%"} />
+    </span>
+    <span className={styles.label}>
+      <Skeleton shape={"bar"} width={"40%"} />
+    </span>
   </span>
 );
 
 /**
- * One study of the panel: its header (date, description, modality) and its series grid.
+ * One study of the panel: its header (tag, accession and date; description) and its series grid.
+ * With a tag (two or more studies) the panel's opening width has no room for the date beside the
+ * accession, so the date bar takes a line of its own at the trailing end, as the viewer wraps it.
  *
  * @param props.series - Series cards to draw.
  * @returns The study sketch.
@@ -110,9 +117,9 @@ const StudySketch = ({ series }: { series: number }) => (
     <span className={styles.studyHead}>
       <span className={styles.studyLines}>
         <Skeleton shape={"bar"} width={"38%"} />
+        <Skeleton shape={"bar"} width={"34%"} className={styles.date} />
         <Skeleton shape={"bar"} width={"82%"} />
       </span>
-      <Skeleton shape={"chip"} className={styles.modality} />
     </span>
     <span className={styles.cards}>
       {Array.from({ length: series }, (_unused, index) => (
@@ -134,9 +141,44 @@ export const ViewerSketch = ({
   columns,
   revealed,
   panelClosed = false,
+  comparable = false,
   className,
 }: ViewerSketchProps) => {
   const shape = sketchShapeOf({ studies, rows, columns });
+  const tools = [
+    ...Array.from(
+      { length: comparable ? VIEW_TOGGLE_COUNT : 0 },
+      () => "icon" as const,
+    ),
+    ...OHIFEXT_CONFIG.sketch.tools,
+  ];
+  // THE ROW FOLDS WHERE THE VIEWER'S DOES. The viewer's toolbar keeps every button whole and moves
+  // the ones its row has no width for into a three-dot menu at the trailing end; the sketch measures
+  // its own row (whose shapes are the buttons' sizes) against the same width and folds alike.
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [folded, setFolded] = useState(false);
+  useLayoutEffect(() => {
+    const toolbar = toolbarRef.current;
+    const row = toolbar?.firstElementChild;
+    if (!toolbar || !(row instanceof HTMLElement)) return;
+    const measure = () => {
+      const toolbarStyle = getComputedStyle(toolbar);
+      const room =
+        toolbar.clientWidth -
+        parseFloat(toolbarStyle.paddingLeft) -
+        parseFloat(toolbarStyle.paddingRight);
+      const items = [...row.children] as HTMLElement[];
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const needed =
+        items.reduce((sum, item) => sum + item.offsetWidth, 0) +
+        gap * Math.max(0, items.length - 1);
+      setFolded(needed > room);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  }, [tools.length]);
   return (
     <div
       className={[styles.sketch, className].filter(Boolean).join(" ")}
@@ -144,37 +186,49 @@ export const ViewerSketch = ({
       data-viewer-sketch={""}
       data-revealed={revealed ? "" : undefined}
       data-panel-closed={panelClosed ? "" : undefined}
+      data-folded={folded ? "" : undefined}
     >
-      <div className={styles.toolbar}>
-        <span className={styles.textButton}>
-          <Skeleton shape={"square"} className={styles.textGlyph} />
-          <Skeleton shape={"label"} className={styles.textLabel} />
-        </span>
-        {TOOLBAR_SKETCH_GROUPS.map((count, group) => (
-          <span key={group} className={styles.toolbarGroup}>
-            {Array.from({ length: count }, (_unused, index) => (
-              <Skeleton key={index} shape={"square"} />
-            ))}
+      <div ref={toolbarRef} className={styles.toolbar}>
+        <span className={styles.row}>
+          <span className={styles.textButton}>
+            <Skeleton shape={"square"} className={styles.textGlyph} />
+            <Skeleton shape={"label"} className={styles.textLabel} />
           </span>
-        ))}
+          {tools.map((tool, index) =>
+            tool === "menu" ? (
+              <span key={index} className={styles.menuTool}>
+                <Skeleton shape={"square"} />
+                <span className={styles.caret}>
+                  <Skeleton shape={"bar"} className={styles.divider} />
+                  <Skeleton shape={"bar"} className={styles.chevron} />
+                </span>
+              </span>
+            ) : (
+              <Skeleton key={index} shape={"square"} />
+            ),
+          )}
+        </span>
+        <Skeleton shape={"square"} className={styles.fold} />
       </div>
       <div className={styles.body}>
-        <div className={styles.panel}>
-          <span className={styles.tabs}>
-            <Skeleton shape={"bar"} width={"5rem"} />
-            <Skeleton shape={"chip"} className={styles.glyph} />
-          </span>
-          <span className={styles.filters}>
-            <Skeleton shape={"chip"} className={styles.glyph} />
-            <Skeleton shape={"chip"} className={styles.glyph} />
-            <Skeleton shape={"chip"} className={styles.glyph} />
-          </span>
-          <span className={styles.studies}>
-            {shape.studies.map((series, index) => (
-              <StudySketch key={index} series={series} />
-            ))}
-          </span>
-        </div>
+        {!panelClosed && (
+          <div
+            className={styles.panel}
+            data-timeline={shape.studies.length > 1 ? "" : undefined}
+          >
+            <span className={styles.header}>
+              <Skeleton shape={"chip"} className={styles.glyph} />
+              <Skeleton shape={"chip"} className={styles.glyph} />
+              <Skeleton shape={"chip"} className={styles.glyph} />
+              <Skeleton shape={"chip"} className={styles.glyph} />
+            </span>
+            <span className={styles.studies}>
+              {shape.studies.map((series, index) => (
+                <StudySketch key={index} series={series} />
+              ))}
+            </span>
+          </div>
+        )}
         <div
           className={styles.grid}
           style={

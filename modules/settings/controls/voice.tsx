@@ -1,17 +1,14 @@
 /**
  * Voice controls: the microphone (the browser's audio inputs), its test (a live level and a test
- * recording played back), the mode speech starts in, the push-to-talk key, the end-of-speech pause
- * and how speech is recognised.
+ * recording played back), the mode speech starts in, the end-of-speech pause and the language
+ * speech is recognised in.
  */
-import { KeyCaps } from "@/components/keycaps";
-import FilterChips from "@/components/filterchips";
+import Radios from "@/components/radios";
 import { Select } from "@/components/select";
-import { formatUiString, ValueText, useStrings } from "@/modules/i18n";
+import { formatUiString, useStrings } from "@/modules/i18n";
 import type { SettingsControlProps } from "@/modules/settings/controls/types";
 import { resolveSettingsStrings } from "@/modules/settings/strings";
 import { usePreference } from "@/modules/settings/usePreference";
-import { SHORTCUTS_CONFIG } from "@/modules/shortcuts/config";
-import styles from "@/modules/settings/index.module.scss";
 import { MicTest } from "@/modules/voice";
 import { useMicrophones } from "@/modules/voice/components/mictest";
 import { VOICE_CONFIG, VOICE_MODES } from "@/modules/voice/config";
@@ -54,47 +51,66 @@ export const VoiceModeControl = () => {
   const strings = useStrings(resolveSettingsStrings).voice;
   const [mode, setMode] = usePreference("voice", "mode");
   return (
-    <FilterChips
-      chips={VOICE_MODES.map((each) => ({
-        key: each,
-        text: strings.modes[each],
-        tone: "neutral",
-        count: null,
-      }))}
-      selectedKeys={[mode]}
-      onPick={(picked) => setMode(picked as (typeof VOICE_MODES)[number])}
+    <Radios
+      options={Object.fromEntries(
+        VOICE_MODES.map((each) => [each, { label: strings.modes[each] }]),
+      )}
+      value={mode}
+      onChange={(picked) =>
+        picked && setMode(picked as (typeof VOICE_MODES)[number])
+      }
     />
   );
 };
 
-/** @returns The push-to-talk key: the leader key, held. */
-export const PushToTalkControl = () => (
-  <KeyCaps keys={[SHORTCUTS_CONFIG.leader.label]} />
-);
-
-/** @returns The end-of-speech pause, its number in the value face. */
-export const SpeechPauseControl = () => {
+/**
+ * @param props - The row's label and description id.
+ * @returns The end-of-speech pause picker: the configured pauses, in seconds.
+ */
+export const SpeechPauseControl = ({
+  label,
+  describedById,
+}: SettingsControlProps) => {
   const strings = useStrings(resolveSettingsStrings).voice;
+  const [pauseMs, setPauseMs] = usePreference("voice", "pauseMs");
   return (
-    <span className={styles.readout}>
-      <ValueText
-        template={strings.pauseValue}
-        values={{ seconds: VOICE_CONFIG.endOfSpeech.pauseMs / 1000 }}
-      />
-    </span>
+    <Select
+      value={String(pauseMs)}
+      options={VOICE_CONFIG.endOfSpeech.pausesMs.map((each) => ({
+        value: String(each),
+        label: formatUiString(strings.pauseValue, { seconds: each / 1000 }),
+      }))}
+      label={label}
+      describedById={describedById}
+      onChange={(picked) => setPauseMs(Number(picked))}
+    />
   );
 };
 
-/** @returns How speech is recognised, or that this browser cannot. */
-export const VoiceProviderControl = () => {
+/**
+ * @param props - The row's label and description id.
+ * @returns The recognition language picker; inert, saying why, where the browser cannot
+ *   recognise speech.
+ */
+export const VoiceLanguageControl = ({
+  label,
+  describedById,
+}: SettingsControlProps) => {
   const strings = useStrings(resolveSettingsStrings).voice;
+  const [language, setLanguage] = usePreference("voice", "language");
+  const available = recognitionEngine().isAvailable();
   return (
-    <span className={styles.readout}>
-      {recognitionEngine().isAvailable()
-        ? formatUiString(strings.providerValue, {
-            language: VOICE_CONFIG.recognition.language,
-          })
-        : strings.unsupported}
-    </span>
+    <Select
+      value={language}
+      options={VOICE_CONFIG.recognition.languages.map((each) => ({
+        value: each,
+        label: strings.languages[each] ?? each,
+      }))}
+      label={label}
+      describedById={describedById}
+      disabled={!available}
+      title={available ? undefined : strings.unsupported}
+      onChange={setLanguage}
+    />
   );
 };

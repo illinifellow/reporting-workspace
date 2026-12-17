@@ -29,12 +29,15 @@
     font-size: var(--textBody);
   }
 
+  // A bubble's corner stamp (kind and time): quieter than the muted text, and tucked toward the
+  // bubble's bottom-right corner by half the bubble's inset.
   .meta {
     display: flex;
     justify-content: flex-end;
     gap: var(--s2);
-    margin: 0;
+    margin: 0 calc(var(--s3) / -2) calc(var(--s2) / -2) 0;
     color: var(--mutedTextColor);
+    opacity: var(--opacityQuiet);
     font-size: var(--textMeta);
     text-transform: uppercase;
   }
@@ -127,6 +130,12 @@
     p {
       margin: 0;
     }
+
+    // The cross sits on the first text line's optical centre, not on its top: offset by half the
+    // difference between that line and the glyph.
+    .stateIcon {
+      margin-top: calc((1lh - var(--iconSize)) / 2);
+    }
   }
 
   .missedText {
@@ -149,6 +158,10 @@
     border: 1px solid var(--lineColor);
     border-radius: var(--radiusRound);
     color: var(--textColor);
+    font-family: var(--chipFont);
+    font-size: var(--textChip);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
   }
 
   .step[data-state="cancelled"] .label {
@@ -188,9 +201,11 @@
     }
   }
 
+  // The label column is as wide as the longest label, shared by every row through subgrid.
   .details {
     display: grid;
-    gap: var(--s1);
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--s1) var(--s2);
     margin: 0;
     padding: 0 var(--s2) 0 calc(var(--iconSize) * 2 + var(--s2) * 2);
     font-size: var(--textMeta);
@@ -198,8 +213,8 @@
 
   .detail {
     display: grid;
-    grid-template-columns: calc(var(--u) * 22) 1fr;
-    gap: var(--s2);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
 
     dt {
       color: var(--mutedTextColor);
@@ -246,7 +261,7 @@
   .hint {
     margin: 0;
     color: var(--mutedTextColor);
-    font-size: var(--textMeta);
+    font-size: var(--textCaption);
   }
 
   .reason {
@@ -272,8 +287,10 @@
     /* The button's own font gives way to the page's; the mono face stays, so the narrow
        word spacing of `.mono` keeps its spaces. */
     font: inherit;
-    font-family: var(--monoFont);
-    font-size: var(--textMeta);
+    font-family: var(--chipFont);
+    font-size: var(--textChip);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
     cursor: pointer;
 
     &:hover {

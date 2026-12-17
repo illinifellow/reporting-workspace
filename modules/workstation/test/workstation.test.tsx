@@ -9,7 +9,10 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { Rail } from "@/modules/workstation/components/rail";
 import { outboxActions } from "@/modules/outbox/reducer";
 import type { OutboxItem } from "@/modules/outbox/journal";
-import { selectSyncMark } from "@/modules/workstation/selectors";
+import {
+  selectSyncMark,
+  selectSyncStatus,
+} from "@/modules/workstation/selectors";
 import { PANE_IDS } from "@/modules/workstation/panes";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { parseSavedShell } from "@/modules/workstation/sagas";
@@ -194,6 +197,29 @@ describe("sync mark", () => {
     expect(selectSyncMark(store.getState())).toBe("failed");
     store.dispatch(outboxActions.LOADED([item("failed"), item("sending")]));
     expect(selectSyncMark(store.getState())).toBe("sending");
+  });
+
+  /* Pins the status mark each journal state draws: a still positive dot when all is saved, a
+     breathing one while work waits, the turning ring while it goes, danger on a refusal, warning
+     offline. Breaks if the rail would show a calm dot over unsent work or green over trouble. */
+  it("maps every journal state to the status mark the Sync item shows", () => {
+    const store = createStore();
+    const mark = () => selectSyncStatus(store.getState()).mark;
+    expect(selectSyncStatus(store.getState())).toEqual({
+      word: "saved",
+      mark: "ok",
+    });
+    store.dispatch(outboxActions.LOADED([item("waiting")]));
+    expect(mark()).toBe("pending");
+    store.dispatch(outboxActions.LOADED([item("sending")]));
+    expect(mark()).toBe("busy");
+    store.dispatch(outboxActions.LOADED([item("failed")]));
+    expect(mark()).toBe("error");
+    store.dispatch(outboxActions.LOADED([]));
+    store.dispatch(outboxActions.CONNECTION_CHANGED("offline"));
+    expect(mark()).toBe("offline");
+    store.dispatch(outboxActions.CONNECTION_CHANGED("online"));
+    expect(mark()).toBe("ok");
   });
 });
 

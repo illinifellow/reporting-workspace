@@ -22,9 +22,13 @@ en:
   weight: "{value} kg"
   notAvailable: "N/A"
   noHistory: No clinical history came with this case.
+  # The role of a study in the studies section: the case's own study, or an earlier one.
   target: Target
   prior: Prior
+  # The label of a study's DICOM UID.
+  studyUid: Study UID
   copy: "Copy {value}"
+  copied: Copied
   copyFailed: We couldn't copy that to your clipboard. Click into this window and try again.
   failed: We couldn't load the patient's details.
   retry: Try again

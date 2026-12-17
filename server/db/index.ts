@@ -47,6 +47,62 @@ const isEmptyDatabase = async (
 };
 
 /**
+ * Folds the voice sessions of one user and case (or of no case) into one, so the data meets the
+ * one-session-per-case key: the newest session of each group keeps every phrase of the group,
+ * renumbered in the order they were said, spans the group's whole time and the others go. Does
+ * nothing on a database without voice sessions or with one session per case already.
+ *
+ * @param database - An open database.
+ */
+const foldVoiceSessions = async (
+  database: PgDatabase<PgQueryResultHKT>,
+): Promise<void> => {
+  const exists = (await database.execute(
+    sql`select to_regclass('public.voice_sessions') is not null as present`,
+  )) as unknown as { rows: { present: boolean }[] };
+  if (!exists.rows[0]?.present) return;
+  await database.transaction(async (transaction) => {
+    await transaction.execute(sql`
+      create temporary table voice_fold on commit drop as
+      select id, keep from (
+        select id, first_value(id) over (
+          partition by user_id, case_id order by started_at desc, id desc
+        ) as keep, count(*) over (partition by user_id, case_id) as members
+        from voice_sessions
+      ) grouped where members > 1`);
+    // Negative numbers first, so no new seq meets an old one of the same session.
+    await transaction.execute(sql`
+      update voice_utterances set session_id = numbered.keep, seq = -1 - numbered.position
+      from (
+        select utterance.id, fold.keep, row_number() over (
+          partition by fold.keep order by session.started_at, utterance.seq
+        ) - 1 as position
+        from voice_utterances utterance
+        join voice_fold fold on fold.id = utterance.session_id
+        join voice_sessions session on session.id = utterance.session_id
+      ) numbered
+      where voice_utterances.id = numbered.id`);
+    await transaction.execute(
+      sql`update voice_utterances set seq = -1 - seq where seq < 0`,
+    );
+    await transaction.execute(sql`
+      update voice_sessions set started_at = span.started_at, ended_at = span.ended_at
+      from (
+        select fold.keep, min(session.started_at) as started_at, max(session.ended_at) as ended_at
+        from voice_fold fold join voice_sessions session on session.id = fold.id
+        group by fold.keep
+      ) span
+      where voice_sessions.id = span.keep`);
+    const removed = (await transaction.execute(sql`
+      delete from voice_sessions where id in (
+        select id from voice_fold where id <> keep
+      ) returning id`)) as unknown as { rows: unknown[] };
+    if (removed.rows.length)
+      logger.info("voice sessions folded", { removed: removed.rows.length });
+  });
+};
+
+/**
  * Brings the tables of `database` in line with `schema.ts`, the way `database.schemaApply` says,
  * then makes sure the single `meta` row exists.
  *
@@ -70,9 +126,10 @@ export const applySchema = async (
   database: PgDatabase<PgQueryResultHKT>,
   runMigrations: (config: { migrationsFolder: string }) => Promise<void>,
 ): Promise<void> => {
-  if (SERVER_CONFIG.database.schemaApply === "migrate")
+  if (SERVER_CONFIG.database.schemaApply === "migrate") {
+    await foldVoiceSessions(database);
     await runMigrations({ migrationsFolder: MIGRATIONS_FOLDER });
-  else {
+  } else {
     const { generateDrizzleJson, generateMigration } =
       await import("drizzle-kit/api");
     await database.execute(sql`create schema if not exists drizzle`);
@@ -92,6 +149,7 @@ export const applySchema = async (
       : generateDrizzleJson({});
     const current = generateDrizzleJson(schema, previous.id);
     const statements = await generateMigration(previous, current);
+    if (statements.length) await foldVoiceSessions(database);
     if (statements.length > 0 || !row) {
       await database.transaction(async (transaction) => {
         for (const statement of statements)

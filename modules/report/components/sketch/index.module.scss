@@ -6,27 +6,20 @@
   flex: 1;
   min-height: 0;
 
+  /* The folding bar arranges and folds the squares as it does the real toolbar's buttons. */
   .toolbar {
-    display: flex;
-    align-items: center;
-    gap: var(--iconButtonGap);
     padding: 0 var(--iconRowInset) var(--s2);
-  }
 
-  .group {
-    display: flex;
-    gap: var(--iconButtonGap);
+    /* A divider's place: groups stand apart by its width; the skeleton draws no line. */
+    .divider {
+      width: 1px;
+      margin: 0 var(--s1);
 
-    &[data-pinned] {
-      margin-inline-start: auto;
+      /* The row's first group needs no rule before it. */
+      &:first-child {
+        display: none;
+      }
     }
-  }
-
-  /* A divider's place: groups stand apart by its width; the skeleton draws no line. */
-  .divider {
-    flex: none;
-    width: 1px;
-    margin: 0 var(--s1);
   }
 
   .text {
@@ -65,20 +58,10 @@
     gap: var(--iconButtonGap);
   }
 
-  /* The compact Sign button: its glyph and a label bar, one glyph tall, inside its padding. */
+  /* The Sign button as the one plate it is: its compact height, its width, the control radius. */
   .sign {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    height: var(--controlHeightCompact);
-    padding: 0 var(--s3);
-
-    .signLabel {
-      --skeletonWidth: calc(var(--u) * 13);
-    }
-
-    .signGlyph {
-      --skeletonWidth: var(--iconButtonGlyph);
-    }
+    --skeletonWidth: calc(var(--u) * 40);
+    --skeletonHeight: var(--controlHeightCompact);
+    border-radius: var(--radiusControl);
   }
 }

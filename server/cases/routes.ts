@@ -58,8 +58,11 @@ const STATS_SCHEMA = z
   .object({
     words: z.number().int(),
     charsDelta: z.number().int(),
+    charsAdded: z.number().int().optional(),
+    charsRemoved: z.number().int().optional(),
     wordsAdded: z.number().int().optional(),
     wordsRemoved: z.number().int().optional(),
+    excerpt: z.string().optional(),
     keyImagesAdded: z.number().int(),
     keyImagesRemoved: z.number().int(),
   })

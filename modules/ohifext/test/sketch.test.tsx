@@ -4,13 +4,14 @@
 /**
  * The viewer pane's loading sketch: its shape follows the studies the pane will list and the
  * reader's remembered layout, and it stays inert. Breaks if the sketch promises a grid or a study
- * count the viewer will not open with (the viewer would visibly re-split as it lands), draws a full
- * series panel where a narrow viewer shows only its strip, or if a shape becomes announceable or
- * interactive.
+ * count the viewer will not open with (the viewer would visibly re-split as it lands), draws a
+ * series panel a narrow viewer keeps closed, a timeline the viewer does not draw, toolbar buttons the
+ * viewer does not show, or if a shape becomes announceable or interactive.
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   SERIES_SKETCH_COUNT,
+  VIEW_TOGGLE_COUNT,
   sketchShapeOf,
   ViewerSketch,
 } from "@/modules/ohifext/components/sketch";
@@ -47,10 +48,10 @@ describe("viewer sketch", () => {
     expect(revealed).toContain('data-revealed=""');
   });
 
-  it("marks a closed series panel, so a narrow viewer's sketch draws only the strip", () => {
+  it("draws no series panel while a narrow viewer keeps it closed", () => {
     const narrow = renderToStaticMarkup(
       <ViewerSketch
-        studies={1}
+        studies={2}
         rows={1}
         columns={1}
         revealed={false}
@@ -58,10 +59,34 @@ describe("viewer sketch", () => {
       />,
     );
     expect(narrow).toContain('data-panel-closed=""');
-    expect(
+    expect(narrow.match(/class="[^"]*\bstudy\b/g)).toBeNull();
+  });
+
+  it("draws the timeline only for two or more studies", () => {
+    const render = (studies: number) =>
       renderToStaticMarkup(
-        <ViewerSketch studies={1} rows={1} columns={1} revealed={false} />,
-      ),
-    ).not.toContain("data-panel-closed");
+        <ViewerSketch
+          studies={studies}
+          rows={1}
+          columns={1}
+          revealed={false}
+        />,
+      );
+    expect(render(2)).toContain('data-timeline=""');
+    expect(render(1)).not.toContain("data-timeline");
+  });
+
+  it("adds the view toggles to the toolbar only while a prior can be compared", () => {
+    const squares = (comparable: boolean) =>
+      renderToStaticMarkup(
+        <ViewerSketch
+          studies={2}
+          rows={1}
+          columns={1}
+          revealed={false}
+          comparable={comparable}
+        />,
+      ).match(/data-skeleton="square"/g)?.length ?? 0;
+    expect(squares(true) - squares(false)).toBe(VIEW_TOGGLE_COUNT);
   });
 });

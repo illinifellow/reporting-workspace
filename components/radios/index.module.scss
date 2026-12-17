@@ -1,0 +1,91 @@
+/**
+ * radios: one pill per option. At rest a well with a hairline edge in the secondary ink; hover
+ * raises the edge to the accent and the ink to full; the chosen pill fills with the pressed role. A
+ * highlighted (reference) value keeps a dashed edge in the accent until it is also chosen; an
+ * option with its own colour fills with it when chosen.
+ */
+.radios {
+  --radioHighlightColor: var(--accentColor);
+  --radioActiveHighlightBgColor: var(--accentColor);
+  --radioActiveHighlightTextColor: var(--panelColor);
+  --radioActiveBgColor: var(--textColor);
+  --radioActiveTextColor: var(--panelColor);
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: var(--controlHeightCompact);
+  padding: 0.2rem var(--s3);
+  margin: 0.1rem;
+  border-radius: var(--radiusSmall);
+  border: 0.0625rem solid var(--lineColor);
+  background: var(--fieldColor);
+  color: var(--secondaryTextColor);
+  font-weight: 500;
+  font-size: var(--textBody);
+  line-height: var(--leadSnug);
+  text-align: center;
+  opacity: var(--opacityVisible);
+  cursor: pointer;
+  transition:
+    background-color var(--durationFast),
+    border-color var(--durationFast),
+    color var(--durationFast);
+
+  &:hover {
+    border-color: var(--accentColor);
+    color: var(--textColor);
+  }
+
+  &[disabled],
+  &[aria-disabled="true"] {
+    opacity: var(--opacityDimmed);
+    cursor: default;
+  }
+
+  &._highlighted {
+    border-color: var(--radioHighlightColor);
+    color: var(--radioHighlightColor);
+  }
+
+  &._active._highlighted {
+    opacity: var(--opacityVisible);
+    background-color: var(--radioActiveHighlightBgColor);
+    color: var(--radioActiveHighlightTextColor) !important;
+    border-color: var(--radioActiveHighlightBgColor);
+  }
+
+  &._active:not(._highlighted) {
+    opacity: var(--opacityVisible);
+    background-color: var(--radioActiveBgColor);
+    color: var(--radioActiveTextColor);
+    border-color: var(--radioActiveBgColor);
+  }
+
+  // A reference value not chosen: dashed, solid again under the pointer.
+  &._highlighted:not(._active) {
+    border-style: dashed;
+
+    &:hover {
+      border-style: solid;
+    }
+  }
+
+  &._withTextColor:not(._active) {
+    color: var(--optionTextColor);
+  }
+
+  &._withColor {
+    &:hover {
+      border-color: var(--optionColor);
+    }
+
+    &._active {
+      background-color: var(--optionColor);
+      border-color: var(--optionColor);
+      color: var(--accentTextColor) !important;
+    }
+  }
+}

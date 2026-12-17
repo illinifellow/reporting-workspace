@@ -328,12 +328,14 @@ function* mainSaga(channel: WinsyncChannel) {
       yield call(applyRemoteAction, message.action);
     else if (message.kind === "hello") {
       seen.add(message.pane);
+      // A window that says hello shows what this one shows: the open case, or none.
       const openCaseId: string | null = yield select(selectOpenCaseId);
-      if (openCaseId)
-        yield call(channel.post, {
-          kind: "action",
-          action: caseActions.OPENED({ id: openCaseId }),
-        });
+      yield call(channel.post, {
+        kind: "action",
+        action: openCaseId
+          ? caseActions.OPENED({ id: openCaseId })
+          : caseActions.CLOSED(),
+      });
     } else if (message.kind === "return")
       yield put(workstationActions.RETURN_PANE(message.pane));
     else if (message.kind === "bounds" && isWindowBounds(message.bounds)) {

@@ -5,7 +5,7 @@
  * the sort. A `fixed` column (the patient's name, the row's open button) stays on, inert, saying
  * why. The line carries the settings' modified mark while any column differs from its default.
  */
-import { FieldLine } from "@/components/fieldline";
+import { SettingRow } from "@/components/settingRow";
 import { Toggle } from "@/components/toggle";
 import { useStrings } from "@/modules/i18n";
 import type { SettingsControlProps } from "@/modules/settings/controls/types";
@@ -35,9 +35,9 @@ export const ColumnChooser = ({
   const shown = useAppSelector(selectShownColumns);
   const choices = useAppSelector(selectColumnChoices);
   return (
-    <FieldLine
-      name={strings.columnChooser.title}
-      explanation={strings.columnChooser.description}
+    <SettingRow
+      label={strings.columnChooser.title}
+      description={strings.columnChooser.description}
       mark={
         COLUMN_ORDER.some(
           (column) =>
@@ -49,7 +49,7 @@ export const ColumnChooser = ({
           : undefined
       }
       actions={rowActions}
-      under={
+      below={
         <ul className={styles.columns}>
           {COLUMN_ORDER.map((column) => {
             const reason = WORKLIST_COLUMNS[column].fixed
@@ -82,7 +82,7 @@ export const ColumnChooser = ({
       }
     >
       {() => null}
-    </FieldLine>
+    </SettingRow>
   );
 };
 

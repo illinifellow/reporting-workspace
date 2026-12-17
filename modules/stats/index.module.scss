@@ -6,8 +6,8 @@
  */
 .screen {
   /* Chart type sizes: axis numbers and chart labels. */
-  --chartAxisSize: 10px;
-  --chartLabelSize: 11px;
+  --chartAxisSize: var(--textCaption);
+  --chartLabelSize: var(--textCaption);
   /* Chart palette: the theme's data, line, step and series colours (`pages/styles.scss`) and these. */
   --chartCardColor: var(--cardColor);
   --chartGridColor: color-mix(in srgb, var(--textColor) 7%, transparent);
@@ -25,7 +25,7 @@
   grid-template-columns: calc(var(--u) * 100) minmax(0, 1fr);
   gap: var(--paneGap);
   height: 100%;
-  padding: var(--dockGap) var(--dockGap) var(--dockGap)
+  padding: var(--dockGap) var(--dockGap) var(--dockInsetBottom, var(--dockGap))
     var(--dockInsetStart, var(--dockGap));
 
   .sidebar {

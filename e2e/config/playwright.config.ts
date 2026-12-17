@@ -25,6 +25,10 @@ const { timeouts } = E2E_CONFIG;
 /** The specs that show the voice pane and speak into it. */
 const VOICE_SPECS = /voice(control)?\.spec\.ts$/;
 
+/**
+ * The Playwright run: browser settings and base address, then three projects: the parallel specs,
+ * the voice specs one at a time, and the exclusive specs alone after both.
+ */
 export default defineConfig({
   testDir: path.join(__dirname, "..", "specs"),
   outputDir: path.join(RUN_DIR, "artifacts"),

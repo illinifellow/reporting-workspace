@@ -25,6 +25,12 @@
     animation: none;
   }
 
+  /* The plate glides between this sheet and the Voice pane (`modules/voice/glide.ts`): both
+     homes carry one name while that transition runs, and in no other. */
+  :root:active-view-transition-type(voiceglide) & {
+    view-transition-name: voiceplate;
+  }
+
   /* Near-opaque over the viewer, so nothing under it shows through; the glow is the composer's
      own, swelling with the voice. */
   .composer {
@@ -72,8 +78,10 @@
       /* The button's own font gives way to the page's; the mono face stays, so the narrow
          word spacing of `.mono` keeps its spaces. */
       font: inherit;
-      font-family: var(--monoFont);
-      font-size: var(--textMeta);
+      font-family: var(--chipFont);
+      font-size: var(--textChip);
+      letter-spacing: var(--monoTracking);
+      word-spacing: var(--monoWordSpacing);
       cursor: pointer;
 
       &:hover {
@@ -89,7 +97,7 @@
     .questionHint {
       margin: 0;
       color: var(--mutedTextColor);
-      font-size: var(--textMeta);
+      font-size: var(--textCaption);
     }
   }
 }

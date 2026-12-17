@@ -104,12 +104,17 @@ export interface ViewerInstanceHandle {
    */
   run: (action: ViewerAction) => void;
   /**
-   * Closes or opens the series panel (OHIF's left panel), so a narrow viewer keeps its images
-   * instead of a panel at its fixed width.
+   * Closes or opens the series panel (OHIF's left panel) and the measurement panel (its right
+   * one) to their strips, so a narrow viewer keeps its images instead of panels at their fixed
+   * widths.
    *
-   * @param closed - Whether the panel is closed.
+   * @param closed - Whether each panel is closed: `series` the left one, `measurement` the right;
+   *   a panel left out keeps its state.
    */
-  setSeriesPanelClosed: (closed: boolean) => void;
+  setPanelsClosed: (closed: {
+    series?: boolean;
+    measurement?: boolean;
+  }) => void;
   /**
    * Fills the grid as a hanging plan says.
    *

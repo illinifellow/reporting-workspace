@@ -51,9 +51,14 @@ export interface VersionMeta {
   stats: {
     words: number;
     charsDelta: number;
-    /** Words added and removed against the version before (absent on versions saved before these were counted). */
+    /** Characters added and removed against the version before (absent on versions saved before these were counted). */
+    charsAdded?: number;
+    charsRemoved?: number;
+    /** Words added and removed, kept on versions saved before characters were counted. */
     wordsAdded?: number;
     wordsRemoved?: number;
+    /** The changed text, one line, capped ('+new', '−old' or '−old → +new'; absent on older versions). */
+    excerpt?: string;
     keyImagesAdded: number;
     keyImagesRemoved: number;
   };
@@ -90,6 +95,8 @@ export interface ReviewSuggestion {
   quote: string;
   problem: string;
   replacement: string;
+  /** The top-level block of a repeated stray paragraph (the whole block is deleted), or omitted. */
+  blockIndex?: number;
 }
 
 /** What `POST …/report/review` answers. */

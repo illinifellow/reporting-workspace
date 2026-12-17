@@ -1,13 +1,15 @@
 /**
  * Workload: what the days looked like. One row per day with its work stretches on a shared clock
  * (a week full height, a month compact); over six months the calendar of cases per day takes their
- * place. Below, cases and active hours per week.
+ * place. Below, rest and rhythm (longest stretch, long-stretch days, breaks, late evenings), cases
+ * signed by hour of day, then cases and active hours per week.
  */
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { Calendar } from "@/modules/stats/components/calendar";
 import { Card } from "@/modules/stats/components/card";
 import { Columns } from "@/modules/stats/components/columns";
 import { StepScale } from "@/modules/stats/components/legend";
+import { Tiles } from "@/modules/stats/components/tiles";
 import { Timeline } from "@/modules/stats/components/timeline";
 import { STATS_CONFIG } from "@/modules/stats/config";
 import styles from "@/modules/stats/sections/index.module.scss";
@@ -21,7 +23,9 @@ import {
   dayFrame,
   drawnFor,
   formatDuration,
+  hourColumns,
   isoWeekday,
+  restSummary,
   shortDate,
   STEP_COUNT,
   toMinutes,
@@ -200,6 +204,96 @@ export const Workload = () => {
           }}
         />
       ) : null}
+      <Card
+        {...common}
+        title={copy.restTitle}
+        note={formatUiString(copy.restNote, {
+          minutes: STATS_CONFIG.longStretchMinutes,
+        })}
+        view={workload}
+        height={`${HEIGHTS.tiles}px`}
+        isEmpty={(value) => value.days.length === 0}
+        render={(value) => {
+          const rest = restSummary(value.days, value.hours);
+          return (
+            <Tiles
+              tiles={[
+                {
+                  key: "longest",
+                  label: copy.longestStretch,
+                  value: formatDuration(rest.longestMinutes * 60_000),
+                  fill: null,
+                  mark: null,
+                  caption: copy.longestStretchCaption,
+                },
+                {
+                  key: "longDays",
+                  label: copy.longDays,
+                  value: String(rest.longDays),
+                  fill: rest.days ? rest.longDays / rest.days : 0,
+                  mark: null,
+                  caption: valueText(copy.longDaysCaption, {
+                    days: rest.longDays,
+                    total: rest.days,
+                  }),
+                },
+                {
+                  key: "breaks",
+                  label: copy.breaks,
+                  value: String(Math.round(rest.breaks)),
+                  fill: null,
+                  mark: null,
+                  caption: copy.breaksCaption,
+                },
+                {
+                  key: "late",
+                  label: copy.late,
+                  value: `${Math.round(rest.reads ? (100 * rest.lateReads) / rest.reads : 0)}${strings.units.percent}`,
+                  fill: rest.reads ? rest.lateReads / rest.reads : 0,
+                  mark: null,
+                  caption: valueText(copy.lateCaption, {
+                    cases: rest.lateReads,
+                    hour: STATS_CONFIG.lateHour,
+                  }),
+                },
+              ]}
+            />
+          );
+        }}
+      />
+      <Card
+        {...common}
+        title={copy.hoursTitle}
+        note={copy.hoursNote}
+        view={workload}
+        height={`${HEIGHTS.columns}px`}
+        isEmpty={(value) => value.hours.every((count) => count === 0)}
+        render={(value) => {
+          const bars = hourColumns(value.hours);
+          return (
+            <Columns
+              bars={bars}
+              height={HEIGHTS.columns}
+              integer
+              ticksFor={() =>
+                bars.flatMap((bar, index) =>
+                  Number(bar.key) % STATS_CONFIG.hourTickEvery
+                    ? []
+                    : [{ index, label: clockLabel(Number(bar.key) * 60) }],
+                )
+              }
+              describe={(bar) =>
+                formatUiString(copy.hoursTooltip, {
+                  hour: bar.key,
+                  next: Number(bar.key) + 1,
+                  value: bar.value,
+                })
+              }
+              ariaLabel={copy.hoursTitle}
+            />
+          );
+        }}
+      />
       <div className={styles.pair}>
         <Card
           {...common}

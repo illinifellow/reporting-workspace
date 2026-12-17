@@ -15909,6 +15909,78 @@
     "expect": [{ "command": "voice.mode.dictation" }],
   }
 - {
+    "say": "switch voice to control",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.command" }],
+  }
+- {
+    "say": "please switch voice to control",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.command" }],
+  }
+- {
+    "say": "can you switch voice to control for me",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.command" }],
+  }
+- {
+    "say": "control",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.command" }],
+  }
+- {
+    "say": "please control",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.command" }],
+  }
+- {
+    "say": "can you control for me",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.command" }],
+  }
+- {
+    "say": "switch voice to dictate",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.dictation" }],
+  }
+- {
+    "say": "please switch voice to dictate",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.dictation" }],
+  }
+- {
+    "say": "can you switch voice to dictate for me",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.dictation" }],
+  }
+- {
+    "say": "dictate",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.dictation" }],
+  }
+- {
+    "say": "please dictate",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.dictation" }],
+  }
+- {
+    "say": "can you dictate for me",
+    "screen": "case",
+    "category": "paraphrase",
+    "expect": [{ "command": "voice.mode.dictation" }],
+  }
+- {
     "say": "show or hide what you can say",
     "screen": "case",
     "category": "paraphrase",

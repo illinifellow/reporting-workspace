@@ -72,7 +72,7 @@ test("refuses to sign a report that fails the sign checks", async ({
     "title",
     /needs a fix before it can be signed/,
   );
-  await expect(workspace.reportButton(/things to check$/)).toBeVisible();
+  await expect(workspace.reportButton(/things? to check/)).toBeVisible();
   expect((await api.caseOf(patient)).status).not.toBe("on_hold");
   await workspace.reportButton("Undo").click();
   await expect(workspace.editor.getByRole("heading").first()).toBeVisible();

@@ -1,0 +1,22 @@
+/* The voice plate's glide between the floating sheet and the Voice pane
+   (`modules/voice/glide.ts`). The view-transition pseudo-elements hang off the document root, so
+   they live in the global sheet. The plate travels and changes size on the motion tokens; the rest
+   of the window takes no part, its new frame shown at once, so the dock's own pane motion plays
+   under the plate unchanged. */
+:root:active-view-transition-type(voiceglide) {
+  &::view-transition-group(voiceplate),
+  &::view-transition-old(voiceplate),
+  &::view-transition-new(voiceplate) {
+    animation-duration: var(--durationSlow);
+    animation-timing-function: var(--easeStandard);
+  }
+
+  &::view-transition-old(root) {
+    animation: none;
+    opacity: 0;
+  }
+
+  &::view-transition-new(root) {
+    animation: none;
+  }
+}

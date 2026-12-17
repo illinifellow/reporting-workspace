@@ -35,11 +35,17 @@ const selectCaseMap = (state: RootState): WorklistState["data"]["cases"] =>
 const selectLists = (state: RootState): WorklistState["data"]["lists"] =>
   state.worklist.data.lists;
 
-/** @returns Per status, every case of the reader; `null` before the first page. */
+/**
+ * @param state - Root state.
+ * @returns Per status, every case of the reader; `null` before the first page.
+ */
 export const selectUnfilteredTotals = (state: RootState): StatusTotals | null =>
   state.worklist.data.unfilteredTotals;
 
-/** @returns The dataset epoch of the loaded pages, or `null`. */
+/**
+ * @param state - Root state.
+ * @returns The dataset epoch of the loaded pages, or `null`.
+ */
 export const selectWorklistEpoch = (state: RootState): number | null =>
   state.worklist.data.epoch;
 
@@ -48,17 +54,29 @@ export const selectCases = createSelector([selectCaseMap], (cases) =>
   Object.values(cases),
 );
 
-/** @returns The open tab. */
+/**
+ * @param state - Root state.
+ * @returns The open tab.
+ */
 export const selectWorklistTab = (state: RootState) => state.worklist.ui.tab;
 
-/** @returns The search text. */
+/**
+ * @param state - Root state.
+ * @returns The search text.
+ */
 export const selectWorklistQuery = (state: RootState) =>
   state.worklist.ui.query;
 
-/** @returns The sort. */
+/**
+ * @param state - Root state.
+ * @returns The sort.
+ */
 export const selectWorklistSort = (state: RootState) => state.worklist.ui.sort;
 
-/** @returns The columns the reader turned on or off (absent ones follow the config). */
+/**
+ * @param state - Root state.
+ * @returns The columns the reader turned on or off (absent ones follow the config).
+ */
 export const selectColumnChoices = (state: RootState) =>
   state.worklist.ui.columns;
 
@@ -75,15 +93,24 @@ export const selectShownColumns = createSelector(
     }),
 );
 
-/** @returns The state of the request that reads a list from its start. */
+/**
+ * @param state - Root state.
+ * @returns The state of the request that reads a list from its start.
+ */
 export const selectGetCasesRequest = (state: RootState) =>
   state.worklist.requests.getCases;
 
-/** @returns The state of the request that reads the next batch. */
+/**
+ * @param state - Root state.
+ * @returns The state of the request that reads the next batch.
+ */
 export const selectGetMoreCasesRequest = (state: RootState) =>
   state.worklist.requests.getMoreCases;
 
-/** @returns When a list was last fetched from its start, or `null`. */
+/**
+ * @param state - Root state.
+ * @returns When a list was last fetched from its start, or `null`.
+ */
 export const selectFetchedAt = (state: RootState) =>
   state.worklist.data.fetchedAt;
 
@@ -93,7 +120,10 @@ export const selectCurrentListKey = createSelector(
   (tab, sort, query) => listKey({ tab, sort }, query),
 );
 
-/** The list the view shows now, or `undefined` before its first batch arrives. */
+/**
+ * @param state - Root state.
+ * @returns The list the view shows now, or `undefined` before its first batch arrives.
+ */
 export const selectCurrentList = (state: RootState): WorklistList | undefined =>
   selectLists(state)[selectCurrentListKey(state)];
 
@@ -177,7 +207,10 @@ export const selectPlaceholderCount = createSelector(
   },
 );
 
-/** Whether the current list has more cases than are loaded. */
+/**
+ * @param state - Root state.
+ * @returns Whether the current list has more cases than are loaded.
+ */
 export const selectHasMoreCases = (state: RootState): boolean =>
   Boolean(selectCurrentList(state)?.nextCursor);
 
@@ -203,7 +236,10 @@ export const selectTabCounts = createSelector(
     ) as Record<WorklistTab, number>,
 );
 
-/** Whether the keyboard cursor is outlined: only while the reader moves it with the keyboard. */
+/**
+ * @param state - Root state.
+ * @returns Whether the keyboard cursor is outlined: only while the reader moves it with the keyboard.
+ */
 export const selectWorklistCursorShown = (state: RootState) =>
   state.worklist.ui.cursorShown;
 

@@ -34,6 +34,7 @@ en:
     sync: Sync
     settings: Settings
     listen: Listen for a command
+    listening: Listening — press to stop
     syncStates:
       saved: All your changes are saved
       sending: Sending your changes to the server
@@ -145,5 +146,11 @@ en:
       UNKNOWN_KEY_IMAGE: A key image of the report hasn't reached the server yet. Retry once it has been sent.
       NOT_FOUND: This case is no longer on the server. You can discard this change.
       CASE_FORBIDDEN: This case is now assigned to someone else. You can discard this change.
+  # The veil over the case's panes while the case is being edited in another tab.
+  lock:
+    title: Open in another tab
+    body: This case is being edited in another tab. You can edit it here instead, and the other tab will become read-only.
+    takeOver: Edit here instead
   window:
     returnPane: Return to the workspace
+    noCase: No case is open. Pick one from the worklist to see it here.

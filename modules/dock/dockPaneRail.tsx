@@ -26,7 +26,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import { PaneUnfoldIcon } from "@/modules/dock/foldIcon";
 import { armThresholdDrag } from "@/modules/dock/thresholdGesture";
 import styles from "@/modules/dock/chrome.module.scss";
@@ -101,8 +101,8 @@ export const DockPaneRail = forwardRef(function DockPaneRail(
   // dragged, when no render runs (React 18 passes a ref through `forwardRef`).
   ref: Ref<HTMLDivElement>,
 ) {
-  const railHintHandlers = useDwellHint(railHint);
-  const restoreHintHandlers = useDwellHint(restoreHint);
+  const railHintHandlers = useHoverHint(railHint);
+  const restoreHintHandlers = useHoverHint(restoreHint);
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     if (onDragStart)

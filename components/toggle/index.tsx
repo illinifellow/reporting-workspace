@@ -21,7 +21,7 @@
  */
 import classnames from "classnames";
 import type { ChangeEvent } from "react";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import styles from "@/components/toggle/index.module.scss";
 
 /** Props of {@link Toggle}. */
@@ -68,7 +68,7 @@ export const Toggle = ({
   className,
 }: ToggleProps) => {
   /** Dwell handlers publishing the hint to the status bar; inert without a hint. */
-  const hintHandlers = useDwellHint(hint);
+  const hintHandlers = useHoverHint(hint);
   return (
     <label
       className={classnames(styles.toggle, className, {

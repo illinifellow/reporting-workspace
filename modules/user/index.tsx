@@ -56,7 +56,7 @@ export const UserLine = () => {
       <button
         className={styles.signOut}
         type={"button"}
-        onClick={() => dispatch(userActions.DELETE_SESSION())}
+        onClick={() => dispatch(userActions.ASK_SIGN_OUT())}
       >
         {strings.signOut}
       </button>

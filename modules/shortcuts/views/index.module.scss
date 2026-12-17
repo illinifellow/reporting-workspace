@@ -331,7 +331,7 @@
   }
 
   // One settings grid: no inline padding, so the title starts and the keys end on the lines of
-  // every section's rows (FieldLine); the reset sits in the same fixed actions column, `--s2` after
+  // every section's rows (SettingRow); the reset sits in the same fixed actions column, `--s2` after
   // the values, faint at rest and raised on hover or focus.
   .listRow {
     display: grid;

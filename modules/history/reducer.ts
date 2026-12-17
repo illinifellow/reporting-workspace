@@ -39,8 +39,6 @@ export interface HistoryState {
   ui: {
     /** The version the reader picked (shown once loaded). */
     selectedSeq: number | null;
-    /** Sessions the reader expanded, by their latest seq. */
-    expanded: number[];
     /** The edit held while "continue from this version?" is asked, or `null`. */
     heldEdit: HistoryHeldEdit | null;
   };
@@ -55,7 +53,7 @@ export interface HistoryState {
 /** Initial state. */
 export const HISTORY_INITIAL_STATE: HistoryState = {
   data: { caseId: null, versions: [], nextCursor: null, preview: null },
-  ui: { selectedSeq: null, expanded: [], heldEdit: null },
+  ui: { selectedSeq: null, heldEdit: null },
   requests: { list: "idle", preview: "idle", restore: "idle" },
   errors: { list: null, preview: null, restore: null },
 };
@@ -95,16 +93,8 @@ export const historySlice = createSlice({
       state.requests.list = "failure";
       state.errors.list = action.payload;
     },
-    /** Opens a version in the history view. */
-    /**
-     * Opens a version. `baseSeq` is the version its difference is drawn against: the one before
-     * the row's whole session for a session row, so the marks show what the row's summary counts;
-     * omitted, the version just before it.
-     */
-    SELECT: (
-      state,
-      action: PayloadAction<{ seq: number; baseSeq?: number }>,
-    ) => {
+    /** Opens a version in the history view, its difference drawn against the version before it. */
+    SELECT: (state, action: PayloadAction<{ seq: number }>) => {
       state.ui.selectedSeq = action.payload.seq;
       state.requests.preview = "pending";
     },
@@ -138,11 +128,6 @@ export const historySlice = createSlice({
       state.ui.selectedSeq = null;
       state.data.preview = null;
       state.requests.preview = "idle";
-    },
-    TOGGLE_SESSION: (state, action: PayloadAction<number>) => {
-      state.ui.expanded = state.ui.expanded.includes(action.payload)
-        ? state.ui.expanded.filter((seq) => seq !== action.payload)
-        : [...state.ui.expanded, action.payload];
     },
     /** The reader pressed "Restore this version" (the saga runs it). */
     RESTORE_REQUESTED: () => undefined,

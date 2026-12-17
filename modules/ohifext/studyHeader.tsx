@@ -24,11 +24,11 @@ export interface OhifStudyHeaderProps {
  * Writes an ISO date as the panel shows it.
  *
  * @param isoDate - `YYYY-MM-DD`.
- * @returns E.g. `07/31/2026` (`studyHeaderDate` of `modules/datetime/config.yaml`); the input when
- *   it is not a date.
+ * @returns E.g. `31 Jul 2026` (`studyDate` of `modules/datetime/config.yaml`, as the worklist
+ *   and the patient panel write it); the input when it is not a date.
  */
 export const formatStudyDate = (isoDate: string) =>
-  formatDateTime(isoDate, "studyHeaderDate") || isoDate;
+  formatDateTime(isoDate, "studyDate") || isoDate;
 
 /**
  * @param props - See {@link OhifStudyHeaderProps}.

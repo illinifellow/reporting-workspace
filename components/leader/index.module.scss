@@ -1,0 +1,30 @@
+/* A zero-height box on the row's baseline whose bottom edge is a dashed line; it takes the free
+   space, yields it first, and hides once narrower than 1rem. */
+.leader {
+  position: relative;
+  display: flex;
+  flex: 1 1 var(--s6);
+  align-self: baseline;
+  min-width: 0;
+  height: 0;
+  margin: 0 var(--s2);
+  container-type: inline-size;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-bottom: 0.0625rem dashed var(--guideColor);
+    transition: border-color var(--durationBase) var(--easeStandard);
+  }
+
+  @container (width < 1rem) {
+    &::after {
+      display: none;
+    }
+  }
+}
+
+:global(.leaderRow):hover .leader::after {
+  border-color: var(--guideHoverColor);
+}

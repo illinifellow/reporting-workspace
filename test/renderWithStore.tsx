@@ -5,7 +5,7 @@
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { Provider } from "react-redux";
-import { DwellHintProvider } from "@/components/dwellhint";
+import { HoverHintProvider } from "@/components/hoverHint";
 import { GuardProvider } from "@/modules/guard/context";
 import { LocaleProvider } from "@/modules/i18n";
 import { createStore, type AppStore } from "@/store/configureStore";
@@ -24,7 +24,7 @@ export const renderWithStore = (
     <Provider store={store}>
       <GuardProvider>
         <LocaleProvider>
-          <DwellHintProvider>{element}</DwellHintProvider>
+          <HoverHintProvider>{element}</HoverHintProvider>
         </LocaleProvider>
       </GuardProvider>
     </Provider>,

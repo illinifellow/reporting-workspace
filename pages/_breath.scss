@@ -1,0 +1,26 @@
+/* The listening breath every microphone takes while voice listens (the side bar's and the
+   composer's): a steady rhythm on `--durationBreath`, apart from the voice level — the glyph swells
+   a little and its accent glow widens. Global, so each module names it as `global(listeningBreath)`
+   and no copy exists. */
+@keyframes listeningBreath {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(
+        0 0 3px color-mix(in srgb, var(--accentColor) 70%, transparent)
+      )
+      drop-shadow(
+        0 0 8px color-mix(in srgb, var(--accentColor) 35%, transparent)
+      );
+  }
+
+  50% {
+    transform: scale(1.1);
+    filter: drop-shadow(
+        0 0 5px color-mix(in srgb, var(--accentSoftColor) 95%, transparent)
+      )
+      drop-shadow(
+        0 0 16px color-mix(in srgb, var(--accentColor) 75%, transparent)
+      );
+  }
+}

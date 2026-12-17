@@ -44,6 +44,7 @@ export const OUTBOX_INITIAL_STATE: OutboxState = {
   errors: { drain: null },
 };
 
+/** The `outbox` slice (see the file block for its events). */
 export const outboxSlice = createSlice({
   name: "outbox",
   initialState: OUTBOX_INITIAL_STATE,
@@ -108,4 +109,5 @@ export const outboxSlice = createSlice({
   },
 });
 
+/** Actions of the slice. */
 export const outboxActions = outboxSlice.actions;

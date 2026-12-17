@@ -4,12 +4,12 @@
  * Part of the Jest support layer (`test/`), alongside `test/consoleCapture.ts` and
  * `test/rawStorage.ts`. A hint is not rendered by the control that raises it: the
  * control publishes it and whatever plays the status bar reads it back through
- * {@link useShownDwellHint}. A test therefore has to mount a reader of its own inside
+ * {@link useActiveHoverHint}. A test therefore has to mount a reader of its own inside
  * the provider, and nine suites had each written their own — three shapes, two test
  * ids, two empty-state spellings. This is the one shape.
  */
 
-import { useShownDwellHint } from "@/components/dwellhint";
+import { useActiveHoverHint } from "@/components/hoverHint";
 
 /** Test id the probe stamps, and the handle a suite queries it by. */
 export const ACTIVE_HINT_TESTID = "active-hint";
@@ -20,7 +20,7 @@ export const NO_ACTIVE_HINT = "NONE";
 /**
  * Renders the hint currently raised for the status bar, or {@link NO_ACTIVE_HINT}.
  *
- * Mount it inside the `DwellHintProvider` under test and read it with
+ * Mount it inside the `HoverHintProvider` under test and read it with
  * `screen.getByTestId(ACTIVE_HINT_TESTID)`. It holds no state of its own, so what it
  * shows is exactly what the provider publishes at that render.
  *
@@ -28,6 +28,6 @@ export const NO_ACTIVE_HINT = "NONE";
  */
 export const ActiveHint = () => (
   <span data-testid={ACTIVE_HINT_TESTID}>
-    {useShownDwellHint() ?? NO_ACTIVE_HINT}
+    {useActiveHoverHint() ?? NO_ACTIVE_HINT}
   </span>
 );

@@ -5,7 +5,7 @@
 import { useEffect, type ReactNode } from "react";
 import { LuSquareArrowDownLeft } from "react-icons/lu";
 import Button from "@/components/button";
-import { DwellHintProvider } from "@/components/dwellhint";
+import { HoverHintProvider } from "@/components/hoverHint";
 import { useStrings } from "@/modules/i18n";
 import { settingsActions } from "@/modules/settings/reducer";
 import { shortcutsActions } from "@/modules/shortcuts/reducer";
@@ -44,7 +44,7 @@ export const PaneWindow = ({
     document.title = strings.panes[paneFamily(pane)];
   }, [pane, strings]);
   return (
-    <DwellHintProvider>
+    <HoverHintProvider>
       <div className={styles.window}>
         <section
           className={styles.tile}
@@ -74,7 +74,7 @@ export const PaneWindow = ({
         </section>
       </div>
       <Notices />
-    </DwellHintProvider>
+    </HoverHintProvider>
   );
 };
 

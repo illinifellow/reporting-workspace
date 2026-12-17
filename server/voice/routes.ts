@@ -112,19 +112,20 @@ export const getSessionRoute = defineRoute({
   method: "GET",
   path: "/api/voice/sessions/{id}",
   summary:
-    "A session with a page of utterances (oldest first) and their steps; the next page starts after `cursor` (the previous `nextCursor`).",
+    "A session with its latest utterances (oldest first) and their steps; `before` (the first seq shown) reads the ones said earlier. At most `voice.pageSize` (50) per call.",
   tags: ["voice"],
   access: { kind: "session", capability: "cases.read" },
   rateLimit: { routeClass: "read", by: "user" },
   params: z.object({ id: UUID_SCHEMA }).strict(),
   query: z
     .object({
-      cursor: z.coerce.number().int().min(0).max(2_147_483_647).optional(),
+      before: z.coerce.number().int().min(0).max(2_147_483_647).optional(),
+      limit: z.coerce.number().int().min(1).optional(),
     })
     .strict(),
   responses: {
     200: {
-      description: "The session and one page of its log.",
+      description: "The session and one window of its log.",
       schema: z
         .object({
           session: SESSION,
@@ -142,7 +143,7 @@ export const getSessionRoute = defineRoute({
               })
               .strict(),
           ),
-          nextCursor: z.number().int().nullable(),
+          hasMore: z.boolean(),
         })
         .strict(),
     },
@@ -158,7 +159,8 @@ export const getSessionRoute = defineRoute({
       database,
       session.userId,
       params.id,
-      query.cursor,
+      query.before,
+      query.limit,
     ),
   }),
 });

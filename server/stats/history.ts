@@ -18,7 +18,11 @@
  *   reader also speeds up; laterality remarks become rarer over the months;
  * - priors are opened less often late in a stretch;
  * - day shapes: two long days a week, a short Friday, a lunch break on full days, later starts in
- *   winter; today starts late and catches up from late morning.
+ *   winter; today starts late and catches up from late morning;
+ * - contrast: every week and every day carry their own load and speed, weekends are mostly off, and
+ *   the half-year holds dated episodes (`planEpisodes`): a slump, an overloaded week with evening
+ *   work, a streak of long stretches with few breaks where pace decays, a month of steady speed-up
+ *   and a few late nights.
  */
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -89,7 +93,53 @@ const hourFactor = (hour: number): number =>
           : 1.08;
 
 /** Chance that a weekday (ISO, 1–7) is worked. */
-const WORK_CHANCE = [0, 0.95, 0.96, 0.95, 0.94, 0.9, 0.14, 0.03];
+const WORK_CHANCE = [0, 0.95, 0.96, 0.95, 0.94, 0.9, 0.07, 0.02];
+
+/** Latest minute of the day a read may open (local). */
+const LAST_MINUTE = 23.75 * 60;
+
+/** Dated stretches of the half-year that differ from the usual, as day offsets from its start. */
+interface Episodes {
+  /** Slower, shorter days. */
+  slump: [number, number];
+  /** Longer days, more stretches, shorter breaks, a worked weekend, evenings. */
+  overload: [number, number];
+  /** One or two very long stretches a day with short breaks; pace decays inside them. */
+  fatigue: [number, number];
+  /** Speed improves steadily from the start to the end of it. */
+  improving: [number, number];
+  /** Days with an evening stretch late into the night. */
+  lateNights: Set<number>;
+}
+
+/**
+ * Places the episodes away from the leave week and the priors block.
+ *
+ * @param days - Length of the history in days.
+ * @param random - Seeded source.
+ * @returns Episode ranges (start inclusive, end exclusive).
+ */
+const planEpisodes = (days: number, random: Random): Episodes => {
+  const at = (from: number, to: number) =>
+    Math.floor(random.between(from, to) * days);
+  const span = (start: number, length: number): [number, number] => [
+    start,
+    start + length,
+  ];
+  const lateNights = new Set<number>();
+  while (lateNights.size < 4) lateNights.add(at(0.05, 0.97));
+  return {
+    slump: span(at(0.12, 0.2), 12),
+    overload: span(at(0.55, 0.6), 7),
+    fatigue: span(at(0.83, 0.86), 8),
+    improving: span(days - 40, 34),
+    lateNights,
+  };
+};
+
+/** Whether an offset falls inside a range. */
+const within = (offset: number, [start, end]: [number, number]) =>
+  offset >= start && offset < end;
 
 /** Kinds of second look a flagged read carries, with their base shares (laterality drifts down). */
 const SECOND_LOOK_SHARES = { reopen: 0.45, refused: 0.3, laterality: 0.2 };
@@ -151,6 +201,9 @@ export const buildDemoHistory = (
   const random = createRandom(`${historySeed}:${today}`);
   const leaveStart = Math.floor(random.between(0.3, 0.5) * historyDays);
   const priorsBlock = Math.floor(random.between(0.62, 0.8) * historyDays);
+  const episodes = planEpisodes(historyDays, random);
+  const weekLoad: number[] = [];
+  const weekSpeed: number[] = [];
   const reads: GeneratedHistory["reads"] = [];
   const days: GeneratedHistory["days"] = [];
   for (let offset = 0; offset <= historyDays; offset += 1) {
@@ -159,14 +212,59 @@ export const buildDemoHistory = (
     const progress = offset / historyDays;
     const weekday = new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
     const onLeave = offset >= leaveStart && offset < leaveStart + 7;
-    const worked = random.next() < WORK_CHANCE[weekday];
+    const week = Math.floor(offset / 7);
+    weekLoad[week] ??= Math.exp(random.normal() * 0.22);
+    weekSpeed[week] ??= Math.exp(random.normal() * 0.08);
+    const slump = within(offset, episodes.slump);
+    const overload = within(offset, episodes.overload);
+    const fatigue = within(offset, episodes.fatigue);
+    const lateNight = episodes.lateNights.has(offset);
+    const improving = within(offset, episodes.improving)
+      ? (offset - episodes.improving[0]) / 34
+      : offset >= episodes.improving[1]
+        ? 1
+        : null;
+    const worked =
+      random.next() < (overload && weekday === 6 ? 0.9 : WORK_CHANCE[weekday]);
     if (!isToday && (onLeave || !worked)) continue;
+    const dayLoad =
+      weekLoad[week] *
+      Math.exp(random.normal() * 0.18) *
+      (slump ? 0.6 : overload ? 1.3 : 1);
+    const daySpeed =
+      weekSpeed[week] *
+      Math.exp(random.normal() * 0.07) *
+      (slump ? 1.22 : overload ? 1.06 : fatigue ? 1.1 : 1) *
+      (improving === null ? 1 : 1.12 - 0.26 * improving);
     const afterLeave = offset >= leaveStart + 7 && offset < leaveStart + 21;
     const cervicalShare =
       progress < 1 / 3 ? 0.2 : progress < 2 / 3 ? 0.4 : 0.25;
     const morePriors = offset >= priorsBlock && offset < priorsBlock + 21;
     const month = Number(date.slice(5, 7));
     const plan = planDay(isToday ? Math.min(weekday, 4) : weekday, random);
+    plan.stretches = plan.stretches.map((length) =>
+      Math.min(240, Math.max(30, length * Math.min(1.5, dayLoad))),
+    );
+    if (overload && plan.full) {
+      plan.stretches.push(random.between(70, 110));
+      plan.breaks.push(random.between(8, 15));
+      plan.breaks = plan.breaks.map((length) => length * 0.6);
+    }
+    if (fatigue && !isToday) {
+      plan.stretches = plan.full
+        ? [random.between(190, 250), random.between(120, 180)]
+        : [random.between(150, 200)];
+      plan.breaks = plan.stretches.map((_, index) =>
+        index ? random.between(5, 12) : 0,
+      );
+    }
+    if ((lateNight || (overload && plan.full)) && !isToday) {
+      plan.stretches.push(random.between(60, 110));
+      plan.breaks.push(0);
+    }
+    const eveningStart = Math.round(
+      (lateNight ? 21 : 19.5) * 60 + random.between(0, 40),
+    );
     let minute = Math.round(
       (weekday >= 6 ? 9.5 * 60 : 8 * 60) +
         random.normal() * 20 +
@@ -195,8 +293,16 @@ export const buildDemoHistory = (
       if (bout > 0) {
         const lunch = !lunchTaken && minute >= 11.75 * 60;
         if (lunch) lunchTaken = true;
+        const evening =
+          bout === plan.stretches.length - 1 &&
+          (lateNight || (overload && plan.full)) &&
+          !isToday;
         const pause = Math.round(
-          lunch ? random.between(35, 60) : plan.breaks[bout],
+          evening
+            ? Math.max(20, eveningStart - minute)
+            : lunch && !fatigue
+              ? random.between(35, 60)
+              : plan.breaks[bout],
         );
         minute += pause;
         day.breakCount += 1;
@@ -205,7 +311,7 @@ export const buildDemoHistory = (
       const boutId = random.uuid();
       const boutStart = minute;
       let position = 0;
-      while (minute - boutStart < boutLength && minute < 22 * 60) {
+      while (minute - boutStart < boutLength && minute < LAST_MINUTE) {
         position += 1;
         const minutesIntoBout = minute - boutStart;
         const hour = Math.floor(minute / 60);
@@ -247,7 +353,9 @@ export const buildDemoHistory = (
           (ageYears >= 75 ? 1.12 : ageYears >= 60 ? 1.05 : 1) *
           (region === "cervical" ? 1.18 - 0.1 * progress : 1) *
           hourFactor(hour) *
-          (1 + 0.003 * minutesIntoBout) *
+          (1 + (fatigue ? 0.006 : 0.003) * minutesIntoBout) *
+          (hour >= 21 ? 1.15 : 1) *
+          daySpeed *
           (afterLeave ? 1.08 : 1) *
           (rush ? 0.93 : 1) *
           (isToday && hour >= 11 ? 0.86 : 1) *

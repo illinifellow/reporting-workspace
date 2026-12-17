@@ -201,3 +201,16 @@ export const readableDescription = (
     .join(" ");
   return lowered.charAt(0).toUpperCase() + lowered.slice(1);
 };
+
+/**
+ * The study line of a case: its region, then its description, joined by a middle dot. The region
+ * is left out when the description already names it, so a reader never reads it twice.
+ *
+ * @param region - The region's label, e.g. `Lumbar`.
+ * @param description - The study description, already readable.
+ * @returns `Lumbar · MRI WO contrast`, or the description alone when it contains the region.
+ */
+export const formatStudyLine = (region: string, description: string): string =>
+  description.toLowerCase().includes(region.toLowerCase())
+    ? description
+    : [region, description].filter(Boolean).join(" · ");

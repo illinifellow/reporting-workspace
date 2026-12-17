@@ -233,22 +233,18 @@ sections:
               control: voiceMode,
             }
           - {
-              kind: readout,
-              label: pushToTalk,
-              description: pushToTalkDescription,
-              control: pushToTalk,
-            }
-          - {
-              kind: readout,
+              kind: action,
+              preference: voice.pauseMs,
               label: pause,
               description: pauseDescription,
               control: speechPause,
             }
           - {
-              kind: readout,
-              label: provider,
-              description: providerDescription,
-              control: voiceProvider,
+              kind: action,
+              preference: voice.language,
+              label: language,
+              description: languageDescription,
+              control: voiceLanguage,
             }
   - id: data
     icon: database
@@ -332,6 +328,10 @@ defaults:
   voice:
     mode: command
     microphone: default
+    # End-of-speech pause, ms: one of the voice config's `endOfSpeech.pausesMs`.
+    pauseMs: 1200
+    # The language speech is recognised in: one of the voice config's `recognition.languages`.
+    language: en-US
 
 # Text sizes of the workstation, px of the base text.
 textSizes: { small: 13, medium: 14, large: 16 }

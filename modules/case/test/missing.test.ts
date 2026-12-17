@@ -47,6 +47,7 @@ const open = async (id: string, server: Server, listed: string[] = []) => {
     {
       dispatch: (action: AnyAction) => dispatched.push(action),
       getState: () => ({
+        case: { data: { openId: null } },
         worklist: {
           data: {
             cases: Object.fromEntries(listed.map((key) => [key, { id: key }])),

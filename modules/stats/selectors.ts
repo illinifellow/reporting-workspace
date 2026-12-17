@@ -4,10 +4,16 @@
 import type { StatsData, StatsKind } from "@/modules/stats/services";
 import type { RootState } from "@/store/state";
 
-/** @returns The open sub-screen. */
+/**
+ * @param state - Root state.
+ * @returns The open sub-screen.
+ */
 export const selectStatsSection = (state: RootState) => state.stats.ui.section;
 
-/** @returns The chosen period. */
+/**
+ * @param state - Root state.
+ * @returns The chosen period.
+ */
 export const selectStatsRange = (state: RootState) => state.stats.ui.range;
 
 /** What a chart shows for one answer: the value read for the wanted key, or why there is none. */

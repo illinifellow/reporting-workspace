@@ -211,6 +211,23 @@ export const highlightBlocks = (
 };
 
 /**
+ * Sets the document the live editor measures its changes against.
+ *
+ * @param caseId - The case the baseline belongs to.
+ * @param baseline - The baseline document.
+ * @returns Whether an editor of that case took it.
+ */
+export const setEditorDiffBaseline = (
+  caseId: string,
+  baseline: DocumentNode,
+): boolean => {
+  if (!current || current.editor.isDestroyed || current.caseId !== caseId)
+    return false;
+  current.editor.commands.setDiffBaseline(baseline);
+  return true;
+};
+
+/**
  * Replaces the whole document (a merge, a version from the server) without announcing a change:
  * the caller already put the new text in the store.
  *
@@ -335,6 +352,30 @@ export const replaceQuote = (
   if (replaced && highlightKind && replacement)
     highlight(highlightKind, range.from, range.from + replacement.length);
   return replaced;
+};
+
+/**
+ * Deletes a top-level block whose whole text is a stray phrase (a review's repeated stray paragraph).
+ *
+ * @param quote - The block's text.
+ * @param blockIndex - Index of the top-level block.
+ * @returns Whether the block was that text and is gone.
+ */
+export const removeStrayBlock = (
+  quote: string,
+  blockIndex: number,
+): boolean => {
+  const editor = editableEditor();
+  if (!editor) return false;
+  const { doc } = editor.state;
+  if (blockIndex >= doc.childCount) return false;
+  const block = doc.child(blockIndex);
+  if (block.textContent.trim() !== quote.trim()) return false;
+  const from = positionOfChild(doc, blockIndex);
+  return editor
+    .chain()
+    .deleteRange({ from, to: from + block.nodeSize })
+    .run();
 };
 
 /**

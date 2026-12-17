@@ -30,5 +30,9 @@ export function* actSaga(
   );
 }
 
-/** The module's watchers. */
+/**
+ * The module's watchers, registered once by the root saga.
+ *
+ * @returns The forked watchers.
+ */
 export const uimapEffects = () => [takeEvery(uimapActions.ACT.type, actSaga)];

@@ -69,6 +69,10 @@ sketchSections: [1, 2, 1, 2, 6, 3]
 # Helper actions of the report's bottom bar, in order (command ids).
 footerHelpers: [report.conclusion, report.review, report.pdf]
 
+# The strip's rows over the footer, top to bottom: the last sits nearest the footer
+# (`modules/report/stripStack.ts`).
+stripOrder: [version, checks, lock, save, capture, notice]
+
 # Timings, ms: how long a passing strip message stays; how long a key image capture may take; how
 # long Sign waits for the text to be saved first, and how often it looks.
 timings:

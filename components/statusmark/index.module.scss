@@ -1,0 +1,113 @@
+/* A dot that grows in, shrinks out and fades between state colours; a halo breathing out of it while
+   something waits or runs; a turning ring around it while work is in flight. Every motion runs on the
+   shared motion tokens; the box keeps its size in every state, so nothing around it moves. */
+.statusmark {
+  --statusMarkColor: transparent;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--statusMarkSize, calc(var(--u) * 3.5));
+  height: var(--statusMarkSize, calc(var(--u) * 3.5));
+  pointer-events: none;
+
+  &[data-state="ok"] {
+    --statusMarkColor: var(--infoColor);
+  }
+
+  &[data-state="pending"],
+  &[data-state="busy"] {
+    --statusMarkColor: var(--accentColor);
+  }
+
+  &[data-state="error"] {
+    --statusMarkColor: var(--errorColor);
+  }
+
+  &[data-state="offline"] {
+    --statusMarkColor: var(--warnColor);
+  }
+
+  /* Leaving: shrinks and fades on the exit motion. */
+  .dot {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radiusRound);
+    background-color: var(--statusMarkColor);
+    opacity: 0;
+    transform: scale(0);
+    transition:
+      opacity var(--motionExit) var(--easeStandard),
+      transform var(--motionExit) var(--easeStandard),
+      background-color var(--durationSlow) var(--easeStandard);
+
+    /* The breathing halo: the dot's colour swelling out and fading, only while something is to do. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background-color: inherit;
+      opacity: 0;
+    }
+  }
+
+  /* Present: grows in on the enter motion with a slight overshoot. */
+  &:not([data-state="none"]) .dot {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity var(--motionEnter) var(--easeStandard),
+      transform var(--durationBase) var(--easeEmphasized),
+      background-color var(--durationSlow) var(--easeStandard);
+  }
+
+  /* While work is in flight the ring carries the motion, so the halo breathes only while it waits. */
+  &[data-state="pending"] .dot::before {
+    animation: statusMarkBreath var(--durationBreath) var(--easeStandard)
+      infinite;
+  }
+
+  /* The turning ring, centred on the dot with a gap around it; scaled down and faded out at rest. */
+  .ring {
+    position: absolute;
+    inset: calc(var(--statusMarkRingGap, calc(var(--u) * 1.5)) * -1);
+    color: var(--statusMarkRingColor, var(--mutedTextColor));
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity var(--motionExit) var(--easeStandard),
+      transform var(--motionExit) var(--easeStandard);
+  }
+
+  &[data-state="busy"] .ring {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity var(--motionEnter) var(--easeStandard),
+      transform var(--durationBase) var(--easeEmphasized);
+  }
+
+  /* A light ring: a hairline stroke in the muted text colour of the theme, concentric with the dot. */
+  .spinner {
+    --spinnerSize: 100%;
+    display: block;
+    border-width: var(--statusMarkRingStroke, 1px);
+    animation-play-state: paused;
+  }
+
+  &[data-state="busy"] .spinner {
+    animation-play-state: running;
+  }
+}
+
+/* Keyframes are top-level by definition. */
+@keyframes statusMarkBreath {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}

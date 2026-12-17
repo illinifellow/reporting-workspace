@@ -3,7 +3,8 @@
  * select-then-delete guard, "Set as caption", where a caret or a drop puts an image, and the
  * Latin-only guard on every transaction. Breaks if deleting text next to an image takes it along,
  * an image moves out of order, a caption is set from the wrong paragraph, a drop lands inside a
- * paragraph, or foreign characters reach the document by any path.
+ * paragraph, a wrapped heading or a list item, a dragged image lands anywhere but a block boundary or
+ * loses its caption, or foreign characters reach the document by any path.
  */
 import { getSchema } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
@@ -11,11 +12,12 @@ import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
 import {
-  blockBoundaryNear,
   captionBlockOf,
+  dropBoundaryAt,
   keyImageIdsOf,
   keyImageInsertPoint,
   moveKeyImage,
+  moveTopBlock,
   selectKeyImageBeforeDeleting,
   setSelectionAsCaption,
 } from "@/modules/report/editor/keyImageRules";
@@ -179,10 +181,54 @@ describe("Set as caption", () => {
 });
 
 describe("where an image lands", () => {
-  it("puts a dropped frame on the nearest block boundary", () => {
+  it("puts a drop before or after the block under the pointer, by its half", () => {
     const state = stateOf(paragraph("Alpha"), paragraph("Beta"));
-    expect(blockBoundaryNear(state.doc, 2)).toBe(0);
-    expect(blockBoundaryNear(state.doc, 6)).toBe(7);
+    expect(dropBoundaryAt(state.doc, 2, false)).toBe(0);
+    expect(dropBoundaryAt(state.doc, 2, true)).toBe(7);
+    expect(dropBoundaryAt(state.doc, 9, false)).toBe(7);
+    expect(dropBoundaryAt(state.doc, state.doc.content.size, false)).toBe(
+      state.doc.content.size,
+    );
+  });
+
+  it("never lands inside a wrapped heading, a paragraph or a list item", () => {
+    const heading = {
+      type: "heading",
+      attrs: { level: 1 },
+      content: [
+        {
+          type: "text",
+          text: "A heading long enough to wrap over two visual lines of the column",
+        },
+      ],
+    };
+    const list = {
+      type: "bulletList",
+      content: [
+        { type: "listItem", content: [paragraph("One"), paragraph("Two")] },
+        { type: "listItem", content: [paragraph("Three")] },
+      ],
+    };
+    const state = stateOf(heading, paragraph("Body text"), list, image("x"));
+    const { doc } = state;
+    const boundaries = new Set([0]);
+    doc.forEach((_node, offset, index) => {
+      boundaries.add(offset + doc.child(index).nodeSize);
+    });
+    for (let pos = 0; pos <= doc.content.size; pos += 1)
+      for (const lowerHalf of [false, true]) {
+        const boundary = dropBoundaryAt(doc, pos, lowerHalf);
+        expect(boundaries.has(boundary)).toBe(true);
+        expect(doc.resolve(boundary).depth).toBe(0);
+      }
+    // Anywhere in the heading's second visual line: before or after the whole heading.
+    expect(dropBoundaryAt(doc, 40, false)).toBe(0);
+    expect(dropBoundaryAt(doc, 40, true)).toBe(doc.child(0).nodeSize);
+    // Between two paragraphs of one list item: around the whole list.
+    const listStart = doc.child(0).nodeSize + doc.child(1).nodeSize;
+    expect(dropBoundaryAt(doc, listStart + 7, true)).toBe(
+      listStart + doc.child(2).nodeSize,
+    );
   });
 
   it("splits a paragraph at a caret in its middle, goes around it at its edges", () => {
@@ -225,5 +271,35 @@ describe("Latin-only guard", () => {
     const typed = state.tr.insertText(" L4–L5 ≤ 3 mm", 5);
     const after = state.apply(typed);
     expect(filterTransactionText([typed], after.doc, after.tr)).toBeNull();
+  });
+});
+
+describe("dragging a key image by its frame", () => {
+  it("moves image and caption as one node to a block boundary and keeps it selected", () => {
+    const state = stateOf(
+      paragraph("A"),
+      image("x", "Disc bulge"),
+      paragraph("B"),
+      paragraph("C"),
+    );
+    const from = startOf(state.doc, 1) - 1;
+    const tr = moveTopBlock(state, from, state.doc.content.size);
+    expect(tr).not.toBeNull();
+    const after = state.apply(tr!);
+    expect(blocks(after)).toEqual(["A", "B", "C", "img:x"]);
+    expect(after.doc.lastChild?.textContent).toBe("Disc bulge");
+    expect(after.selection).toBeInstanceOf(NodeSelection);
+    const back = moveTopBlock(after, after.selection.from, 0);
+    expect(blocks(after.apply(back!))).toEqual(["img:x", "A", "B", "C"]);
+  });
+
+  it("refuses a target inside a block and a drop where the image already is", () => {
+    const state = stateOf(paragraph("Alpha"), image("x"), paragraph("Beta"));
+    const from = state.doc.child(0).nodeSize;
+    expect(moveTopBlock(state, from, 2)).toBeNull();
+    expect(moveTopBlock(state, from, from)).toBeNull();
+    expect(
+      moveTopBlock(state, from, from + state.doc.child(1).nodeSize),
+    ).toBeNull();
   });
 });

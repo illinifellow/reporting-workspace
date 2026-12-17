@@ -1,10 +1,11 @@
 /**
  * @file report/sketch — the report pane while its report loads, drawn as the pane it becomes: the
  * formatting toolbar (one square per configured command, groups split by a rule, the pinned group
- * at the end), the text across the pane's full width in the template's rhythm (a heading bar and
+ * at the end, folding into an overflow mark exactly as the real toolbar folds at the same width),
+ * the text across the pane's full width in the template's rhythm (a heading bar and
  * its lines per section), and the footer (the helpers' squares, the Sign button's shape).
  */
-import { Fragment } from "react";
+import FoldingBar, { type BarControl } from "@/components/foldbar";
 import { Skeleton } from "@/components/skeleton";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { FOOTER_HELPERS } from "@/modules/report/components/footer";
@@ -22,23 +23,28 @@ export interface ReportSketchProps {
  */
 export const ReportSketch = ({ label }: ReportSketchProps) => (
   <div className={styles.sketch} aria-label={label} aria-busy={"true"}>
-    <div className={styles.toolbar}>
-      {REPORT_CONFIG.toolbar.map((group, index) => (
-        <Fragment key={group.commands.join()}>
-          {index > 0 && !group.pinned ? (
-            <span className={styles.divider} />
-          ) : null}
-          <span
-            className={styles.group}
-            data-pinned={group.pinned || undefined}
-          >
-            {group.commands.map((id) => (
-              <Skeleton key={id} shape={"square"} />
-            ))}
-          </span>
-        </Fragment>
-      ))}
-    </div>
+    <FoldingBar
+      className={styles.toolbar}
+      menuLabel={label}
+      menuHint={label}
+      menuMark={<Skeleton shape={"square"} />}
+      controls={REPORT_CONFIG.toolbar.map(
+        ({ commands, foldRank, pinned }): BarControl => {
+          const id = commands.join();
+          const node = (
+            <>
+              {!pinned && <span className={styles.divider} />}
+              {commands.map((command) => (
+                <Skeleton key={command} shape={"square"} />
+              ))}
+            </>
+          );
+          return pinned
+            ? { id, node, pinned }
+            : { id, node, foldRank: foldRank ?? 0, menuEntries: [] };
+        },
+      )}
+    />
     <div className={styles.text}>
       {REPORT_CONFIG.sketchSections.map((lines, section) => (
         <div key={section} className={styles.section}>
@@ -65,10 +71,7 @@ export const ReportFooterSketch = () => (
         <Skeleton key={id} shape={"square"} />
       ))}
     </span>
-    <span className={styles.sign}>
-      <Skeleton shape={"square"} className={styles.signGlyph} />
-      <Skeleton shape={"label"} className={styles.signLabel} />
-    </span>
+    <Skeleton shape={"plate"} className={styles.sign} />
   </div>
 );
 

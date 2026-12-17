@@ -53,7 +53,7 @@ describe("voice log on a session read", () => {
       voiceActions.GET_SESSION_SUCCEEDED({
         session: SESSION,
         utterances: [utterance("older", 0), utterance("live", 1)],
-        nextCursor: null,
+        hasMore: false,
       }),
     );
     const ids = state.data.utterances.map((entry) => entry.id);

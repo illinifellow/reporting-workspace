@@ -155,17 +155,10 @@
       }
     }
 
-    /* A toggle that is on (the microphone listening): a filled accent disc behind the glyph in
-       the on-accent ink, with a soft ring breathing around it while it stays on. */
-    &._on {
-      color: var(--accentTextColor);
-
-      .tile {
-        border-radius: var(--radiusRound);
-        background: var(--accentColor);
-        animation: railListening var(--durationBreath) var(--easeStandard)
-          infinite;
-      }
+    /* A toggle that is on (the microphone listening) shows it by its status mark alone; the glyph
+       stays at full ink. */
+    &._on .icon {
+      opacity: 1;
     }
 
     &._dim .icon {
@@ -202,6 +195,16 @@
     height: var(--railGlyph);
   }
 
+  /* A pane on screen (docked open or in its own window): its item lit in full text colour, so the
+     side bar says at a glance which panes are showing. */
+  .paneRow:is([data-state="open"], [data-state="popped"]) .item {
+    color: var(--textColor);
+
+    .icon {
+      opacity: 1;
+    }
+  }
+
   /* A hidden pane's item is off: its glyph and name faint until it is shown again. */
   .paneRow[data-state="closed"] .item:not(:hover) {
     .icon,
@@ -210,47 +213,12 @@
     }
   }
 
-  /* A status mark on the glyph's top-right (the Sync item, a closed pane asking for attention): a small ring turning while work is in
-     flight, else a dot in the state's colour (green when all is saved). It fades between states. */
+  /* A status mark on the glyph's top-right (the Sync item, a closed pane asking for attention). */
   .mark {
-    --railMarkSize: 7px;
+    --statusMarkSize: 6px;
     position: absolute;
-    top: calc(50% - var(--railGlyph) / 2 - var(--railMarkSize) / 3);
-    left: calc(50% + var(--railGlyph) / 2 - var(--railMarkSize) * 2 / 3);
-    width: var(--railMarkSize);
-    height: var(--railMarkSize);
-    border-radius: var(--radiusRound);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity var(--durationFast) var(--easeStandard),
-      background-color var(--durationFast) var(--easeStandard);
-
-    &[data-mark] {
-      opacity: 1;
-    }
-
-    &[data-mark="positive"] {
-      background: var(--infoColor);
-    }
-
-    &[data-mark="accent"] {
-      background: var(--accentColor);
-    }
-
-    &[data-mark="danger"] {
-      background: var(--errorColor);
-    }
-
-    &[data-mark="muted"] {
-      background: var(--warnColor);
-    }
-
-    &[data-mark="spin"] {
-      border: 1.5px solid var(--accentSoftColor);
-      border-top-color: transparent;
-      animation: railMarkSpin var(--durationSpin) linear infinite;
-    }
+    top: calc(50% - var(--railGlyph) / 2 - var(--statusMarkSize) / 3);
+    left: calc(50% + var(--railGlyph) / 2 - var(--statusMarkSize) * 2 / 3);
   }
 
   .badge {
@@ -263,7 +231,11 @@
     border-radius: var(--radiusRound);
     background: var(--warnColor);
     color: var(--groundColor);
-    font-size: var(--textCaption);
+    font-family: var(--chipFont);
+    font-size: var(--textChip);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
     line-height: 14px;
     text-align: center;
   }
@@ -365,20 +337,4 @@
   }
 }
 
-// Top level: `@keyframes` cannot sit inside a selector.
-@keyframes railMarkSpin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
 // Top level: `@keyframes` cannot sit inside a selector. The listening disc's ring breathes out.
-@keyframes railListening {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accentColor) 45%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accentColor) 0%, transparent);
-  }
-}

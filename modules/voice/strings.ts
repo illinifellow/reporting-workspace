@@ -10,7 +10,7 @@ import rawStrings from "@/modules/voice/strings.yaml";
 /** Voice copy of one locale. */
 export interface VoiceStrings {
   modes: Record<VoiceMode, string>;
-  session: { noCase: string; today: string; pick: string; current: string };
+  session: { general: string };
   composer: {
     idle: string;
     starting: string;
@@ -49,7 +49,8 @@ export interface VoiceStrings {
   summary: string;
   summaryTime: string;
   planning: string;
-  status: { listening: string; steps: string };
+  older: string;
+  status: { listening: string };
   /** Step labels by command id, `default` for the rest, `unknown` for a command without copy. */
   labels: Record<string, string> & { default: string; unknown: string };
   /** Words of argument values in step labels (`report` → "report", `voice` → "Voice pane"). */

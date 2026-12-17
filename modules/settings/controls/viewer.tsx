@@ -7,7 +7,7 @@ import classnames from "classnames";
 import { GridGlyph } from "@/components/gridglyph";
 import { RankList } from "@/components/ranklist";
 import { Select } from "@/components/select";
-import { FieldLine } from "@/components/fieldline";
+import { SettingRow } from "@/components/settingRow";
 import { useStrings } from "@/modules/i18n";
 import {
   SETTINGS_CONFIG,
@@ -93,7 +93,12 @@ export const PriorLayoutControl = () => {
   );
 };
 
-/** @returns The series order row: a ranked list of plane and weighting pairs, and its reset. */
+/**
+ * The series order row: a ranked list of plane and weighting pairs, and its reset.
+ *
+ * @param props - Row decoration from the settings pane ({@link SettingsControlProps}).
+ * @returns The row.
+ */
 export const SeriesOrderControl = ({
   rowMark,
   rowActions,
@@ -117,12 +122,12 @@ export const SeriesOrderControl = ({
       };
     });
   return (
-    <FieldLine
-      name={strings.seriesOrder}
-      explanation={strings.seriesOrderDescription}
+    <SettingRow
+      label={strings.seriesOrder}
+      description={strings.seriesOrderDescription}
       mark={rowMark}
       actions={rowActions}
-      under={
+      below={
         <div className={styles.order}>
           <RankList<SeriesOrderEntry>
             entries={order}
@@ -164,6 +169,6 @@ export const SeriesOrderControl = ({
       }
     >
       {() => null}
-    </FieldLine>
+    </SettingRow>
   );
 };

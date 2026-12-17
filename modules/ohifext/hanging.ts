@@ -72,6 +72,9 @@ export const planHanging = (
   };
 };
 
+/** The grid a comparison opens with when each study has two series to show. */
+export const COMPARISON_GRID = { rows: 2, columns: 2 } as const;
+
 /**
  * Plans a comparison: the target's series in the left column, the prior's in the right, row by
  * row, two rows when each study has two series to show (the first two of the reader's order),
@@ -87,14 +90,14 @@ export const planComparison = (
   prior: readonly ViewerSeries[],
   order: readonly SeriesOrderEntry[],
 ): HangingPlan | null => {
-  const column = { rows: 2, columns: 1 };
+  const column = { rows: COMPARISON_GRID.rows, columns: 1 };
   const left = planHanging(target, column, order).displaySetInstanceUids;
   const right = planHanging(prior, column, order).displaySetInstanceUids;
   const rows = Math.min(left.length, right.length);
   if (!rows) return null;
   return {
     rows,
-    columns: 2,
+    columns: COMPARISON_GRID.columns,
     displaySetInstanceUids: left
       .slice(0, rows)
       .flatMap((uid, row) => [uid, right[row]]),

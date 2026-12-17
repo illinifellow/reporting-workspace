@@ -1,6 +1,6 @@
 /**
- * DataGrid: the root clips sideways; the sheet takes the computed width. The header block sticks
- * to `--datagridStickyTop`, painted with the panel colour, and can reach past the sheet by
+ * DataGrid: the root clips, short of a host-set margin; the sheet takes the computed width. The
+ * header block sticks to `--datagridStickyTop`, painted with the panel colour, and can reach past the sheet by
  * `--datagridStickyReach` and cover `--datagridStickyCover` above itself. A slot stacks its row
  * over the lead and drawer in one grid cell.
  */
@@ -12,12 +12,23 @@
   initial-value: 0px;
 }
 
+// How far past its edges the grid lets a row's outline and glow paint. Registered as a length so it
+// reaches `overflow-clip-margin` resolved in px: Chrome computes a `calc()` there to 0.
+@property --datagridClipMargin {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .datagrid {
   display: flex;
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  overflow-x: clip;
+  // Clips what leaves the grid, but a row's own outline and glow paint past its edges by the
+  // host's `--datagridClipMargin` (the host's inset around the grid), so they show whole.
+  overflow: clip;
+  overflow-clip-margin: var(--datagridClipMargin, 0px);
 
   .sheet {
     display: flex;

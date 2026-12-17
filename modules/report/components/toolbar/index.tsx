@@ -15,6 +15,8 @@ import styles from "@/modules/report/components/toolbar/index.module.scss";
 import { isDiffShown } from "@/modules/report/editor/diff";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { resolveReportStrings } from "@/modules/report/strings";
+import { selectReportPanel } from "@/modules/report/selectors";
+import { useAppSelector } from "@/store/hooks";
 
 /** The toolbar of a read-only report: only the pinned groups (the History and Checks panels). */
 const READ_ONLY_TOOLBAR = REPORT_CONFIG.toolbar.filter(({ pinned }) => pinned);
@@ -37,6 +39,12 @@ const ACTIVE_RULES: Readonly<Record<string, (editor: Editor) => boolean>> = {
   "report.diff.toggle": (editor) => isDiffShown(editor.state),
 };
 
+/** The panel buttons, lit while their side panel is open. */
+const PANEL_COMMANDS: Readonly<Record<string, string>> = {
+  "report.checks.toggle": "checks",
+  "report.history": "history",
+};
+
 /**
  * @param props.editor - The editor, or `null` while it starts.
  * @param props.formatting - Whether the formatting groups show (the report is editable).
@@ -52,7 +60,8 @@ export const ReportToolbar = ({
   const strings = useStrings(resolveReportStrings);
   const views = useCommandViews(TOOLBAR_COMMANDS);
   const viewOf = (id: string) => views[TOOLBAR_COMMANDS.indexOf(id)];
-  const active =
+  const panel = useAppSelector(selectReportPanel);
+  const editorActive =
     useEditorState({
       editor,
       selector: ({ editor: current }) =>
@@ -65,6 +74,12 @@ export const ReportToolbar = ({
             )
           : {},
     }) ?? {};
+  const active: Record<string, boolean> = {
+    ...editorActive,
+    ...Object.fromEntries(
+      Object.entries(PANEL_COMMANDS).map(([id, name]) => [id, panel === name]),
+    ),
+  };
   const controls = (formatting ? REPORT_CONFIG.toolbar : READ_ONLY_TOOLBAR).map(
     ({ commands, foldRank, pinned }): BarControl => {
       const id = commands.join();

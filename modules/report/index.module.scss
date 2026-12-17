@@ -6,7 +6,18 @@
  * the panel moves none of its buttons.
  */
 .report {
-  --sidePanelWidth: min(calc(var(--u) * 140), 75%);
+  /* The side panel's size: the default, or where the reader dragged its seam, kept within bounds
+     so neither the panel nor the text gets too small. */
+  --sidePanelWidth: clamp(
+    calc(var(--u) * 100),
+    var(--sidePanelDragged, calc(var(--u) * 140)),
+    75%
+  );
+  --sidePanelHeight: clamp(
+    calc(var(--u) * 60),
+    var(--sidePanelDraggedHeight, 50cqh),
+    80cqh
+  );
 
   position: relative;
   display: flex;
@@ -26,10 +37,12 @@
     display: flex;
     flex: 1;
     min-height: 0;
+    /* Sized by the pane, never by its content: a narrow pane splits its height with the panel. */
+    container: reportBody / size;
 
     /* The panel's column is taken from everything under the toolbar; the toolbar reaches back
-       over it. */
-    &:has(> aside) {
+       over it. A leaving panel gives the column back at once and slides out over the text. */
+    &:has(> aside:not([data-exiting])) {
       padding-right: var(--sidePanelWidth);
 
       [data-pane-toolbar] {
@@ -59,9 +72,14 @@
   }
 }
 
-/* A narrow report pane: the side panel lies over the text, so the body keeps its width. */
+/* A narrow report pane: the side panel takes the lower part of the body and the text the part
+   above it, so the body keeps its width. */
 @container report (max-width: 560px) {
-  .report .body:has(> aside) {
+  .report .body:has(> aside:not([data-exiting])) {
+    // The panel takes the lower part; the text field and the strip end above it.
+    // The panel's height plus the step it stands above the body's foot: the field ends on its top edge.
+    --reportPanelBottom: calc(var(--sidePanelHeight) + var(--s2));
+
     padding-right: 0;
 
     [data-pane-toolbar] {

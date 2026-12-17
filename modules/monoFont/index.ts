@@ -1,5 +1,5 @@
 /**
- * Monospace font loader: registers the configured Decima Mono X faces with the FontFace API, laid out
+ * Monospace font loader: registers the configured Martian Mono faces with the FontFace API, laid out
  * with the text font's vertical metrics so mono and sans runs share one baseline.
  *
  * `--monoFont` in `pages/styles.scss` names the family first and falls back to the system monospace,
@@ -16,6 +16,7 @@ export const MONO_FONT_CONFIG = parseConfig(
   z
     .object({
       family: z.string().min(1),
+      sizeAdjust: z.string().endsWith("%"),
       metrics: z
         .object({
           ascent: z.string().endsWith("%"),
@@ -30,6 +31,7 @@ export const MONO_FONT_CONFIG = parseConfig(
               url: z.string().startsWith("/fonts/"),
               weight: z.string(),
               style: z.enum(["normal", "italic"]),
+              unicodeRange: z.string().optional(),
             })
             .strict(),
         )
@@ -58,17 +60,21 @@ export const ensureMonoFontLoaded = (): Promise<void> => {
   loading ??= Promise.all(
     MONO_FONT_CONFIG.faces.map(async (face) => {
       try {
+        // `sizeAdjust` (CSS Fonts 4, in current browsers) is not in the bundled DOM typings yet.
+        const descriptors: FontFaceDescriptors & { sizeAdjust: string } = {
+          weight: face.weight,
+          style: face.style,
+          ...(face.unicodeRange ? { unicodeRange: face.unicodeRange } : {}),
+          display: "swap",
+          ascentOverride: MONO_FONT_CONFIG.metrics.ascent,
+          descentOverride: MONO_FONT_CONFIG.metrics.descent,
+          lineGapOverride: MONO_FONT_CONFIG.metrics.lineGap,
+          sizeAdjust: MONO_FONT_CONFIG.sizeAdjust,
+        };
         const fontFace = new FontFace(
           MONO_FONT_CONFIG.family,
           `url(${face.url}) format("woff2")`,
-          {
-            weight: face.weight,
-            style: face.style,
-            display: "swap",
-            ascentOverride: MONO_FONT_CONFIG.metrics.ascent,
-            descentOverride: MONO_FONT_CONFIG.metrics.descent,
-            lineGapOverride: MONO_FONT_CONFIG.metrics.lineGap,
-          },
+          descriptors,
         );
         document.fonts.add(await fontFace.load());
       } catch (error) {

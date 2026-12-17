@@ -10,23 +10,38 @@ import type { RootState } from "@/store/state";
 /** Mouse tool of a viewer with no choice yet (OHIF's default primary tool). */
 export const DEFAULT_VIEWER_TOOL: ViewerTool = "windowLevel";
 
-/** @returns Level maps by SeriesInstanceUID (level labels and key image captions). */
+/**
+ * @param state - Root state.
+ * @returns Level maps by SeriesInstanceUID (level labels and key image captions).
+ */
 export const selectLevelMaps = (state: RootState) =>
   state.viewer.data.levelMaps;
 
-/** @returns Whether the level labels are drawn. */
+/**
+ * @param state - Root state.
+ * @returns Whether the level labels are drawn.
+ */
 export const selectLevelsVisible = (state: RootState) =>
   state.viewer.ui.levelsVisible;
 
-/** @returns The open case's studies, target first. */
+/**
+ * @param state - Root state.
+ * @returns The open case's studies, target first.
+ */
 export const selectViewerStudies = (state: RootState) =>
   state.viewer.data.studies;
 
-/** @returns The case the studies belong to, or `null`. */
+/**
+ * @param state - Root state.
+ * @returns The case the studies belong to, or `null`.
+ */
 export const selectViewerCaseId = (state: RootState) =>
   state.viewer.data.caseId;
 
-/** @returns Running viewer instances by id. */
+/**
+ * @param state - Root state.
+ * @returns Running viewer instances by id.
+ */
 export const selectViewerInstances = (state: RootState) =>
   state.viewer.data.instances;
 
@@ -38,11 +53,17 @@ export const selectViewerInstances = (state: RootState) =>
 export const selectViewerSettled = (state: RootState, instanceId: string) =>
   state.viewer.data.instances[instanceId]?.settled ?? false;
 
-/** @returns The viewer of the last focus, or `null` when none runs. */
+/**
+ * @param state - Root state.
+ * @returns The viewer of the last focus, or `null` when none runs.
+ */
 export const selectActiveInstanceId = (state: RootState) =>
   state.viewer.data.activeInstanceId;
 
-/** @returns Whether a viewer runs that the `viewer.*` commands can act on. */
+/**
+ * @param state - Root state.
+ * @returns Whether a viewer runs that the `viewer.*` commands can act on.
+ */
 export const selectViewerReady = (state: RootState) =>
   state.viewer.data.activeInstanceId !== null;
 
@@ -118,7 +139,10 @@ export const selectActiveImage = createSelector(
 export const selectComparing = (state: RootState) =>
   selectPreferences(state).viewer.autoCompare;
 
-/** @returns The prior the reader chose to compare with, or `null` for the default one. */
+/**
+ * @param state - Root state.
+ * @returns The prior the reader chose to compare with, or `null` for the default one.
+ */
 export const selectComparePriorUid = (state: RootState) =>
   state.viewer.ui.comparePriorUid;
 

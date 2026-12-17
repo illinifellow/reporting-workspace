@@ -40,4 +40,5 @@ export const bootSlice = createSlice({
   },
 });
 
+/** Actions of the slice. */
 export const bootActions = bootSlice.actions;

@@ -6,7 +6,8 @@
  * Every edit restarts the wait (one run per pause, never per keystroke or per saved version); a run
  * is skipped when the automatic review is off, the report is not editable here, another review or a
  * conclusion is in flight, or the text is the same as at the last check. A background run never
- * raises an error toast or strip: its outcome shows only in the footer's quiet status. When a
+ * raises an error toast or strip message of its own: its outcome shows only in the strip's one check
+ * status, together with the rule-based checks (`modules/report/checkStatus.ts`). When a
  * run finds remarks, the report pane asks for attention (a no-op while it is in sight). When the
  * server says reviews are used up (429, the daily cap) the next run waits `autoCheck.backoffMs`.
  */

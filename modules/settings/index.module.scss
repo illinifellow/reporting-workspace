@@ -1,6 +1,6 @@
 /*
  * The settings screen: two tiles on the base layer — the section list and the open section —
- * with the rows of the reference settings design (components/fieldline) in direction E's palette,
+ * with the rows of the reference settings design (components/settingRow) in direction E's palette,
  * radii and spacing.
  */
 .screen {
@@ -11,7 +11,7 @@
   grid-template-columns: calc(var(--u) * 100) minmax(0, 1fr);
   gap: var(--paneGap);
   height: 100%;
-  padding: var(--dockGap) var(--dockGap) var(--dockGap)
+  padding: var(--dockGap) var(--dockGap) var(--dockInsetBottom, var(--dockGap))
     var(--dockInsetStart, var(--dockGap));
 
   .sidebar {

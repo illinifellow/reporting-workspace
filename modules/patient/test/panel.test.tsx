@@ -1,8 +1,10 @@
 /**
  * @file The patient sheet's body: facts, history, studies, folding, sketch, failure and copy.
  *
- * Fails when a fact or study goes missing, the role tags show for a lone study, a closed section
- * stops stating its count, the sketch or the retry disappears, or a press stops copying.
+ * Fails when a fact or study goes missing, the sheet repeats the patient facts the case card shows
+ * (name, sex, age), the role tags show for a lone study, a study's UID is shown raw or stops
+ * copying whole, a closed section stops stating its count, the sketch or the retry disappears, or a
+ * press stops copying.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { PatientPanel } from "@/modules/patient/components/panel";
@@ -51,13 +53,10 @@ const renderPanel = (props: Partial<Parameters<typeof PatientPanel>[0]> = {}) =>
   );
 
 describe("PatientPanel", () => {
-  /** Every fact, the cleaned history and both studies with their roles are on screen. */
+  /** The remaining facts, the cleaned history and both studies with their roles are on screen. */
   it("shows the patient, the history and the studies", () => {
     renderPanel();
     for (const text of [
-      "Jane Doe",
-      "Female",
-      "54y",
       "12 Mar 1970",
       "70 kg",
       "Low back pain",
@@ -70,10 +69,32 @@ describe("PatientPanel", () => {
       expect(screen.getByText(text)).toBeInTheDocument();
   });
 
+  /** The card above already shows the name, sex and age: never twice. */
+  it("leaves out what the case card shows", () => {
+    renderPanel();
+    for (const text of ["Jane Doe", "Female", "54y"])
+      expect(screen.queryByText(text)).toBeNull();
+  });
+
   /** A lone study needs no role tag: there is nothing to tell it from. */
   it("drops the role tags without priors", () => {
     renderPanel({ info: { ...INFO, priors: [] } });
     expect(screen.queryByText("Target")).toBeNull();
+  });
+
+  /** A UID stays behind a quiet copy control, never shown raw, and copies whole. */
+  it("keeps a study UID behind its copy control", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    jest.spyOn(document, "hasFocus").mockReturnValue(true);
+    renderPanel();
+    expect(screen.queryByText("1.2.t")).toBeNull();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Copy Study UID 1.2.t" }),
+      );
+    });
+    expect(writeText).toHaveBeenCalledWith("1.2.t");
   });
 
   /** A closed section keeps its heading and says how many entries it hides; a press toggles it. */
@@ -83,7 +104,7 @@ describe("PatientPanel", () => {
       open: { ...DEFAULT_CHOICES.open, studies: false },
       onToggleSection,
     });
-    expect(screen.queryByText("ACC-T")).toBeNull();
+    expect(screen.queryByText("ACC-P1")).toBeNull();
     expect(screen.getByText("(2)")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Studies/ }));
     expect(onToggleSection).toHaveBeenCalledWith("studies");
@@ -93,7 +114,7 @@ describe("PatientPanel", () => {
   it("sketches the sections while loading", () => {
     const { container } = renderPanel({ info: undefined });
     expect(container.firstElementChild).toHaveAttribute("aria-busy", "true");
-    expect(screen.queryByText("Jane Doe")).toBeNull();
+    expect(screen.queryByText("70 kg")).toBeNull();
     expect(screen.getByText("Patient")).toBeInTheDocument();
   });
 
@@ -113,12 +134,12 @@ describe("PatientPanel", () => {
     const onCopyFailed = jest.fn();
     renderPanel({ onCopyFailed });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy ACC-T" }));
+      fireEvent.click(screen.getByRole("button", { name: "Copy ACC-P1" }));
     });
-    expect(writeText).toHaveBeenCalledWith("ACC-T");
+    expect(writeText).toHaveBeenCalledWith("ACC-P1");
     writeText.mockRejectedValueOnce(new Error("denied"));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy Jane Doe" }));
+      fireEvent.click(screen.getByRole("button", { name: "Copy 70 kg" }));
     });
     expect(onCopyFailed).toHaveBeenCalled();
   });

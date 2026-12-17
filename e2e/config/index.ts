@@ -80,6 +80,7 @@ const readConfig = (): E2eConfig => {
   return raw as E2eConfig;
 };
 
+/** The end-to-end settings from `e2e/config/e2e.yaml`, read once; a missing key throws. */
 export const E2E_CONFIG: E2eConfig = readConfig();
 
 /** The workspace under test: `E2E_BASE_URL` when set, else `baseUrl`. */

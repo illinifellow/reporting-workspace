@@ -16,8 +16,8 @@ en:
     dock.toggleRail: Expand or collapse the side bar
     voice.panel.toggle: Show or hide the voice pane
     voice.listen: Listen for a command (hold Space)
-    voice.mode.command: Switch voice to commands
-    voice.mode.dictation: Switch voice to dictation
+    voice.mode.command: Switch voice to control
+    voice.mode.dictation: Switch voice to dictate
     voice.cancel: Cancel the voice steps still waiting
     voice.help: Show or hide what you can say
     viewer.tool.stackScroll: Scroll through slices with the mouse
@@ -151,8 +151,8 @@ en:
     dock.toggleRail: Side bar
     voice.panel.toggle: Voice pane
     voice.listen: Listen
-    voice.mode.command: Commands
-    voice.mode.dictation: Dictation
+    voice.mode.command: Control
+    voice.mode.dictation: Dictate
     voice.cancel: Cancel
     voice.help: What can I say?
     viewer.tool.stackScroll: Scroll

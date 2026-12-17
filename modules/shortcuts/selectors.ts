@@ -6,11 +6,17 @@ import { COMMANDS } from "@/modules/command/catalog";
 import { buildKeymap, findConflicts } from "@/modules/shortcuts/keymap";
 import type { RootState } from "@/store/state";
 
-/** @returns The reader's overrides. */
+/**
+ * @param state - Root state.
+ * @returns The reader's overrides.
+ */
 export const selectOverrides = (state: RootState) =>
   state.shortcuts.data.overrides;
 
-/** @returns The open view of Settings → Shortcuts. */
+/**
+ * @param state - Root state.
+ * @returns The open view of Settings → Shortcuts.
+ */
 export const selectShortcutsView = (state: RootState) =>
   state.shortcuts.ui.view;
 

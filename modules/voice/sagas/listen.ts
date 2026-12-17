@@ -146,7 +146,7 @@ export function* listenSessionSaga(): SagaIterator {
   }
   const messages: Channel<RecognitionMessage> = channel(buffers.expanding(16));
   const recognizer: Recognizer = engine.create(
-    { language: VOICE_CONFIG.recognition.language },
+    { language: preferences.voice.language },
     {
       onPartial: (text) => messages.put({ kind: "partial", text }),
       onFinal: (text, confidence) =>
@@ -192,7 +192,7 @@ export function* listenSessionSaga(): SagaIterator {
       else if (
         phrase.pending &&
         !phrase.flushing &&
-        now - quietSince >= VOICE_CONFIG.endOfSpeech.pauseMs
+        now - quietSince >= preferences.voice.pauseMs
       ) {
         phrase.flushing = true;
         recognizer.stop();

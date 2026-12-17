@@ -6,6 +6,7 @@
  * 422 answers and adds what only the server computes: the SHA-256 of the canonical document (an
  * offline sign compares it) and the version stats.
  */
+import DiffMatchPatch from "diff-match-patch";
 import { createHash } from "node:crypto";
 import { ERROR_CODES } from "@/modules/error/codes";
 import {
@@ -84,54 +85,116 @@ export const checkDocument = (
 export interface VersionStats {
   words: number;
   charsDelta: number;
-  /** Words the version added and removed against the one it follows (absent on old versions). */
+  /** Characters the version added and removed against the one it follows (absent on old versions). */
+  charsAdded?: number;
+  charsRemoved?: number;
+  /** Words added and removed, kept on versions saved before characters were counted. */
   wordsAdded?: number;
   wordsRemoved?: number;
+  /** The changed text, one line, capped ('+new', '−old' or '−old → +new'; absent on old versions). */
+  excerpt?: string;
   keyImagesAdded: number;
   keyImagesRemoved: number;
 }
 
+/** Longest excerpt of changed text a version keeps, in characters. */
+export const EXCERPT_LIMIT = 120;
+
+/** The character diff of two versions; its search is bounded like any interactive diff. */
+const engine = new DiffMatchPatch();
+engine.Diff_Timeout = 0.5;
+
+/** A changed stretch, as character offsets into one text. */
+interface Span {
+  from: number;
+  to: number;
+}
+
 /**
- * Counts the words one text added and removed against another, as a line diff counts lines: the
- * common head and tail are skipped, then the middle is compared as two multisets of words (a word
- * moved inside the changed stretch counts as kept). Linear in the text length.
+ * Widens changed stretches to whole words and joins those that then touch.
+ *
+ * @param text - The text the spans point into.
+ * @param spans - Changed stretches, in order.
+ * @returns The words they touch, one line, joined by ' … ' where apart.
+ */
+const wordsAround = (text: string, spans: Span[]): string => {
+  const widened: Span[] = [];
+  for (const { from, to } of spans) {
+    let start = from;
+    let end = to;
+    // A run that starts or ends with a space touches only the words inside it.
+    while (start < end && /\s/.test(text[start])) start += 1;
+    while (end > start && /\s/.test(text[end - 1])) end -= 1;
+    if (start === end) continue;
+    while (start > 0 && !/\s/.test(text[start - 1])) start -= 1;
+    while (end < text.length && !/\s/.test(text[end])) end += 1;
+    const last = widened[widened.length - 1];
+    if (last && start <= last.to + 1) last.to = Math.max(last.to, end);
+    else widened.push({ from: start, to: end });
+  }
+  return widened
+    .map(({ from, to }) => text.slice(from, to).replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" … ");
+};
+
+/**
+ * @param text - Changed text.
+ * @param limit - Most characters kept.
+ * @returns The text cut to the limit with an ellipsis.
+ */
+const clip = (text: string, limit: number): string =>
+  text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
+
+/**
+ * Counts the characters one text added and removed against another and quotes the changed words.
+ * The texts are compared by characters (`diff-match-patch`, cleaned up to human-sized runs): letters
+ * typed into a word are added characters only, letters deleted are removed characters only, a
+ * replaced run counts both. Whitespace counts as characters.
  *
  * @param before - The earlier plain text ('' for none).
  * @param after - The later plain text.
- * @returns Words added and words removed.
+ * @returns Characters added and removed, and the words the changes touch: '+new' for insertions,
+ *   '−old' for removals, '−old → +new' when both, at most {@link EXCERPT_LIMIT} characters ('' when
+ *   nothing changed).
  */
-export const wordChanges = (
+export const textChanges = (
   before: string,
   after: string,
-): { wordsAdded: number; wordsRemoved: number } => {
-  const left = before.split(/\s+/).filter(Boolean);
-  const right = after.split(/\s+/).filter(Boolean);
-  let head = 0;
-  while (
-    head < left.length &&
-    head < right.length &&
-    left[head] === right[head]
-  )
-    head += 1;
-  let tail = 0;
-  while (
-    tail < left.length - head &&
-    tail < right.length - head &&
-    left[left.length - 1 - tail] === right[right.length - 1 - tail]
-  )
-    tail += 1;
-  const removed = new Map<string, number>();
-  for (const word of left.slice(head, left.length - tail))
-    removed.set(word, (removed.get(word) ?? 0) + 1);
-  let wordsAdded = 0;
-  for (const word of right.slice(head, right.length - tail)) {
-    const count = removed.get(word) ?? 0;
-    if (count) removed.set(word, count - 1);
-    else wordsAdded += 1;
+): { charsAdded: number; charsRemoved: number; excerpt: string } => {
+  const diffs = engine.diff_main(before, after);
+  engine.diff_cleanupSemantic(diffs);
+  const inserted: Span[] = [];
+  const deleted: Span[] = [];
+  let beforeOffset = 0;
+  let afterOffset = 0;
+  for (const [operation, text] of diffs) {
+    if (operation === DiffMatchPatch.DIFF_INSERT) {
+      inserted.push({ from: afterOffset, to: afterOffset + text.length });
+      afterOffset += text.length;
+    } else if (operation === DiffMatchPatch.DIFF_DELETE) {
+      deleted.push({ from: beforeOffset, to: beforeOffset + text.length });
+      beforeOffset += text.length;
+    } else {
+      beforeOffset += text.length;
+      afterOffset += text.length;
+    }
   }
-  let wordsRemoved = 0;
-  for (const count of removed.values()) wordsRemoved += count;
-  return { wordsAdded, wordsRemoved };
+  const length = (spans: Span[]) =>
+    spans.reduce((sum, { from, to }) => sum + to - from, 0);
+  const newWords = wordsAround(after, inserted);
+  const oldWords = wordsAround(before, deleted);
+  const half = Math.floor((EXCERPT_LIMIT - 3) / 2);
+  const excerpt = !oldWords
+    ? newWords && clip(`+${newWords}`, EXCERPT_LIMIT)
+    : !newWords
+      ? clip(`−${oldWords}`, EXCERPT_LIMIT)
+      : `${clip(`−${oldWords}`, half)} → ${clip(`+${newWords}`, half)}`;
+  return {
+    charsAdded: length(inserted),
+    charsRemoved: length(deleted),
+    excerpt,
+  };
 };
 
 /**
@@ -139,7 +202,8 @@ export const wordChanges = (
  *
  * @param current - The new version's checked document.
  * @param previous - The previous version's plain text and key image ids, or `null` for the first.
- * @returns Word count, character delta, words added and removed, key images added and removed.
+ * @returns Word count, character delta, characters added and removed, the changed words, key images
+ *   added and removed.
  */
 export const versionStats = (
   current: CheckedDocument,
@@ -150,7 +214,7 @@ export const versionStats = (
   return {
     words: current.words,
     charsDelta: current.plainText.length - (previous?.plainText.length ?? 0),
-    ...wordChanges(previous?.plainText ?? "", current.plainText),
+    ...textChanges(previous?.plainText ?? "", current.plainText),
     keyImagesAdded: [...after].filter((id) => !before.has(id)).length,
     keyImagesRemoved: [...before].filter((id) => !after.has(id)).length,
   };

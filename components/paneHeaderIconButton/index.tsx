@@ -12,12 +12,12 @@
  * and dispatches nothing itself; it is purely visual.
  *
  * Key dependencies: React, the shared {@link Button} (icon variant supplies the
- * borderless bare-glyph chrome and the in-flight spinner), the {@link useDwellHint}
+ * borderless bare-glyph chrome and the in-flight spinner), the {@link useHoverHint}
  * engine, the component CSS module.
  */
 import type { ReactNode } from "react";
 import Button from "@/components/button";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import styles from "@/components/paneHeaderIconButton/index.module.scss";
 
 /**
@@ -64,7 +64,7 @@ export const PaneHeaderIconButton = ({
   busy = false,
   hint,
 }: PaneHeaderIconButtonProps) => {
-  const hintHandlers = useDwellHint(hint);
+  const hintHandlers = useHoverHint(hint);
   return (
     <Button
       variant={"icon"}

@@ -23,7 +23,7 @@ import { EmptyState } from "@/components/emptyState";
 import { valueRuns } from "@/components/paneSegments";
 import Scroller from "@/components/scroller";
 import Search from "@/components/search";
-import FilterChips from "@/components/filterchips";
+import SegmentTabs from "@/components/segmentTabs";
 import {
   DataGrid,
   EmProbe,
@@ -369,15 +369,16 @@ export const Worklist = () => {
           onChange={(text) => dispatch(worklistActions.SET_QUERY(text))}
         />
         <div className={styles.tabs}>
-          <FilterChips
-            chips={WORKLIST_CONFIG.tabs.map((entry) => ({
+          <SegmentTabs
+            segments={WORKLIST_CONFIG.tabs.map((entry) => ({
               key: entry.id,
-              text: strings.tabs[entry.id],
-              tone: entry.accent,
+              label: strings.tabs[entry.id],
+              accent: entry.accent,
               count: fetchedAt === null ? null : counts[entry.id],
             }))}
-            selectedKeys={[tab]}
-            onPick={(key) => invoke(`worklist.tab.${key}`)}
+            activeKeys={[tab]}
+            onSelect={(key) => invoke(`worklist.tab.${key}`)}
+            variant={"calm"}
           />
         </div>
       </div>

@@ -9,7 +9,7 @@
  */
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { useEffect, useRef, type ReactNode } from "react";
-import { DwellHintProvider } from "@/components/dwellhint";
+import { HoverHintProvider } from "@/components/hoverHint";
 import { usePresence } from "@/components/presence";
 // By its index: `modules/command/palette.yaml` shares the folder's name and would resolve first.
 import { CommandPalette } from "@/modules/command/palette/index";
@@ -129,9 +129,9 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
  * @returns The workstation.
  */
 export const Workstation = (props: WorkstationProps) => (
-  <DwellHintProvider>
+  <HoverHintProvider>
     <Shell {...props} />
-  </DwellHintProvider>
+  </HoverHintProvider>
 );
 
 export default Workstation;

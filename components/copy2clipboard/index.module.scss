@@ -15,6 +15,9 @@
   cursor: pointer;
   font-family: inherit;
   font-size: inherit;
+  // A button centres its text by default; a copied value reads from its start like the text around
+  // it, wrapped over several lines included.
+  text-align: start;
   width: 100%;
   // Shrinks to nothing: it only wraps a value that clips (see `.label`), so its automatic
   // flex or grid minimum must not hold a host row wider than its box.
@@ -33,7 +36,8 @@
   // pressable: on hover and on the press it fades in at the quiet-glyph strength.
   &:hover svg,
   &:active svg {
-    opacity: var(--opacityQuiet);
+    // A step quieter than the value it copies, whatever that value's colour.
+    opacity: calc(var(--opacityQuiet) - 0.2);
     visibility: visible;
   }
 
@@ -56,7 +60,10 @@
     opacity: var(--opacityHidden);
     visibility: hidden;
     color: var(--copy2clipboard-icon-color);
-    margin: -0.07rem 0.14rem 0;
+    // A touch smaller than the text, a pixel further from it.
+    width: 0.85em;
+    height: 0.85em;
+    margin: -0.07rem calc(0.14rem + 1px) 0;
     transition:
       opacity var(--durationFast),
       visibility var(--durationFast),

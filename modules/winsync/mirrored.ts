@@ -22,6 +22,7 @@ export const MIRRORED_ACTION_TYPES: readonly string[] = [
   shortcutsActions.RESET_BINDINGS.type,
   shortcutsActions.RESET_ALL.type,
   caseActions.OPENED.type,
+  caseActions.CLOSED.type,
   commandActions.FORWARDED.type,
   commandActions.FORWARD_SETTLED.type,
   keyImageActions.CAPTURE_FORWARDED.type,

@@ -9,7 +9,10 @@ import {
 } from "@/modules/workstation/selectors";
 import type { RootState } from "@/store/state";
 
-/** @returns The reason of every marked pane. */
+/**
+ * @param state - Root state.
+ * @returns The reason of every marked pane.
+ */
 export const selectAttentionMarks = (state: RootState) =>
   state.attention.data.marks;
 

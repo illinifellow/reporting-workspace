@@ -44,7 +44,7 @@ import {
 } from "react";
 import { LuChevronDown } from "react-icons/lu";
 import { MenuRow, MenuSurface, type MenuChoiceItem } from "@/components/menu";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import { usePresence } from "@/components/presence";
 import styles from "@/components/select/index.module.scss";
 
@@ -161,7 +161,7 @@ const SelectInTree = ({
       }),
     ],
   );
-  const hintHandlers = useDwellHint(title);
+  const hintHandlers = useHoverHint(title);
   const pick = (index: number) => {
     const option = options[index];
     if (!option || option.disabled) return;
@@ -234,7 +234,7 @@ const SelectInTree = ({
                 <OptionButton
                   key={option.value}
                   option={option}
-                  active={chosenIndex === index}
+                  chosen={chosenIndex === index}
                   highlighted={highlighted === index}
                   rowRef={(row) => void (rowsRef.current[index] = row)}
                   itemProps={getItemProps({
@@ -284,7 +284,7 @@ const OptionButton = ({
   <MenuRow
     ref={rowRef}
     active={chosen}
-    {...useDwellHint(option.hint)}
+    {...useHoverHint(option.hint)}
     {...itemProps}
     aria-disabled={option.disabled || undefined}
     className={classnames(styles.option, {

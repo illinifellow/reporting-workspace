@@ -540,5 +540,17 @@ export const weeklyTotals = (reads: ReadRow[]) =>
       activeMs: group.reduce((sum, read) => sum + read.activeMs, 0),
     }));
 
+/**
+ * Cases signed in each local hour of the day.
+ *
+ * @param reads - Reads.
+ * @returns 24 counts, index = local hour of signing.
+ */
+export const hourCounts = (reads: ReadRow[]): number[] => {
+  const counts = Array.from({ length: 24 }, () => 0);
+  for (const read of reads) counts[read.localHour] += 1;
+  return counts;
+};
+
 /** Minutes in a duration. */
 export const toMinutes = (ms: number) => ms / MINUTE_MS;

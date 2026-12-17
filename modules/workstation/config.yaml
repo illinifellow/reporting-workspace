@@ -2,7 +2,8 @@
 # behaviour knobs, and the narrow-window threshold. Read through modules/workstation/config.ts.
 
 # The dock panes, in rail order. `chrome: pane` draws the pane header and tile; `variant: flush`
-# lays the pane on the base layer with no tile; `min` is the smallest readable width in px and
+# lays the pane on the base layer with no tile; `caseVariant` replaces `variant` while a case is
+# open (`bare`: no tile and no edge either); `min` is the smallest readable width in px and
 # `minHeight` the smallest height (the pane's header, toolbar and footer and a few body lines): the
 # dock never squeezes a pane below either, so a pane opening beside one takes room from the others;
 # `closed: true` keeps the pane closed on a first visit (shown again from the rail); `icon` names
@@ -31,6 +32,7 @@ panes:
       chrome: pane,
       icon: audioLines,
       variant: flush,
+      caseVariant: bare,
       min: 260,
       minHeight: 160,
       closed: true,

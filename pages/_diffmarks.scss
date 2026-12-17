@@ -1,0 +1,15 @@
+/* How a diff marks text, the same in the editor and in a stored version on view: added text in the
+   info colour on its surface, removed text red on its surface and struck through, square ends like
+   every text mark. Global, so each module composes it (`composes: diffAdded from global`) and no
+   copy exists. */
+.diffAdded {
+  background: var(--infoSurfaceColor);
+  color: var(--infoColor);
+}
+
+.diffRemoved {
+  background: var(--errorSurfaceColor);
+  color: var(--errorColor);
+  text-decoration: line-through;
+  text-decoration-color: var(--errorColor);
+}

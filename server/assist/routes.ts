@@ -126,6 +126,7 @@ export const reviewRoute = defineRoute({
                 quote: z.string(),
                 problem: z.string(),
                 replacement: z.string(),
+                blockIndex: z.number().int().min(0).optional(),
               })
               .strict(),
           ),

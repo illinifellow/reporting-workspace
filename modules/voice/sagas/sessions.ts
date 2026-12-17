@@ -1,13 +1,19 @@
 /**
- * Log sessions: which session the Voice pane shows and new phrases join.
- *
- * When a case opens (or closes), the sessions of that case are read; the newest one continues when
- * it ended less than `sessionGapMinutes` ago, else a new session starts (stored with its first
- * phrase). A phrase after such a pause also starts a new session. Picking a session in the pane's
- * switcher reads its log and makes it current.
+ * Log sessions: which session the Voice pane shows and new phrases join. Sessions switch by
+ * themselves: every case has one session of its own, kept for good and continued each time the case
+ * opens again; with no case open the user's one General session (no case) is active. Opening or
+ * closing a case reads that session's whole log; a session never stored yet starts empty and is
+ * stored with its first phrase.
  */
 import type { SagaIterator } from "redux-saga";
-import { call, put, select, take, takeLatest } from "redux-saga/effects";
+import {
+  call,
+  put,
+  select,
+  take,
+  takeLatest,
+  takeLeading,
+} from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { apiRequest } from "@/modules/http";
@@ -25,9 +31,13 @@ import type { RequestState } from "@/store/types";
 import { selectCases } from "@/modules/worklist/selectors";
 import type { WorklistCase } from "@/modules/worklist/types";
 import { reasonOf } from "@/modules/voice/codes";
-import { VOICE_CONFIG, type VoiceMode } from "@/modules/voice/config";
+import type { VoiceMode } from "@/modules/voice/config";
 import { voiceActions } from "@/modules/voice/reducer";
-import { selectVoiceSession } from "@/modules/voice/selectors";
+import {
+  selectVoiceSession,
+  selectVoiceSessions,
+  selectVoiceUtterances,
+} from "@/modules/voice/selectors";
 import { resolveVoiceStrings } from "@/modules/voice/strings";
 import type {
   VoiceSession,
@@ -45,15 +55,32 @@ type StoredUtterance = Omit<VoiceUtterance, "steps" | "mode"> & {
 };
 
 /**
- * Whether a session is recent enough to continue.
+ * A stored phrase as the log keeps it (error codes back to reasons).
  *
- * @param session - The session.
- * @param at - Now (ISO time).
- * @returns True when it ended (or started) less than `sessionGapMinutes` before `at`.
+ * @param utterance - As the API returns it.
+ * @returns The log's phrase.
  */
-export const isSessionRecent = (session: VoiceSession, at: string): boolean =>
-  Date.parse(at) - Date.parse(session.endedAt ?? session.startedAt) <
-  VOICE_CONFIG.sessionGapMinutes * 60_000;
+const fromStored = (utterance: StoredUtterance): VoiceUtterance => ({
+  ...utterance,
+  steps: utterance.steps.map((step) => ({
+    ...step,
+    errorCode: step.errorCode ? reasonOf(step.errorCode) : null,
+  })),
+});
+
+/**
+ * The stored session of a case.
+ *
+ * @param sessions - Stored sessions, newest first.
+ * @param caseId - The case, or `null` for the General session.
+ * @returns The newest session of that case (there is one per case), or `undefined` when none is
+ *   stored yet.
+ */
+export const sessionOf = (
+  sessions: readonly VoiceSession[],
+  caseId: string | null,
+): VoiceSession | undefined =>
+  sessions.find((session) => session.caseId === caseId);
 
 /**
  * The patient's name from the case's details, waiting for their read when it is still running. A
@@ -98,7 +125,7 @@ function* freshSessionSaga(caseId: string | null, at: string) {
   const session: VoiceSession = {
     id: uuidv7(),
     caseId,
-    title: patient ?? resolveVoiceStrings(DEFAULT_LOCALE).session.noCase,
+    title: patient ?? resolveVoiceStrings(DEFAULT_LOCALE).session.general,
     startedAt: at,
     endedAt: null,
   };
@@ -106,32 +133,29 @@ function* freshSessionSaga(caseId: string | null, at: string) {
 }
 
 /**
- * Makes sure a phrase joins the right session: the open case's, not paused too long, with its whole
- * log known (so the next seq is free); else a new one.
+ * Makes sure a phrase joins the open case's session (the General one with no case open): the one
+ * already current, else its stored session with its whole log, else a new one.
  *
  * @param at - When the phrase ended (ISO time).
  */
 export function* ensureSessionSaga(at: string): SagaIterator {
   const session: VoiceSession | null = yield select(selectVoiceSession);
   const caseId: string | null = yield select(selectOpenCaseId);
-  const complete: boolean = yield select(
-    (state: { voice: { data: { nextCursor: number | null } } }) =>
-      state.voice.data.nextCursor === null,
+  if (session && session.caseId === caseId) return;
+  const stored = sessionOf(
+    (yield select(selectVoiceSessions)) as VoiceSession[],
+    caseId,
   );
-  if (
-    session &&
-    session.caseId === caseId &&
-    complete &&
-    isSessionRecent(session, at)
-  )
-    return;
-  yield put(
-    voiceActions.SESSION_STARTED(yield call(freshSessionSaga, caseId, at)),
-  );
+  if (stored)
+    yield call(getSessionSaga, voiceActions.GET_SESSION({ id: stored.id }));
+  else
+    yield put(
+      voiceActions.SESSION_STARTED(yield call(freshSessionSaga, caseId, at)),
+    );
 }
 
 /**
- * Reads the sessions of the open case; continues the newest when it is recent.
+ * Reads the sessions of the open case (the General one with no case) and continues its session.
  *
  * @param action - `voice/GET_SESSIONS`.
  */
@@ -148,12 +172,14 @@ export function* getSessionsSaga(
     );
     const own = sessions.filter((session) => session.caseId === caseId);
     yield put(voiceActions.GET_SESSIONS_SUCCEEDED(own));
-    const now = new Date().toISOString();
-    if (own[0] && isSessionRecent(own[0], now))
-      yield put(voiceActions.GET_SESSION({ id: own[0].id }));
+    const stored = sessionOf(own, caseId);
+    if (stored)
+      yield call(getSessionSaga, voiceActions.GET_SESSION({ id: stored.id }));
     else
       yield put(
-        voiceActions.SESSION_STARTED(yield call(freshSessionSaga, caseId, now)),
+        voiceActions.SESSION_STARTED(
+          yield call(freshSessionSaga, caseId, new Date().toISOString()),
+        ),
       );
   } catch (error) {
     logger.warn("voice sessions not read", { caseId });
@@ -167,7 +193,8 @@ export function* getSessionsSaga(
 }
 
 /**
- * Reads a session's log and makes it current.
+ * Reads a session's latest phrases (one window, see `voice.pageSize` on the server) and makes it
+ * current; earlier phrases are read when the reader scrolls back ({@link getOlderSaga}).
  *
  * @param action - `voice/GET_SESSION`.
  */
@@ -178,7 +205,7 @@ export function* getSessionSaga(
     const answer: {
       session: VoiceSession & { userId?: string };
       utterances: StoredUtterance[];
-      nextCursor: number | null;
+      hasMore: boolean;
     } = yield call(
       apiRequest<typeof answer>,
       `/api/voice/sessions/${encodeURIComponent(action.payload.id)}`,
@@ -187,19 +214,53 @@ export function* getSessionSaga(
     yield put(
       voiceActions.GET_SESSION_SUCCEEDED({
         session,
-        utterances: answer.utterances.map((utterance) => ({
-          ...utterance,
-          steps: utterance.steps.map((step) => ({
-            ...step,
-            errorCode: step.errorCode ? reasonOf(step.errorCode) : null,
-          })),
-        })),
-        nextCursor: answer.nextCursor,
+        utterances: answer.utterances.map(fromStored),
+        hasMore: answer.hasMore,
       }),
     );
   } catch (error) {
     logger.warn("voice session not read", { id: action.payload.id });
     yield put(voiceActions.GET_SESSION_FAILED(toRequestError(error)));
+  }
+}
+
+/**
+ * Reads the window of phrases said before the loaded log of the current session.
+ */
+export function* getOlderSaga(): SagaIterator {
+  const session: VoiceSession | null = yield select(selectVoiceSession);
+  const utterances: VoiceUtterance[] = yield select(selectVoiceUtterances);
+  const first = utterances.reduce<number | null>(
+    (low, utterance) =>
+      low === null ? utterance.seq : Math.min(low, utterance.seq),
+    null,
+  );
+  if (!session || first === null) {
+    yield put(
+      voiceActions.GET_OLDER_SUCCEEDED({
+        sessionId: session?.id ?? "",
+        utterances: [],
+        hasMore: false,
+      }),
+    );
+    return;
+  }
+  try {
+    const answer: { utterances: StoredUtterance[]; hasMore: boolean } =
+      yield call(
+        apiRequest<typeof answer>,
+        `/api/voice/sessions/${encodeURIComponent(session.id)}?before=${first}`,
+      );
+    yield put(
+      voiceActions.GET_OLDER_SUCCEEDED({
+        sessionId: session.id,
+        utterances: answer.utterances.map(fromStored),
+        hasMore: answer.hasMore,
+      }),
+    );
+  } catch (error) {
+    logger.warn("earlier voice phrases not read", { id: session.id });
+    yield put(voiceActions.GET_OLDER_FAILED(toRequestError(error)));
   }
 }
 
@@ -225,4 +286,5 @@ export const sessionEffects = () => [
   ),
   takeLatest(voiceActions.GET_SESSIONS.type, getSessionsSaga),
   takeLatest(voiceActions.GET_SESSION.type, getSessionSaga),
+  takeLeading(voiceActions.GET_OLDER.type, getOlderSaga),
 ];

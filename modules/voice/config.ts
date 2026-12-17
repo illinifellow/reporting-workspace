@@ -19,18 +19,18 @@ export const VOICE_CONFIG = parseConfig(
       recognition: z
         .object({
           engine: z.string().min(1),
-          language: z.string().min(2),
+          languages: z.array(z.string().min(2)).min(1),
           maxRestarts: z.number().int().nonnegative(),
         })
         .strict(),
       endOfSpeech: z
         .object({
-          pauseMs: z.number().int().positive(),
+          pausesMs: z.array(z.number().int().positive()).min(1),
           silenceLevel: z.number().min(0).max(1),
         })
         .strict(),
       defaultMode: z.enum(VOICE_MODES),
-      sessionGapMinutes: z.number().positive(),
+      olderEdgePx: z.number().nonnegative(),
       sessionWaitMs: z.number().int().positive(),
       claims: z
         .object({

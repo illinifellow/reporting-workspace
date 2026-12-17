@@ -215,6 +215,11 @@ export interface ReviewSuggestion {
   quote: string;
   problem: string;
   replacement: string;
+  /**
+   * The top-level block the quote is in, for a stray paragraph repeated word for word: each copy is
+   * its own suggestion, the whole block deleted. Omitted when the quote occurs once.
+   */
+  blockIndex?: number;
 }
 
 /**
@@ -290,8 +295,21 @@ export const reviewReport = async (
       !isLatinText(problem) ||
       occurrences(version.plainText, quote) !== 1 ||
       texts.reduce((total, text) => total + occurrences(text, quote), 0) !== 1
-    )
+    ) {
+      // A stray paragraph repeated word for word cannot be quoted once: each top-level block that
+      // is exactly that text becomes its own deletion, addressed by its index.
+      if (replacement.trim() || seen.has(quote)) continue;
+      const blocks = (version.document as DocumentNode).content ?? [];
+      blocks.forEach((block, blockIndex) => {
+        if (
+          suggestions.length < maxSuggestions &&
+          textNodes(block).join("").trim() === quote.trim()
+        )
+          suggestions.push({ quote, problem, replacement: "", blockIndex });
+      });
+      seen.add(quote);
       continue;
+    }
     seen.add(quote);
     suggestions.push({ quote, problem, replacement });
   }

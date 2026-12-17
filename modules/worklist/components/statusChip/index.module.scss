@@ -10,7 +10,11 @@
   border-radius: var(--radiusRound);
   background: var(--hoverColor);
   color: var(--secondaryTextColor);
-  font-size: var(--textMeta);
+  font-family: var(--chipFont);
+  font-size: var(--textChip);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--monoTracking);
+  word-spacing: var(--monoWordSpacing);
   font-weight: 500;
   white-space: nowrap;
 

@@ -8,7 +8,8 @@
  * - Alt+↑ / Alt+↓ moves the image (the caret may be in its caption, or the image selected) one block
  *   up or down.
  * - "Set as caption" moves the selected text of the paragraph right below an image into its caption.
- * - A frame dropped on the report lands between top-level blocks, at the boundary nearest the drop.
+ * - A frame dropped on the report, or a key image dragged by its frame, lands between top-level
+ *   blocks: before or after the block under the pointer, never inside one.
  */
 import type { Node as ProseMirrorNode, ResolvedPos } from "@tiptap/pm/model";
 import {
@@ -220,28 +221,80 @@ export const setSelectionAsCaption = (
 };
 
 /**
- * The boundary between top-level blocks nearest a document position (a dropped frame lands there).
+ * The top-level block a document position falls in.
+ *
+ * @param doc - Document node.
+ * @param pos - A position (clamped to the document); at depth 0 it names the block that starts
+ *   there.
+ * @returns The block's start and end (both at depth 0), or `null` at the very end of the document.
+ */
+export const topBlockAt = (
+  doc: ProseMirrorNode,
+  pos: number,
+): { start: number; end: number } | null => {
+  const clamped = Math.max(0, Math.min(pos, doc.content.size));
+  const $pos = doc.resolve(clamped);
+  if ($pos.depth > 0) return { start: $pos.before(1), end: $pos.after(1) };
+  const block = $pos.nodeAfter;
+  return block ? { start: clamped, end: clamped + block.nodeSize } : null;
+};
+
+/**
+ * Where a block dropped on the report lands: always a boundary between two top-level blocks (or
+ * either end of the document), never inside one, so a wrapped heading, a paragraph or a list item
+ * is never split.
  *
  * @param doc - Document node.
  * @param pos - Position under the pointer.
- * @returns A position at depth 0, between two top-level blocks (or at either end).
+ * @param lowerHalf - Whether the pointer is in the lower half of that position's top-level block:
+ *   the boundary after the block, else the one before it.
+ * @returns A position at depth 0.
  */
-export const blockBoundaryNear = (
+export const dropBoundaryAt = (
   doc: ProseMirrorNode,
   pos: number,
+  lowerHalf: boolean,
 ): number => {
-  const clamped = Math.max(0, Math.min(pos, doc.content.size));
-  const $pos = doc.resolve(clamped);
-  if ($pos.depth === 0) return clamped;
-  const start = $pos.before(1);
-  const end = $pos.after(1);
-  return clamped - start <= end - clamped ? start : end;
+  const block = topBlockAt(doc, pos);
+  if (!block) return doc.content.size;
+  return lowerHalf ? block.end : block.start;
+};
+
+/**
+ * Moves the top-level block at `from` to the boundary `to`, keeping it selected (a key image dragged
+ * by its frame keeps its id and caption: it is the same node).
+ *
+ * @param state - Editor state.
+ * @param from - Start of the moved top-level block.
+ * @param to - Target boundary at depth 0, in the document before the move.
+ * @returns The transaction, or `null` when `from` is not a top-level block, `to` is not a
+ *   top-level boundary, or the block would stay where it is.
+ */
+export const moveTopBlock = (
+  state: EditorState,
+  from: number,
+  to: number,
+): Transaction | null => {
+  const { doc } = state;
+  if (from < 0 || from >= doc.content.size || to < 0 || to > doc.content.size)
+    return null;
+  if (doc.resolve(from).depth !== 0 || doc.resolve(to).depth !== 0) return null;
+  const block = doc.nodeAt(from);
+  if (!block) return null;
+  const end = from + block.nodeSize;
+  if (to === from || to === end) return null;
+  const tr = state.tr.delete(from, end);
+  const target = tr.mapping.map(to);
+  tr.insert(target, block);
+  tr.setSelection(NodeSelection.create(tr.doc, target));
+  return tr.scrollIntoView();
 };
 
 /**
  * Where a key image goes for a caret: inside a caption or on a selected image → after that image;
- * at the start of a top-level block → before it; at its end → after it; otherwise the caret itself
- * (the paragraph is split there).
+ * at the start of a top-level block → before it; at its end → after it; inside a nested block (a list
+ * item) → after the top-level block holding it, since a key image is only a top-level block;
+ * otherwise the caret itself (the paragraph is split there).
  *
  * @param state - Editor state.
  * @returns `{ pos, split }`: the insert position and whether it is inside a textblock.
@@ -257,5 +310,53 @@ export const keyImageInsertPoint = (
     return { pos: $from.before(1), split: false };
   if ($from.parentOffset === $from.parent.content.size && $from.depth === 1)
     return { pos: $from.after(1), split: false };
+  if ($from.depth > 1) return { pos: $from.after(1), split: false };
   return { pos: $from.pos, split: $from.parent.isTextblock };
+};
+
+/**
+ * Enter in a caption or on a selected image: the caret moves to the start of the block after the
+ * image (a new paragraph when none follows). A split would copy the image with its id, and the
+ * server refuses a report holding one image twice.
+ *
+ * @param state - Editor state.
+ * @returns The transaction, or `null` when the selection is not on a key image.
+ */
+export const leaveKeyImage = (state: EditorState): Transaction | null => {
+  const image = keyImageAtSelection(state);
+  if (!image) return null;
+  const after = image.pos + image.node.nodeSize;
+  const tr = state.tr;
+  const next = tr.doc.nodeAt(after);
+  if (!next || !next.isTextblock)
+    tr.insert(after, state.schema.nodes.paragraph.create());
+  return tr
+    .setSelection(TextSelection.create(tr.doc, after + 1))
+    .scrollIntoView();
+};
+
+/**
+ * Removes every repeat of a key image id after its first occurrence (a split, a paste or a copy-drag
+ * of an image already in the report), so the document always passes the server's one-image-once
+ * rule.
+ *
+ * @param state - Editor state.
+ * @returns The transaction, or `null` when every id is unique.
+ */
+export const dropRepeatedKeyImages = (
+  state: EditorState,
+): Transaction | null => {
+  const seen = new Set<string>();
+  const repeats: { pos: number; size: number }[] = [];
+  state.doc.descendants((node, pos) => {
+    if (node.type.name !== KEY_IMAGE_NODE) return true;
+    const id = String(node.attrs.id);
+    if (seen.has(id)) repeats.push({ pos, size: node.nodeSize });
+    else seen.add(id);
+    return false;
+  });
+  if (!repeats.length) return null;
+  const tr = state.tr;
+  repeats.reverse().forEach(({ pos, size }) => tr.delete(pos, pos + size));
+  return tr;
 };

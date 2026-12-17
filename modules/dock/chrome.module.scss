@@ -40,6 +40,18 @@
     }
   }
 
+  /* A bare pane: like flush, and without its hairline edge either. */
+  &[data-chrome="pane"][data-variant="bare"] {
+    --scrollCastColor: transparent;
+    box-shadow: none;
+
+    &,
+    .paneHeader,
+    .panelBody {
+      background: transparent;
+    }
+  }
+
   /* The highlighted pane's ring is an outline drawn inside its edge: outlines paint above the
      pane's own header and body, which cover an inset shadow. */
   &[data-highlighted],
@@ -169,7 +181,7 @@
     // to run in and clips only at the pane's own edge. The moment they appear they claim
     // their width back and the line clips before them instead — the text yields to
     // controls that are on screen, and to nothing else.
-    opacity: var(--opacityFaint);
+    opacity: 0;
     transition: opacity var(--durationFast) var(--easeStandard);
 
     // THE HOST'S CONTROLS ARE WHAT A NOTE POINTS AT. They close the row, after the dock's
@@ -183,8 +195,8 @@
     }
   }
 
-  // Direction E: the action row is always drawn, faint at rest and full while the header is
-  // hovered or a control within is keyboard-focused.
+  // The action row is hidden at rest and shown while the pane is hovered or a control within is
+  // keyboard-focused; each button then brightens only under the pointer itself.
   //
   // AND HELD VISIBLE while the pane carries a note pointing at these controls: an arrow
   // reaching up to a row that is not drawn points at nothing, and the reader would have to
@@ -467,6 +479,19 @@
 // attribute is the whole contract.
 .box:has([data-pane-toolbar]) .paneHeader::after {
   content: none;
+}
+
+// A veiled pane is shaded whole, its header too, in the veil's edge shade. The header's controls stay
+// within reach under the shade (the pointer passes through it): a reader is never shut inside a
+// pane they cannot move, fold or put back.
+.box:has([data-pane-veil]) .paneHeader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radiusTile) var(--radiusTile) 0 0;
+  background: var(--paneVeilShadeEdge);
+  pointer-events: none;
 }
 
 // The floor. It rides the pane's own scroller and is present only while content is still

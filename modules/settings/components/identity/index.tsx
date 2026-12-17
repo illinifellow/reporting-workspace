@@ -7,7 +7,7 @@ import { LuRefreshCw } from "react-icons/lu";
 import { Toggle } from "@/components/toggle";
 import { Userpic } from "@/components/userpic";
 import { Likeness } from "@/components/userpic/likeness";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import styles from "@/modules/settings/components/identity/index.module.scss";
 import { settingsActions } from "@/modules/settings/reducer";
 import { initialsOf } from "@/modules/user/avatar";
@@ -65,7 +65,7 @@ export const IdentityBand = ({
         className={styles.mark}
         aria-label={strings.redraw}
         onClick={redraw}
-        {...useDwellHint(strings.redrawHint)}
+        {...useHoverHint(strings.redrawHint)}
       >
         <Userpic
           className={showsLikeness ? styles.behind : styles.front}

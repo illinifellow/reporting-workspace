@@ -32,3 +32,31 @@ export const readLeaveReasons = (state: RootState): LeaveReason[] => {
       : []),
   ];
 };
+
+/** What leaving the open case inside the app asks about. */
+export interface AbandonedWork {
+  caseId: string;
+  /** The case as the reader knows it: its accession, else its id. */
+  accession: string;
+  /** `sign` while the case waits for this reader's Sign, `task` while typed text still waits for its save. */
+  stage: "sign" | "task";
+}
+
+/**
+ * Names what switching or closing the open case inside the app would leave behind, so the move is
+ * asked about first ({@link readLeaveReasons}: a case waiting for this reader's Sign wins over text
+ * still on its way to the server). A case only opened and looked at names nothing.
+ *
+ * @param state - Root state.
+ * @returns The abandoned work, or `null` when nothing is left behind or no case is open.
+ */
+export const readAbandonedWork = (state: RootState): AbandonedWork | null => {
+  const reasons = readLeaveReasons(state);
+  const caseId = state.report.data.caseId;
+  if (!reasons.length || !caseId) return null;
+  return {
+    caseId,
+    accession: state.worklist.data.cases[caseId]?.accession || caseId,
+    stage: reasons.includes("sign") ? "sign" : "task",
+  };
+};

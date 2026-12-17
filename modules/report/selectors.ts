@@ -4,21 +4,43 @@
 import { createSelector } from "@reduxjs/toolkit";
 import type { ReportCaseStatus } from "@/modules/report/reducer";
 import { caseGuard, selectGuard } from "@/modules/guard";
+import { selectOpenLateralityIssues } from "@/modules/laterality/selectors";
 import { validateReport, type ValidationResult } from "@/modules/validator";
+import { checkStatusOf } from "@/modules/report/checkStatus";
+import { REPORT_CONFIG } from "@/modules/report/config";
+import { stripStackOf } from "@/modules/report/stripStack";
 import type { RootState } from "@/store/state";
 
-/** @returns The report slice. */
+/**
+ * @param state - Root state.
+ * @returns The report slice.
+ */
 export const selectReport = (state: RootState) => state.report;
 
-/** @returns The case the report belongs to, or `null`. */
+/**
+ * @param state - Root state.
+ * @returns The case the report belongs to, or `null`.
+ */
 export const selectReportCaseId = (state: RootState) =>
   state.report.data.caseId;
 
-/** @returns The saving state. */
+/**
+ * @param state - Root state.
+ * @returns The saving state.
+ */
 export const selectReportSave = (state: RootState) => state.report.ui.save;
 
-/** @returns The strip message over the pane footer, or `null`. */
+/**
+ * @param state - Root state.
+ * @returns The strip message over the pane footer, or `null`.
+ */
 export const selectReportStrip = (state: RootState) => state.report.ui.strip;
+
+/**
+ * @param state - Root state.
+ * @returns The side panel open in the report pane (`checks`, `history`), or `null`.
+ */
+export const selectReportPanel = (state: RootState) => state.report.ui.panel;
 
 /**
  * Why the open report cannot be edited now.
@@ -80,11 +102,17 @@ export const selectKeyImageBlock = (state: RootState): string | null =>
     ? state.keyImage.ui.remote.block
     : selectLocalKeyImageBlock(state);
 
-/** @returns Why "Set as caption" is unavailable for the current selection, or `null`. */
+/**
+ * @param state - Root state.
+ * @returns Why "Set as caption" is unavailable for the current selection, or `null`.
+ */
 export const selectCaptionBlock = (state: RootState): string | null =>
   selectReportEditBlock(state) ?? state.report.ui.captionBlock;
 
-/** @returns The document on screen: the unsaved local text, else the saved version. */
+/**
+ * @param state - Root state.
+ * @returns The document on screen: the unsaved local text, else the saved version.
+ */
 export const selectReportDocument = (state: RootState) =>
   state.report.data.unsavedDocument ?? state.report.data.savedDocument;
 
@@ -93,6 +121,36 @@ export const selectValidation = createSelector(
   [selectReportDocument],
   (document): ValidationResult =>
     document ? validateReport(document) : { errors: [], warnings: [] },
+);
+
+/**
+ * What the Checks panel holds open now: the server's refused sign checks not already among the
+ * validator's errors, the validator's errors and warnings, open laterality remarks and AI review
+ * suggestions. The panel's badge, the strip's check status and nothing else count from this.
+ */
+export const selectOpenChecks = createSelector(
+  [
+    selectValidation,
+    (state: RootState) => state.report.ui.signIssues,
+    selectOpenLateralityIssues,
+    (state: RootState) => state.assist.data.suggestions,
+  ],
+  (validation, signIssues, laterality, suggestions) => {
+    const refused = signIssues.filter(
+      (issue) => !validation.errors.some((error) => error.code === issue.code),
+    ).length;
+    return {
+      /** Every open item of the panel. */
+      count:
+        validation.errors.length +
+        refused +
+        validation.warnings.length +
+        laterality.length +
+        suggestions.length,
+      /** Whether any of them blocks Sign. */
+      blocking: validation.errors.length + refused > 0,
+    };
+  },
 );
 
 /**
@@ -194,6 +252,47 @@ export const selectReportActionBlocks = createSelector(
   },
 );
 
-/** @returns When the report was last saved to the server (epoch ms), or `null`. */
+/**
+ * @param state - Root state.
+ * @returns When the report was last saved to the server (epoch ms), or `null`.
+ */
 export const selectReportSavedAt = (state: RootState) =>
   state.report.data.savedAt;
+
+/**
+ * The strip's rows over the footer, in the configured order, without those the reader closed.
+ *
+ * @returns {@link stripStackOf} of the report, the version on view, a key image capture and the
+ *   check status.
+ */
+export const selectStripStack = createSelector(
+  [
+    selectReport,
+    (state: RootState) => state.history.data.preview?.createdAt ?? null,
+    (state: RootState) => Object.keys(state.keyImage.ui.pending).length > 0,
+    (state: RootState) => state.assist.ui.auto,
+    selectOpenChecks,
+  ],
+  (report, versionAt, capturing, auto, openChecks) =>
+    stripStackOf(
+      {
+        versionAt,
+        capturing,
+        notice: report.ui.strip,
+        save: report.ui.save,
+        saveReason: report.ui.saveReason,
+        shadowed: report.ui.lock === "shadowed",
+        caseId: report.data.caseId,
+        checks: checkStatusOf({
+          auto,
+          ...openChecks,
+          draft:
+            !report.data.signQueued &&
+            report.data.caseStatus !== "on_hold" &&
+            report.data.caseStatus !== "signed",
+        }),
+      },
+      REPORT_CONFIG.stripOrder,
+      report.ui.stripDismissed,
+    ),
+);

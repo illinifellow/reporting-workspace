@@ -1,7 +1,6 @@
 /*
- * A stored version on view: the report toolbar, a warn-tinted bar under it saying this is a past
- * version (not the latest) with the way back, then the document read-only with its difference
- * to the version before (added text tinted, removed text struck through in the error colour, added
+ * A stored version on view: the report toolbar, then the document read-only with its difference
+ * to the version before (added text green on a green tint, removed text red and struck through, added
  * images outlined).
  */
 .preview {
@@ -10,62 +9,18 @@
   flex: 1;
   min-height: 0;
 
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    flex: none;
-    margin: 0 var(--panePadding);
-    padding: var(--s1) var(--s1) var(--s1) var(--s3);
-    border-radius: var(--radiusControl);
-    background: var(--warnSurfaceColor);
-    font-size: var(--textMeta);
-  }
-
-  .barIcon {
-    width: var(--iconSize);
-    height: var(--iconSize);
-    flex: none;
-    color: var(--warnColor);
-  }
-
-  /* Wraps in a narrow pane: "not the latest" is never cut off. */
-  .caption {
-    flex: 1;
-    min-width: 0;
-    color: var(--textColor);
-    font-weight: 600;
-  }
-
-  /* What each mark means, above the text, only while there is a version to compare with. */
-  .legend {
-    display: flex;
-    gap: var(--s3);
-    flex: none;
-    margin: var(--s2) var(--panePadding) 0;
-    font-size: var(--textMeta);
-  }
-
-  /* Marks read by tint and line, not by colour alone: added text on an accent tint, underlined;
-     removed text on an error tint, struck through. */
-  .inserted {
-    border-radius: var(--radiusSmall);
-    background: var(--accentSurfaceColor);
-    text-decoration: underline;
-    text-decoration-color: var(--accentColor);
-    text-underline-offset: 3px;
-  }
-
-  .deleted {
-    border-radius: var(--radiusSmall);
-    background: var(--errorSurfaceColor);
-    color: var(--errorColor);
-    text-decoration: line-through;
-  }
-
   .imageAdded {
     outline: var(--focusRingWidth) solid var(--accentColor);
     outline-offset: var(--focusRingOffsetOutside);
     border-radius: var(--radiusControl);
   }
+}
+
+/* Marks as every diff draws them; top level because `composes` takes a single-class block. */
+.inserted {
+  composes: diffAdded from global;
+}
+
+.deleted {
+  composes: diffRemoved from global;
 }

@@ -80,7 +80,7 @@ export interface OhifServices {
     getPanels: (position: "left" | "right") => { id: string }[];
     setPanels: (
       panels: Record<"left" | "right", string[]>,
-      options: { leftPanelClosed?: boolean },
+      options: { leftPanelClosed?: boolean; rightPanelClosed?: boolean },
     ) => void;
   };
   viewportGridService: Subscribable & {
@@ -480,14 +480,14 @@ export const createInstanceHandle = ({
       };
     },
     run: runAction,
-    setSeriesPanelClosed: (closed) => {
+    setPanelsClosed: ({ series, measurement }) => {
       const { panelService } = services;
       const ids = (position: "left" | "right") =>
         panelService.getPanels(position).map((panel) => panel.id);
       // OHIF takes the open state only with a new panel set; the same panels are set again.
       panelService.setPanels(
         { left: ids("left"), right: ids("right") },
-        { leftPanelClosed: closed },
+        { leftPanelClosed: series, rightPanelClosed: measurement },
       );
     },
     showComparison: (state) => viewTools.showComparison(state),

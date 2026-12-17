@@ -9,7 +9,12 @@
  * the row classes of {@link SIDE_PANEL_ROW} (`row` with `data-current`, `data-selected`,
  * `data-tone="error"`; `rowLine`, `rowTitle`, `rowMeta`, `rowBody` inside).
  */
-import type { ReactNode } from "react";
+import type {
+  ComponentType,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+} from "react";
+import type { Presence } from "@/components/presence";
 import { LuX } from "react-icons/lu";
 import Button from "@/components/button";
 import styles from "@/modules/report/components/sidePanel/index.module.scss";
@@ -25,7 +30,61 @@ export interface SidePanelProps {
   children: ReactNode;
   /** Pinned under the scrolling content (a legend, an action). */
   footer?: ReactNode;
+  /** The caller's {@link Presence} of the panel: it slides in when mounted and out while leaving. */
+  presence?: SidePanelPresence;
+  /**
+   * Called while the reader drags the panel's seam: the axis the seam moves on (`x` beside the
+   * text, `y` below it, as the host's layout sets `--sidePanelSeamAxis`) and the panel's new size
+   * on it in pixels. Omitted, the seam is not drawn.
+   */
+  onResize?: (axis: "x" | "y", size: number) => void;
 }
+
+/**
+ * Follows a drag of the seam until the pointer is released, reporting the panel's size.
+ *
+ * @param event - The pointer press on the seam.
+ * @param onResize - Receives the axis and the size.
+ */
+const dragSeam = (
+  event: ReactPointerEvent<HTMLDivElement>,
+  onResize: (axis: "x" | "y", size: number) => void,
+) => {
+  const seam = event.currentTarget;
+  const panel = seam.parentElement;
+  if (!panel) return;
+  event.preventDefault();
+  const axis =
+    getComputedStyle(seam).getPropertyValue("--sidePanelSeamAxis").trim() ===
+    "y"
+      ? "y"
+      : "x";
+  const box = panel.getBoundingClientRect();
+  seam.setPointerCapture(event.pointerId);
+  seam.dataset.dragging = "true";
+  const move = (moved: PointerEvent) =>
+    onResize(
+      axis,
+      Math.round(
+        axis === "x" ? box.right - moved.clientX : box.bottom - moved.clientY,
+      ),
+    );
+  const end = () => {
+    delete seam.dataset.dragging;
+    seam.removeEventListener("pointermove", move);
+    seam.removeEventListener("pointerup", end);
+    seam.removeEventListener("pointercancel", end);
+  };
+  seam.addEventListener("pointermove", move);
+  seam.addEventListener("pointerup", end);
+  seam.addEventListener("pointercancel", end);
+};
+
+/** The part of a {@link Presence} a side panel carries: the ref and `data-exiting` while it leaves. */
+export type SidePanelPresence = Pick<
+  Presence<HTMLElement>,
+  "ref" | "exitProps"
+>;
 
 /**
  * @param props - {@link SidePanelProps}.
@@ -38,8 +97,22 @@ export const SidePanel = ({
   onClose,
   children,
   footer,
+  presence,
+  onResize,
 }: SidePanelProps) => (
-  <aside className={styles.panel} aria-label={title}>
+  <aside
+    ref={presence?.ref}
+    className={styles.panel}
+    aria-label={title}
+    {...presence?.exitProps}
+  >
+    {onResize ? (
+      <div
+        className={styles.seam}
+        aria-hidden={"true"}
+        onPointerDown={(event) => dragSeam(event, onResize)}
+      />
+    ) : null}
     <header className={styles.header}>
       <span className={styles.title}>{title}</span>
       {badge !== undefined ? (
@@ -91,10 +164,23 @@ export const SidePanelGroup = ({
 
 /**
  * @param props.children - What the panel says when it has nothing to list.
+ * @param props.Icon - Optional glyph before the line, on its first line's centre.
+ * @param props.tone - `done` when the empty list is good news: the glyph takes the positive colour.
  * @returns The muted empty line.
  */
-export const SidePanelEmpty = ({ children }: { children: ReactNode }) => (
-  <p className={styles.empty}>{children}</p>
+export const SidePanelEmpty = ({
+  children,
+  Icon,
+  tone,
+}: {
+  children: ReactNode;
+  Icon?: ComponentType<{ className?: string; "aria-hidden"?: "true" }>;
+  tone?: "done";
+}) => (
+  <p className={styles.empty} data-tone={tone}>
+    {Icon ? <Icon className={styles.emptyIcon} aria-hidden={"true"} /> : null}
+    {children}
+  </p>
 );
 
 export default SidePanel;

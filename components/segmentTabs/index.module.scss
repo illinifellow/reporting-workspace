@@ -1,0 +1,199 @@
+/**
+ * segmentTabs: tone chips in ordinary inline flow, not a flex row, so they wrap AROUND a control
+ * cluster the host floats to the inline end (a flex container's items ignore floats). Spacing is
+ * therefore a trailing margin plus a line height of one chip and one gap, and the block cancels
+ * the last row's margin.
+ *
+ * The size container must be the HOST's: `container-type` here would make this box an independent
+ * formatting context that shrinks beside the float instead of wrapping around it, and the queries
+ * at the foot would read that shrunken width. Place it inside a size container whose inline size
+ * is the room the chips have.
+ */
+.segmentTabs {
+  --segmentTabsGap: var(--s2);
+  // The tint every tone chip carries: its tone at one mark step over transparent.
+  --segmentTabsTint: 16%;
+
+  display: block;
+  line-height: calc(var(--controlHeightCompact) + var(--segmentTabsGap));
+  margin-block-end: calc(var(--segmentTabsGap) * -1);
+
+  // The tone chip.
+  .tab {
+    --segmentAccentColor: var(--accentColor);
+    --toneColor: var(--segmentAccentColor);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--chipGap);
+    height: var(--controlHeightCompact);
+    padding: 0 var(--s2);
+    border: 0.0625rem solid transparent;
+    border-radius: var(--radiusSmall);
+    background-color: color-mix(
+      in srgb,
+      var(--toneColor) var(--segmentTabsTint),
+      transparent
+    );
+    color: var(--toneColor);
+    font: inherit;
+    font-family: var(--chipFont);
+    font-size: var(--textChip);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
+    font-weight: 600;
+    text-transform: uppercase;
+    white-space: nowrap;
+    vertical-align: top;
+    flex-shrink: 0;
+    max-width: 100%;
+    margin: 0 var(--segmentTabsGap) 0 0;
+    cursor: pointer;
+    transition:
+      border-color var(--durationFast),
+      var(--themeTransition);
+
+    &._progress {
+      --segmentAccentColor: var(--warnColor);
+    }
+
+    &._success {
+      --segmentAccentColor: var(--infoColor);
+    }
+
+    &._failure {
+      --segmentAccentColor: var(--errorColor);
+    }
+
+    &._info {
+      --segmentAccentColor: var(--accentColor);
+    }
+
+    &._neutral {
+      --segmentAccentColor: var(--mutedTextColor);
+    }
+
+    &:hover:not(._active) {
+      border-color: var(--accentColor);
+    }
+
+    &._active {
+      border-color: var(--toneColor);
+    }
+
+    &._disabled {
+      opacity: var(--opacityDimmed);
+      cursor: default;
+    }
+
+    // The tone dot before the label, dropped when a glyph stands in its place.
+    .label {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      min-width: 0;
+      line-height: 1rem;
+
+      &::before {
+        content: "";
+        flex-shrink: 0;
+        width: var(--chipDotSize);
+        height: var(--chipDotSize);
+        border-radius: 50%;
+        background-color: var(--toneColor);
+        margin-right: var(--chipGap);
+      }
+
+      &._icon::before {
+        display: none;
+      }
+    }
+
+    .icon {
+      flex-shrink: 0;
+      width: var(--textBody);
+      height: var(--textBody);
+      margin-right: var(--chipGap);
+      color: var(--toneColor);
+    }
+
+    // Trimmed to the cap height, so the label centres optically on the dot.
+    .labelText {
+      text-box: trim-both cap alphabetic;
+      padding-block: 0.25em;
+      margin-block: -0.25em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // The count: the same tone, one more tint under it, on a pill.
+    .count {
+      display: inline-flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.1rem;
+      height: 1rem;
+      padding: 0 0.3rem;
+      line-height: 1rem;
+      border-radius: var(--radiusRound);
+      background-color: color-mix(
+        in srgb,
+        var(--toneColor) var(--segmentTabsTint),
+        transparent
+      );
+      color: var(--toneColor);
+      font-size: var(--textMeta);
+      font-weight: 700;
+    }
+  }
+
+  // CALM: the same tabs without the chip: no edge, no tint, sentence case in the secondary ink,
+  // the chosen tab on the pressed plate, counts muted; the tone stays only in the dot or glyph.
+  &._calm .tab {
+    border: none;
+    background: transparent;
+    color: var(--secondaryTextColor);
+    font-weight: normal;
+    text-transform: none;
+
+    &:hover:not(._active) {
+      color: var(--textColor);
+    }
+
+    &._active {
+      background: var(--pressedColor);
+      color: var(--textColor);
+    }
+
+    .count {
+      min-width: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--mutedTextColor);
+      font-family: var(--monoFont);
+      font-size: var(--textCaption);
+      font-weight: normal;
+    }
+  }
+
+  // Narrow host: the labels go first, keeping dot (or glyph) and count.
+  @container (max-width: 13rem) {
+    .tab .labelText {
+      display: none;
+    }
+
+    .tab .label::before,
+    .tab .icon {
+      margin-right: 0;
+    }
+  }
+
+  // Narrower still: the counts go too.
+  @container (max-width: 7rem) {
+    .tab .count {
+      display: none;
+    }
+  }
+}

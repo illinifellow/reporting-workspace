@@ -12,10 +12,13 @@
  * there), why "Set as caption" is unavailable for the current selection, and when a key image left
  * the document (a toast offers Undo).
  */
+import classnames from "classnames";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import CharCounter from "@/components/charcounter";
+import { FieldArea } from "@/components/field/area";
+import { writeTextToClipboard } from "@/modules/clipboard";
+import { plainTextOf } from "@/modules/report/merge";
 import Scroller from "@/components/scroller";
 import { commandActions } from "@/modules/command/reducer";
 import { formatUiString, useStrings } from "@/modules/i18n";
@@ -156,9 +159,10 @@ export const ReportEditor = ({
       ],
       onCreate: ({ editor: created }) => {
         setTextLength(textLengthOf(created.state.doc));
-        // Changes are measured against the version the report was opened on.
+        // Changes are measured against the version the case was opened on, which a reload keeps.
+        const { diffBaseline, savedDocument } = store.getState().report.data;
         created.commands.setDiffBaseline(
-          store.getState().report.data.savedDocument ?? initialDocument,
+          diffBaseline ?? savedDocument ?? initialDocument,
         );
       },
       onUpdate: ({ editor: updated }) => {
@@ -210,20 +214,43 @@ export const ReportEditor = ({
       data-bionic={bionic}
     >
       <ReportToolbar editor={editor} formatting={editable} />
-      <Scroller className={styles.scroller} onClick={openCheck} casts>
-        <EditorContent editor={editor} />
-      </Scroller>
-      {editable ? (
-        <CharCounter
-          className={styles.counter}
-          count={textLength}
-          limit={DOCUMENT_CONFIG.limits.maxTextLength}
-          label={formatUiString(strings.counterLabel, {
+      <FieldArea
+        className={styles.area}
+        fill={true}
+        readOnly={!editable}
+        counter={{
+          count: textLength,
+          limit: DOCUMENT_CONFIG.limits.maxTextLength,
+          label: formatUiString(strings.counterLabel, {
             count: textLength,
             limit: DOCUMENT_CONFIG.limits.maxTextLength,
-          })}
-        />
-      ) : null}
+          }),
+        }}
+        copy={{
+          text: () =>
+            editor ? plainTextOf(editor.getJSON() as DocumentNode) : "",
+          writeToClipboard: writeTextToClipboard,
+          copyLabel: strings.copyButton,
+          copiedLabel: strings.copiedButton,
+          onCopyFailed: () =>
+            dispatch(
+              noticesActions.SHOW({
+                kind: "error",
+                message: strings.toasts.copyFailed,
+              }),
+            ),
+        }}
+      >
+        {(controlClassName) => (
+          <Scroller
+            className={classnames(styles.scroller, controlClassName)}
+            onClick={openCheck}
+            casts
+          >
+            <EditorContent editor={editor} />
+          </Scroller>
+        )}
+      </FieldArea>
     </div>
   );
 };

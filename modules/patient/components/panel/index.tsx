@@ -1,20 +1,24 @@
 /**
- * The patient sheet's body: three foldable sections — the patient's facts, the clinical history
- * and the case's studies (target first, then the priors in the case's order).
+ * The patient sheet's body: three foldable sections that hold only what the case card above it
+ * does not show — the patient's remaining facts (`facts` of the config), the clinical history and
+ * the case's studies (this study first, then the priors in the case's order).
  *
- * A heading folds its section; a closed section states in brackets how many entries it holds.
- * Values copy themselves on a press. The role tag and the thread joining the studies are drawn
- * only when the case has priors: with one study there is nothing to tell apart or connect.
- * Without `info` the same sections are drawn as a sketch of the same size.
+ * Facts and studies are the same key/value rows, one step apart: a label, a dashed
+ * {@link Leader}, the value at the right edge in monospace. A study's row is its accession and
+ * date (behind a role tag when the case has priors); its description runs under it, with a quiet
+ * "UID" that copies the study's DICOM UID whole. A heading folds its section; a closed section
+ * states in brackets how many entries it holds. Values copy themselves on a press. Without `info`
+ * the same sections are drawn as a sketch.
  */
 import classnames from "classnames";
-import { SexMark } from "@/components/sexmark";
 import type { ReactNode } from "react";
 import { LuChevronRight } from "react-icons/lu";
 import Button from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
 import { formatUiString } from "@/modules/i18n";
 import { Copy2Clipboard } from "@/components/copy2clipboard";
+import { FieldArea } from "@/components/field/area";
+import { Leader } from "@/components/leader";
 import { writeTextToClipboard } from "@/modules/clipboard";
 import { PATIENT_CONFIG, type SectionId } from "@/modules/patient/config";
 import {
@@ -24,7 +28,10 @@ import {
 } from "@/modules/patient/format";
 import type { PatientStrings } from "@/modules/patient/strings";
 import type { CaseInfo, CaseStudy } from "@/modules/patient/types";
-import { formatStudyDate } from "@/modules/worklist/format";
+import {
+  formatStudyDate,
+  readableDescription,
+} from "@/modules/worklist/format";
 import styles from "@/modules/patient/components/panel/index.module.scss";
 
 /** Props of {@link PatientPanel}. */
@@ -81,35 +88,36 @@ export const PatientPanel = ({
   const history = info ? stripCodeMarks(info.patient.clinicalHistory) : "";
   const studies: CaseStudy[] = info ? [info.target, ...info.priors] : [];
   const hasPriors = studies.length > 1;
-  const facts = info ? resolvePatientFacts(info.patient, strings) : [];
+  const facts = info
+    ? resolvePatientFacts(info.patient, strings).filter((fact) =>
+        PATIENT_CONFIG.facts.includes(fact.key),
+      )
+    : [];
   const bodies: Record<SectionId, { count: number; body: ReactNode }> = {
     patient: {
       count: facts.filter((fact) => fact.value).length,
       body: info ? (
-        <dl className={styles.facts}>
+        <dl className={styles.rows}>
           {facts.map((fact) => (
-            <div key={fact.key} className={styles.fact}>
+            <div key={fact.key} className={classnames(styles.row, "leaderRow")}>
               <dt className={styles.label}>{fact.label}</dt>
-              <dd className={classnames(styles.value, { mono: fact.mono })}>
-                {fact.value && fact.key === "sex" ? (
-                  <SexMark sex={info.patient.sex} className={styles.sex}>
-                    {copy(fact.value)}
-                  </SexMark>
-                ) : fact.value ? (
+              <Leader />
+              <dd className={classnames(styles.value, "mono")}>
+                {fact.value ? (
                   copy(fact.value)
                 ) : (
-                  <span className={styles.muted}>{strings.notAvailable}</span>
+                  <span className={styles.missing}>{strings.notAvailable}</span>
                 )}
               </dd>
             </div>
           ))}
         </dl>
       ) : (
-        <div className={styles.facts} aria-hidden={"true"}>
+        <div className={styles.rows} aria-hidden={"true"}>
           {Array.from({ length: SKETCH_FACTS }, (_unused, index) => (
-            <div key={index} className={styles.fact}>
-              <Skeleton shape={"bar"} width={"4.5rem"} />
-              <Skeleton shape={"bar"} width={"7rem"} />
+            <div key={index} className={styles.sketchRow}>
+              <Skeleton shape={"bar"} width={"5.5rem"} />
+              <Skeleton shape={"bar"} width={"4rem"} />
             </div>
           ))}
         </div>
@@ -119,14 +127,40 @@ export const PatientPanel = ({
       count: history ? history.split("\n").length : 0,
       body: info ? (
         history ? (
-          <p className={classnames(styles.history, "selectable")}>{history}</p>
+          <FieldArea
+            className={styles.history}
+            readOnly={true}
+            copy={{
+              text: () => history,
+              writeToClipboard: writeTextToClipboard,
+              copyLabel: formatUiString(strings.copy, {
+                value: strings.sections.history,
+              }),
+              copiedLabel: strings.copied,
+              onCopyFailed,
+            }}
+          >
+            {(controlClassName) => (
+              <textarea
+                className={classnames(
+                  styles.historyText,
+                  controlClassName,
+                  "selectable",
+                )}
+                value={history}
+                readOnly={true}
+                rows={1}
+                aria-label={strings.sections.history}
+              />
+            )}
+          </FieldArea>
         ) : (
           <p className={styles.muted}>{strings.noHistory}</p>
         )
       ) : (
-        <div className={styles.sketchLines} aria-hidden={"true"}>
-          <Skeleton shape={"bar"} width={"100%"} />
-          <Skeleton shape={"bar"} width={"70%"} />
+        <div className={styles.sketchWell} aria-hidden={"true"}>
+          <Skeleton shape={"bar"} width={"85%"} />
+          <Skeleton shape={"bar"} width={"55%"} />
         </div>
       ),
     },
@@ -134,13 +168,14 @@ export const PatientPanel = ({
       count: studies.length,
       body: info ? (
         <ol
-          className={classnames(styles.studies, {
+          className={classnames(styles.rows, {
             [styles._thread]: hasPriors,
+            [styles._studies]: true,
           })}
         >
           {studies.map((study, index) => (
             <li key={study.id} className={styles.study}>
-              <span className={styles.studyLine}>
+              <span className={classnames(styles.row, "leaderRow")}>
                 {hasPriors && (
                   <span
                     className={classnames(styles.tag, {
@@ -150,31 +185,56 @@ export const PatientPanel = ({
                     {index === 0 ? strings.target : strings.prior}
                   </span>
                 )}
-                {copy(
-                  studyShortId(study),
-                  classnames(styles.accession, "mono"),
-                )}
-                <span className={classnames(styles.date, "mono")}>
-                  {formatStudyDate(study.studyDate)}
+                <span className={classnames(styles.accession, "mono")}>
+                  {copy(studyShortId(study))}
+                </span>
+                <Leader />
+                <span className={classnames(styles.value, "mono")}>
+                  {copy(formatStudyDate(study.studyDate))}
                 </span>
               </span>
-              <span className={classnames(styles.description, "truncate")}>
-                {study.description}
+              <span className={styles.row}>
+                <span
+                  className={classnames(styles.description, "truncate")}
+                  title={study.description}
+                >
+                  {readableDescription(study.description)}
+                </span>
               </span>
-              {copy(study.studyInstanceUid, classnames(styles.uid, "mono"))}
+              <span className={styles.row}>
+                <span className={styles.uid}>
+                  <Copy2Clipboard
+                    text={strings.studyUid}
+                    full={study.studyInstanceUid}
+                    hint={study.studyInstanceUid}
+                    copyAriaLabel={formatUiString(strings.copy, {
+                      value: `${strings.studyUid} ${study.studyInstanceUid}`,
+                    })}
+                    writeToClipboard={writeTextToClipboard}
+                    onCopyFailed={onCopyFailed}
+                  />
+                </span>
+              </span>
             </li>
           ))}
         </ol>
       ) : (
-        <div className={styles.studies} aria-hidden={"true"}>
+        <div className={styles.rows} aria-hidden={"true"}>
           {Array.from({ length: SKETCH_STUDIES }, (_unused, index) => (
             <div key={index} className={styles.study}>
-              <span className={styles.studyLine}>
-                <Skeleton shape={"bar"} width={"6rem"} />
+              <span className={styles.sketchRow}>
+                <span className={styles.sketchHead}>
+                  <Skeleton shape={"chip"} width={"3.25rem"} />
+                  <Skeleton shape={"bar"} width={"5.5rem"} />
+                </span>
                 <Skeleton shape={"bar"} width={"4.5rem"} />
               </span>
-              <Skeleton shape={"bar"} width={"75%"} />
-              <Skeleton shape={"bar"} width={"90%"} />
+              <span className={styles.sketchRow}>
+                <Skeleton shape={"bar"} width={"70%"} />
+              </span>
+              <span className={styles.sketchRow}>
+                <Skeleton shape={"bar"} width={"4rem"} />
+              </span>
             </div>
           ))}
         </div>

@@ -1,37 +1,9 @@
 /*
- * The History panel's own parts on top of the shared side panel rows: a chevron column opening a
- * session into its saves, the time in mono, the kind label, the diff counts (added green, removed
+ * The History panel's own parts on top of the shared side panel rows: one row per version, the time
+ * in mono, the kind label, the diff counts (added green, removed
  * red), the Current / On view mark, Restore pinned at the bottom while a version is on view.
  */
-.session {
-  display: flex;
-  flex-direction: column;
-  gap: var(--u);
-
-  .sessionHead {
-    display: flex;
-    align-items: center;
-    gap: var(--u);
-
-    > button:last-child {
-      flex: 1;
-    }
-  }
-
-  .chevronSpace {
-    width: calc(var(--u) * 14);
-    flex: none;
-  }
-
-  .versions {
-    display: flex;
-    flex-direction: column;
-    gap: var(--u);
-    padding-left: calc(var(--u) * 15);
-  }
-}
-
-/* A session row's sketch: one line, as tall as a row. */
+/* A row's sketch: one line, as tall as a row. */
 .sketchRow {
   display: flex;
   align-items: center;
@@ -52,16 +24,54 @@
   }
 }
 
+/* Every row on one column grid — time, changes, mark — so the columns line up from row to
+   row; the changes column takes the room left and clips, the others keep their width. */
+.line {
+  /* Line one: the moment, the word counts, the mark; line two: what the version is. One grid for
+     every row, so the columns line up from row to row. */
+  display: grid;
+  grid-template-areas:
+    "time stats mark"
+    "detail detail detail";
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: baseline;
+  column-gap: var(--s2);
+  row-gap: var(--u);
+  min-width: 0;
+}
+
+.detail {
+  grid-area: detail;
+  overflow: hidden;
+  color: var(--secondaryTextColor);
+  font-size: var(--textChip);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  /* Words of the report the version changed, upright. */
+  .excerpt {
+    color: var(--textColor);
+  }
+
+  /* A kind of change (Restored, 1 image added), not words of the report: set in italics. */
+  [data-type] {
+    font-style: italic;
+  }
+}
+
 .time {
-  flex: none;
+  grid-area: time;
+  /* The moment is quieter than what changed. */
+  color: var(--mutedTextColor);
   font-family: var(--monoFont);
-  font-weight: 600;
+  font-size: var(--textChip);
   letter-spacing: var(--monoTracking);
   word-spacing: var(--monoWordSpacing);
 }
 
 .kind {
   flex: none;
+  margin-right: var(--s1);
   color: var(--secondaryTextColor);
   font-weight: 500;
 
@@ -75,6 +85,7 @@
 }
 
 .stats {
+  grid-area: stats;
   display: flex;
   gap: var(--s1);
   flex: 1;
@@ -82,6 +93,18 @@
   overflow: hidden;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+
+  align-items: baseline;
+
+  /* The counts in the chip face, one step below the row text, as the time column's mono. */
+  .added,
+  .removed,
+  .images {
+    font-family: var(--chipFont);
+    font-size: var(--textChip);
+    letter-spacing: var(--monoTracking);
+    word-spacing: var(--monoWordSpacing);
+  }
 
   .added {
     color: var(--infoColor);
@@ -99,10 +122,18 @@
 }
 
 .mark {
+  grid-area: mark;
   flex: none;
-  padding: 0 var(--s1);
+  padding: var(--s1);
   border-radius: var(--radiusSmall);
+  font-family: var(--chipFont);
+  font-size: var(--textChip);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--monoTracking);
+  word-spacing: var(--monoWordSpacing);
   font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
 
   &[data-mark="current"] {
     color: var(--accentSoftColor);
@@ -112,8 +143,4 @@
     background: var(--warnSurfaceColor);
     color: var(--warnColor);
   }
-}
-
-.restore {
-  width: 100%;
 }

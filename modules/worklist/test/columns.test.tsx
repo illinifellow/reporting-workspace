@@ -11,6 +11,7 @@ import { ColumnChooser } from "@/modules/worklist/components/columnChooser";
 import {
   formatDuration,
   formatPriorsSummary,
+  formatStudyLine,
   readableDescription,
 } from "@/modules/worklist/format";
 import { worklistActions } from "@/modules/worklist/reducer";
@@ -130,7 +131,7 @@ describe("case card", () => {
         onCopyFailed={jest.fn()}
       />,
     );
-    expect(screen.getByText(/2 priors · last 22 May 2020/)).toBeInTheDocument();
+    expect(screen.getByText("2 priors")).toBeInTheDocument();
     expect(
       screen.getByText(/MRI lumbar spine WO contrast/),
     ).toBeInTheDocument();
@@ -158,5 +159,17 @@ describe("case card", () => {
       />,
     );
     expect(screen.queryByText(/In queue/)).toBeNull();
+  });
+});
+
+describe("formatStudyLine", () => {
+  /** The region is said once: dropped when the description names it, kept when it does not. */
+  it("leaves the region out when the description names it", () => {
+    expect(formatStudyLine("Lumbar", "MRI lumbar spine WO contrast")).toBe(
+      "MRI lumbar spine WO contrast",
+    );
+    expect(formatStudyLine("Lumbar", "MRI WO contrast")).toBe(
+      "Lumbar · MRI WO contrast",
+    );
   });
 });

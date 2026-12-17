@@ -21,6 +21,7 @@ import { VOICE_CONFIG } from "@/modules/voice/config";
 import { voiceActions } from "@/modules/voice/reducer";
 import { selectVoiceListen } from "@/modules/voice/selectors";
 import { listenWatcherSaga } from "@/modules/voice/sagas/listen";
+import { helpEffects } from "@/modules/voice/sagas/help";
 import { sessionEffects } from "@/modules/voice/sagas/sessions";
 import {
   bargeInSaga,
@@ -102,6 +103,7 @@ export const voiceEffects = () => [
   takeEvery(voiceActions.HEARD.type, bargeInSaga),
   takeLatest(workstationActions.START.type, readFloatingSaga),
   ...sessionEffects(),
+  ...helpEffects(),
   takeLatest(voiceActions.FLOATING_DROPPED.type, writeFloatingSaga),
   takeEvery(
     [

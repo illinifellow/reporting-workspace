@@ -24,10 +24,16 @@ export const selectCaseInfoRequest =
   (state: RootState): RequestState =>
     state.patient.requests[caseId] ?? "idle";
 
-/** @returns Whether the sheet under the open case is shown. */
+/**
+ * @param state - Root state.
+ * @returns Whether the sheet under the open case is shown.
+ */
 export const selectIsSheetShown = (state: RootState) => state.patient.ui.shown;
 
-/** @returns Which sections of the sheet stand open. */
+/**
+ * @param state - Root state.
+ * @returns Which sections of the sheet stand open, by section id.
+ */
 export const selectOpenSections = (
   state: RootState,
 ): Record<SectionId, boolean> => state.patient.ui.open;

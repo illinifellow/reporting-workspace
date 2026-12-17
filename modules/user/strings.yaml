@@ -3,3 +3,8 @@ en:
   signedInAs: "Signed in as {name} ({role})"
   signOut: Sign out
   loading: Loading your workspace…
+  # Asked before the session ends.
+  signOutTitle: "Sign out?"
+  signOutLead: "You will need to sign in again afterwards."
+  signOutCancel: "Cancel"
+  signOutConfirm: "Sign out"

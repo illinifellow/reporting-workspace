@@ -63,6 +63,11 @@
     padding-inline: calc(var(--iconRowInset) - var(--viewerToolbarClusterInset))
       var(--viewerSidePaneInset);
 
+    // While something is folded the fold ends the row on its own inset (`look.scss`).
+    &:has([data-toolbar-fold="true"]) {
+      padding-inline-end: var(--viewerToolbarEndInset);
+    }
+
     :global(.justify-center) {
       justify-content: flex-start;
     }
@@ -118,6 +123,12 @@
         + [data-panel-resize-handle-id]
     ) {
       display: none;
+    }
+
+    // With the panel aside, the image stage opens the row: it starts on the pane's content inset,
+    // as its bottom does, instead of on the pane's rounded edge.
+    :global([data-panel-id="viewerLayoutResizableViewportGridPanel"]) {
+      padding-left: var(--panePadding) !important;
     }
   }
 }

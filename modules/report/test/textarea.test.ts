@@ -6,7 +6,7 @@
  */
 import { getSchema } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { charCounterLevel } from "@/components/charcounter";
+import { fieldCounterLevel } from "@/components/field/area";
 import { diffMarks, flattenDocument } from "@/modules/report/editor/diff";
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
 import { breakingLimit, textLengthOf } from "@/modules/report/editor/textLimit";
@@ -96,9 +96,9 @@ describe("text limit", () => {
 describe("character counter", () => {
   // The reader must see the climb before the limit stops typing, and the stop itself.
   it("warns past two thirds and errs at the limit", () => {
-    expect(charCounterLevel(3000, 5000)).toBe("normal");
-    expect(charCounterLevel(3400, 5000)).toBe("warn");
-    expect(charCounterLevel(5000, 5000)).toBe("error");
+    expect(fieldCounterLevel(3000, 5000)).toBe("normal");
+    expect(fieldCounterLevel(3400, 5000)).toBe("warn");
+    expect(fieldCounterLevel(5000, 5000)).toBe("error");
   });
 });
 

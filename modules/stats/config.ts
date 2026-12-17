@@ -66,6 +66,8 @@ export const STATS_CONFIG = parseConfig(
       hourTickEvery: z.number().int().min(1),
       meterHeadroom: z.number().min(1),
       colourSteps: z.number().int().min(1).max(4),
+      lateHour: z.number().int().min(0).max(23),
+      longStretchMinutes: z.number().positive(),
       dayRowsCompactAfter: z.number().int().min(1),
       chart: z
         .object({

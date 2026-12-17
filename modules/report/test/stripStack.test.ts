@@ -1,0 +1,123 @@
+/**
+ * The strip stack over the report's footer: several messages at once in the configured order, each
+ * with its own actions and the side panel its text opens, and a closed row that stays closed only
+ * until what it says changes. Catches a message hiding another, rows out of order, a lost action,
+ * a click opening the wrong panel and a dismissal that outlives a new result.
+ */
+import { REPORT_CONFIG } from "@/modules/report/config";
+import { reportActions, reportSlice } from "@/modules/report/reducer";
+import {
+  stripStackOf,
+  type StripStackInput,
+} from "@/modules/report/stripStack";
+
+const ORDER = REPORT_CONFIG.stripOrder;
+const QUIET: StripStackInput = {
+  versionAt: null,
+  capturing: false,
+  notice: null,
+  save: "idle",
+  saveReason: null,
+  shadowed: false,
+  caseId: "case-1",
+  checks: null,
+};
+const CHECKS = {
+  key: "checksFound",
+  tone: "warn" as const,
+  params: { count: 3, time: "19:05" },
+};
+
+describe("stripStackOf", () => {
+  /** Nothing to say: no rows. */
+  it("is empty when nothing happens", () => {
+    expect(stripStackOf(QUIET, ORDER)).toEqual([]);
+  });
+
+  /** A past version on view and the check result show together, the version above the checks. */
+  it("stacks the past version and the checks in the configured order", () => {
+    const rows = stripStackOf(
+      { ...QUIET, versionAt: "2026-12-17T15:37:00.000Z", checks: CHECKS },
+      ORDER,
+    );
+    expect(rows.map((row) => row.id)).toEqual(["version", "checks"]);
+    expect(rows[0]).toMatchObject({
+      key: "pastVersion",
+      actions: ["restore", "backToLatest"],
+      opens: "history",
+    });
+    expect(rows[1]).toMatchObject({ key: "checksFound", opens: "checks" });
+  });
+
+  /** Every message coexists; a transient notice no longer hides the save failure or the lock. */
+  it("keeps every message, each with its own action, in config order", () => {
+    const rows = stripStackOf(
+      {
+        ...QUIET,
+        versionAt: "2026-12-17T15:37:00.000Z",
+        capturing: true,
+        notice: { key: "reviewClean", tone: "default" },
+        save: "failed",
+        saveReason: "network",
+        shadowed: true,
+        checks: CHECKS,
+      },
+      ORDER,
+    );
+    expect(rows.map((row) => row.id)).toEqual([...ORDER]);
+    expect(rows.find((row) => row.id === "save")?.actions).toEqual(["retry"]);
+    expect(rows.find((row) => row.id === "lock")?.actions).toEqual([
+      "takeOver",
+    ]);
+    expect(rows.find((row) => row.id === "notice")?.opens).toBeNull();
+  });
+
+  /** A save refused because the report is signed offers no Retry. */
+  it("offers no retry for a locked report", () => {
+    const [row] = stripStackOf(
+      { ...QUIET, save: "failed", saveReason: "locked" },
+      ORDER,
+    );
+    expect(row).toMatchObject({ key: "locked", actions: [] });
+  });
+
+  /** The order comes from the config: a reversed order reverses the rows. */
+  it("follows the given order", () => {
+    const rows = stripStackOf(
+      { ...QUIET, versionAt: "2026-12-17T15:37:00.000Z", checks: CHECKS },
+      [...ORDER].reverse(),
+    );
+    expect(rows.map((row) => row.id)).toEqual(["checks", "version"]);
+  });
+});
+
+describe("strip dismissal", () => {
+  /** A closed row stays closed while it says the same, the others stay; a new result shows again. */
+  it("hides a dismissed row until what it says changes", () => {
+    const input = {
+      ...QUIET,
+      versionAt: "2026-12-17T15:37:00.000Z",
+      checks: CHECKS,
+    };
+    const [, checks] = stripStackOf(input, ORDER);
+    const state = reportSlice.reducer(
+      undefined,
+      reportActions.DISMISS_STRIP({
+        id: checks.id,
+        signature: checks.signature,
+      }),
+    );
+    const dismissed = state.ui.stripDismissed;
+    expect(stripStackOf(input, ORDER, dismissed).map((row) => row.id)).toEqual([
+      "version",
+    ]);
+    const newer = {
+      ...input,
+      checks: { ...CHECKS, params: { count: 2, time: "19:12" } },
+    };
+    expect(stripStackOf(newer, ORDER, dismissed).map((row) => row.id)).toEqual([
+      "version",
+      "checks",
+    ]);
+  });
+});

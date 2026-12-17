@@ -48,6 +48,12 @@
   /* The floating thumb: above everything inside its scroller (sticky headings included), below the
      veil a pane draws over a body out of reach. */
   --layerScrollbar: 6;
+  /* The casts paint in the content layer; a bar that floats over a scroller (the report's strip)
+     stands one layer above them, so a cast never shades it. */
+  --layerScrollCast: var(--layerContent);
+  --layerOverCast: calc(var(--layerScrollCast) + 1);
+  /* A pane's own casts from its bars stand over everything in its body, floating bars included. */
+  --layerPaneCast: calc(var(--layerOverCast) + 1);
 }
 
 html,
@@ -85,8 +91,10 @@ html::-webkit-scrollbar,
   &::after {
     content: "";
     position: sticky;
-    /* A strip is a block: inline, it takes no height and the cast disappears. */
-    display: block;
+    /* A strip is a block: inline, it takes no height and the cast disappears. A pane whose bars
+       cast over its whole width (`castsBelow` / `castsAbove` on the scroll timeline) hands the
+       casts to them with `--scrollCastStripDisplay: none`; the box still claims the timeline. */
+    display: var(--scrollCastStripDisplay, block);
     /* The cast runs the scroller's whole width: a padded scroller names its side padding through
        `--scrollCastInsetX` and the strip is pulled back over it. */
     margin-inline: calc(-1 * var(--scrollCastInsetX, 0rem));
@@ -100,7 +108,7 @@ html::-webkit-scrollbar,
     flex: none;
     pointer-events: none;
     opacity: 0;
-    z-index: var(--layerContent);
+    z-index: var(--layerScrollCast);
     animation: scrollCastFade linear both;
     animation-timeline: scroll(nearest block);
   }

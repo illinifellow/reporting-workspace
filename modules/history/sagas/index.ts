@@ -40,6 +40,7 @@ import { flushSaga } from "@/modules/report/sagas/sign";
 import {
   adoptDocument,
   editorSchema,
+  setEditorDiffBaseline,
   previewSelection,
   runEditorCommand,
 } from "@/modules/report/editor/bridge";
@@ -47,6 +48,7 @@ import type { DocumentNode } from "@/modules/report/schema";
 import { selectReportEditable } from "@/modules/report/selectors";
 import {
   fetchVersion,
+  fetchVersionPage,
   postVersion,
   type AppendVersionResponse,
   type VersionPage,
@@ -92,6 +94,40 @@ export function* getVersionsSaga(
   }
 }
 
+/** Kinds of version a report's changes are measured from: its first text, or its last signing. */
+const BASELINE_KINDS: ReadonlySet<string> = new Set(["prefill", "signed"]);
+
+/**
+ * Measures the report's changes from a point a reload never moves: the newest prefill or signed
+ * version among the newest page of versions (the oldest on that page when none is). The editor
+ * takes it as its diff baseline; nothing changes when it is the loaded version itself.
+ *
+ * @param action - `report/GET_REPORT_SUCCEEDED`.
+ */
+export function* diffBaselineSaga(
+  action: ReturnType<typeof reportActions.GET_REPORT_SUCCEEDED>,
+) {
+  const { caseId, seq } = action.payload;
+  try {
+    const page: VersionPage = yield call(fetchVersionPage, caseId);
+    const anchor =
+      page.versions.find((version) => BASELINE_KINDS.has(version.kind)) ??
+      page.versions.at(-1);
+    if (!anchor || anchor.seq === seq) return;
+    const version: VersionResponse = yield call(
+      fetchVersion,
+      caseId,
+      anchor.seq,
+    );
+    yield put(
+      reportActions.DIFF_BASELINE_SET({ caseId, document: version.document }),
+    );
+    yield call(setEditorDiffBaseline, caseId, version.document);
+  } catch (error) {
+    logger.error("history: diff baseline failed", { caseId }, error);
+  }
+}
+
 /** Reloads the list when the panel opens or a version lands while it is open. */
 export function* refreshSaga() {
   const report: ReportState = yield select((state: RootState) => state.report);
@@ -100,7 +136,7 @@ export function* refreshSaga() {
 }
 
 /**
- * Loads a version and the one its difference is drawn against (`baseSeq`, else the one before it).
+ * Loads a version and the one before it, which its difference is drawn against.
  *
  * @param action - `history/SELECT`.
  */
@@ -109,7 +145,8 @@ export function* selectSaga(action: ReturnType<typeof historyActions.SELECT>) {
     (state: RootState) => state.report.data.caseId,
   );
   if (!caseId) return;
-  const { seq, baseSeq = seq - 1 } = action.payload;
+  const { seq } = action.payload;
+  const baseSeq = seq - 1;
   try {
     const [version, previous]: [VersionResponse, VersionResponse | null] =
       yield all([
@@ -353,6 +390,7 @@ export const historyEffects = (): ForkEffect[] => [
     refreshSaga,
   ),
   takeLatest(historyActions.SELECT.type, selectSaga),
+  takeLatest(reportActions.GET_REPORT_SUCCEEDED.type, diffBaselineSaga),
   takeLatest(historyActions.RESTORE_REQUESTED.type, restoreSaga),
   takeLatest(historyActions.EDIT_CONFIRMED.type, editConfirmedSaga),
   takeEvery(reportActions.EDITOR_COMMAND.type, pastVersionCommandSaga),

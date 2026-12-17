@@ -35,6 +35,10 @@ hourTickEvery: 2
 meterHeadroom: 1.2
 # Colour steps above "empty" of the calendar (the palette defines up to 4).
 colourSteps: 4
+# Rest and rhythm: reads signed from this local hour count as late; a stretch at least this many
+# minutes long counts as long.
+lateHour: 20
+longStretchMinutes: 120
 # Day rows: more days than this are drawn at the compact row height.
 dayRowsCompactAfter: 7
 

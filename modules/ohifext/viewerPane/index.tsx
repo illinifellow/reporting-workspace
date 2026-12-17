@@ -27,8 +27,11 @@ import {
   viewerPanesOf,
 } from "@/modules/ohifext/panes";
 import { viewerActions } from "@/modules/ohifext/reducer";
+import { comparisonPriorOf } from "@/modules/ohifext/comparison";
+import { COMPARISON_GRID } from "@/modules/ohifext/hanging";
 import {
   selectActiveImage,
+  selectComparing,
   selectViewerSettled,
   selectViewerStudies,
 } from "@/modules/ohifext/selectors";
@@ -56,6 +59,12 @@ const VIEWER_MIN_WIDTH = (() => {
     );
   return entry.min;
 })();
+
+/** A viewer wide enough for both side panels: neither is closed for its width. */
+const NOT_NARROW: { series: boolean; measurement: boolean } = {
+  series: false,
+  measurement: false,
+};
 
 /** The study date as a title shows it: `12 Mar 2024`. */
 const formatStudyDate = (isoDate: string) =>
@@ -89,7 +98,19 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
     () => studiesOfPane(pane, studies, multiviewer),
     [pane, studies, multiviewer],
   );
-  const grid = gridOfPane(pane, viewerPreferences);
+  // A PRIOR THE PANE CAN COMPARE puts the view toggles in the toolbar and, while the reader compares,
+  // hangs the comparison grid. Before the studies arrive, a case with priors in a pane that lists
+  // them stands for one.
+  const comparing = useAppSelector(selectComparing);
+  const comparable = studyUids.length
+    ? comparisonPriorOf(
+        studies.filter((study) => studyUids.includes(study.studyInstanceUid)),
+      ) !== null
+    : !multiviewer && priorPositionOf(pane) === null && priorsCount > 0;
+  const grid =
+    comparable && comparing
+      ? COMPARISON_GRID
+      : gridOfPane(pane, viewerPreferences);
   // THE VIEWER HOLDS ITS SIZE WHILE A SEAM IS DRAGGED. Laying OHIF out again (its panels and
   // every viewport's canvas) on each frame of the drag cost most of the drag's time; it keeps the
   // size it had when the gesture began, clipped by the stage, and takes the new one on release.
@@ -102,34 +123,46 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
     stage.style.setProperty("--viewerHeldWidth", `${width}px`);
     stage.style.setProperty("--viewerHeldHeight", `${height}px`);
   }, [resizing]);
-  // A NARROW VIEWER CLOSES ITS SERIES PANEL. OHIF keeps the panel at its own width, so in a narrow
-  // pane the images got what was left (a sliver); below the configured width the panel closes and
-  // above it opens again, told to the instance only when the side of the threshold changes.
-  const [narrow, setNarrow] = useState(false);
+  // A NARROW VIEWER CLOSES ITS SIDE PANELS. OHIF keeps each panel at its own width, so in a narrow
+  // pane the images got what was left (a sliver); below each panel's configured width it closes to
+  // its strip, told to the instance only when a side of a threshold changes. Above its width the
+  // series panel opens again; the measurement panel, closed until the reader opens it, stays as
+  // the reader leaves it.
+  const [narrow, setNarrow] = useState(NOT_NARROW);
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     const observer = new ResizeObserver(([entry]) => {
+      const { width } = entry.contentRect;
       // Folded to a strip: the viewer keeps its layout under the strip.
-      if (entry.contentRect.width < VIEWER_MIN_WIDTH) return;
-      setNarrow(
-        entry.contentRect.width <
-          OHIFEXT_CONFIG.viewport.seriesPanelClosedBelowPx,
+      if (width < VIEWER_MIN_WIDTH) return;
+      const { seriesPanelClosedBelowPx, measurementPanelClosedBelowPx } =
+        OHIFEXT_CONFIG.viewport;
+      const series = width < seriesPanelClosedBelowPx;
+      const measurement = width < measurementPanelClosedBelowPx;
+      setNarrow((previous) =>
+        previous.series === series && previous.measurement === measurement
+          ? previous
+          : { series, measurement },
       );
     });
     observer.observe(stage);
     return () => observer.disconnect();
   }, []);
-  // What the running instance was told; a new instance starts with its panel open.
-  const panelClosed = useRef(false);
+  // The sides of the thresholds the running instance was last told; a new instance starts wide.
+  const told = useRef(NOT_NARROW);
   useEffect(() => {
     if (!settled) {
-      panelClosed.current = false;
+      told.current = NOT_NARROW;
       return;
     }
-    if (narrow === panelClosed.current) return;
-    panelClosed.current = narrow;
-    findInstance(pane)?.setSeriesPanelClosed(narrow);
+    const series =
+      narrow.series === told.current.series ? undefined : narrow.series;
+    const measurement =
+      narrow.measurement && !told.current.measurement ? true : undefined;
+    told.current = narrow;
+    if (series === undefined && measurement === undefined) return;
+    findInstance(pane)?.setPanelsClosed({ series, measurement });
   }, [narrow, settled, pane]);
   const sketch = (revealed: boolean) => (
     <ViewerSketch
@@ -137,7 +170,8 @@ export const ViewerPane = ({ pane }: { pane: PaneId }) => {
       rows={grid.rows}
       columns={grid.columns}
       revealed={revealed}
-      panelClosed={narrow}
+      panelClosed={narrow.series}
+      comparable={comparable}
     />
   );
   let body: ReactNode;

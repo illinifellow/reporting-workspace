@@ -1,20 +1,35 @@
 /**
- * Frames dragged from a viewer onto the report.
+ * Frames dragged from a viewer onto the report, and key images dragged by their frame inside it.
  *
- * While a drag carrying the frame MIME type (`KEY_IMAGE_DRAG_MIME`) is over the editor, a line
- * marks the boundary between blocks where the image would land; on drop the extension asks for the
- * capture (`onDropFrame`) with that position. The position of every capture in flight is kept here and
+ * While a drag carrying the frame MIME type (`KEY_IMAGE_DRAG_MIME`), or a key image of the report, is
+ * over the editor, a line marks the boundary between top-level blocks where the image would land:
+ * before or after the block under the pointer, by the half of it the pointer is in (`dropBoundaryAt`),
+ * never inside a block. On a frame's drop the extension asks for the capture (`onDropFrame`) with
+ * that position; on a key image's drop it moves the node (image and caption) there (`moveTopBlock`). The position of every capture in flight is kept here and
  * moved along with later edits, so the image lands where it was dropped even if the text above
  * changed meanwhile. Over a read-only report the drop is refused (`dropEffect = none`).
  */
 import { Extension } from "@tiptap/core";
-import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  type EditorState,
+} from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { blockBoundaryNear } from "@/modules/report/editor/keyImageRules";
+import {
+  KEY_IMAGE_NODE,
+  dropBoundaryAt,
+  moveTopBlock,
+  topBlockAt,
+} from "@/modules/report/editor/keyImageRules";
 import {
   KEY_IMAGE_DRAG_MIME,
   type KeyImageViewportRef,
 } from "@/modules/keyimage/types";
+
+/** A point on screen, as a drag or pointer event carries it. */
+type PointerPoint = Pick<MouseEvent, "clientX" | "clientY">;
 
 /** State of the drop zone. */
 interface DropZoneState {
@@ -57,15 +72,107 @@ const carriesFrame = (event: DragEvent): boolean =>
   Boolean(event.dataTransfer?.types.includes(KEY_IMAGE_DRAG_MIME));
 
 /**
- * The block boundary under the pointer.
+ * The top-level boundary under the pointer: before the block under it while the pointer is in the
+ * block's upper half, after it in the lower half.
  *
  * @param view - Editor view.
  * @param event - The drag event.
  * @returns The boundary, or `null` outside the document.
  */
-const boundaryAt = (view: EditorView, event: DragEvent): number | null => {
+const boundaryAt = (view: EditorView, event: PointerPoint): number | null => {
   const hit = view.posAtCoords({ left: event.clientX, top: event.clientY });
-  return hit ? blockBoundaryNear(view.state.doc, hit.pos) : null;
+  if (!hit) return null;
+  const { doc } = view.state;
+  const pos = hit.inside >= 0 ? hit.inside : hit.pos;
+  const block = topBlockAt(doc, pos);
+  const dom = block ? view.nodeDOM(block.start) : null;
+  const rect = dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
+  return dropBoundaryAt(
+    doc,
+    pos,
+    rect ? event.clientY > rect.top + rect.height / 2 : false,
+  );
+};
+
+/**
+ * The middle of the gap at a top-level boundary, from the boxes of the blocks on its two sides (at
+ * either end of the document: half the lone neighbour's own margin past its edge).
+ *
+ * @param view - Editor view.
+ * @param boundary - Position at depth 0.
+ * @returns Offset of the gap's middle from the top of the editor's root element, in pixels.
+ */
+const gapMiddleAt = (view: EditorView, boundary: number): number => {
+  const { doc } = view.state;
+  const $boundary = doc.resolve(boundary);
+  const before = $boundary.nodeBefore
+    ? view.nodeDOM(boundary - $boundary.nodeBefore.nodeSize)
+    : null;
+  const after = $boundary.nodeAfter ? view.nodeDOM(boundary) : null;
+  const above = before instanceof HTMLElement ? before : null;
+  const below = after instanceof HTMLElement ? after : null;
+  const rootTop = view.dom.getBoundingClientRect().top;
+  if (above && below)
+    return (
+      (above.getBoundingClientRect().bottom +
+        below.getBoundingClientRect().top) /
+        2 -
+      rootTop
+    );
+  if (below)
+    return (
+      below.getBoundingClientRect().top -
+      parseFloat(getComputedStyle(below).marginTop) / 2 -
+      rootTop
+    );
+  if (above)
+    return (
+      above.getBoundingClientRect().bottom +
+      parseFloat(getComputedStyle(above).marginBottom) / 2 -
+      rootTop
+    );
+  return 0;
+};
+
+/**
+ * The key image being dragged inside the report: ProseMirror moves a dragged node and selects it at
+ * the drag's start.
+ *
+ * @param state - Editor state.
+ * @param moving - Whether the drag moves content of this editor.
+ * @returns The image's start, or `null` when no key image is dragged.
+ */
+const draggedKeyImage = (
+  state: EditorState,
+  moving: boolean,
+): number | null => {
+  const { selection } = state;
+  return moving &&
+    selection instanceof NodeSelection &&
+    selection.node.type.name === KEY_IMAGE_NODE &&
+    selection.$from.depth === 0
+    ? selection.from
+    : null;
+};
+
+/**
+ * Where a dragged key image would land, or `null` where it would stay in place.
+ *
+ * @param view - Editor view.
+ * @param event - The drag event.
+ * @param from - The image's start.
+ * @returns The boundary.
+ */
+const moveTargetAt = (
+  view: EditorView,
+  event: PointerPoint,
+  from: number,
+): number | null => {
+  const boundary = boundaryAt(view, event);
+  const end = from + (view.state.doc.nodeAt(from)?.nodeSize ?? 0);
+  return boundary === null || boundary === from || boundary === end
+    ? null
+    : boundary;
 };
 
 /**
@@ -79,6 +186,66 @@ export const pendingDropPos = (
   state: EditorState,
   requestId: string,
 ): number | null => DROP_ZONE_KEY.getState(state)?.pending[requestId] ?? null;
+
+/** How far the pointer travels from the press before a press on a key image becomes a move. */
+const MOVE_THRESHOLD_PX = 4;
+
+/**
+ * Moves a key image (image and caption) by the pointer, outside the browser's drag and drop: from a
+ * press on its frame the pointer is followed on the window, the drop line shows the top-level
+ * boundary it would land on, and the release moves it there. A press that never travels is a click.
+ * Escape or a cancelled pointer ends it without a move.
+ *
+ * @param view - Editor view.
+ * @param from - The key image's position.
+ * @param press - The press on the frame.
+ */
+export const followKeyImagePointer = (
+  view: EditorView,
+  from: number,
+  press: PointerPoint,
+): void => {
+  let moving = false;
+  let target: number | null = null;
+  const showLine = (indicator: number | null) => {
+    if ((DROP_ZONE_KEY.getState(view.state)?.indicator ?? null) !== indicator)
+      view.dispatch(view.state.tr.setMeta(DROP_ZONE_KEY, { indicator }));
+  };
+  const stop = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", stop);
+    window.removeEventListener("keydown", escape);
+    document.documentElement.removeAttribute("data-moving-block");
+    showLine(null);
+  };
+  const move = (event: PointerEvent) => {
+    if (
+      !moving &&
+      Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <
+        MOVE_THRESHOLD_PX
+    )
+      return;
+    moving = true;
+    document.documentElement.setAttribute("data-moving-block", "");
+    target = view.editable ? moveTargetAt(view, event, from) : null;
+    showLine(target);
+  };
+  const release = () => {
+    const destination = moving ? target : null;
+    stop();
+    const tr =
+      destination === null ? null : moveTopBlock(view.state, from, destination);
+    if (tr) view.dispatch(tr.scrollIntoView());
+  };
+  const escape = (event: KeyboardEvent) => {
+    if (event.key === "Escape") stop();
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", stop);
+  window.addEventListener("keydown", escape);
+};
 
 /** The extension. */
 export const DropZone = Extension.create<DropZoneOptions>({
@@ -122,18 +289,36 @@ export const DropZone = Extension.create<DropZoneOptions>({
             return DecorationSet.create(state.doc, [
               Decoration.widget(
                 indicator,
-                () => {
+                (view) => {
                   const line = document.createElement("div");
                   line.className = options.indicatorClassName;
                   line.setAttribute("aria-hidden", "true");
+                  line.style.setProperty(
+                    "--dropLineTop",
+                    `${gapMiddleAt(view, indicator)}px`,
+                  );
                   return line;
                 },
-                { side: -1, key: "dropIndicator" },
+                { side: -1, key: `dropIndicator:${indicator}` },
               ),
             ]);
           },
           handleDOMEvents: {
             dragover: (view, event) => {
+              const image = draggedKeyImage(
+                view.state,
+                Boolean(view.dragging?.move),
+              );
+              if (image !== null && !carriesFrame(event)) {
+                event.preventDefault();
+                if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+                const target = options.canDrop()
+                  ? moveTargetAt(view, event, image)
+                  : null;
+                if (DROP_ZONE_KEY.getState(view.state)?.indicator !== target)
+                  setMeta(view, { indicator: target });
+                return true;
+              }
               if (!carriesFrame(event)) return false;
               event.preventDefault();
               if (!options.canDrop()) {
@@ -147,13 +332,40 @@ export const DropZone = Extension.create<DropZoneOptions>({
               return true;
             },
             dragleave: (view, event) => {
-              if (!carriesFrame(event)) return false;
+              if (
+                !carriesFrame(event) &&
+                draggedKeyImage(view.state, Boolean(view.dragging?.move)) ===
+                  null
+              )
+                return false;
               const related = event.relatedTarget as Node | null;
               if (related && view.dom.contains(related)) return false;
               setMeta(view, { indicator: null });
               return false;
             },
+            // A key image dropped inside the report moves to the boundary the line showed. The move
+            // runs here, before ProseMirror's own drop: the viewer's drag-and-drop backend cancels
+            // every drop carrying HTML in a window capture listener, and ProseMirror skips its drop
+            // (and `handleDrop`) for a cancelled event.
             drop: (view, event) => {
+              const image = draggedKeyImage(
+                view.state,
+                Boolean(view.dragging?.move),
+              );
+              if (image !== null && !carriesFrame(event)) {
+                event.preventDefault();
+                const target = options.canDrop()
+                  ? moveTargetAt(view, event, image)
+                  : null;
+                setMeta(view, { indicator: null });
+                view.dragging = null;
+                const tr =
+                  target === null
+                    ? null
+                    : moveTopBlock(view.state, image, target);
+                if (tr) view.dispatch(tr);
+                return true;
+              }
               if (!carriesFrame(event)) return false;
               event.preventDefault();
               const boundary = boundaryAt(view, event);
@@ -182,6 +394,13 @@ export const DropZone = Extension.create<DropZoneOptions>({
               setMeta(view, { pending: { requestId, pos: boundary } });
               options.onDropFrame(requestId, boundary, viewport);
               return true;
+            },
+            dragend: (view) => {
+              if (
+                (DROP_ZONE_KEY.getState(view.state)?.indicator ?? null) !== null
+              )
+                setMeta(view, { indicator: null });
+              return false;
             },
           },
         },

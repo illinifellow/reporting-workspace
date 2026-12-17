@@ -1,18 +1,28 @@
 /*
- * The viewer's loading sketch: the series panel, the viewport grid and the tool rail, laid out like
- * the OHIF viewer it stands in for, over the pane's stage. It lifts by fading once the viewer has
- * drawn its hanging; coming back (a new case) is instant, so old images never show through.
- * Shapes nest two levels deep so their sizes outrank the skeleton primitive's own.
+ * The viewer's loading sketch: the toolbar, the series panel, the viewport grid and the right
+ * panel's rail, laid out like the OHIF viewer it stands in for, over the pane's stage. It lifts by
+ * fading once the viewer has drawn its hanging; coming back (a new case) is instant, so old images
+ * never show through. Shapes nest two levels deep so their sizes outrank the skeleton primitive's
+ * own. Lengths OHIF sets in px (its panel and rail widths, its header row) are its own, measured on
+ * the viewer.
  */
 .sketch {
-  /* The viewer toolbar's row, as measured on the viewer itself: its height, its start inset and
-     the width of its "Add key image" text button; its glyph stands on the pane title's line. */
+  /* The viewer toolbar's row: its height, its start inset and the width of its "Add key image"
+     text button; its glyph stands on the pane title's line. */
   --sketchToolbarHeight: 39px;
-  --sketchToolbarTop: 5px;
   --sketchToolbarInset: var(--iconRowInset);
-  --sketchTextButtonWidth: 138px;
-  /* Between two toolbar groups: the button gap on each side of a one-pixel divider. */
-  --sketchGroupGap: calc(var(--iconButtonGap) * 2 + 1px);
+  /* The row's trailing inset, where the fold sits: the side pane's inset and the tool cluster's. */
+  --sketchToolbarEndInset: calc(
+    var(--viewerSidePaneInset) + var(--viewerToolbarClusterInset)
+  );
+  --sketchTextButtonWidth: 136px;
+  /* OHIF's open series panel, its header row (40px and its hairline) and the collapsed right
+     panel's rail. */
+  --sketchPanelWidth: 282px;
+  --sketchPanelHeaderHeight: 41px;
+  --sketchRailWidth: 34px;
+  /* Between the study blocks, and between a block's header and its cards. */
+  --sketchStudyGap: calc(var(--viewerSpacingSm) + var(--viewerSpacingXs));
 
   position: absolute;
   inset: 0;
@@ -23,19 +33,30 @@
      the reveal (`viewerPane`). */
   background: transparent;
 
-  /* Every toolbar shape is one glyph tall on one axis: the buttons are bare glyphs, so each box
-     holds a glyph-sized mark, and the text button is its glyph and a label bar the width of its
-     text, inside the button's own padding. Groups stand a divider's width apart. */
+  /* Every toolbar shape is one button box: the buttons are bare glyphs, so each box holds a
+     glyph-sized mark, and the text button is its glyph and a label bar the width of its text. The
+     row never shrinks a shape: what does not fit wraps out of sight and the fold mark stands at the
+     row's end, as the viewer's own toolbar does (`data-folded`, measured by the sketch). */
   .toolbar {
     display: flex;
     flex: none;
-    align-items: flex-start;
-    gap: var(--sketchGroupGap);
+    gap: var(--iconButtonGap);
     height: var(--sketchToolbarHeight);
     padding: calc(
         (var(--sketchToolbarHeight) - var(--iconButtonBox)) / 2 - 0.5px
       )
-      var(--sketchToolbarInset) 0;
+      var(--sketchToolbarEndInset) 0 var(--sketchToolbarInset);
+    box-sizing: border-box;
+
+    .row {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      gap: var(--iconButtonBox) var(--iconButtonGap);
+      min-width: 0;
+      height: var(--iconButtonBox);
+      overflow: hidden;
+    }
 
     .textButton {
       display: flex;
@@ -57,10 +78,43 @@
       }
     }
 
-    .toolbarGroup {
+    /* A tool with its menu: the button, then the caret's box (a hairline wider): the vertical
+       divider the toolbar draws between them, a glyph tall, and the chevron in the box's middle. */
+    .menuTool {
       display: flex;
-      gap: var(--iconButtonGap);
+      flex: none;
+
+      .caret {
+        display: flex;
+        align-items: center;
+        width: calc(var(--iconButtonBox) + var(--viewerThinline));
+        height: var(--iconButtonBox);
+
+        .divider {
+          --skeletonWidth: var(--viewerThinline);
+          --skeletonHeight: var(--iconButtonGlyph);
+          flex: none;
+          border-radius: 0;
+        }
+
+        .chevron {
+          --skeletonWidth: calc(var(--iconButtonGlyph) * 0.625);
+          --skeletonHeight: calc(var(--iconButtonGlyph) * 0.375);
+          flex: none;
+          margin: 0 auto;
+          border-radius: 0;
+          clip-path: polygon(0 0, 18% 0, 50% 62%, 82% 0, 100% 0, 50% 100%);
+        }
+      }
     }
+
+    .fold {
+      display: none;
+    }
+  }
+
+  &[data-folded] .toolbar .fold {
+    display: flex;
   }
 
   .body {
@@ -68,15 +122,6 @@
     flex: 1;
     gap: var(--s1);
     min-height: 0;
-  }
-
-  // A narrow viewer closes its series panel to OHIF's slim strip; the sketch draws the strip only.
-  &[data-panel-closed] .panel {
-    width: 2.06rem;
-
-    > * {
-      display: none;
-    }
   }
 
   &[data-revealed] {
@@ -93,37 +138,32 @@
     }
   }
 
-  // OHIF's study browser: a fixed-width column of its tab row, filter row and study list.
+  // OHIF's study browser: a fixed-width column of its header row and study list. A narrow viewer
+  // keeps it closed and the sketch draws nothing for it.
   .panel {
     display: flex;
     flex: none;
     flex-direction: column;
-    gap: var(--s1);
-    width: 17.63rem;
+    width: var(--sketchPanelWidth);
     min-height: 0;
     overflow: hidden;
+    --sketchLane: 0px;
 
-    .tabs,
-    .filters {
+    // Its header: the settings glyph on the side pane's inset, the view and collapse glyphs at the
+    // trailing end.
+    .header {
       display: flex;
       flex: none;
       align-items: center;
-      justify-content: space-between;
-      gap: var(--s2);
-      height: 2.5rem;
-      /* The panel's rows start on the pane title's line, as the viewer's side panel does. */
-      padding: 0 var(--s2) 0 var(--panePadding);
+      gap: var(--s3);
+      height: var(--sketchPanelHeaderHeight);
+      padding: 0 var(--viewerSidePaneInset);
 
       .glyph {
-        width: 1.25rem;
-        height: 1.25rem;
+        width: var(--iconButtonGlyph);
+        height: var(--iconButtonGlyph);
         border-radius: var(--radiusControl);
       }
-    }
-
-    .filters {
-      justify-content: flex-end;
-      height: 2.38rem;
 
       > :first-child {
         margin-right: auto;
@@ -133,65 +173,139 @@
     .studies {
       display: flex;
       flex-direction: column;
-      gap: var(--s3);
+      gap: var(--sketchStudyGap);
 
       .study {
+        position: relative;
         display: flex;
         flex-direction: column;
-        gap: var(--s1);
+        gap: var(--sketchStudyGap);
       }
 
+      // The study's header plate starts at the thread's lane, as the viewer's does (at the panel's
+      // edge when one study draws no thread).
       .studyHead {
         display: flex;
         align-items: center;
-        gap: var(--s2);
-        height: 3.25rem;
-        padding: 0 var(--s2) 0 var(--panePadding);
+        height: var(--viewerExamHeadHeight);
+        margin-left: var(--sketchLane);
+        padding: 0 var(--viewerExamInnerInset);
+        box-sizing: border-box;
 
         .studyLines {
           display: flex;
           flex: 1;
           flex-direction: column;
           gap: var(--s2);
-        }
 
-        .modality {
-          width: 1.75rem;
+          .date {
+            align-self: flex-end;
+          }
         }
       }
 
+      // The viewer's series grid at the same width: the same column rule, gap and card inset.
       .cards {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: var(--s1);
-        padding: 0 var(--s1);
+        grid-template-columns: repeat(
+          auto-fill,
+          minmax(min(var(--viewerSeriesGridMin), 100%), 1fr)
+        );
+        gap: var(--viewerSeriesGridGap);
+        padding: 0
+          calc(var(--viewerSidePaneInset) + var(--viewerExamInnerInset)) 0
+          calc(var(--viewerExamColumnInset) + var(--viewerExamInnerInset));
 
         .card {
           display: flex;
           flex-direction: column;
-          gap: var(--s2);
-          padding-bottom: var(--s2);
+          gap: var(--viewerSeriesCardGap);
+          min-width: 0;
+          padding: calc(var(--viewerSeriesCardInset) + var(--viewerThinline));
 
           .preview {
             height: auto;
-            aspect-ratio: 1;
+            aspect-ratio: var(--viewerSeriesPreviewAspect);
             border-radius: var(--radiusControl);
+          }
+
+          // The description and the metrics line, each on the viewer's label line.
+          .label {
+            display: flex;
+            align-items: center;
+            height: var(--viewerSeriesLabelLine);
           }
         }
       }
     }
   }
 
-  // The image area: one cell per viewport of the remembered layout, the viewer's gaps between
-  // them, reaching the pane's bottom edge as the viewer's own grid does. Each cell is the black of
-  // a real viewport, not a skeleton grey.
+  // With two or more studies the viewer runs its timeline down the panel's left lane: a hairline
+  // from the first study's dot to the last's, one dot on each study's header line.
+  .panel[data-timeline] {
+    --sketchLane: var(--viewerExamThreadLane);
+
+    .studyHead {
+      height: calc(
+        var(--viewerExamHeadHeight) + var(--viewerExamHeadLine) +
+          var(--viewerExamHeadGap)
+      );
+    }
+
+    .study::before,
+    .study::after {
+      content: "";
+      position: absolute;
+      left: calc(
+        var(--viewerExamThreadShift) +
+          var(--viewerExamThreadCenter) - var(--viewerThinline) / 2
+      );
+      background-color: var(--skeletonColor);
+    }
+
+    .study::before {
+      top: 0;
+      bottom: calc(-1 * var(--sketchStudyGap));
+      width: var(--viewerThinline);
+    }
+
+    .study:first-child::before {
+      top: var(--viewerExamDotOffset);
+    }
+
+    .study:last-child::before {
+      bottom: calc(100% - var(--viewerExamDotOffset));
+    }
+
+    .study::after {
+      top: calc(var(--viewerExamDotOffset) - var(--viewerExamDotSize) / 2);
+      width: var(--viewerExamDotSize);
+      height: var(--viewerExamDotSize);
+      margin-left: calc(
+        var(--viewerThinline) / 2 - var(--viewerExamDotSize) / 2
+      );
+      border-radius: var(--radiusRound);
+    }
+  }
+
+  // One study draws no tag, and its date stands beside the accession on the first line.
+  .panel:not([data-timeline]) .date {
+    display: none;
+  }
+
+  // The image area: one cell per viewport of the grid the viewer will hang, from the toolbar's
+  // foot to the pane's content inset above its bottom edge as the viewer's own grid; with the
+  // series panel closed it starts on the same inset from the pane's leading edge. Each cell is the
+  // black of a real viewport, not a skeleton grey.
   .grid {
     display: grid;
     flex: 1;
     grid-template-rows: repeat(var(--sketchRows), minmax(0, 1fr));
     grid-template-columns: repeat(var(--sketchColumns), minmax(0, 1fr));
-    gap: calc(var(--viewerThinline) * 2);
+    gap: var(--viewerThinline);
     min-width: 0;
+    padding-top: calc(var(--viewerThinline) * 2);
+    padding-bottom: calc(var(--viewerThinline) * 2 + var(--panePadding));
 
     .viewport {
       --skeletonColor: var(--viewerViewportStageFill);
@@ -201,20 +315,27 @@
     }
   }
 
-  // The collapsed right panel's icon rail.
+  &[data-panel-closed] .grid {
+    padding-left: var(--panePadding);
+  }
+
+  // The collapsed right panel's rail: its glyphs on one axis near its leading edge.
   .rail {
     display: flex;
     flex: none;
     flex-direction: column;
-    align-items: center;
-    gap: var(--s3);
-    width: 2.06rem;
-    padding-top: var(--s2);
+    gap: calc(var(--viewerSpacingSm) + var(--s3));
+    width: var(--sketchRailWidth);
+    padding: calc(var(--s2) + var(--u)) 0 0 calc(var(--s2) + var(--u));
+    box-sizing: border-box;
 
+    // OHIF draws these glyphs at three quarters of an icon, so their marks are the icon marks'
+    // rounded squares at that scale, the radius scaled with them (a full small radius would round
+    // the smaller square into a circle).
     .glyph {
-      width: 1.25rem;
-      height: 1.25rem;
-      border-radius: var(--radiusControl);
+      width: calc(var(--iconButtonGlyph) * 0.75);
+      height: calc(var(--iconButtonGlyph) * 0.75);
+      border-radius: calc(var(--radiusSmall) * 0.75);
     }
   }
 }

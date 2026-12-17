@@ -8,9 +8,10 @@
   justify-content: space-between;
   gap: var(--s3);
   flex: none;
-  /* The helpers' first glyph stands on the title's line; the sign button's plate ends on the
-     pane's padding. */
-  padding: var(--s2) var(--panePadding) var(--panePadding) var(--iconRowInset);
+  /* The helpers' first glyph stands on the title's line; the sign button's plate stands the pane's
+     padding off the bar's top and the pane's bottom alike. */
+  padding: var(--panePadding) var(--panePadding) var(--panePadding)
+    var(--iconRowInset);
 
   .helpers {
     display: flex;
@@ -18,34 +19,11 @@
     gap: var(--iconButtonGap);
   }
 
-  /* The automatic review's quiet status beside the helpers; while it runs it takes the accent. */
-  .auto {
-    margin-left: var(--s2);
-    color: var(--secondaryTextColor);
-    font-size: var(--textCaption);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    &[data-status="running"] {
-      color: var(--accentColor);
-    }
-  }
-
   .sign {
     display: flex;
     align-items: center;
     gap: var(--s2);
     min-width: 0;
-  }
-
-  .checks {
-    color: var(--warnColor);
-
-    &[data-blocking="true"] {
-      color: var(--errorColor);
-    }
   }
 
   .label {

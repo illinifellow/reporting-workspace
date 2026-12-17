@@ -14,7 +14,7 @@
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import Copy2Clipboard from "@/components/copy2clipboard";
-import { DwellHintProvider, DWELL_HINT_DELAY_MS } from "@/components/dwellhint";
+import { HoverHintProvider, HOVER_HINT_DWELL_MS } from "@/components/hoverHint";
 import { ActiveHint, ACTIVE_HINT_TESTID } from "@/test/activeHint";
 
 /** The writer a consumer hands in: the browser's own API, a refusal becomes a rejection. */
@@ -72,7 +72,7 @@ describe("Copy2Clipboard", () => {
     jest.useFakeTimers();
     try {
       render(
-        <DwellHintProvider>
+        <HoverHintProvider>
           <Copy2Clipboard
             text={"e3f5"}
             full={"version-e3f5-1234-5678"}
@@ -80,10 +80,10 @@ describe("Copy2Clipboard", () => {
             writeToClipboard={writeToClipboard}
           />
           <ActiveHint />
-        </DwellHintProvider>,
+        </HoverHintProvider>,
       );
       fireEvent.pointerEnter(screen.getByText("e3f5"));
-      act(() => jest.advanceTimersByTime(DWELL_HINT_DELAY_MS));
+      act(() => jest.advanceTimersByTime(HOVER_HINT_DWELL_MS));
       expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent(
         "version-e3f5-1234-5678",
       );
@@ -98,7 +98,7 @@ describe("Copy2Clipboard", () => {
     jest.useFakeTimers();
     try {
       render(
-        <DwellHintProvider>
+        <HoverHintProvider>
           <Copy2Clipboard
             text={"1.2.3"}
             full={"1.2.3.4.5.6.7.8.9"}
@@ -107,10 +107,10 @@ describe("Copy2Clipboard", () => {
             writeToClipboard={writeToClipboard}
           />
           <ActiveHint />
-        </DwellHintProvider>,
+        </HoverHintProvider>,
       );
       fireEvent.pointerEnter(screen.getByText("1.2.3"));
-      act(() => jest.advanceTimersByTime(DWELL_HINT_DELAY_MS));
+      act(() => jest.advanceTimersByTime(HOVER_HINT_DWELL_MS));
       expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent(
         "Copy the study UID",
       );

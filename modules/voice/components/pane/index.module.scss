@@ -1,4 +1,4 @@
-/* The Voice pane: the case line with the session switcher, the log filling the height (newest at
+/* The Voice pane: the case line, the log filling the height (newest at
    the bottom), the composer last. Content stands on the pane title's edge (`--panePadding`) on
    every side, as in the other panes. */
 .pane {
@@ -35,8 +35,12 @@
     font-size: var(--textMeta);
   }
 
-  .sessions {
-    flex: none;
+  /* The line at the log's top while earlier phrases are read. */
+  .older {
+    margin: 0;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    text-align: center;
   }
 
   .scroller {
@@ -44,5 +48,14 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* The plate's home in the pane, while the plate stands here (a closed or folded pane keeps its
+     body mounted but unseen, and a second element under the name would abort the transition). It
+     carries the name the floating sheet carries (`voiceplate`) only while the glide between the
+     two runs (`modules/voice/glide.ts`), so the browser morphs the one plate from one home to the
+     other and lifts it into a layer of its own in no other transition. */
+  :root:active-view-transition-type(voiceglide) & .composer {
+    view-transition-name: voiceplate;
   }
 }

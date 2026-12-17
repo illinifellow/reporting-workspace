@@ -7,7 +7,7 @@
 import classnames from "classnames";
 import { useMemo, useState } from "react";
 import Button from "@/components/button";
-import { KeyCaps } from "@/components/keycaps";
+import { KeyBadge } from "@/components/keyBadge";
 import { Select } from "@/components/select";
 import { COMMANDS, findCommand } from "@/modules/command/catalog";
 import { resolveCommandStrings } from "@/modules/command/strings";
@@ -166,7 +166,7 @@ export const KeyboardView = () => {
       </div>
       {selected && selectedChord ? (
         <aside className={styles.details} aria-live={"polite"}>
-          <KeyCaps keys={chordKeys(selectedChord, mac)} />
+          <KeyBadge keys={chordKeys(selectedChord, mac)} />
           {isReservedChord(selectedChord, mac) ? (
             <p className={styles.caption}>{strings.reserved}</p>
           ) : null}

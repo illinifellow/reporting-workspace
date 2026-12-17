@@ -290,7 +290,7 @@ export const reportingRoute = rangedRoute(
 /** `GET /api/stats/workload`. */
 export const workloadRoute = rangedRoute(
   "workload",
-  "Each day's work stretches on the clock (minutes since local midnight), the roll-ups of worked days and weekly totals.",
+  "Each day's work stretches on the clock (minutes since local midnight), the roll-ups of worked days, weekly totals and cases signed per local hour.",
   z
     .object({
       range: WINDOW,
@@ -319,6 +319,7 @@ export const workloadRoute = rangedRoute(
       weeks: z.array(
         z.object({ key: DATE, reads: AMOUNT, activeMs: AMOUNT }).strict(),
       ),
+      hours: z.array(AMOUNT).length(24),
     })
     .strict(),
   readWorkload,

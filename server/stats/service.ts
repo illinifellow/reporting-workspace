@@ -40,6 +40,7 @@ import {
   speedByHour,
   stratumOf,
   weeklyTotals,
+  hourCounts,
   type ClockedRead,
   type PeriodStep,
   type ReadRow,
@@ -386,6 +387,7 @@ export const readWorkload = async (
     days: dayStretches(reads),
     rollups,
     weeks: weeklyTotals(reads.map((entry) => entry.read)),
+    hours: hourCounts(reads.map((entry) => entry.read)),
   };
 };
 

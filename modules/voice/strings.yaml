@@ -2,13 +2,10 @@
 # step labels of the log and the notices of a failed start.
 en:
   modes:
-    command: Command
-    dictation: Dictation
+    command: Control
+    dictation: Dictate
   session:
-    noCase: No open case
-    today: "Today, {time}"
-    pick: Sessions of this case
-    current: Current session
+    general: General
   composer:
     idle: Press the microphone or hold Space to talk
     starting: Opening the microphone…
@@ -49,9 +46,9 @@ en:
   summary: "{count, plural, one {# step} other {# steps}} done"
   summaryTime: "in {seconds} s"
   planning: Understanding…
+  older: Loading earlier phrases…
   status:
     listening: Listening
-    steps: "Voice · {count, plural, one {# step} other {# steps}} done"
   # What a step does, by command id; `{title}` is the command's own title and every text or number
   # argument fills its own placeholder (`{slice}`). A command not listed reads as `default`.
   labels:
@@ -64,8 +61,8 @@ en:
     report.text.scratch: Taking back the dictated text
     worklist.openAt: "Opening case {position} of the list"
     settings.seriesOrder.move: "Moving series {position} {direction}"
-    voice.mode.command: Switching to commands
-    voice.mode.dictation: Switching to dictation
+    voice.mode.command: Switching to control
+    voice.mode.dictation: Switching to dictate
     voice.listen: Stopping listening
     viewer.goToSlice: "Going to slice {slice}"
     viewer.setLayout: "Setting the layout to {layout}"

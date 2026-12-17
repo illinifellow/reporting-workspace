@@ -5,7 +5,7 @@
  * own controls, loses a cell or a hint, or wraps rows that reveal nothing.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { DwellHintProvider, DWELL_HINT_DELAY_MS } from "@/components/dwellhint";
+import { HoverHintProvider, HOVER_HINT_DWELL_MS } from "@/components/hoverHint";
 import { ActiveHint, ACTIVE_HINT_TESTID } from "@/test/activeHint";
 import { DataGrid, type DataGridColumn } from "@/components/datagrid";
 
@@ -89,7 +89,7 @@ describe("DataGrid", () => {
   it("shows a column's heading hint on hover-dwell", () => {
     jest.useFakeTimers();
     render(
-      <DwellHintProvider>
+      <HoverHintProvider>
         <DataGrid<Row>
           rows={ROWS}
           columns={[
@@ -104,10 +104,10 @@ describe("DataGrid", () => {
           empty={null}
         />
         <ActiveHint />
-      </DwellHintProvider>,
+      </HoverHintProvider>,
     );
     fireEvent.pointerEnter(screen.getByText("Diff.").closest("div")!);
-    act(() => jest.advanceTimersByTime(DWELL_HINT_DELAY_MS));
+    act(() => jest.advanceTimersByTime(HOVER_HINT_DWELL_MS));
     expect(screen.getByTestId(ACTIVE_HINT_TESTID)).toHaveTextContent(
       "Case difficulty score",
     );

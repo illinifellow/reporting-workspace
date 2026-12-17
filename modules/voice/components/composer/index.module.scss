@@ -104,25 +104,31 @@
     padding: 0;
     border: 0;
     border-radius: var(--radiusRound);
-    background: var(--pressedColor);
-    color: var(--textColor);
+    /* A bare glyph, no plate under it in any state, as the side bar's microphone. */
+    background: none;
+    color: var(--mutedTextColor);
     cursor: pointer;
-    transition:
-      background-color var(--durationFast) var(--easeStandard),
-      color var(--durationFast) var(--easeStandard);
+    transition: color var(--durationFast) var(--easeStandard);
 
+    // The plate's one action, drawn larger than the toolbar glyphs.
     svg {
-      width: var(--iconSize);
-      height: var(--iconSize);
+      width: calc(var(--iconSize) * 1.5);
+      height: calc(var(--iconSize) * 1.5);
     }
 
     &:hover {
-      background: var(--hoverColor);
+      color: var(--textColor);
     }
 
+    /* Listening: the glyph takes the accent and breathes on a steady rhythm with a soft accent
+       glow (`pages/_breath.scss`), the same breath as the side bar's microphone. */
     &[aria-pressed="true"] {
-      background: var(--accentColor);
-      color: var(--accentTextColor);
+      color: var(--accentColor);
+
+      svg {
+        animation: global(listeningBreath) var(--durationBreath)
+          var(--easeStandard) infinite;
+      }
     }
 
     &:focus-visible {
@@ -131,10 +137,23 @@
     }
   }
 
+  // The key hint at the plate's foot: quieter than the muted text, tucked toward the bottom-left
+  // corner by half the plate's inset.
+  /* The hint line: the hint, and at its right end the optional control. */
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0 0 calc(var(--s3) / -2) calc(var(--s3) / -2);
+  }
+
   .hint {
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
     color: var(--mutedTextColor);
-    font-size: var(--textMeta);
+    opacity: var(--opacityQuiet);
+    font-size: var(--textCaption);
   }
 }
 

@@ -198,6 +198,11 @@ export interface FoldingBarProps {
   menuClassName?: string;
   /** Entries the menu carries at every width (the surface's secondary actions); none by default. */
   menuEntries?: MenuItem[];
+  /**
+   * Inert mark drawn in the trigger's place while something is folded, instead of the live menu (a
+   * loading sketch of the bar); absent by default.
+   */
+  menuMark?: ReactNode;
   /** ARIA role of the row (`toolbar`). */
   role?: string;
   /** Accessible name of the row. */
@@ -214,7 +219,8 @@ export interface FoldingBarProps {
  * Renders a control row that folds what it cannot hold.
  *
  * @param props - See {@link FoldingBarProps}.
- * @returns The row: pinned groups, the controls that fit, and the overflow menu while it has entries.
+ * @returns The row: pinned groups, the controls that fit, and the overflow menu while it has entries
+ *   (with `menuMark`, that mark while something is folded).
  */
 export const FoldingBar = ({
   className,
@@ -225,6 +231,7 @@ export const FoldingBar = ({
   pinnedSide = "end",
   menuClassName,
   menuEntries = [],
+  menuMark,
   ...rowAttributes
 }: FoldingBarProps) => {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -259,16 +266,18 @@ export const FoldingBar = ({
           ],
       ),
   ];
-  const menu = entries.length > 0 && (
-    <Menu
-      className={menuClassName}
-      align={menuSide}
-      ariaLabel={menuLabel}
-      hint={menuHint}
-      emptyHint={menuHint}
-      items={entries}
-    />
-  );
+  const menu = menuMark
+    ? folded.size > 0 && menuMark
+    : entries.length > 0 && (
+        <Menu
+          className={menuClassName}
+          align={menuSide}
+          ariaLabel={menuLabel}
+          hint={menuHint}
+          emptyHint={menuHint}
+          items={entries}
+        />
+      );
   const pinnedGroup = (side: "start" | "end") => {
     const group = pinned.filter(
       (control) => (control.side ?? pinnedSide) === side,

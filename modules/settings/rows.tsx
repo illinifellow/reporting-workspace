@@ -11,8 +11,8 @@
  */
 import { LuRotateCcw } from "react-icons/lu";
 import Button, { COMPACT } from "@/components/button";
-import FilterChips from "@/components/filterchips";
-import { FieldLine } from "@/components/fieldline";
+import Radios from "@/components/radios";
+import { SettingRow } from "@/components/settingRow";
 import { Toggle } from "@/components/toggle";
 import { useInvoke } from "@/modules/command/useCommand";
 import { useGuard } from "@/modules/guard/context";
@@ -197,9 +197,9 @@ const Row = ({
   switch (row.kind) {
     case "toggle":
       return (
-        <FieldLine
-          name={text(row.label)}
-          explanation={text(row.description)}
+        <SettingRow
+          label={text(row.label)}
+          description={text(row.description)}
           mark={markOf(row.preference)}
           actions={actionsOf(row.preference)}
         >
@@ -213,7 +213,7 @@ const Row = ({
               hint={blockedReason}
             />
           )}
-        </FieldLine>
+        </SettingRow>
       );
     case "choice": {
       const options = Object.keys(
@@ -221,36 +221,35 @@ const Row = ({
       );
       const labels = strings[row.optionLabels] as Record<string, string>;
       return (
-        <FieldLine
-          name={text(row.label)}
-          explanation={text(row.description)}
+        <SettingRow
+          label={text(row.label)}
+          description={text(row.description)}
           mark={markOf(row.preference)}
           actions={actionsOf(row.preference)}
         >
           {() => (
-            <FilterChips
-              chips={options.map((option) => ({
-                key: option,
-                text: labels[option] ?? option,
-                tone: "neutral",
-                count: null,
-              }))}
-              selectedKeys={[String(preferenceAt(preferences, row.preference))]}
-              onPick={(option) =>
-                blockedReason ? undefined : set(row.preference, option)
-              }
+            <Radios
+              options={Object.fromEntries(
+                options.map((option) => [
+                  option,
+                  { label: labels[option] ?? option },
+                ]),
+              )}
+              value={String(preferenceAt(preferences, row.preference))}
+              disabled={Boolean(blockedReason)}
+              onChange={(option) => option && set(row.preference, option)}
             />
           )}
-        </FieldLine>
+        </SettingRow>
       );
     }
     case "readout":
     case "action": {
       const Control = row.control ? SETTINGS_CONTROLS[row.control] : null;
       return (
-        <FieldLine
-          name={text(row.label)}
-          explanation={text(row.description)}
+        <SettingRow
+          label={text(row.label)}
+          description={text(row.description)}
           mark={markOf(row.preference)}
           actions={actionsOf(row.preference)}
         >
@@ -264,12 +263,12 @@ const Row = ({
               />
             ) : null
           }
-        </FieldLine>
+        </SettingRow>
       );
     }
     case "reset":
       return (
-        <FieldLine name={text(row.label)} explanation={text(row.description)}>
+        <SettingRow label={text(row.label)} description={text(row.description)}>
           {(describedById) => (
             <ResetControl
               request={{ scope: row.scope, section: row.section }}
@@ -285,7 +284,7 @@ const Row = ({
               }
             />
           )}
-        </FieldLine>
+        </SettingRow>
       );
   }
 };

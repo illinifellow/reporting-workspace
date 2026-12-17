@@ -61,10 +61,11 @@
     // a row may sit under or over a bare bar, and the host may want the panes closer to
     // that bar than to the window's sides. Read with a fallback rather than declared here,
     // so the host's value inherits instead of being shadowed. The leading inset is the host's
-    // too (`--dockInsetStart`): a bar beside the dock whose own inset already holds the panes
-    // off it sets it to nothing, so the gap there is the bar's alone.
-    inset: var(--dockGap, var(--dockGap)) var(--dockGap)
-      var(--dockGap, var(--dockGap)) var(--dockInsetStart, var(--dockGap));
+    // too (`--dockInsetStart`), and so is the bottom one (`--dockInsetBottom`): a bar beside or
+    // below the dock whose own inset already holds the panes off it sets it to nothing, so the gap
+    // there is the bar's alone.
+    inset: var(--dockGap) var(--dockGap) var(--dockInsetBottom, var(--dockGap))
+      var(--dockInsetStart, var(--dockGap));
     display: flex;
     pointer-events: none;
   }
@@ -147,15 +148,15 @@
     }
 
     &:hover::before {
-      background: var(--accentColor);
+      background: var(--guideLineColor);
     }
 
     // A SNAP IS FELT, NOT READ: the bar brightens for a moment when the seam lands on a set
     // position (dockSplit `snapSeam`); nothing else pops up.
     &[data-snapped]::before {
-      background: color-mix(in srgb, var(--accentColor) 55%, white);
+      background: color-mix(in srgb, var(--guideLineColor) 55%, white);
       box-shadow: 0 0 0 1px
-        color-mix(in srgb, var(--accentColor) 40%, transparent);
+        color-mix(in srgb, var(--guideLineColor) 40%, transparent);
     }
   }
 
@@ -168,7 +169,7 @@
     // The hover bar: a hairline rule inset from both pane edges, so it reads as a grip
     // in the gap rather than as a border re-drawn on one of the cards.
     &::before {
-      inset: var(--s3) calc(var(--dockGap) / 2 - 0.0625rem);
+      inset: var(--s3) calc((var(--dockGap) - var(--guideLineWidth)) / 2);
     }
   }
 
@@ -177,7 +178,7 @@
     cursor: row-resize;
 
     &::before {
-      inset: calc(var(--dockGap) / 2 - 0.0625rem) var(--s3);
+      inset: calc((var(--dockGap) - var(--guideLineWidth)) / 2) var(--s3);
     }
   }
 
@@ -341,11 +342,11 @@
     position: absolute;
     border-radius: var(--radiusTile);
     border: 0.0625rem dashed
-      color-mix(in srgb, var(--accentColor) 55%, transparent);
+      color-mix(in srgb, var(--guideLineColor) 55%, transparent);
     background-image: repeating-linear-gradient(
       45deg,
-      color-mix(in srgb, var(--accentColor) 16%, transparent) 0,
-      color-mix(in srgb, var(--accentColor) 16%, transparent) 0.11rem,
+      color-mix(in srgb, var(--guideLineColor) 16%, transparent) 0,
+      color-mix(in srgb, var(--guideLineColor) 16%, transparent) 0.11rem,
       transparent 0.11rem,
       transparent 0.5rem
     );

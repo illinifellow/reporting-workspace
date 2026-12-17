@@ -4,13 +4,9 @@
  * row), the row under the keyboard cursor outlined, the open case lit.
  */
 .worklist {
-  /* One case card's height: the card holds at least it, and its placeholder is drawn at it, so
-     a loaded card replaces its placeholder without a jump. */
-  --caseCardLine: calc(var(--u) * 9); /* 18: one text line of a card */
-  --caseCardHeight: calc(
-    var(--s4) * 2 + var(--caseCardLine) * 4 + var(--chipHeight) + var(--s2) *
-      4 + var(--s1)
-  ); /* 16 insets, four text lines and the chip's line, 8 apart, the chip's line 4 lower */
+  /* One text line of a case card; with the chip height it fixes every row of a card and of its
+     placeholder, so a loaded card replaces its placeholder without a jump. */
+  --caseCardLine: calc(var(--u) * 9); /* 18 */
 
   display: flex;
   flex-direction: column;
@@ -38,7 +34,7 @@
 
   @container worklistToolbar (max-width: 20rem) {
     .tabs {
-      --filterchipsGap: var(--s1);
+      --segmentTabsGap: var(--s1);
     }
   }
 
@@ -51,6 +47,8 @@
   .body {
     /* A table row's first text stands where a card's does: the card's inset, less the cell's own. */
     --datagridRowInset: calc(var(--s4) - var(--s1));
+    // The open row's outline and glow paint into this padding instead of being cut at the table.
+    --datagridClipMargin: var(--panePadding);
     flex: 1;
     min-height: 0;
     /* The gap under the toolbar lives here, inside the scroller, so the open case's outline and
@@ -60,6 +58,8 @@
     // The scroll casts reach the pane's walls and floor over this padding.
     --scrollCastInsetX: var(--panePadding);
     --scrollCastInsetBottom: var(--panePadding);
+    // The top padding holds the gap under the toolbar, so the top cast reaches over it too.
+    --scrollCastInsetTop: var(--panePadding);
   }
 
   /* The cards and the table cross in on the shared motion when the view switches. */
@@ -86,6 +86,8 @@
       --patientPanelTuck: var(--sheetTuck);
       --patientPanelTopRadius: 0;
       --patientPanelColor: var(--openCaseColor);
+      /* The card's bottom inset already stands above the sheet's first line. */
+      --patientPanelTopInset: 0px;
       position: relative;
       z-index: 0;
       margin-top: calc(-1 * var(--sheetTuck));
@@ -105,10 +107,26 @@
       }
     }
 
-    /* The open card and its sheet, one surface, carry one outline around both. */
+    /* The open card and its sheet, one surface, carry one outline around both, drawn over them
+       both (the list clips anything outside its items), so no seam cuts it; the keyboard cursor on
+       the open case takes the focus ring on the same outline. */
     > li:has(> .cardSheet:not([data-exiting])) {
+      position: relative;
       border-radius: var(--radiusControl);
-      box-shadow: var(--openCaseOutline);
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px var(--openCaseLineColor);
+        pointer-events: none;
+      }
+
+      &:has(> [data-current])::after {
+        box-shadow: var(--focusRingInset);
+      }
     }
   }
 
@@ -140,6 +158,8 @@
   /* The open row's patient sheet slides out from under it, as the open card's does: its plate
      starts behind the row's bottom edge (the tuck) and grows to its height once, as it opens. */
   .rowSheet {
+    // Wide enough, the sheet lays its sections out as columns across the row.
+    container: patientPanel / inline-size;
     --patientPanelTuck: var(--sheetTuck);
     --patientPanelTopRadius: 0;
     --patientPanelColor: var(--openCaseColor);

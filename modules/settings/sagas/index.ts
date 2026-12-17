@@ -262,7 +262,7 @@ export function* resetDemoSaga() {
   try {
     yield call(apiRequest, "/api/demo/reset", {
       method: "POST",
-      body: { resetSettings: false },
+      body: { resetSettings: true },
       idempotencyKey: crypto.randomUUID(),
     });
     yield put(settingsActions.RESET_DEMO_SUCCESS());

@@ -145,5 +145,18 @@ en:
     weeklyHoursTitle: Active hours per week
     weeklyHoursTooltip: "week of {date} · {value} h active"
     thisWeek: This week
+    restTitle: Rest and rhythm
+    restNote: "long stretches count from {minutes} minutes without a break"
+    longestStretch: Longest stretch
+    longestStretchCaption: on a typical day, without a break
+    longDays: Long-stretch days
+    longDaysCaption: "{days} of {total} working days"
+    breaks: Breaks
+    breaksCaption: on a typical working day
+    late: Late evenings
+    lateCaption: "{cases, plural, one {# case} other {# cases}} signed after {hour}:00"
+    hoursTitle: When you read
+    hoursNote: cases signed in each hour of the day
+    hoursTooltip: "{hour}:00–{next}:00 · {value, plural, one {# case} other {# cases}}"
   weekdays: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
   months: [Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec]

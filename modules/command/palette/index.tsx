@@ -11,7 +11,7 @@ import classnames from "classnames";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LuSearch } from "react-icons/lu";
-import { KeyCaps } from "@/components/keycaps";
+import { KeyBadge } from "@/components/keyBadge";
 import { usePresence } from "@/components/presence";
 import { COMMANDS } from "@/modules/command/catalog";
 import { leaderKeysOf } from "@/modules/command/useCommand";
@@ -184,7 +184,7 @@ export const CommandPalette = () => {
                     {row.reason ?? row.area}
                   </span>
                 </span>
-                <KeyCaps keys={row.keys} />
+                <KeyBadge keys={row.keys} />
               </li>
             ))}
           </ul>

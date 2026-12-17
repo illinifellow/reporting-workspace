@@ -15,7 +15,7 @@ export const resetRoute = defineRoute({
   method: "POST",
   path: "/api/demo/reset",
   summary:
-    "Reset the demo data in one transaction: reports, statuses and cases from the seed, work data deleted, statistics regenerated, the dataset epoch raised; settings too when `resetSettings` is true.",
+    "Reset the demo data in one transaction: reports, statuses and cases from the seed, work data deleted, statistics regenerated, the dataset epoch raised; every user's settings too when `resetSettings` is true.",
   tags: ["demo"],
   access: { kind: "session", capability: "demo.reset" },
   rateLimit: { routeClass: "reset", by: "user" },

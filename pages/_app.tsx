@@ -18,8 +18,10 @@ import { BootCover } from "@/modules/boot/cover";
 import { GuardProvider } from "@/modules/guard/context";
 import { LocaleProvider } from "@/modules/i18n";
 import { LeaveGuard } from "@/modules/leave";
+import { LeaveConfirm } from "@/modules/leave/confirm";
 import { registerServiceWorker } from "@/modules/outbox";
 import { ReauthCover } from "@/modules/reauth/cover";
+import { SignOutConfirm } from "@/modules/user/signout";
 import { THEME_CONFIG, ThemeProvider, themeFromCookie } from "@/modules/theme";
 import { pageStore } from "@/store/configureStore";
 import "@/pages/styles.scss";
@@ -60,6 +62,8 @@ const App = ({ Component, pageProps }: AppProps) => {
             <BootCover />
             <ReauthCover />
             <LeaveGuard />
+            <LeaveConfirm />
+            <SignOutConfirm />
           </LocaleProvider>
         </ThemeProvider>
       </GuardProvider>

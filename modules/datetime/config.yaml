@@ -20,6 +20,11 @@ formats:
   day:
     kind: instant
     fields: { day: numeric, month: short, year: numeric }
+  # The day of a version in the report history, before its clock; the year only when it is not
+  # this year's.
+  versionDay:
+    kind: instant
+    fields: { day: numeric, month: short }
   # A moment in full, for a tooltip.
   exact:
     kind: instant
@@ -28,7 +33,7 @@ formats:
   today:
     kind: instant
     fields: { weekday: long, day: numeric, month: long }
-  # The study's acquisition date: worklist, patient panel, viewer titles.
+  # The study's acquisition date: worklist, patient panel, viewer titles and study headers.
   studyDate:
     kind: calendar
     fields: { day: numeric, month: short, year: numeric }
@@ -36,11 +41,6 @@ formats:
   studyDateLong:
     kind: calendar
     fields: { weekday: long, day: numeric, month: long, year: numeric }
-  # The study date in the viewer's study header.
-  studyHeaderDate:
-    kind: calendar
-    localeCode: en-US
-    fields: { month: 2-digit, day: 2-digit, year: numeric }
   # The patient's birth date.
   birthDate:
     kind: calendar

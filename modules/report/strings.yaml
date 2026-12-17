@@ -4,6 +4,8 @@ en:
   toolbarLabel: Formatting
   editorLabel: Report text
   counterLabel: "{count} of {limit} characters used"
+  copyButton: Copy the report text
+  copiedButton: Copied
   toolbarMore: More formatting
   toolbarMoreHint: More formatting that doesn't fit in the pane right now
   loading: Loading the report…
@@ -46,6 +48,23 @@ en:
     reviewDone: "The review has {count, plural, one {# suggestion. It is} other {# suggestions. They are}} in Checks."
     reviewClean: The review found nothing to change.
     reviewFailed: "The review could not run: {reason}"
+    # The one status of checking the report (`modules/report/checkStatus.ts`); a click opens Checks.
+    checking: Checking the report…
+    checksOpen: "{count, plural, one {# thing} other {# things}} to check"
+    checksFound: "{count, plural, one {# thing} other {# things}} to check"
+    checksClean: Nothing to check
+    # A message's quiet tail, shown after a dot in a smaller, dimmer face: `<key>Meta`.
+    checksFoundMeta: "checked {time}"
+    checksCleanMeta: "checked {time}"
+    checksFailed: "The AI review couldn't finish at {time}. You can run it again with Review with AI."
+    checksFailedFound: "{count, plural, one {# thing} other {# things}} to check. The AI review couldn't finish at {time}, so it may find more."
+    openChecks: Click to open Checks.
+    # The version on view from History; a click opens History.
+    pastVersion: "Viewing the version of {time}, not the latest."
+    backToLatest: Back to the latest
+    openHistory: Click to open History.
+    # Closes one row until what it says changes.
+    dismiss: Close this message
     suggestionStale: That part of the report changed since the review, so the suggestion was removed.
     pdfFailed: "The PDF could not be downloaded: {reason}"
   reasons:
@@ -57,6 +76,11 @@ en:
     reportLoading: the report is still loading
     reportSigned: the report is signed
     placeCaretFirst: place the cursor in the report first
+    editorUnavailable: the report is not open for editing in this window
+    captureNoViewer: no viewer is showing an image
+    captureNoImage: the viewer has not drawn the image yet. Please wait a moment and try again
+    captureRenderFailed: the viewer could not draw the image. Please try again
+    captureTimeout: the viewer did not answer in time. Please try again
     unknown: something went wrong
     tooManyRequests: too many requests, please wait a little
     llmFailed: the language model did not answer in time. Please try again
@@ -94,24 +118,17 @@ en:
     signed: Signed
     sentToClinic: Sent to the clinic
     readOnly: read-only
-    openChecks: "{count, plural, one {# thing} other {# things}} to check"
-    autoChecking: Checking…
-    autoFound: "Checked {time} · {count} to review"
-    autoClean: "No issues · {time}"
-    autoFailed: "Couldn't check automatically · {time}"
   panels:
     close: Close
     checks: Checks
     history: History
-    emptyChecks: Nothing to check right now.
+    emptyChecks: All good.
     legendTitle: Highlights
     legendAdded: Text added by a helper
     legendRecheck: Please re-check
     fix: Fix
     apply: Apply
     dismiss: Dismiss
-    show: Show
-    aiGroup: AI review
     errorsGroup: Needed before signing
     warningsGroup: Worth checking before you sign
   history:
@@ -121,19 +138,14 @@ en:
     more: Show older versions
     restore: Restore this version
     restoreSigned: A signed report can't be restored to an older version.
-    viewing: "You are viewing the version of {time}. This is not the latest version."
-    back: Back to the latest
-    current: Current
+    current: Latest
     shown: On view
     continue:
       title: You are viewing a past version
       lead: Would you like to take this version as the base and continue editing? Your change will be saved as a new version; every earlier version stays in the history.
       confirm: Yes, continue from this version
       cancel: No, keep viewing
-    added: Added text
-    removed: Removed text
     you: you
-    session: "{count, plural, one {# save} other {# saves}}"
     kinds:
       prefill: Prefill
       edit: Saved

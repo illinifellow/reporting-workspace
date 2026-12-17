@@ -92,7 +92,11 @@ export function* signedSaga() {
   if (screen === "stats") yield put(statsActions.LOAD());
 }
 
-/** Watchers of the Stats module. */
+/**
+ * Watchers of the Stats module, registered once by the root saga.
+ *
+ * @returns The forked watchers.
+ */
 export const statsEffects = (): ForkEffect[] => [
   takeLatest(statsActions.LOAD.type, loadSaga),
   takeLatest(

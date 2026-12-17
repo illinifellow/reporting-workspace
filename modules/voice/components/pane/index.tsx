@@ -1,33 +1,34 @@
 /**
  * The Voice pane: what the workspace heard, how it understood it and what it did.
  *
- * At the top the current case (the session's title and the case's study) and the session switcher;
- * then the log, kept scrolled to its newest line; at the bottom the composer. The pane lies on the
- * base layer (the dock draws it flush); clickable are only the microphone, the switcher, the
- * "What can I say?" button (which shows the list of what voice understands instead of the log), a
+ * At the top the active session: the open case (its patient and study), or "General" with no case
+ * open; sessions switch with the case by themselves. Then the log (its latest phrases; scrolling to
+ * its top reads the ones said before, under a small loading line), kept scrolled to its newest line; at the bottom the composer. The pane lies on the
+ * base layer (the dock draws it flush); clickable are only the microphone, the
+ * "?" at the end of the composer's hint line (which shows the list of what voice understands instead of the log), a
  * question's choices and each step's Show.
  */
-import { useEffect, useRef } from "react";
-import { Select } from "@/components/select";
-import { CommandButton } from "@/modules/command/commandButton";
+import { useLayoutEffect, useRef } from "react";
 import { selectOpenCaseId } from "@/modules/case/selectors";
-import { formatDateTime } from "@/modules/datetime";
-import { formatUiString, useStrings } from "@/modules/i18n";
+import { useStrings } from "@/modules/i18n";
 import { selectCaseById } from "@/modules/worklist/selectors";
 import { Composer } from "@/modules/voice/components/composer";
+import { HelpButton } from "@/modules/voice/components/helpbutton";
 import { VoiceHelp } from "@/modules/voice/components/help";
 import { VoiceLog } from "@/modules/voice/components/log";
 import styles from "@/modules/voice/components/pane/index.module.scss";
 import { voiceActions } from "@/modules/voice/reducer";
 import {
+  selectPlateHome,
   selectVoiceHelpOpen,
+  selectVoiceHasMore,
+  selectVoiceOlderLoading,
   selectVoicePlanning,
   selectVoiceQuestion,
   selectVoiceSession,
-  selectVoiceSessions,
 } from "@/modules/voice/selectors";
+import { VOICE_CONFIG } from "@/modules/voice/config";
 import { resolveVoiceStrings } from "@/modules/voice/strings";
-import type { VoiceSession } from "@/modules/voice/types";
 import {
   useComposerProps,
   useHelpGroups,
@@ -36,26 +37,12 @@ import {
 } from "@/modules/voice/useVoiceView";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
-/**
- * A session's name in the switcher: "Today, 14:28", or the full moment on another day.
- *
- * @param session - The session.
- * @param today - The template of a session started today.
- * @returns The name.
- */
-const sessionName = (session: VoiceSession, today: string): string =>
-  formatDateTime(session.startedAt, "day") === formatDateTime(Date.now(), "day")
-    ? formatUiString(today, {
-        time: formatDateTime(session.startedAt, "clock"),
-      })
-    : formatDateTime(session.startedAt, "exact");
-
 /** @returns The Voice pane. */
 export const VoicePane = () => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveVoiceStrings);
   const session = useAppSelector(selectVoiceSession);
-  const sessions = useAppSelector(selectVoiceSessions);
+  const home = useAppSelector(selectPlateHome);
   const question = useAppSelector(selectVoiceQuestion);
   const planning = useAppSelector(selectVoicePlanning);
   const openCase = useAppSelector(
@@ -66,47 +53,56 @@ export const VoicePane = () => {
   const helpGroups = useHelpGroups();
   const handlers = useLogHandlers();
   const composer = useComposerProps();
+  const hasMore = useAppSelector(selectVoiceHasMore);
+  const olderLoading = useAppSelector(selectVoiceOlderLoading);
   const scroller = useRef<HTMLDivElement>(null);
-  const shown = [
-    ...(session && !sessions.some((each) => each.id === session.id)
-      ? [session]
-      : []),
-    ...sessions,
-  ];
+  // While earlier phrases are read and put in front, the reader's distance from the log's bottom
+  // is kept, so the lines in view stay where they are.
+  const fromBottom = useRef<number | null>(null);
   // The newest line stays in view as phrases and steps arrive.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = scroller.current;
-    if (element) element.scrollTop = element.scrollHeight;
-  }, [entries, question, planning]);
+    if (!element) return;
+    if (fromBottom.current === null) {
+      element.scrollTop = element.scrollHeight;
+      return;
+    }
+    if (olderLoading) return;
+    element.scrollTop = element.scrollHeight - fromBottom.current;
+    fromBottom.current = null;
+  }, [entries, question, planning, olderLoading]);
+  // Reaching the top of the log reads the phrases said before it.
+  const onScroll = () => {
+    const element = scroller.current;
+    if (
+      !element ||
+      helpOpen ||
+      !hasMore ||
+      olderLoading ||
+      element.scrollTop > VOICE_CONFIG.olderEdgePx
+    )
+      return;
+    fromBottom.current = element.scrollHeight - element.scrollTop;
+    dispatch(voiceActions.GET_OLDER());
+  };
   return (
     <section className={styles.pane}>
       <header className={styles.header}>
         <div className={styles.case}>
           <p className={`${styles.title} truncate`}>
-            {session?.title ?? openCase?.patientName ?? strings.session.noCase}
+            {openCase
+              ? (session?.title ?? openCase.patientName)
+              : strings.session.general}
           </p>
           {openCase ? (
             <p className={`${styles.study} truncate`}>{openCase.description}</p>
           ) : null}
         </div>
-        {shown.length ? (
-          <Select
-            className={styles.sessions}
-            label={strings.session.pick}
-            value={session?.id ?? null}
-            options={shown.map((each) => ({
-              value: each.id,
-              label: sessionName(each, strings.session.today),
-            }))}
-            onChange={(id) => {
-              if (id !== session?.id)
-                dispatch(voiceActions.GET_SESSION({ id }));
-            }}
-          />
-        ) : null}
-        <CommandButton id={"voice.help"} size={"small"} active={helpOpen} />
       </header>
-      <div ref={scroller} className={styles.scroller}>
+      <div ref={scroller} className={styles.scroller} onScroll={onScroll}>
+        {olderLoading && !helpOpen ? (
+          <p className={styles.older}>{strings.older}</p>
+        ) : null}
         {helpOpen ? (
           <VoiceHelp
             title={strings.help.title}
@@ -141,7 +137,11 @@ export const VoicePane = () => {
           />
         )}
       </div>
-      <Composer {...composer} />
+      <Composer
+        {...composer}
+        hintAction={<HelpButton />}
+        className={home === "pane" ? styles.composer : undefined}
+      />
     </section>
   );
 };

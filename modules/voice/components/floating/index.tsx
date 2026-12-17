@@ -12,18 +12,14 @@
  */
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useStrings } from "@/modules/i18n";
-import {
-  selectClosedPanes,
-  selectFoldedPanes,
-  selectPoppedPanes,
-} from "@/modules/workstation/selectors";
 import { Composer } from "@/modules/voice/components/composer";
+import { HelpButton } from "@/modules/voice/components/helpbutton";
 import styles from "@/modules/voice/components/floating/index.module.scss";
 import { VOICE_CONFIG } from "@/modules/voice/config";
 import { voiceActions } from "@/modules/voice/reducer";
 import {
   selectFloatingSpot,
-  selectVoiceListen,
+  selectPlateHome,
   selectVoicePartial,
   selectVoiceQuestion,
 } from "@/modules/voice/selectors";
@@ -34,9 +30,6 @@ import {
   useCurrentChain,
 } from "@/modules/voice/useVoiceView";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-
-/** The Voice pane's id in the dock. */
-const VOICE_PANE = "voice";
 
 /**
  * Keeps a spot inside the window: at least `keepVisible` px of the block stay in view.
@@ -62,15 +55,10 @@ export const clampSpot = (
 export const VoiceFloating = () => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveVoiceStrings);
-  const listen = useAppSelector(selectVoiceListen);
+  const home = useAppSelector(selectPlateHome);
   const partial = useAppSelector(selectVoicePartial);
   const spot = useAppSelector(selectFloatingSpot);
   const question = useAppSelector(selectVoiceQuestion);
-  const paneHidden = [
-    useAppSelector(selectClosedPanes),
-    useAppSelector(selectFoldedPanes),
-    useAppSelector(selectPoppedPanes),
-  ].some((panes) => panes.includes(VOICE_PANE));
   const composer = useComposerProps();
   const chain = useCurrentChain();
   const root = useRef<HTMLDivElement>(null);
@@ -78,9 +66,7 @@ export const VoiceFloating = () => {
   const [dragSpot, setDragSpot] = useState<{ x: number; y: number } | null>(
     null,
   );
-  const active =
-    listen === "starting" || listen === "listening" || Boolean(partial);
-  if (!active || !paneHidden) return null;
+  if (home !== "floating") return null;
   const view =
     typeof window === "undefined"
       ? { width: Infinity, height: Infinity }
@@ -142,6 +128,7 @@ export const VoiceFloating = () => {
     >
       <Composer
         {...composer}
+        hintAction={<HelpButton />}
         {...(composer.prompt && chain
           ? { text: chain.text, prompt: false }
           : {})}

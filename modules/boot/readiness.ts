@@ -19,7 +19,10 @@ const PAGE_READINESS: Readonly<Record<string, PageReadiness>> = {
   "/pane/[id]": selectReaderSettled,
 };
 
-/** @returns Whether the app is mounted and its fonts are loaded. */
+/**
+ * @param state - Root state.
+ * @returns Whether the app is mounted and its fonts are loaded.
+ */
 export const selectBootBase = (state: RootState) =>
   state.boot.ui.mounted && state.boot.ui.fontsLoaded;
 

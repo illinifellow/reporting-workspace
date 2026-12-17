@@ -1,8 +1,8 @@
 /**
  * A stored version shown read-only in the report area (picked in the History panel), with its
- * difference to the version before: added text tinted, removed text struck through where it was,
- * added key images outlined. The report toolbar stays on top; under it a bar says this is a past
- * version, not the latest, and leads back to the latest.
+ * difference to the version before: added text green, removed text red and struck through where it was,
+ * added key images outlined. The report toolbar stays on top; the strip over the footer says this
+ * is a past version and offers Restore and Back to the latest (`modules/report/stripStack.ts`).
  *
  * The text takes a caret but no change: a typed, pasted or deleted edit is held
  * (`history/EDIT_ATTEMPTED`) and the reader asked whether to continue from this version (the
@@ -14,12 +14,16 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
-import { LuHistory } from "react-icons/lu";
-import Button from "@/components/button";
+import classnames from "classnames";
+import { FieldArea } from "@/components/field/area";
 import Scroller from "@/components/scroller";
+import { writeTextToClipboard } from "@/modules/clipboard";
+import { noticesActions } from "@/modules/notices/reducer";
+import { plainTextOf } from "@/modules/report/merge";
+import type { DocumentNode } from "@/modules/report/schema";
 import { diffDocuments } from "@/modules/history/diff";
 import { historyActions, type HistoryPreview } from "@/modules/history/reducer";
-import { formatUiString, useStrings } from "@/modules/i18n";
+import { useStrings } from "@/modules/i18n";
 import editorStyles from "@/modules/report/components/editor/index.module.scss";
 import { KeyImageView } from "@/modules/report/components/keyImageView";
 import { ReportToolbar } from "@/modules/report/components/toolbar";
@@ -30,7 +34,6 @@ import styles from "@/modules/report/components/versionPreview/index.module.scss
 import { Caption, KeyImage } from "@/modules/report/editor/keyImageNode";
 import { resolveReportStrings } from "@/modules/report/strings";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { formatDateTime } from "@/modules/datetime";
 
 /**
  * Builds the extension drawing the difference.
@@ -150,35 +153,39 @@ export const VersionPreview = ({ preview }: { preview: HistoryPreview }) => {
     registerPreviewEditor(editor);
     return () => registerPreviewEditor(null);
   }, [editor]);
-  const time = formatDateTime(preview.createdAt, "clock");
   return (
     <div className={styles.preview}>
       <ReportToolbar editor={editor} formatting={editable} />
-      {/* Also the pane's toolbar anchor: a side panel starts under this bar, never over it. */}
-      <div className={styles.bar} role={"status"} data-pane-toolbar>
-        <LuHistory className={styles.barIcon} aria-hidden={"true"} />
-        <span className={styles.caption}>
-          {formatUiString(strings.history.viewing, { time })}
-        </span>
-        <Button
-          variant={"secondary"}
-          size={"small"}
-          onClick={() => dispatch(historyActions.CLOSE_PREVIEW())}
-        >
-          {strings.history.back}
-        </Button>
-      </div>
-      {preview.previous ? (
-        <p className={styles.legend}>
-          <span className={styles.inserted}>{strings.history.added}</span>
-          <del className={styles.deleted}>{strings.history.removed}</del>
-        </p>
-      ) : null}
-      {/* The live editor's frame: the same text insets and scroll shadows as the report itself. */}
+      {/* The live editor's frame and field: the same text insets, gutter and scroll shadows. */}
       <div className={editorStyles.editor}>
-        <Scroller className={editorStyles.scroller} casts>
-          <EditorContent editor={editor} />
-        </Scroller>
+        <FieldArea
+          className={editorStyles.area}
+          fill={true}
+          readOnly={!editable}
+          copy={{
+            text: () =>
+              editor ? plainTextOf(editor.getJSON() as DocumentNode) : "",
+            writeToClipboard: writeTextToClipboard,
+            copyLabel: strings.copyButton,
+            copiedLabel: strings.copiedButton,
+            onCopyFailed: () =>
+              dispatch(
+                noticesActions.SHOW({
+                  kind: "error",
+                  message: strings.toasts.copyFailed,
+                }),
+              ),
+          }}
+        >
+          {(controlClassName) => (
+            <Scroller
+              className={classnames(editorStyles.scroller, controlClassName)}
+              casts
+            >
+              <EditorContent editor={editor} />
+            </Scroller>
+          )}
+        </FieldArea>
       </div>
     </div>
   );

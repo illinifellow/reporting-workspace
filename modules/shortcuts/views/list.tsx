@@ -9,7 +9,7 @@ import classnames from "classnames";
 import { useState, type KeyboardEvent } from "react";
 import { LuCircleDot, LuRotateCcw, LuX } from "react-icons/lu";
 import Button, { COMPACT } from "@/components/button";
-import { KeyCaps } from "@/components/keycaps";
+import { KeyBadge } from "@/components/keyBadge";
 import { COMMANDS } from "@/modules/command/catalog";
 import { leaderKeysOf } from "@/modules/command/useCommand";
 import { resolveCommandStrings } from "@/modules/command/strings";
@@ -173,11 +173,11 @@ export const ListView = () => {
                   {strings.list.recording}
                 </span>
               ) : (
-                <KeyCaps keys={binding.chord ? chordKeys(binding.chord) : []} />
+                <KeyBadge keys={binding.chord ? chordKeys(binding.chord) : []} />
               )}
             </span>
             <span className={styles.keysCell}>
-              <KeyCaps
+              <KeyBadge
                 keys={leaderKeysOf(binding.command, binding.leader) ?? []}
               />
             </span>

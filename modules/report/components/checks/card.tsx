@@ -1,6 +1,7 @@
 /**
- * One card of the Checks panel: a toned title, an explanation, "Show" (jump to the place) and up to
- * two actions (Fix or Apply, then Dismiss). Impersonal: every word and handler comes from the caller.
+ * One card of the Checks panel: a toned title, an explanation and up to two actions (Fix or Apply,
+ * then Dismiss). Pointing at the card shows its place in the text (`onReveal`) and rings the card.
+ * Impersonal: every word and handler comes from the caller.
  */
 import { LuInfo, LuSparkles, LuTriangleAlert } from "react-icons/lu";
 import Button from "@/components/button";
@@ -24,8 +25,8 @@ export interface CheckCardProps {
   tone: "error" | "warning" | "info" | "suggestion";
   title: string;
   body?: string;
-  showLabel: string;
-  onShow?: () => void;
+  /** Shows the card's place in the text; called when the pointer comes onto the card. */
+  onReveal?: () => void;
   primary?: CheckCardAction;
   dismiss?: CheckCardAction;
 }
@@ -48,8 +49,7 @@ export const CheckCard = ({
   tone,
   title,
   body,
-  showLabel,
-  onShow,
+  onReveal,
   primary,
   dismiss,
 }: CheckCardProps) => {
@@ -60,13 +60,15 @@ export const CheckCard = ({
       data-tone={tone}
       data-check-id={id}
       data-selected={focused || undefined}
+      data-reveals={onReveal ? true : undefined}
+      onPointerEnter={onReveal}
     >
       <h4 className={SIDE_PANEL_ROW.rowLine}>
         <Icon className={styles.cardIcon} aria-hidden={"true"} />
         <span className={SIDE_PANEL_ROW.rowTitle}>{title}</span>
       </h4>
       {body ? <p className={SIDE_PANEL_ROW.rowBody}>{body}</p> : null}
-      {onShow || primary || dismiss ? (
+      {primary || dismiss ? (
         <div className={styles.cardActions}>
           {primary ? (
             <Button
@@ -81,16 +83,6 @@ export const CheckCard = ({
           {dismiss ? (
             <Button variant={"ghost"} size={"small"} onClick={dismiss.onPress}>
               {dismiss.label}
-            </Button>
-          ) : null}
-          {onShow ? (
-            <Button
-              variant={"ghost"}
-              size={"small"}
-              className={styles.show}
-              onClick={onShow}
-            >
-              {showLabel}
             </Button>
           ) : null}
         </div>

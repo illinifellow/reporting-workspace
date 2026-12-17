@@ -17,6 +17,8 @@ export interface AssistSuggestion {
   quote: string;
   problem: string;
   replacement: string;
+  /** The top-level block of a repeated stray paragraph (the whole block is deleted), or omitted. */
+  blockIndex?: number;
 }
 
 /**
@@ -183,6 +185,15 @@ export const assistSlice = createSlice({
       if (index < 0) return;
       state.data.suggestions.splice(index, 1);
       state.data.accepted += 1;
+    },
+    /** A top-level block was deleted: suggestions addressed to blocks after it move up one. */
+    BLOCK_REMOVED: (state, action: PayloadAction<{ blockIndex: number }>) => {
+      for (const suggestion of state.data.suggestions)
+        if (
+          suggestion.blockIndex !== undefined &&
+          suggestion.blockIndex > action.payload.blockIndex
+        )
+          suggestion.blockIndex -= 1;
     },
     DISMISS_SUGGESTION: (state, action: PayloadAction<{ id: string }>) => {
       state.data.suggestions = state.data.suggestions.filter(

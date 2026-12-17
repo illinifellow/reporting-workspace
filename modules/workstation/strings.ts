@@ -16,6 +16,7 @@ interface EmptyCopy {
 export interface WorkstationStrings {
   panes: Record<BasePaneId, string>;
   paneHints: Record<BasePaneId, string>;
+  lock: { title: string; body: string; takeOver: string };
   dock: {
     dragToMoveHint: string;
     minifyPane: string;
@@ -40,6 +41,7 @@ export interface WorkstationStrings {
     settings: string;
     /** The microphone: listening for a spoken command. */
     listen: string;
+    listening: string;
     /** The Sync item's hint per mark (`selectSyncMark`). */
     syncStates: Record<
       "saved" | "sending" | "waiting" | "failed" | "offline",
@@ -111,7 +113,7 @@ export interface WorkstationStrings {
     /** Why the server did not take a change, by error code, else by `status5xx`, `status4xx`, `network`. */
     reasons: Record<string, string>;
   };
-  window: { returnPane: string };
+  window: { returnPane: string; noCase: string };
 }
 
 /** Resolver of the workstation copy. */

@@ -11,7 +11,6 @@ import {
   LuMessageSquare,
   LuTextCursorInput,
 } from "react-icons/lu";
-import { workstationActions } from "@/modules/workstation/reducer";
 import type { CommandDescriptor } from "@/modules/command/types";
 import { voiceActions } from "@/modules/voice/reducer";
 
@@ -36,10 +35,7 @@ export const VOICE_COMMANDS: readonly CommandDescriptor[] = [
     area: "voice",
     icon: LuCircleHelp,
     surface: () => "pane.voice",
-    run: (_args, context) =>
-      context.closedPanes.includes("voice")
-        ? [workstationActions.SHOW_PANE("voice"), voiceActions.SET_HELP(true)]
-        : voiceActions.SET_HELP(undefined),
+    run: () => voiceActions.HELP_PRESSED(),
   },
   {
     id: "voice.cancel",

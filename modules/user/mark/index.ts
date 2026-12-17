@@ -21,11 +21,17 @@ export type MarkForm = "likeness" | "letters";
 export const markKey = (identity: string, form: MarkForm) =>
   `${identity}:${form}`;
 
-/** @returns The identity marks are drawn for: `<account id>:<role>`. */
+/**
+ * @param state - Root state.
+ * @returns The identity marks are drawn for: `<account id>:<role>`.
+ */
 export const selectIdentity = (state: RootState) =>
   `${selectProfile(state)?.id ?? ""}:${selectRole(state) ?? ""}`;
 
-/** @returns Whether the likeness (not the initials) is the mark in use. */
+/**
+ * @param state - Root state.
+ * @returns Whether the likeness (not the initials) is the mark in use.
+ */
 export const selectShowsLikeness = (state: RootState) =>
   selectPreferences(state).profile.likeness;
 
@@ -40,6 +46,7 @@ export const selectRedraws = (state: RootState, form: MarkForm) =>
   ] ?? 0;
 
 /**
+ * @param state - Root state.
  * @returns The likeness seed: the account's own seed until the identity redraws its likeness,
  *   then that seed with the identity and count, so each redraw gives a new face that stays.
  */
@@ -101,7 +108,10 @@ export const markOf = ({
   };
 };
 
-/** @returns The signed-in reader as a sign-in surface shows them, `null` before the profile loads. */
+/**
+ * @param state - Root state.
+ * @returns The signed-in reader as a sign-in surface shows them, `null` before the profile loads.
+ */
 export const selectSignInPerson = (state: RootState): LoginUser | null => {
   const profile = selectProfile(state);
   if (!profile) return null;
@@ -116,7 +126,10 @@ export const selectSignInPerson = (state: RootState): LoginUser | null => {
   });
 };
 
-/** @returns The tint of the initials disc: its redraw count (`0`, the accent disc, when never). */
+/**
+ * @param state - Root state.
+ * @returns The tint of the initials disc: its redraw count (`0`, the accent disc, when never).
+ */
 export const selectLettersTint = (state: RootState) =>
   selectRedraws(state, "letters");
 

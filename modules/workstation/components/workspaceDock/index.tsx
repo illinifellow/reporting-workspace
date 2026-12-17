@@ -22,6 +22,7 @@ import type {
 } from "@/modules/dock/types";
 import { selectAttentionMarks } from "@/modules/attention/selectors";
 import { selectOpenCaseId } from "@/modules/case/selectors";
+import { reportActions } from "@/modules/report/reducer";
 import { commandActions } from "@/modules/command/reducer";
 import { CommandButton } from "@/modules/command/commandButton";
 import { useStrings } from "@/modules/i18n";
@@ -104,6 +105,11 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
   const previewPane = useAppSelector(selectPreviewPane);
   const focusHighlight = useAppSelector(selectFocusHighlight);
   const attentionMarks = useAppSelector(selectAttentionMarks);
+  // The case is being edited in another tab: every pane of the case here is put out of reach,
+  // with a way to take the editing over.
+  const lockedElsewhere = useAppSelector(
+    (state) => Boolean(openCaseId) && state.report.ui.lock === "shadowed",
+  );
   const present = useMemo<PaneId[]>(
     () => [
       ...PANE_IDS.filter((pane) => openCaseId || !CASE_PANES.includes(pane)),
@@ -138,7 +144,10 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
           ],
           hint: strings.paneHints[paneFamily(pane)],
           chrome: config?.chrome ?? "pane",
-          variant: config?.variant,
+          variant:
+            openCaseId && config?.caseVariant
+              ? config.caseVariant
+              : config?.variant,
           min: config?.min,
           minHeight: config?.minHeight,
           focused: screen === "workspace" && focused === pane,
@@ -147,6 +156,19 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
             (previewPane === pane || (focusHighlight && focused === pane)),
           folded: narrow && focused !== pane,
           attention: Boolean(attentionMarks[pane]),
+          blur: lockedElsewhere && CASE_PANES.includes(paneFamily(pane)),
+          notice: {
+            title: strings.lock.title,
+            body: strings.lock.body,
+            actions: [
+              {
+                label: strings.lock.takeOver,
+                onSelect: () =>
+                  openCaseId &&
+                  dispatch(reportActions.TAKE_LOCK({ caseId: openCaseId })),
+              },
+            ],
+          },
           content: (
             <div className={styles.surface} data-surface={`pane.${pane}`}>
               {isPopped ? <PoppedPane pane={pane} /> : contents[pane]}
@@ -186,6 +208,8 @@ export const WorkspaceDock = ({ contents, titleFacts }: WorkspaceDockProps) => {
       dispatch,
       titleFacts,
       attentionMarks,
+      lockedElsewhere,
+      openCaseId,
     ],
   );
   const onLayout = useCallback(

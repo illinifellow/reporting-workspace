@@ -13,7 +13,7 @@ import classnames from "classnames";
 import { type ButtonHTMLAttributes, type ReactNode } from "react";
 import { FaCheck, FaRegCopy } from "react-icons/fa6";
 import { useClipboardCopy } from "@/components/copy2clipboard/useClipboardCopy";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import styles from "@/components/copy2clipboard/index.module.scss";
 
 /**
@@ -71,7 +71,7 @@ export const Copy2Clipboard = ({
     onCopyFailed,
   });
   /** The caller's hint, else the whole payload, so a clipped token still shows its full value. */
-  const payloadHint = useDwellHint(hint ?? full ?? text);
+  const payloadHint = useHoverHint(hint ?? full ?? text);
   return (
     <button
       {...props}

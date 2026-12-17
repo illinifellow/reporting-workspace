@@ -62,6 +62,7 @@ export interface NoticesState {
   errors: Record<string, RequestError>;
 }
 
+/** The slice before any notice is shown. */
 export const NOTICES_INITIAL_STATE: NoticesState = {
   data: { notices: [] },
   ui: {},
@@ -69,6 +70,7 @@ export const NOTICES_INITIAL_STATE: NoticesState = {
   errors: {},
 };
 
+/** The `notices` slice: the notices on screen. */
 export const noticesSlice = createSlice({
   name: "notices",
   initialState: NOTICES_INITIAL_STATE,
@@ -103,4 +105,5 @@ export const noticesSlice = createSlice({
   },
 });
 
+/** Actions of the slice. */
 export const noticesActions = noticesSlice.actions;

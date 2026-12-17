@@ -11,11 +11,11 @@
  * slot clips first.
  */
 import type { CSSProperties, ReactNode } from "react";
-import { LuInfo } from "react-icons/lu";
-import { useShownDwellHint } from "@/components/dwellhint";
+import { HoverHintDisplay, useActiveHoverHint } from "@/components/hoverHint";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { resolveCommandStrings } from "@/modules/command/strings";
 import { LanguageSwitch, useStrings } from "@/modules/i18n";
+import classNames from "classnames";
 import { useReportSaveSegment } from "@/modules/report/components/saveSegment";
 import {
   selectContextMessage,
@@ -57,21 +57,37 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
   const message = useAppSelector(selectContextMessage);
   const leaderHint = useAppSelector(selectLeaderHint);
   const openCaseId = useAppSelector(selectOpenCaseId);
-  const shownHint = useShownDwellHint();
+  const shownHint = useActiveHoverHint();
+  const messageLine = message ? (
+    <p
+      key={message.at}
+      className={classNames(styles.context, openCaseId && styles._transient)}
+      role={"status"}
+      aria-live={"polite"}
+    >
+      <span
+        className={styles.dot}
+        data-tone={message.tone}
+        aria-hidden={"true"}
+      />
+      <span className={"truncate"}>
+        {messageText(message, strings, commandStrings)}
+      </span>
+    </p>
+  ) : null;
   const slots: Readonly<Record<StatusSlot, ReactNode>> = {
-    context: message ? (
-      <p className={styles.context} role={"status"} aria-live={"polite"}>
-        <span
-          className={styles.dot}
-          data-tone={message.tone}
-          aria-hidden={"true"}
-        />
-        <span className={"truncate"}>
-          {messageText(message, strings, commandStrings)}
-        </span>
-      </p>
-    ) : null,
-    report: openCaseId ? <ReportSegment /> : null,
+    // ONE status line. With a case open the report's state holds it, and a fresh message shows
+    // over it for a moment, then fades back to that state; without a case the latest message
+    // holds it.
+    context: openCaseId ? (
+      <span className={styles.stack}>
+        <ReportSegment />
+        {messageLine}
+      </span>
+    ) : (
+      messageLine
+    ),
+    report: null,
     trailing: trailing ? (
       <span className={styles.segments}>{trailing}</span>
     ) : null,
@@ -79,12 +95,8 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
       <span className={`${styles.leader} mono`}>{leaderHint}</span>
     ) : null,
     language: <LanguageSwitch label={strings.language} />,
-    hint: shownHint ? (
-      <p className={styles.hint} aria-live={"polite"}>
-        <LuInfo className={styles.hintIcon} aria-hidden={"true"} />
-        <span className={"truncate"}>{shownHint}</span>
-      </p>
-    ) : null,
+    // Mounted all the time so the readout fades in and out instead of blinking.
+    hint: <HoverHintDisplay className={styles.hint} hint={shownHint} />,
   };
   return (
     <footer className={styles.statusBar} data-surface={"statusBar"}>

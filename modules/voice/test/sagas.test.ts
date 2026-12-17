@@ -282,7 +282,7 @@ describe("voice sagas", () => {
             lastPriorDate: null,
           },
         ],
-        nextCursor: null,
+        hasMore: false,
         totals: {},
         refresh: false,
         at: Date.now(),

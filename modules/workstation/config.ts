@@ -46,6 +46,7 @@ export const WORKSTATION_CONFIG = parseConfig(
               id: z.enum(["worklist", "viewer", "report", "voice"]),
               chrome: z.enum(["pane", "none"]),
               variant: z.string().optional(),
+              caseVariant: z.string().optional(),
               icon: z.enum(Object.keys(PANE_GLYPHS) as [PaneGlyph]),
               needsCase: z.boolean().optional(),
               min: z.number().int().positive(),

@@ -5,7 +5,7 @@
  * same offline journal as every other write. Ids are the client's, so a replayed utterance inserts
  * nothing twice. Every row is reachable only through a session of the session user.
  */
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt } from "drizzle-orm";
 import { ERROR_CODES } from "@/modules/error/codes";
 import { SERVER_CONFIG } from "@/server/config";
 import { loadOwnedCase } from "@/server/cases/service";
@@ -98,35 +98,41 @@ export const listVoiceSessions = (
     .limit(100);
 
 /**
- * One session with a page of its utterances (oldest first) and their steps.
+ * One session with a window of its latest utterances (oldest first) and their steps: the newest
+ * ones, or the ones said just before `before` when the reader scrolls back.
  *
  * @param database - Database.
  * @param userId - Session user.
  * @param sessionId - Voice session.
- * @param cursor - Seq after which the page starts (exclusive), or none for the first page.
- * @returns The session, the utterances with `steps`, and `nextCursor` (`null` at the end).
+ * @param before - Seq the window ends before (exclusive), or none for the newest window.
+ * @param limit - Utterances wanted; capped at `voice.pageSize` (the default).
+ * @returns The session, the utterances with `steps`, and `hasMore` (whether older ones remain).
  * @throws ApiError 404 NOT_FOUND.
  */
 export const readVoiceSession = async (
   database: Database,
   userId: string,
   sessionId: string,
-  cursor?: number,
+  before?: number,
+  limit?: number,
 ) => {
   const session = await loadOwnedSession(database, sessionId, userId);
-  const { pageSize } = SERVER_CONFIG.voice;
+  const size = Math.min(
+    limit ?? SERVER_CONFIG.voice.pageSize,
+    SERVER_CONFIG.voice.pageSize,
+  );
   const rows = await database
     .select()
     .from(voiceUtterances)
     .where(
       and(
         eq(voiceUtterances.sessionId, sessionId),
-        cursor === undefined ? undefined : gt(voiceUtterances.seq, cursor),
+        before === undefined ? undefined : lt(voiceUtterances.seq, before),
       ),
     )
-    .orderBy(asc(voiceUtterances.seq))
-    .limit(pageSize + 1);
-  const utterances = rows.slice(0, pageSize);
+    .orderBy(desc(voiceUtterances.seq))
+    .limit(size + 1);
+  const utterances = rows.slice(0, size).reverse();
   const steps = utterances.length
     ? await database
         .select()
@@ -147,8 +153,7 @@ export const readVoiceSession = async (
         .filter((step) => step.utteranceId === utterance.id)
         .map(({ utteranceId: _utterance, ...step }) => step),
     })),
-    nextCursor:
-      rows.length > pageSize ? utterances[utterances.length - 1].seq : null,
+    hasMore: rows.length > size,
   };
 };
 

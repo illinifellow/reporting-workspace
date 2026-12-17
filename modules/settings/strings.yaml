@@ -104,16 +104,16 @@ en:
     mode: Default mode
     modeDescription: What speech becomes when you start talking.
     modes:
-      command: Command
-      dictation: Dictation
-    pushToTalk: Push-to-talk key
-    pushToTalkDescription: Hold it to talk; let go to run what you said. Tap it for the leader.
+      command: Control
+      dictation: Dictate
     pause: End-of-speech pause
     pauseDescription: How long you pause before the workspace treats a phrase as finished.
     pauseValue: "{seconds} s"
-    provider: Recognition
-    providerDescription: Speech is recognised by the browser; commands with details, like a patient's name or a date, are understood on the server.
-    providerValue: "Browser speech recognition, {language}"
+    language: Recognition language
+    languageDescription: The language the browser listens for when you speak.
+    languages:
+      en-US: English (US)
+      en-GB: English (UK)
     unsupported: This browser can't recognise speech
   data:
     heading: Stored on this computer
@@ -144,11 +144,11 @@ en:
     reset: Reset
     demoHeading: Demo
     demo: Reset demo data
-    demoDescription: Puts every case, report and statistic back to where the demo started.
+    demoDescription: Puts every case, report, statistic and setting back to where the demo started.
     demoNotAllowed: Only a tester or admin session can reset the demo data. Sign in with one of those passwords to do it.
     demoConfirmTitle: Reset the demo data?
-    demoConfirmLead: Every case, report and statistic goes back to where the demo started. Your settings on this computer stay as they are.
-    demoConfirmWarning: Reports written since the start of the demo, their versions and key images are deleted for good.
+    demoConfirmLead: Every case, report, statistic and setting goes back to where the demo started, for every user.
+    demoConfirmWarning: Reports written since the start of the demo, their versions, key images and the voice history are deleted for good.
     demoConfirm: Reset demo data
     demoCancel: Keep my data
     demoFailed: We couldn't reset the demo data. Please try again in a moment.

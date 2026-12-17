@@ -29,7 +29,8 @@ const isDictionary = (value: unknown): value is Dictionary =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
- * Wraps a block so a missing key falls back to the default block, then to the key's own name.
+ * Wraps a block so a missing key falls back to the default block, then to the key's own name. `in`
+ * answers whether either block holds the key, so an optional string can be told from a missing one.
  *
  * @param active - Block of the active locale (may be empty).
  * @param fallback - Block of the default locale.
@@ -48,6 +49,8 @@ const withFallback = (active: Dictionary, fallback: Dictionary): Dictionary =>
         );
       return own ?? spare ?? key;
     },
+    has: (target, key) =>
+      Reflect.has(target, key) || Reflect.has(fallback, key),
   });
 
 /** Plural categories a form may name. */

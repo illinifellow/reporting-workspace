@@ -43,9 +43,8 @@ export const CONTROL_NAMES = [
   "microphone",
   "micTest",
   "voiceMode",
-  "pushToTalk",
   "speechPause",
-  "voiceProvider",
+  "voiceLanguage",
   "demoReset",
   "worklistColumns",
 ] as const;
@@ -259,6 +258,10 @@ export const PREFERENCES_SCHEMA = z
         mode: z.enum(["command", "dictation"]),
         /** The microphone's device id, `default` for the system's. */
         microphone: z.string().min(1),
+        /** How long a pause ends a phrase, ms (one of the voice config's `endOfSpeech.pausesMs`). */
+        pauseMs: z.number().int().positive(),
+        /** The BCP 47 tag speech is recognised in (one of the voice config's `recognition.languages`). */
+        language: z.string().min(2),
       })
       .strict(),
   })

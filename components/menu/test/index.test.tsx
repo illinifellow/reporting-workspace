@@ -24,7 +24,13 @@
  * drains its pending timers before restoring real ones.
  */
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import {
   HoverHintProvider as HoverHintProvider,
   HOVER_HINT_DWELL_MS as HOVER_HINT_DWELL_MS,
@@ -87,7 +93,7 @@ describe("Menu", () => {
   // Choosing an item must both act ONCE and close the menu. A menu left standing
   // after a selection covers the pane beneath it and invites a second press on an
   // action that has already run.
-  it("closes on outside pointer-down after an item is chosen", () => {
+  it("closes on outside pointer-down after an item is chosen", async () => {
     const onSelect = jest.fn();
     render(
       <Menu
@@ -99,7 +105,10 @@ describe("Menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Case actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Action A" }));
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("menuitem", { name: "Action A" })).toBeNull();
+    // The surface unmounts once its exit motion (none in jsdom) has settled.
+    await waitFor(() =>
+      expect(screen.queryByRole("menuitem", { name: "Action A" })).toBeNull(),
+    );
   });
 
   /** Pins a disabled trigger that opens nothing without items; fails when an empty menu opens. */
@@ -355,14 +364,16 @@ describe("Menu choice rows", () => {
   });
 
   /** Pins a pick emitted and the whole menu closed; fails when the menu stays open. */
-  it("emits a pick and closes the whole menu", () => {
+  it("emits a pick and closes the whole menu", async () => {
     const onChange = renderChoice();
     fireEvent.click(screen.getByRole("menuitem", { name: /Taxonomy/ }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Other" }));
     expect(onChange).toHaveBeenCalledWith("other");
-    expect(
-      screen.queryByRole("menuitem", { name: /Taxonomy/ }),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("menuitem", { name: /Taxonomy/ }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   /** Pins no submenu for a disabled row; fails when it opens. */

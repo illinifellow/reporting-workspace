@@ -13,6 +13,7 @@ const WORKLOAD: StatsWorkload = {
   days: [],
   rollups: [{ date: "2026-12-16", casesSigned: 3, activeMs: 1_200_000 }],
   weeks: [{ key: "2026-12-14", reads: 3, activeMs: 1_200_000 }],
+  hours: Array.from({ length: 24 }, (_, hour) => (hour === 9 ? 3 : 0)),
 };
 
 /**

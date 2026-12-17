@@ -35,6 +35,8 @@ import { caseActions } from "@/modules/case/reducer";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { ApiRequestError, apiRequest } from "@/modules/http";
 import { isCaseId, isMissingCaseStatus } from "@/modules/case/id";
+import { requestLeave } from "@/modules/leave/hold";
+import { type AbandonedWork, readAbandonedWork } from "@/modules/leave/work";
 import { selectMissingCaseId } from "@/modules/case/selectors";
 import { workstationActions } from "@/modules/workstation/reducer";
 import { logger } from "@/modules/logger";
@@ -481,11 +483,25 @@ export function* toggleCaseSaga(
   action: ReturnType<typeof worklistActions.TOGGLE_CASE>,
 ) {
   const openId: string | null = yield select(selectOpenCaseId);
-  yield put(
-    openId === action.payload
-      ? caseActions.CLOSED()
-      : worklistActions.OPEN_CASE(action.payload),
-  );
+  if (openId !== action.payload) {
+    yield put(worklistActions.OPEN_CASE(action.payload));
+    return;
+  }
+  const go: boolean = yield call(confirmLeaveSaga);
+  if (go) yield put(caseActions.CLOSED());
+}
+
+/**
+ * Asks the reader before the open case is switched or closed with work left behind
+ * (`modules/leave/confirm`); passes at once when nothing would be left.
+ *
+ * @returns `true` when the move may run.
+ */
+export function* confirmLeaveSaga(): SagaIterator<boolean> {
+  const work: AbandonedWork | null = yield select(readAbandonedWork);
+  if (!work) return true;
+  const go: boolean = yield call(requestLeave);
+  return go;
 }
 
 /**
@@ -518,7 +534,8 @@ export function* checkCaseSaga(id: string): SagaIterator<boolean> {
 }
 
 /**
- * Opens a case. A case the worklist has listed opens at once; any other (an address typed, pasted
+ * Opens a case, asking first when the open one would be left with work behind
+ * ({@link confirmLeaveSaga}). A case the worklist has listed opens at once; any other (an address typed, pasted
  * or bookmarked) is checked first, and one that is not the reader's is marked missing instead.
  *
  * @param action - `worklist/OPEN_CASE`.
@@ -526,6 +543,11 @@ export function* checkCaseSaga(id: string): SagaIterator<boolean> {
 export function* openCaseSaga(
   action: ReturnType<typeof worklistActions.OPEN_CASE>,
 ): SagaIterator {
+  const openId: string | null = yield select(selectOpenCaseId);
+  if (openId && openId !== action.payload) {
+    const go: boolean = yield call(confirmLeaveSaga);
+    if (!go) return;
+  }
   const item: WorklistCase | undefined = yield select(
     (state: RootState) => state.worklist.data.cases[action.payload],
   );

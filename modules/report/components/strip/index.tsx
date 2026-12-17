@@ -1,42 +1,253 @@
 /**
- * The strip over the report's footer: it slides up while there is something to say — a key image
- * being added, a save that failed or waits for the network (with Retry), a conflict with another
- * window, the case edited in another tab (with "Edit here instead"), a sign, review or conclusion
- * step, the Latin-only hint — and slides away otherwise. Errors are reddish. In a narrow pane the
- * text ends with an ellipsis and the full text is in the tooltip.
+ * The strip over the report's footer: a stack of rows, one per thing the report has to say at once
+ * (`selectStripStack`, `modules/report/stripStack.ts`) — the past version on view (Restore this
+ * version, Back to the latest), the check status ("Checking the report…", the Checks panel's count
+ * with the time of the check), the case edited in another tab (Edit here instead), a save that
+ * failed or waits for the network (Retry), a key image being added, a transient notice. Each row
+ * slides in and out on its own; the last one sits nearest the footer. A click on a row's text opens
+ * its side panel (Checks, History); its × closes the row until what it says changes. "Nothing to
+ * check" and transient notices close by themselves after a moment. Errors are reddish. The text is
+ * always shown whole, wrapping onto more lines in a narrow pane. The stack reports its height so the
+ * text under it scrolls clear of it.
  */
-import classnames from "classnames";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  LuCheck,
+  LuHistory,
   LuLoaderCircle,
   LuPencil,
   LuRotateCcw,
   LuTriangleAlert,
   LuInfo,
+  LuUndo2,
+  LuX,
 } from "react-icons/lu";
+import Button, { COMPACT } from "@/components/button";
+import { usePresence } from "@/components/presence";
+import { historyActions } from "@/modules/history/reducer";
 import { formatUiString, useStrings } from "@/modules/i18n";
-import { selectPendingCaptures } from "@/modules/keyimage/selectors";
 import styles from "@/modules/report/components/strip/index.module.scss";
-import {
-  reportActions,
-  type ReportStripMessage,
-} from "@/modules/report/reducer";
-import { selectReport } from "@/modules/report/selectors";
-import { resolveReportStrings } from "@/modules/report/strings";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { REPORT_CONFIG } from "@/modules/report/config";
+import { reportActions } from "@/modules/report/reducer";
+import { selectStripStack } from "@/modules/report/selectors";
+import { resolveReportStrings } from "@/modules/report/strings";
+import type { StripAction, StripEntry } from "@/modules/report/stripStack";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 /** How long a transient message stays, in milliseconds. */
 const TRANSIENT_MS = REPORT_CONFIG.timings.stripTransientMs;
 
-/** @returns The strip. */
-export const ReportStrip = () => {
+/** A row on screen: shown, or leaving after its message ended. */
+interface ShownRow {
+  entry: StripEntry;
+  leaving: boolean;
+}
+
+/**
+ * Keeps the stack in the order its rows arrived: a row already on screen stays where it is (its
+ * content updated), a row that ended stays at its place as leaving, and a new row joins at the
+ * bottom, next to the footer.
+ *
+ * @param shown - Rows on screen now.
+ * @param entries - Rows the stack holds now.
+ * @returns The rows to draw, top to bottom.
+ */
+const mergeRows = (shown: ShownRow[], entries: StripEntry[]): ShownRow[] => {
+  const rows: ShownRow[] = shown.map((row) => {
+    const entry = entries.find((candidate) => candidate.id === row.entry.id);
+    return entry ? { entry, leaving: false } : { ...row, leaving: true };
+  });
+  const arrived = entries
+    .filter((entry) => !shown.some((row) => row.entry.id === entry.id))
+    .map((entry) => ({ entry, leaving: false }));
+  return [...rows, ...arrived];
+};
+
+/** The glyph of a row: the version on view, then by tone. */
+const iconOf = (entry: StripEntry) =>
+  entry.id === "version"
+    ? LuHistory
+    : entry.tone === "busy"
+      ? LuLoaderCircle
+      : entry.tone === "error" || entry.tone === "warn"
+        ? LuTriangleAlert
+        : entry.tone === "done"
+          ? LuCheck
+          : LuInfo;
+
+/** The glyph of each action button. */
+const ACTION_ICONS: Record<StripAction, typeof LuInfo> = {
+  restore: LuUndo2,
+  backToLatest: LuHistory,
+  retry: LuRotateCcw,
+  takeOver: LuPencil,
+};
+
+/**
+ * @param props - The row.
+ * @param props.row - What it says and whether it leaves.
+ * @param props.onGone - Called once a leaving row finished sliding away.
+ * @returns One row of the strip.
+ */
+const StripRow = ({
+  row,
+  onGone,
+}: {
+  row: ShownRow;
+  onGone: (id: string) => void;
+}) => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveReportStrings);
-  const report = useAppSelector(selectReport);
-  const capturing =
-    Object.keys(useAppSelector(selectPendingCaptures)).length > 0;
-  const { save, saveReason, strip } = report.ui;
+  const caseId = useAppSelector((state) => state.report.data.caseId);
+  const caseStatus = useAppSelector((state) => state.report.data.caseStatus);
+  const restoring = useAppSelector(
+    (state) => state.history.requests.restore === "pending",
+  );
+  const presence = usePresence<HTMLDivElement>(!row.leaving);
+  const { entry } = row;
+  useEffect(() => {
+    if (!presence.mounted) onGone(entry.id);
+  }, [presence.mounted, onGone, entry.id]);
+  const params: Record<string, string | number> = { ...entry.params };
+  if (typeof params.reasonKey === "string")
+    params.reason =
+      strings.reasons[params.reasonKey] ?? strings.reasons.unknown;
+  const text = formatUiString(strings.strip[entry.key], params);
+  // A message may carry a quiet tail (`<key>Meta` in the strings): set after a dot, smaller and dimmer.
+  const metaKey = `${entry.key}Meta`;
+  const meta =
+    metaKey in strings.strip
+      ? formatUiString(strings.strip[metaKey], params)
+      : null;
+  const body = (
+    <>
+      {text}
+      {meta ? <span className={styles.meta}>{meta}</span> : null}
+    </>
+  );
+  const signed = caseStatus === "on_hold" || caseStatus === "signed";
+  const labels: Record<StripAction, string> = {
+    restore: strings.history.restore,
+    backToLatest: strings.strip.backToLatest,
+    retry: strings.strip.retry,
+    takeOver: strings.strip.takeOver,
+  };
+  const run: Record<StripAction, () => void> = {
+    restore: () => dispatch(historyActions.RESTORE_REQUESTED()),
+    backToLatest: () => dispatch(historyActions.CLOSE_PREVIEW()),
+    retry: () => dispatch(reportActions.RETRY_SAVE()),
+    takeOver: () => caseId && dispatch(reportActions.TAKE_LOCK({ caseId })),
+  };
+  const Icon = iconOf(entry);
+  const opens = entry.opens;
+  const openHint =
+    opens === "checks" ? strings.strip.openChecks : strings.strip.openHistory;
+  return (
+    <div
+      ref={presence.ref}
+      className={styles.item}
+      data-row={entry.id}
+      {...presence.exitProps}
+    >
+      <div className={styles.clip}>
+        <div className={styles.row} data-tone={entry.tone}>
+          <Icon
+            className={styles.icon}
+            aria-hidden={"true"}
+            data-busy={entry.tone === "busy"}
+          />
+          {/* The text over its own full width, the actions on a line under it from its edge. */}
+          <span className={styles.content}>
+            {opens ? (
+              <button
+                type={"button"}
+                className={`${styles.text} ${styles.open}`}
+                aria-label={`${text}${meta ? `, ${meta}` : ""}. ${openHint}`}
+                data-testid={entry.id === "checks" ? "check-status" : undefined}
+                onClick={() => dispatch(reportActions.SET_PANEL(opens))}
+              >
+                {body}
+              </button>
+            ) : (
+              <span className={styles.text}>{body}</span>
+            )}
+            {entry.actions.length ? (
+              <span className={styles.actions}>
+                {entry.actions.map((action) => {
+                  const ActionIcon = ACTION_ICONS[action];
+                  const blocked = action === "restore" && signed;
+                  return (
+                    <Button
+                      key={action}
+                      variant={
+                        action === "backToLatest" ? "primary" : "secondary"
+                      }
+                      size={COMPACT}
+                      Icon={ActionIcon}
+                      disabled={blocked}
+                      state={
+                        action === "restore" && restoring ? "loading" : null
+                      }
+                      title={
+                        blocked ? strings.history.restoreSigned : undefined
+                      }
+                      onClick={run[action]}
+                    >
+                      {labels[action]}
+                    </Button>
+                  );
+                })}
+              </span>
+            ) : null}
+          </span>
+          <button
+            type={"button"}
+            className={styles.dismiss}
+            aria-label={strings.strip.dismiss}
+            title={strings.strip.dismiss}
+            onClick={() =>
+              dispatch(
+                reportActions.DISMISS_STRIP({
+                  id: entry.id,
+                  signature: entry.signature,
+                }),
+              )
+            }
+          >
+            <LuX aria-hidden={"true"} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * @param props - The stack's listener.
+ * @param props.onHeight - Called with the stack's height in pixels whenever it changes (0 when
+ *   empty), so the text under it can scroll clear of it.
+ * @returns The strip.
+ */
+export const ReportStrip = ({
+  onHeight,
+}: {
+  onHeight?: (height: number) => void;
+}) => {
+  const dispatch = useAppDispatch();
+  const entries = useAppSelector(selectStripStack);
+  const strip = useAppSelector((state) => state.report.ui.strip);
+  const [shown, setShown] = useState<ShownRow[]>([]);
+  const [seen, setSeen] = useState<StripEntry[] | null>(null);
+  if (entries !== seen) {
+    setSeen(entries);
+    setShown(mergeRows(shown, entries));
+  }
+  const onGone = useRef((id: string) =>
+    setShown((rows) =>
+      rows.filter((row) => !(row.leaving && row.entry.id === id)),
+    ),
+  ).current;
+  // A transient notice passes after a moment.
   useEffect(() => {
     if (!strip || strip.tone === "busy") return;
     const timer = setTimeout(
@@ -45,90 +256,43 @@ export const ReportStrip = () => {
     );
     return () => clearTimeout(timer);
   }, [dispatch, strip]);
-  const saveMessage: ReportStripMessage | null =
-    save === "failed"
-      ? saveReason === "locked"
-        ? { key: "locked", tone: "error" }
-        : {
-            key: "failed",
-            tone: "error",
-            params: {
-              reason:
-                strings.reasons[saveReason ?? "unknown"] ??
-                strings.reasons.unknown,
-            },
-          }
-      : save === "offline"
-        ? { key: "offline", tone: "default" }
-        : save === "conflict"
-          ? { key: "conflict", tone: "error" }
-          : null;
-  // Another tab edits the case: said for as long as this tab stays read-only.
-  const lockMessage: ReportStripMessage | null =
-    report.ui.lock === "shadowed" ? { key: "otherTab", tone: "default" } : null;
-  const message: ReportStripMessage | null = capturing
-    ? { key: "capturing", tone: "busy" }
-    : (strip ?? lockMessage ?? saveMessage);
-  const params: Record<string, string | number> = { ...message?.params };
-  if (typeof params.reasonKey === "string")
-    params.reason =
-      strings.reasons[params.reasonKey] ?? strings.reasons.unknown;
-  const text = message
-    ? formatUiString(strings.strip[message.key], params)
-    : "";
-  const retry =
-    !capturing &&
-    !strip &&
-    (save === "failed" || save === "offline") &&
-    saveReason !== "locked";
-  const caseId = report.data.caseId;
-  const takeOver = Boolean(lockMessage && message === lockMessage && caseId);
-  const Icon =
-    message?.tone === "busy"
-      ? LuLoaderCircle
-      : message?.tone === "error"
-        ? LuTriangleAlert
-        : LuInfo;
+  // "Nothing to check" says its word once and slides away; a new check result shows again.
+  const cleanSignature = entries.find(
+    (entry) => entry.id === "checks" && entry.key === "checksClean",
+  )?.signature;
+  useEffect(() => {
+    if (!cleanSignature) return;
+    const timer = setTimeout(
+      () =>
+        dispatch(
+          reportActions.DISMISS_STRIP({
+            id: "checks",
+            signature: cleanSignature,
+          }),
+        ),
+      TRANSIENT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [dispatch, cleanSignature]);
+  const stackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stack = stackRef.current;
+    if (!stack || !onHeight) return;
+    const observer = new ResizeObserver(() => onHeight(stack.offsetHeight));
+    observer.observe(stack);
+    return () => observer.disconnect();
+  }, [onHeight]);
   return (
     <div
-      className={classnames(styles.strip, {
-        [styles._shown]: Boolean(message),
-      })}
-      data-tone={message?.tone}
+      ref={stackRef}
+      className={styles.strip}
       role={"status"}
       aria-live={"polite"}
-      aria-hidden={!message}
+      data-testid={"report-strip"}
     >
-      <Icon
-        className={styles.icon}
-        aria-hidden={"true"}
-        data-busy={message?.tone === "busy"}
-      />
-      <span className={`${styles.text} truncate`} title={text}>
-        {text}
-      </span>
-      {retry ? (
-        <button
-          type={"button"}
-          className={styles.retry}
-          onClick={() => dispatch(reportActions.RETRY_SAVE())}
-        >
-          <LuRotateCcw aria-hidden={"true"} />
-          {strings.strip.retry}
-        </button>
-      ) : null}
-      {takeOver ? (
-        <button
-          type={"button"}
-          className={styles.retry}
-          onClick={() =>
-            caseId && dispatch(reportActions.TAKE_LOCK({ caseId }))
-          }
-        >
-          <LuPencil aria-hidden={"true"} />
-          {strings.strip.takeOver}
-        </button>
-      ) : null}
+      {shown.map((row) => (
+        <StripRow key={row.entry.id} row={row} onGone={onGone} />
+      ))}
     </div>
   );
 };

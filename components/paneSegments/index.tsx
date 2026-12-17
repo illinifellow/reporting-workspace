@@ -28,7 +28,7 @@
  */
 import classnames from "classnames";
 import { type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { useDwellHint } from "@/components/dwellhint";
+import { useHoverHint } from "@/components/hoverHint";
 import styles from "@/components/paneSegments/index.module.scss";
 
 /**
@@ -110,14 +110,14 @@ export interface PaneSegmentsProps extends HTMLAttributes<HTMLSpanElement> {
 /**
  * One segment, wired to the hover-hint engine when it carries a label.
  *
- * Split out so {@link useDwellHint} runs at a component top level rather than inside
+ * Split out so {@link useHoverHint} runs at a component top level rather than inside
  * the parent's map, which would call a hook a variable number of times.
  *
  * @param segment - {@link PaneHeaderSegment} to render.
  * @returns The segment element.
  */
 const PaneSegment = ({ text, node, label, bare, color }: PaneHeaderSegment) => {
-  const hintHandlers = useDwellHint(label);
+  const hintHandlers = useHoverHint(label);
   return (
     <span
       className={classnames(styles.segment, { [styles._bare]: bare })}

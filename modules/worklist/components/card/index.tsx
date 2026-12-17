@@ -1,29 +1,35 @@
 /**
- * One case as a card, the worklist's form in a narrow pane, one calm line per fact, each ending in
- * an ellipsis when it runs out of room:
- * - the patient's name, and when the report was last edited (for the statuses of `editedShownFor`);
- * - age · sex · region · the target study's description;
- * - the accession (copied on a press) and the study date;
- * - the priors: their count and the latest one's date;
- * - the status chip (a hold counts down in it), and how long the case has waited in the queue (for
- *   the statuses of `waitingShownFor`).
- * The patient's name is the button that opens the case; it stretches over the whole card, so the
- * card is one target, and the accession stands above it as a control of its own.
- * {@link CaseCardSketch} is the card's skeleton, line for line.
+ * One case as a card, the worklist's form in a narrow pane, line by line:
+ * - the patient's name, then their age and sex, quieter;
+ * - the study: region and description, the region left out when the description names it;
+ * - value chips, in the order a case is named by: the accession (copied on a press), the study
+ *   date, and the number of priors (absent without priors; the latest one's date in its title);
+ * - the status chip (a hold counts down in it), how long the case has waited in the queue (for the
+ *   statuses of `waitingShownFor`) and when the report was last edited (`editedShownFor`).
+ * Codes and dates sit in monospace chips; everything else is text. Narrow cards drop the priors
+ * chip, then the date and the edit time. The patient sheet under the open card holds only what the
+ * card does not show. The patient's name is the button that opens the case; it stretches over the
+ * whole card, so the card is one target, and the accession stands above it as a control of its
+ * own. {@link CaseCardSketch} is the card's skeleton, line for line.
  */
 import classnames from "classnames";
 import { forwardRef } from "react";
 import { Copy2Clipboard } from "@/components/copy2clipboard";
 import { writeTextToClipboard } from "@/modules/clipboard";
 import { Skeleton } from "@/components/skeleton";
-import { formatUiString, useStrings, ValueText } from "@/modules/i18n";
+import { formatUiString, useStrings } from "@/modules/i18n";
+import { InfoChip } from "@/components/infoChip";
+import { HiHashtag } from "react-icons/hi2";
+import { LuHistory } from "react-icons/lu";
 import { SexMark } from "@/components/sexmark";
 import { StatusChip } from "@/modules/worklist/components/statusChip";
 import {
   formatEdited,
   formatExactTime,
+  formatPriors,
   formatPriorsSummary,
   formatStudyDate,
+  formatStudyLine,
   formatWaiting,
   readableDescription,
 } from "@/modules/worklist/format";
@@ -57,6 +63,8 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
   function CaseCard({ item, current, open, now, onOpen, onCopyFailed }, ref) {
     const strings = useStrings(resolveWorklistStrings);
     const patientStrings = useStrings(resolvePatientStrings);
+    const waiting = WORKLIST_CONFIG.waitingShownFor.includes(item.status);
+    const edited = WORKLIST_CONFIG.editedShownFor.includes(item.status);
     return (
       <div
         className={classnames(styles.card, {
@@ -64,12 +72,13 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
           [styles._open]: open,
         })}
         data-case={item.id}
+        data-current={current || undefined}
       >
-        <span className={styles.line}>
+        <div className={styles.top}>
           <button
             ref={ref}
             type={"button"}
-            className={`${styles.name} truncate`}
+            className={classnames(styles.name, "truncate")}
             aria-current={open || undefined}
             aria-label={formatUiString(strings.open, {
               name: item.patientName,
@@ -78,31 +87,25 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
           >
             {item.patientName}
           </button>
-          {WORKLIST_CONFIG.editedShownFor.includes(item.status) ? (
-            <span
-              className={styles.aside}
-              title={formatExactTime(item.updatedAt)}
-            >
-              <ValueText
-                template={strings.edited}
-                values={{ when: formatEdited(item.updatedAt, now, strings) }}
-              />
-            </span>
-          ) : null}
-        </span>
-        <span className={`${styles.meta} truncate`}>
-          <span className={"mono"}>
+          <span className={styles.demo}>
             {formatAge(item.ageYears, patientStrings)}
+            <SexMark sex={item.sex} />
           </span>
-          {" · "}
-          <SexMark sex={item.sex} />
-          {` · ${strings.regions[item.region]} · `}
-          <span title={item.description}>
-            {readableDescription(item.description)}
-          </span>
+        </div>
+        <span
+          className={classnames(styles.exam, "truncate")}
+          title={item.description}
+        >
+          {formatStudyLine(
+            strings.regions[item.region],
+            readableDescription(item.description),
+          )}
         </span>
-        <span className={styles.line}>
-          <span className={`${styles.accession} mono`}>
+        <div className={styles.caseinfo}>
+          <InfoChip
+            className={styles.chipAccession}
+            glyph={<HiHashtag aria-hidden={"true"} />}
+          >
             <Copy2Clipboard
               text={item.accession}
               copyAriaLabel={formatUiString(strings.copyAccession, {
@@ -111,73 +114,85 @@ export const CaseCard = forwardRef<HTMLButtonElement, CaseCardProps>(
               writeToClipboard={writeTextToClipboard}
               onCopyFailed={onCopyFailed}
             />
-          </span>
-          <span
-            className={styles.aside}
-            title={formatStudyDate(item.studyDate, true)}
+          </InfoChip>
+          <InfoChip
+            className={styles.chipDate}
+            title={formatUiString(strings.scanned, {
+              date: formatStudyDate(item.studyDate, true),
+            })}
           >
-            <ValueText
-              template={strings.scanned}
-              values={{ date: formatStudyDate(item.studyDate) }}
-            />
-          </span>
-        </span>
-        <span className={`${styles.meta} truncate`}>
-          {formatPriorsSummary(item.priorsCount, item.lastPriorDate, strings)}
-        </span>
-        <span className={classnames(styles.line, styles.foot)}>
+            {formatStudyDate(item.studyDate)}
+          </InfoChip>
+          {item.priorsCount > 0 ? (
+            <InfoChip
+              className={styles.chipPriors}
+              glyph={<LuHistory aria-hidden={"true"} />}
+              title={formatPriorsSummary(
+                item.priorsCount,
+                item.lastPriorDate,
+                strings,
+              )}
+            >
+              {formatPriors(item.priorsCount, strings)}
+            </InfoChip>
+          ) : null}
+        </div>
+        <div className={styles.bot}>
           <StatusChip
             status={item.status}
             holdUntil={item.holdUntil}
             now={now}
           />
-          {WORKLIST_CONFIG.waitingShownFor.includes(item.status) ? (
+          {waiting ? (
             <span
-              className={styles.aside}
+              className={classnames(styles.time, "truncate")}
               title={formatUiString(strings.receivedAt, {
                 time: formatExactTime(item.receivedAt),
               })}
             >
-              <ValueText
-                template={strings.inQueue}
-                values={{
-                  duration: formatWaiting(item.receivedAt, now, strings),
-                }}
-              />
+              {formatUiString(strings.inQueue, {
+                duration: formatWaiting(item.receivedAt, now, strings),
+              })}
             </span>
           ) : null}
-        </span>
+          {edited ? (
+            <span
+              className={classnames(styles.time, styles.edited, "truncate")}
+              title={formatExactTime(item.updatedAt)}
+            >
+              {formatUiString(strings.edited, {
+                when: formatEdited(item.updatedAt, now, strings),
+              })}
+            </span>
+          ) : null}
+        </div>
       </div>
     );
   },
 );
 
 /**
- * The card's skeleton: the same box, insets and lines, each line a bar of the length its text
- * usually runs to, the status line a chip.
+ * Skeleton of a case card, drawn while the list loads: the same rows as the card, as filled bars.
  *
- * @returns The sketch.
+ * @returns The sketch, hidden from assistive technology.
  */
 export const CaseCardSketch = () => (
   <div className={classnames(styles.card, styles._sketch)} aria-hidden={"true"}>
-    <span className={styles.line}>
+    <div className={styles.top}>
       <Skeleton shape={"bar"} width={"45%"} />
-      <Skeleton shape={"bar"} width={"22%"} />
+      <Skeleton shape={"bar"} width={"12%"} />
+    </div>
+    <span className={styles.exam}>
+      <Skeleton shape={"bar"} width={"70%"} />
     </span>
-    <span className={styles.meta}>
-      <Skeleton shape={"bar"} width={"80%"} />
-    </span>
-    <span className={styles.line}>
-      <Skeleton shape={"bar"} width={"30%"} />
-      <Skeleton shape={"bar"} width={"28%"} />
-    </span>
-    <span className={styles.meta}>
-      <Skeleton shape={"bar"} width={"55%"} />
-    </span>
-    <span className={classnames(styles.line, styles.foot)}>
+    <div className={styles.caseinfo}>
+      <Skeleton shape={"chip"} className={styles.chipAccession} />
+      <Skeleton shape={"chip"} className={styles.chipDate} />
+    </div>
+    <div className={styles.bot}>
       <Skeleton shape={"chip"} />
       <Skeleton shape={"bar"} width={"24%"} />
-    </span>
+    </div>
   </div>
 );
 

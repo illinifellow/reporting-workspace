@@ -1,43 +1,79 @@
 /*
- * The strip: a rounded bar resting just above the pane footer, hidden below it at rest and sliding
- * up when shown; reddish for errors. It floats, so showing it never moves the text.
+ * The strip: a stack of rounded rows resting just above the pane footer, the last one nearest it.
+ * It floats over the editor's bottom scroll cast (`--layerOverCast`), so showing a row never moves
+ * the text; the pane pads the text by the stack's height instead. A row slides up and fades in when
+ * it comes, and folds away when it ends (its height closing, so the rows above settle down).
  */
 .strip {
   position: absolute;
+  z-index: var(--layerOverCast);
   right: var(--panePadding);
-  bottom: var(--s2);
+  // Above a narrow pane's side panel when it takes the foot (`--reportPanelBottom`).
+  bottom: calc(var(--s2) + var(--reportPanelBottom, 0px));
   left: var(--panePadding);
   display: flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: var(--controlHeight);
-  padding: 0 var(--s3);
-  border: none;
-  border-radius: var(--radiusControl);
-  background: var(--cardColor);
-  color: var(--textColor);
-  font-size: var(--textMeta);
-  opacity: 0;
-  transform: translateY(calc(100% + var(--s2)));
-  transition:
-    transform var(--durationBase) var(--easeEmphasized),
-    opacity var(--durationBase) var(--easeStandard);
+  flex-direction: column;
   pointer-events: none;
 
-  &._shown {
+  /* The row's slot: its height opens and closes with it; the gap above it lives inside, so it
+     closes too. */
+  .item {
+    display: grid;
+    grid-template-rows: 1fr;
     opacity: 1;
     transform: none;
+    transition:
+      grid-template-rows var(--durationBase) var(--easeEmphasized),
+      transform var(--durationBase) var(--easeEmphasized),
+      opacity var(--durationBase) var(--easeStandard);
+
+    @starting-style {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(var(--s2));
+    }
+
+    &[data-exiting] {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(var(--s2));
+    }
+  }
+
+  .clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .item + .item .clip {
+    padding-top: var(--s1);
+  }
+
+  .row {
+    display: flex;
+    // A message is shown whole: it wraps, and the glyph stays on its first line.
+    align-items: flex-start;
+    gap: var(--s2);
+    min-height: var(--controlHeight);
+    padding: var(--s2);
+    border: none;
+    border-radius: var(--radiusControl);
+    background: var(--cardColor);
+    color: var(--textColor);
+    font-size: var(--textMeta);
     pointer-events: auto;
   }
 
-  &[data-tone="error"] {
+  .row[data-tone="error"] {
     background: var(--errorSurfaceColor);
     border-color: transparent;
   }
 
+  // The glyph's box is one text line tall, the square glyph centred in it, so it sits on the first
+  // line's optical centre however the text wraps.
   .icon {
     width: calc(var(--u) * 7);
-    height: calc(var(--u) * 7);
+    height: 1lh;
     flex: none;
 
     &[data-busy="true"] {
@@ -45,28 +81,87 @@
     }
   }
 
-  .text {
+  /* The check status: things to check mark the glyph amber, a clean check green. */
+  .row[data-tone="warn"] .icon {
+    color: var(--warnColor);
+  }
+
+  .row[data-tone="done"] .icon {
+    color: var(--infoColor);
+  }
+
+  /* The text takes the row's whole width; the actions sit on a line under it, starting on the
+     text's edge. */
+  .content {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s2);
     min-width: 0;
   }
 
-  .retry {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s1);
-    flex: none;
-    height: calc(var(--u) * 12);
-    padding: 0 var(--s2);
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+
+  .text {
+    align-self: stretch;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  /* A message's quiet tail: after a dot, the caption step, the muted text colour. */
+  .meta {
+    color: var(--mutedTextColor);
+    font-size: var(--textCaption);
+
+    &::before {
+      content: " · ";
+    }
+  }
+
+  /* The check status opens the Checks panel: the whole text is the button. */
+  .open {
+    align-self: stretch;
+    padding: 0;
     border: none;
-    border-radius: var(--radiusSmall);
     background: transparent;
     color: inherit;
     font: inherit;
-    font-weight: 600;
+    text-align: left;
     cursor: pointer;
 
     &:hover {
-      background: var(--hoverColor);
+      text-decoration: underline;
+      text-underline-offset: var(--s1);
+    }
+  }
+
+  /* Closes the row: a bare glyph, as a panel's close. */
+  .dismiss {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    // One text line tall, so the glyph sits on the first line's optical centre; the box is wider
+    // than the glyph, and pulled out by the difference so the glyph keeps the row's inset.
+    width: calc(var(--u) * 12);
+    height: 1lh;
+    margin-inline-end: calc(var(--u) * -3);
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    opacity: 0.75;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
     }
 
     svg {

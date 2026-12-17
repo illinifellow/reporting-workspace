@@ -10,11 +10,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Waveform, { type WaveformHandle } from "@/components/waveform";
 import { commandActions } from "@/modules/command/reducer";
-import { formatUiString, useStrings } from "@/modules/i18n";
+import { useStrings } from "@/modules/i18n";
 import { meter } from "@/modules/voice/audio/meter";
 import styles from "@/modules/voice/components/status/index.module.scss";
 import {
-  selectDoneStepCount,
   selectListeningSince,
   selectVoiceListen,
 } from "@/modules/voice/selectors";
@@ -37,13 +36,12 @@ export const elapsed = (since: number, now: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
-/** @returns The listening segment, the session's step count, or nothing. */
+/** @returns The listening segment while voice listens, otherwise nothing. */
 export const VoiceStatus = () => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveVoiceStrings);
   const listen = useAppSelector(selectVoiceListen);
   const since = useAppSelector(selectListeningSince);
-  const done = useAppSelector(selectDoneStepCount);
   const waveform = useRef<WaveformHandle>(null);
   const subscribe = useCallback(meter.subscribe, []);
   const [now, setNow] = useState(() => Date.now());
@@ -54,12 +52,12 @@ export const VoiceStatus = () => {
     return () => clearInterval(timer);
   }, [listen]);
   const listening = listen === "listening" && since !== null;
-  if (!listening && !done) return null;
+  if (!listening) return null;
   return (
     <button
       type={"button"}
       className={styles.status}
-      data-listening={listening || undefined}
+      data-listening={true}
       onClick={() =>
         dispatch(
           commandActions.INVOKE({
@@ -70,21 +68,13 @@ export const VoiceStatus = () => {
       }
     >
       <span className={styles.dot} aria-hidden={"true"} />
-      {listening ? (
-        <>
-          <span>{strings.status.listening}</span>
-          <Waveform
-            ref={waveform}
-            amplitudes={SILENCE}
-            className={styles.waveform}
-          />
-          <span className={"mono"}>{elapsed(since, now)}</span>
-        </>
-      ) : (
-        <span className={"truncate"}>
-          {formatUiString(strings.status.steps, { count: done })}
-        </span>
-      )}
+      <span>{strings.status.listening}</span>
+      <Waveform
+        ref={waveform}
+        amplitudes={SILENCE}
+        className={styles.waveform}
+      />
+      <span className={"mono"}>{elapsed(since, now)}</span>
     </button>
   );
 };

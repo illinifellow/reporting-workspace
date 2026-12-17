@@ -164,6 +164,10 @@ const settle = async (
     expect(unexpected, "unexpected browser errors").toEqual([]);
 };
 
+/**
+ * Playwright's `test` with the guard fixture: every spec fails on a browser error or failed request
+ * it did not list in `allowErrors`.
+ */
 export const test = base.extend<Fixtures>({
   allowErrors: [[], { option: true }],
   guard: [

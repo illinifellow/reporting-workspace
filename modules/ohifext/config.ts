@@ -5,10 +5,10 @@ import { z } from "zod";
 import { parseConfig } from "@/config";
 import rawOhifextConfig from "@/modules/ohifext/config.yaml";
 
-/** The extension's config: level labels, key image capture, hanging, the corner text. */
 /** A description word: lower-case letters and digits. */
 const WORD_SCHEMA = z.string().regex(/^[a-z0-9]+$/);
 
+/** The extension's config: level labels, key image capture, hanging, the corner text. */
 export const OHIFEXT_CONFIG = parseConfig(
   z
     .object({
@@ -42,6 +42,7 @@ export const OHIFEXT_CONFIG = parseConfig(
           advancedLayouts: z.boolean(),
           undoRedo: z.boolean(),
           seriesPanelClosedBelowPx: z.number().int().positive(),
+          measurementPanelClosedBelowPx: z.number().int().positive(),
         })
         .strict(),
       windowPresets: z.record(
@@ -139,7 +140,12 @@ export const OHIFEXT_CONFIG = parseConfig(
             Object.values(spineLetters).every((region) => region in regions),
           "a spine letter names a configured region",
         ),
-      sketch: z.object({ railGlyphs: z.number().int().positive() }).strict(),
+      sketch: z
+        .object({
+          tools: z.array(z.enum(["icon", "menu"])).min(1),
+          railGlyphs: z.number().int().positive(),
+        })
+        .strict(),
     })
     .strict(),
   rawOhifextConfig,

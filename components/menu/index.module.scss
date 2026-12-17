@@ -64,6 +64,26 @@
   // hairline states where the panel begins and the deeper lift says it floats.
   border: 0.0625rem solid var(--lineColor);
   box-shadow: var(--elevationLg);
+  // Every popover enters and leaves on the shared motion: it fades in rising a few pixels from a
+  // hair smaller, and leaves the same way, faster, while `usePresence` keeps it mounted.
+  transition:
+    opacity var(--motionEnter) var(--easeStandard),
+    translate var(--motionEnter) var(--easeStandard),
+    scale var(--motionEnter) var(--easeStandard);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 var(--motionRise);
+    scale: var(--motionScale);
+  }
+
+  &[data-exiting] {
+    opacity: 0;
+    translate: 0 var(--motionRise);
+    scale: var(--motionScale);
+    transition-duration: var(--motionExit);
+    pointer-events: none;
+  }
 }
 
 // Top level: a portalled subtree. The row is an exported primitive a consumer places

@@ -1,0 +1,224 @@
+/**
+ * notif — the toast stack, and the entrance the toasts arrive on.
+ *
+ * Top-anchored, the one place every notice of the workspace appears. A toast
+ * rises from below and leaves the same way. The stack itself is pointer-transparent:
+ * only an active toast takes events.
+ */
+// `@keyframes` — allowed at the top level only.
+@keyframes notifEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/**
+ * Bottom-anchored toast stack, fixed to the lower left of the workspace by the dock's
+ * own inset; toasts grow upward, newest closest to the bottom edge.
+ * The stack is pointer-transparent — only an active toast takes events — so it never
+ * blocks the interface beneath it.
+ */
+.notif {
+  // BOTH DISTANCES COME FROM THE DOCK'S OWN RHYTHM, `--paneGap`, so the stack follows it if
+  // that rhythm ever changes. The stack stands off the window and the header by TWICE the
+  // gap — a toast is the topmost thing on screen and wants air around it — while the toasts
+  // within it sit HALF a gap apart, so a stack of them reads as one group rather than as
+  // separate notices.
+  --notifStackInset: calc(var(--paneGap) * 2);
+  --notifStackGap: calc(var(--paneGap) / 2);
+
+  // EVERY TOAST LIVES IN THE BOTTOM-LEFT CORNER, right of the side bar and above the status bar
+  // (a window without them — a popped-out pane — reads 0 for both): the newest sits lowest.
+  position: fixed;
+  left: calc(var(--railShownWidth, 0px) + var(--notifStackInset));
+  // The lowest toast's bottom edge on the status bar's vertical centre.
+  bottom: calc(var(--statusBarHeight, 0px) / 2);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: var(--notifStackGap);
+  width: auto;
+  max-width: min(calc(var(--u) * 192), calc(100vw - var(--paneGap)));
+  pointer-events: none;
+  z-index: var(--layerToast);
+
+  /**
+   * A single toast: an OPAQUE, SATURATED plate of its own kind's hue, carrying white
+   * text — never a coloured edge stripe. A toast is transient and has one job, to be
+   * noticed; a 20% tint of the kind's hue over a dark slab made all four read as the
+   * same grey box. Every kind takes its plate and text colour from the workspace roles
+   * set per kind below.
+   * Resting state is hidden, inert and untabbable; `_active` fades and lifts it in,
+   * with the `visibility` delay held until the fade-out completes so a dismissed
+   * toast animates out instead of vanishing.
+   *
+   * ITS OWN CLASS, NOT THE STACK'S. When a toast carried `.notif` too, the stack's rules above
+   * matched it as well: it became a column that centred its children, so an action under a
+   * wrapped message («Reload the page») sat centred under left-aligned text. A row of its own
+   * keeps the action trailing the message, or at the start of the next line once it wraps.
+   */
+  .toast {
+    --notifSurfaceBgColor: var(--floatingColor);
+    --notifPlateTextColor: var(--textColor);
+
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--s2);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--u) * 192);
+    overflow: hidden;
+    // ONE INSET ON ALL FOUR SIDES. The toast kept a smaller step above and below its
+    // message than beside it, and a message that wrapped to a second line then sat
+    // against the floor while still clearing the ends — the box read as slipping off its
+    // own text.
+    padding: var(--s3);
+    border: 0.0625rem solid transparent;
+    border-radius: var(--radiusSmall);
+    background-color: var(--notifSurfaceBgColor);
+    // A TOAST FLOATS ABOVE EVERYTHING, including a dialog, so it takes the ladder's topmost
+    // rung. Its plate is opaque and saturated, and against that colour the shallower casts
+    // vanished — it read as pasted onto whatever was behind it.
+    box-shadow: var(--elevationLg);
+    color: var(--notifPlateTextColor);
+    font-size: var(--textBody);
+    font-weight: 500;
+    line-height: var(--leadSnug);
+    opacity: 0;
+    // AT REST IT SITS BELOW ITS PLACE, so it rises into the corner and sinks back the same way.
+    transform: translateY(0.5rem);
+    visibility: hidden;
+    pointer-events: none;
+    will-change: opacity, transform;
+    transition:
+      opacity var(--motionExit) ease,
+      transform var(--motionExit) ease,
+      visibility 0s linear var(--motionExit),
+      var(--themeTransition);
+
+    &._active {
+      opacity: 1;
+      transform: translateY(0);
+      visibility: visible;
+      pointer-events: auto;
+      animation: notifEnter var(--motionEnter) ease-out;
+      transition:
+        opacity var(--motionEnter) ease,
+        transform var(--motionEnter) ease,
+        visibility 0s linear 0s,
+        var(--themeTransition);
+    }
+
+    &._INFO {
+      --notifSurfaceBgColor: var(--accentColor);
+      --notifPlateTextColor: var(--accentTextColor);
+    }
+
+    &._SUCCESS {
+      --notifSurfaceBgColor: color-mix(
+        in srgb,
+        var(--infoColor) 70%,
+        var(--castColor)
+      );
+      --notifPlateTextColor: var(--accentTextColor);
+    }
+
+    &._WARNING {
+      --notifSurfaceBgColor: color-mix(
+        in srgb,
+        var(--warnColor) 70%,
+        var(--castColor)
+      );
+      --notifPlateTextColor: var(--accentTextColor);
+    }
+
+    &._ERROR {
+      --notifSurfaceBgColor: color-mix(
+        in srgb,
+        var(--errorColor) 70%,
+        var(--castColor)
+      );
+      --notifPlateTextColor: var(--accentTextColor);
+    }
+
+    // THE TEXT WRAPS INSIDE THE TOAST, long words included: one unbroken token (a URL, a stack
+    // frame) otherwise widened the line past the toast and every line was cut at its right edge.
+    .message {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    // The technical detail: folded under its label on a row of its own, unfolded as monospace
+    // lines that wrap and scroll inside the toast.
+    .detail {
+      flex: 1 0 100%;
+      min-width: 0;
+
+      .summary {
+        width: fit-content;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 0.13rem;
+        opacity: var(--opacityQuiet);
+        cursor: pointer;
+        transition: opacity var(--durationFast) ease;
+
+        &:hover,
+        &:focus-visible {
+          opacity: 1;
+        }
+      }
+
+      .text {
+        max-height: calc(var(--u) * 96);
+        margin: var(--s2) 0;
+        overflow-x: clip;
+        overflow-y: auto;
+        font-family: var(--monoFont);
+        font-size: var(--textMeta);
+        font-weight: 400;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    // The in-app button reads as the link does: the same trailing, underlined label.
+    .link,
+    .command,
+    .copy {
+      flex: none;
+      color: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 0.13rem;
+      opacity: var(--opacityQuiet);
+      transition: opacity var(--durationFast) ease;
+
+      &:hover,
+      &:focus-visible {
+        opacity: 1;
+      }
+    }
+
+    .command,
+    .copy {
+      padding: 0;
+      border: 0;
+      background: none;
+      font-family: inherit;
+      font-size: inherit;
+      line-height: inherit;
+      cursor: pointer;
+    }
+  }
+}

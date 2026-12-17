@@ -7,6 +7,7 @@
  * the panel names a study differently from the case or tags a lone study.
  */
 import { renderToStaticMarkup } from "react-dom/server";
+import { formatDateTime } from "@/modules/datetime";
 import { publishCaseStudies } from "@/modules/ohifext/caseStudies";
 import type { ViewerStudy } from "@/modules/ohifext/reducer";
 import {
@@ -46,7 +47,7 @@ describe("study header", () => {
     const prior = render("1.2");
     expect(prior).toContain(">Prior<");
     expect(prior).toContain(">ACC-2<");
-    expect(prior).toContain(">09/14/2025<");
+    expect(prior).toContain(`>${formatDateTime("2025-09-14", "studyDate")}<`);
     expect(prior).toContain(">LUMBAR<");
     expect(render("1.1")).toContain(">Target<");
   });
@@ -64,7 +65,7 @@ describe("study header", () => {
   });
 
   it("writes dates as month, day and year and passes non-dates through", () => {
-    expect(formatStudyDate("2026-07-31")).toBe("07/31/2026");
+    expect(formatStudyDate("2026-07-31")).toBe("31 Jul 2026");
     expect(formatStudyDate("unknown")).toBe("unknown");
   });
 });

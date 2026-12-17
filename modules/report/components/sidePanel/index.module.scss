@@ -1,51 +1,68 @@
 /*
- * The side panel: a card flush with the pane's right inner edge, from the lower edge of the pane's
- * toolbar (`--reportToolbar` anchor; the body's top without one) down to the bottom bar, a tile
- * radius on the left corners and concave fillets outside its right corners (radial gradients, so
- * the card's colour flows into the pane edge like a browser tab). The pane reserves its column
+ * The side panel: a column with no fill, a hairline on its start edge, flush with the pane's right inner edge, from the lower edge of the pane's
+ * toolbar (`--reportToolbar` anchor; the body's top without one) down to the info strip's foot line,
+ * square at every corner. The pane reserves its column
  * (`--sidePanelWidth`) beside the text, or lets it lie over the text when the pane is narrow.
+ * It slides in from the pane edge and fades, and leaves the same way, faster (`data-exiting`, kept
+ * mounted by the pane's presence).
  */
 .panel {
-  --sidePanelRadius: var(--radiusTile);
-  --sidePanelColor: var(--popoverColor);
+  // No fill of its own: a hairline in the ground colour on its start edge parts it from the text. A host that
+  // lays it over the text sets `--sidePanelColor` to cover what lies under it.
 
   position: absolute;
   top: anchor(--reportToolbar bottom, 0px);
   right: 0;
-  bottom: 0;
+  // Its foot on the same line as the info strip's foot (the strip stands this far above the bar).
+  bottom: var(--s2);
   display: flex;
   flex-direction: column;
   width: var(--sidePanelWidth);
-  border-radius: var(--sidePanelRadius) 0 0 var(--sidePanelRadius);
-  background: var(--sidePanelColor);
+  // The window ground's colour (#000 in the dark theme), the line the panes part on.
+  border-left: 1px solid var(--groundColor);
+  background: var(--sidePanelColor, transparent);
   min-height: 0;
+  --sidePanelSeamAxis: x;
+  transition:
+    opacity var(--motionEnter) var(--easeStandard),
+    translate var(--motionEnter) var(--easeStandard);
 
-  &::before,
-  &::after {
-    position: absolute;
-    right: 0;
-    width: var(--sidePanelRadius);
-    height: var(--sidePanelRadius);
-    content: "";
+  @starting-style {
+    opacity: 0;
+    translate: var(--motionSlide) 0;
+  }
+
+  &[data-exiting] {
+    opacity: 0;
+    translate: var(--motionSlide) 0;
+    transition-duration: var(--motionExit);
     pointer-events: none;
   }
 
-  &::before {
-    bottom: 100%;
-    background: radial-gradient(
-      circle at 0 0,
-      transparent calc(var(--sidePanelRadius) - 0.5px),
-      var(--sidePanelColor) var(--sidePanelRadius)
-    );
-  }
+  /* The seam on the panel's edge toward the text: grabbable across the gap, inked as the dock's pane
+     seams are, one green guide line on hover and while dragged. */
+  .seam {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--s2) / -2);
+    width: var(--s2);
+    cursor: col-resize;
+    touch-action: none;
 
-  &::after {
-    top: 100%;
-    background: radial-gradient(
-      circle at 0 100%,
-      transparent calc(var(--sidePanelRadius) - 0.5px),
-      var(--sidePanelColor) var(--sidePanelRadius)
-    );
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 calc((var(--s2) - var(--guideLineWidth)) / 2);
+      background: transparent;
+      transition: background var(--durationFast) var(--easeStandard);
+    }
+
+    &:hover::before,
+    &[data-dragging]::before {
+      background: var(--guideLineColor);
+    }
   }
 
   .header {
@@ -53,7 +70,9 @@
     align-items: center;
     gap: var(--s2);
     flex: none;
-    padding: var(--s3) var(--s2) var(--s2) var(--s4);
+    // The title starts on the body's inset, the line the rows' plates, the empty line and the
+    // legend start on.
+    padding: var(--s3) var(--s2) var(--s2) var(--s3);
   }
 
   .title {
@@ -89,13 +108,13 @@
   .list {
     display: flex;
     flex-direction: column;
-    gap: var(--u);
+    gap: var(--s1);
   }
 
   .group {
     display: flex;
     flex-direction: column;
-    gap: var(--u);
+    gap: var(--s1);
 
     & + .group {
       margin-top: var(--s2);
@@ -112,11 +131,29 @@
     text-transform: uppercase;
   }
 
+  /* No plate: the line starts on the panel title's edge. */
   .empty {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
     margin: 0;
-    padding: var(--s1) var(--s2);
+    padding: var(--s1) 0;
     color: var(--mutedTextColor);
     font-size: var(--textMeta);
+
+    &[data-tone="done"] {
+      color: var(--secondaryTextColor);
+
+      .emptyIcon {
+        color: var(--infoColor);
+      }
+    }
+  }
+
+  .emptyIcon {
+    width: var(--iconSize);
+    height: var(--iconSize);
+    flex: none;
   }
 
   /* A row: one line where it fits, the meta trailing. States: hover (only on pressable rows), the
@@ -127,7 +164,9 @@
     flex-direction: column;
     gap: var(--u);
     min-width: 0;
-    padding: var(--s1) var(--s2);
+    // One inset on every side, so an action plate at the row's foot stands as far from the bottom
+    // edge as from the side.
+    padding: var(--s2);
     border: none;
     border-radius: var(--radiusControl);
     background: transparent;
@@ -188,11 +227,40 @@
   }
 }
 
-/* A narrow report pane: the panel lies over the text instead of beside it. */
+/* A narrow report pane: the panel spans the body's width at its foot and takes the lower part
+   (`--sidePanelHeight`); the text field ends above it (`--reportPanelBottom`), its own scroll shadow
+   parting them, the seam on the panel's top edge. */
 @container report (max-width: 560px) {
   .panel {
-    z-index: 2;
-    max-width: 90%;
-    box-shadow: var(--elevationMd);
+    --sidePanelSeamAxis: y;
+
+    /* Below the text it rises from the foot and sinks back. */
+    @starting-style {
+      translate: 0 var(--motionSlide);
+    }
+
+    &[data-exiting] {
+      translate: 0 var(--motionSlide);
+    }
+
+    top: auto;
+    left: 0;
+    width: auto;
+    height: var(--sidePanelHeight);
+    border-left: none;
+
+    .seam {
+      top: calc(var(--s2) / -2);
+      right: 0;
+      bottom: auto;
+      left: 0;
+      width: auto;
+      height: var(--s2);
+      cursor: row-resize;
+
+      &::before {
+        inset: calc((var(--s2) - var(--guideLineWidth)) / 2) 0;
+      }
+    }
   }
 }
