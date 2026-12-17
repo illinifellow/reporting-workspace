@@ -36,13 +36,23 @@
     gap: var(--s2);
   }
 
+  /* A heading's and a text line's bar: the box is the arriving line's own box (its type size by
+     its line height), the fill a glyph-tall band centred in it, so the text lands on the bars. */
   .heading {
     --skeletonWidth: 18%;
-    --skeletonHeight: var(--textMeta);
+    --skeletonHeight: calc(var(--textMeta) * var(--leadSnug));
+    padding-block: calc(
+      (var(--textMeta) * var(--leadSnug) - var(--textMeta)) / 2
+    );
+    background-clip: content-box;
   }
 
   .line {
-    --skeletonHeight: calc(var(--u) * 6);
+    --skeletonHeight: calc(var(--textBody) * var(--lineHeight));
+    padding-block: calc(
+      (var(--textBody) * var(--lineHeight) - calc(var(--u) * 6)) / 2
+    );
+    background-clip: content-box;
   }
 }
 
@@ -51,7 +61,9 @@
   align-items: center;
   justify-content: space-between;
   flex: none;
-  padding: var(--s2) var(--panePadding) var(--panePadding) var(--iconRowInset);
+  gap: var(--s3);
+  padding: var(--panePadding) var(--panePadding) var(--panePadding)
+    var(--iconRowInset);
 
   .group {
     display: flex;

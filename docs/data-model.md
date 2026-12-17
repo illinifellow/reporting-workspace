@@ -4,7 +4,7 @@ The database is Postgres: Neon on the stand, an embedded PGlite locally and in t
 
 Tables by group:
 
-- **identity** — `users`, `sessions`, `user_state`
+- **identity** — `organizations`, `users`, `sessions`, `user_state`
 - **clinical data** — `patients`, `studies`, `cases`, `case_priors`, `series_level_maps`
 - **reports** — `report_versions` (append-only), `key_images`
 - **voice** — `voice_sessions`, `voice_utterances`, `voice_steps`
@@ -16,30 +16,45 @@ All timestamps are `timestamp with time zone`.
 
 ## Enums
 
-| Enum                  | Values                                                           |
-| --------------------- | ---------------------------------------------------------------- |
-| `session_role`        | `radiologist`, `tester`, `admin`                                 |
-| `case_status`         | `unread`, `draft`, `on_hold`, `signed`                           |
-| `report_version_kind` | `prefill`, `edit`, `restore`, `conflict`, `conclusion`, `signed` |
-| `study_region`        | `cervical`, `lumbar`                                             |
-| `voice_mode`          | `dictation`, `command`                                           |
-| `voice_step_source`   | `fast`, `ai`                                                     |
-| `voice_step_status`   | `pending`, `running`, `done`, `failed`, `cancelled`              |
+| Enum                  | Values                                                                       |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `session_role`        | `radiologist`, `tester`, `admin`                                             |
+| `case_status`         | `unread`, `draft`, `on_hold`, `signed`                                       |
+| `report_version_kind` | `prefill`, `edit`, `restore`, `conflict`, `conclusion`, `signed`, `reopened` |
+| `study_region`        | `cervical`, `lumbar`                                                         |
+| `voice_mode`          | `dictation`, `command`                                                       |
+| `voice_step_source`   | `fast`, `ai`                                                                 |
+| `voice_step_status`   | `pending`, `running`, `done`, `failed`, `cancelled`                          |
 
 ## Identity
+
+### `organizations`
+
+The organization users belong to, printed on report PDFs. Only the boot seed (`server/organizations/seed.ts`) writes it; no route changes it.
+
+| Column                     | Type        | Notes                                                      |
+| -------------------------- | ----------- | ---------------------------------------------------------- |
+| `id`                       | uuid        | primary key, random                                        |
+| `name`, `address`, `email` | text        | printed in the PDF header                                  |
+| `logo_key`                 | text        | storage key `organization-logos/<id>.png`; `null`: no logo |
+| `logo_url`                 | text        | public `/api/organizations/<id>/logo`; `null`: no logo     |
+| `created_at`, `updated_at` | timestamptz |                                                            |
 
 ### `users`
 
 The radiologist profile. There is one user, created from `server/config.yaml` → `defaultUser`. No password hash is stored: passwords are checked against hashes in environment variables.
 
-| Column                     | Type        | Notes                                      |
-| -------------------------- | ----------- | ------------------------------------------ |
-| `id`                       | uuid        | primary key, random                        |
-| `display_name`             | text        | the name signed on reports                 |
-| `handle`                   | text        | unique                                     |
-| `avatar_seed`              | text        | seed of the generated portrait             |
-| `timezone`                 | text        | latest IANA time zone the browser reported |
-| `created_at`, `updated_at` | timestamptz |                                            |
+| Column                     | Type        | Notes                                                                                                                               |
+| -------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                       | uuid        | primary key, random                                                                                                                 |
+| `display_name`             | text        | the name signed on reports                                                                                                          |
+| `handle`                   | text        | unique                                                                                                                              |
+| `title`                    | text        | signed after the name ("MD", "MD, PhD"); `null`: never set, so the boot seed may fill it from the config; `""`: cleared by the user |
+| `organization_id`          | uuid        | → `organizations`; set by the boot seed for every user without one                                                                  |
+| `is_default`               | boolean     | the person every sign-in opens as                                                                                                   |
+| `avatar_seed`              | text        | seed of the generated portrait                                                                                                      |
+| `timezone`                 | text        | latest IANA time zone the browser reported                                                                                          |
+| `created_at`, `updated_at` | timestamptz |                                                                                                                                     |
 
 ### `sessions`
 
@@ -143,29 +158,32 @@ Vertebra and disc labels per series, drawn over the viewer and used to name the 
 
 Every version of every report, append-only. The report is not a field of the case: the case only points at its latest `seq`.
 
-| Column          | Type                | Notes                                                |
-| --------------- | ------------------- | ---------------------------------------------------- |
-| `id`            | uuid                | primary key                                          |
-| `case_id`       | varchar(11)         | → `cases`, cascade                                   |
-| `seq`           | integer             | 1, 2, 3… per case; unique `(case_id, seq)`           |
-| `kind`          | report_version_kind | what produced it                                     |
-| `stats`         | jsonb               | words, character delta, key images added and removed |
-| `document`      | jsonb               | ProseMirror JSON                                     |
-| `plain_text`    | text                | derived on the server                                |
-| `document_hash` | text                | SHA-256 of the canonical document JSON               |
-| `author_id`     | uuid                | → `users`                                            |
-| `created_at`    | timestamptz         |                                                      |
+| Column          | Type                | Notes                                                                                                                                                    |
+| --------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`            | uuid                | primary key                                                                                                                                              |
+| `case_id`       | varchar(11)         | → `cases`, cascade                                                                                                                                       |
+| `seq`           | integer             | 1, 2, 3… per case; unique `(case_id, seq)`                                                                                                               |
+| `kind`          | report_version_kind | what produced it                                                                                                                                         |
+| `stats`         | jsonb               | words, character delta, key images added and removed                                                                                                     |
+| `document`      | jsonb               | ProseMirror JSON                                                                                                                                         |
+| `plain_text`    | text                | derived on the server                                                                                                                                    |
+| `document_hash` | text                | SHA-256 of the canonical document JSON                                                                                                                   |
+| `author_id`     | uuid                | → `users`                                                                                                                                                |
+| `signature_id`  | text                | signed versions only: short form of the HMAC (`XXXX-XXXX-XXXX-XXXX`), unique index `report_versions_signature_idx`, key of the public verification route |
+| `signature`     | jsonb               | signed versions only: the payload the HMAC was computed over                                                                                             |
+| `created_at`    | timestamptz         |                                                                                                                                                          |
 
 Version kinds:
 
-| Kind         | Written by                                         |
-| ------------ | -------------------------------------------------- |
-| `prefill`    | the seed: the draft an unread case opens with      |
-| `edit`       | autosave                                           |
-| `restore`    | Restore in the History panel                       |
-| `conflict`   | the result of a merge or a choice after a conflict |
-| `conclusion` | Generate conclusion                                |
-| `signed`     | the signed version                                 |
+| Kind         | Written by                                                   |
+| ------------ | ------------------------------------------------------------ |
+| `prefill`    | the seed: the draft an unread case opens with                |
+| `edit`       | autosave                                                     |
+| `restore`    | Restore in the History panel                                 |
+| `conflict`   | the result of a merge or a choice after a conflict           |
+| `conclusion` | Generate conclusion                                          |
+| `signed`     | the signed version                                           |
+| `reopened`   | Reopen: the signed document again, no words added or removed |
 
 A new version is accepted only on top of the latest: the client sends `baseSeq`, the server locks the case row, checks `baseSeq = latest_seq`, inserts `seq = baseSeq + 1` and moves `cases.latest_seq` and `cases.status` in the same transaction. Two tabs saving from the same version cannot both win; the loser gets 409 with the latest version.
 
@@ -197,7 +215,7 @@ unread ──first edit──▶ draft ──Sign──▶ on_hold ──hold_un
 
 - **unread → draft:** the first version of any kind except `prefill`.
 - **unread or draft → on_hold:** Sign, with `signed_at = now` and `hold_until = now + report.holdSeconds` (600 s). The signed document's hash must match the latest version.
-- **on_hold → draft:** Reopen before `hold_until`; the signed version stays in history.
+- **on_hold → draft:** Reopen before `hold_until` appends a `reopened` version with the signed document, which is the base of the next save; the signed version stays in history and the read fact of that sign is removed.
 - **on_hold → signed:** `hold_until` has passed. There is no background job: every read or write first runs one indexed UPDATE that finalises expired holds, so an expired hold is signed everywhere at once.
 - Writes to a case on hold or signed are refused (423 `REPORT_LOCKED`); Reopen after the hold is refused (409 `HOLD_EXPIRED`).
 
@@ -253,6 +271,9 @@ The browser keeps its own IndexedDB database (`modules/storage/db.ts`, Dexie, ve
 - `settings` — one row per setting key, including the synced `user_state` keys with their revisions;
 - `meta` — bookkeeping (the stored dataset epoch);
 - `reportDrafts` — per case, the text typed since the last saved version and the version it grew from;
-- the outbound journal (`modules/outbox/journal.ts`) and the key image bytes waiting for upload.
+- `keyImageOutbox` and `outbox` — the key image bytes waiting for upload and the outbound journal (`modules/outbox/journal.ts`);
+- `local` — values of this browser only, shared by its windows and never synced (the last signed-in person, the window family editing a case, voice phrases already carried out).
+
+The schema is at Dexie version 5. Values older versions kept in `localStorage` are moved into `local` on page load and the old keys removed (`modules/storage/legacy.ts`, `legacy.yaml`).
 
 Synced keys: `settings.preferences`, `workstation.shell`, `shortcuts.overrides`, `worklist.view`.

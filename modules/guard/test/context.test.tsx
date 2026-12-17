@@ -59,9 +59,9 @@ const readInside = (role: string | null) => {
 
 /** The guard provider. */
 describe("GuardProvider", () => {
-  /** Pins a radiologist's tools; fails when he gains demo reset or loses his cases. */
+  /** Pins a radiologist's tools, demo reset included; fails when he loses it or his cases. */
   it("serves a radiologist his own tools", () => {
-    expect(readInside("radiologist")).toBe("false|true|true");
+    expect(readInside("radiologist")).toBe("true|true|true");
   });
 
   /** Pins a role rule granted by the role; fails when a tester is refused demo reset. */

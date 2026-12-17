@@ -76,5 +76,5 @@ features:
     # The reader's own statistics (the stats window, its commands and routes).
     stats.own: { allow: [readers] }
   tools:
-    # "Reset demo data" in the settings and its route.
-    demo.reset: { allow: [testers] }
+    # "Reset demo data" in the settings and its route: open to every reader of the demo.
+    demo.reset: { allow: [readers] }

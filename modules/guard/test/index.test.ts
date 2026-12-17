@@ -31,9 +31,9 @@ describe("role rules", () => {
       );
   });
 
-  /** Pins demo reset to the testers; fails when a radiologist may wipe the demo data. */
-  it("lets only testers reset the demo data", () => {
-    expect(roleRulesOf("radiologist")).not.toContain("demo.reset");
+  /** Pins demo reset to every reader of the demo; fails when a role that reads cases may not reset it. */
+  it("lets every reader reset the demo data", () => {
+    expect(roleRulesOf("radiologist")).toContain("demo.reset");
     expect(roleRulesOf("tester")).toContain("demo.reset");
     expect(roleRulesOf("admin")).toContain("demo.reset");
   });

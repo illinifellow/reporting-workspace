@@ -76,7 +76,7 @@ In development every store change is written to the console with the whole state
 - **`user`** — who is signed in, role and capabilities, the reader's picture
 - **`theme`, `i18n`, `datetime`, `monoFont`** — theme, strings, date formats, the mono font loader
 - **`http`** — the API client: JSON in and out, errors as `ApiRequestError`, the server clock offset
-- **`storage`** — the browser's IndexedDB database (Dexie)
+- **`storage`** — the browser's IndexedDB database (Dexie, version 5) and the one-time move of older `localStorage` keys into it
 - **`chunk`** — retries a code chunk that failed to load and offers a reload
 - **`error`** — error codes shared with the server and the error screens
 - **`logger`** — one logger for the server and the browser
@@ -172,6 +172,12 @@ The **side panel** (`components/sidePanel`) holds History or Checks. In a wide p
 - At start, before any module reads a synced key, the client hydrates: server values win over a fresh browser; a key only this computer holds is sent up; a key with a waiting change goes out.
 - A conflict (a change made on two computers) is resolved by time: the newer wins, the other is kept in the key's history (5 values) and a notice says which stands.
 
+## Browser storage
+
+`modules/storage` owns the browser's IndexedDB database `reporting-workspace` (Dexie, schema version 5). Its stores are `settings`, `meta`, `reportDrafts`, `keyImageOutbox`, `outbox` and `local`; the last holds small values of this browser that its windows share and the server never sees (the last signed-in person, the window family editing a case, voice phrases already carried out), one row per key with its write time, pruned by age. Every schema change is a new Dexie version with an upgrade, so a database left by any earlier version opens cleanly; raising `epoch` in `modules/storage/config.yaml` wipes every store once on every browser.
+
+On each page load `migrateLegacyLocalStorage` (`modules/storage/legacy.ts`) carries the values older versions kept in `localStorage` into `local` (a row already there wins) and removes the old keys; `legacy.yaml` lists which keys move and which are dropped. The app itself no longer writes `localStorage`.
+
 ## Dataset epoch
 
 `meta.dataset_epoch` grows on every demo reset. Every client write carries the epoch it loaded (`X-Dataset-Epoch` header or `epoch` in the body); the server refuses an older one with 409 `DATASET_EPOCH_STALE`, and the client drops its stale queue and reloads. A tab that loaded data before a reset therefore cannot write into the fresh dataset.
@@ -211,6 +217,8 @@ Next's body parser is off on every API route; `server/http/body.ts` reads the ra
 | `server/openapi`       | OpenAPI document and Swagger UI                                                        |
 
 ### Database drivers
+
+The local dev server and the stand run on the same Neon database and the same R2 bucket when `.env` carries the stand's `DATABASE_URL` and R2 variables, as it does now: every write from a local session, a probe or an end-to-end run lands in the data the stand shows.
 
 `server/db/index.ts` gives one Drizzle instance over one of two drivers: Neon Postgres (`@neondatabase/serverless` WebSocket pool, so interactive transactions work) when `DATABASE_URL` is set, otherwise an embedded PGlite in `.data/pglite` that applies the schema itself on first use and fills itself with phantom cases when empty. Services never know which runs. Tests swap in an in-memory PGlite. There are no database functions or triggers: every rule is server code.
 

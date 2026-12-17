@@ -6,7 +6,9 @@ How to run Reporting Workspace locally, configure it, load data, reset the demo,
 
 - Node.js 24 (`.nvmrc`), Yarn 1.
 - Nothing else for a local run: the database is an embedded Postgres (PGlite) and storage is a local folder.
-- For a deployment: a Vercel project, a Neon Postgres database, a private Cloudflare R2 bucket and, for the AI helpers, a Gemini API key.
+- For a deployment: a Vercel project, a Neon Postgres database, a private Cloudflare R2 bucket and, for the AI helpers, an Anthropic API key.
+
+The local `.env` points at the stand's Neon database and R2 bucket, so a local run and the stand share one dataset: what a local session, a probe or an end-to-end run writes shows on the stand. Without `DATABASE_URL` and the R2 variables a local run uses its own embedded database and folder instead.
 
 ## Local run
 
@@ -53,8 +55,8 @@ With none of the three password hashes set, sign-in answers 503 `AUTH_NOT_CONFIG
 
 ### Language-model providers
 
-- `anthropic` — the Claude API through the official SDK with structured outputs. Model and effort come from `llm.anthropic` (`claude-haiku-5-5`, effort `low`); the review takes `llm.review.anthropicEffort` (`medium`) and, when set, `llm.review.anthropicModel`. A refusal or a cut-off answer fails with 502 `LLM_FAILED`; token usage of every call is logged.
-- `gemini` — the deployed stand. The models in `llm.gemini.models` are tried in order; one that is missing, overloaded or out of quota passes the request to the next. A call slower than 15 s fails with 502 `LLM_FAILED`.
+- `anthropic` — the deployed stand (`LLM_PROVIDER=anthropic`, Claude Haiku). The Claude API through the official SDK with structured outputs. Model and effort come from `llm.anthropic` (`claude-haiku-5-5`, effort `low`); the review takes `llm.review.anthropicEffort` (`medium`) and, when set, `llm.review.anthropicModel`. A refusal or a cut-off answer fails with 502 `LLM_FAILED`; token usage of every call is logged.
+- `gemini` — the Gemini API. The models in `llm.gemini.models` are tried in order; one that is missing, overloaded or out of quota passes the request to the next. A call slower than 15 s fails with 502 `LLM_FAILED`.
 - `fake` — deterministic answers from the request text (the conclusion is "Findings summarised: " plus the first sentence of Findings; the review suggests one change). For tests and local runs without a key.
 - `claude-local` — runs the `claude` command-line tool on a developer's own machine (`llm.claudeLocal`). It cannot work on a deployment.
 
@@ -121,7 +123,7 @@ A tester or admin presses Settings → Data → **Reset demo data** (`POST /api/
 - the user's settings (`user_state`) are cleared only when `resetSettings` is true;
 - `meta.dataset_epoch` grows, so any tab that loaded data before the reset has its stale writes refused and reloads.
 
-Key image files and DICOM files stay in storage (key images are content-addressed and harmless). Restored cases keep a fixed arrival order spread over the last 12 hours (`demo.arrivalSpreadMinutes`). The reset is limited to 5 per hour per user and can be switched off with `demo.resetEnabled: false`.
+Once the transaction commits, key image files no row points at are deleted from storage; DICOM files stay. Since the local run and the stand share the database and the bucket, one reset resets both. Restored cases keep a fixed arrival order spread over the last 12 hours (`demo.arrivalSpreadMinutes`). The reset is limited to 5 per hour per user and can be switched off with `demo.resetEnabled: false`.
 
 ## Database schema
 

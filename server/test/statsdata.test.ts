@@ -333,14 +333,14 @@ describe("user state", () => {
 });
 
 describe("demo reset", () => {
-  it("is refused to a role without demo.reset", async () => {
+  it("is refused without a session", async () => {
     const answer = await callEndpoint(resetEndpoint, {
       method: "POST",
       url: "/api/demo/reset",
       body: {},
-      cookie,
+      cookie: "",
     });
-    expect(answer.status).toBe(403);
+    expect(answer.status).toBe(401);
   });
 
   it("restores reports, regenerates statistics, raises the epoch and keeps settings by default", async () => {
