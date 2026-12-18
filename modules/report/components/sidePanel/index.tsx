@@ -30,6 +30,8 @@ export interface SidePanelProps {
   children: ReactNode;
   /** Pinned under the scrolling content (a legend, an action). */
   footer?: ReactNode;
+  /** The footer's title, written on its parting line (the line stops before it and starts after). */
+  footerTitle?: string;
   /** The caller's {@link Presence} of the panel: it slides in when mounted and out while leaving. */
   presence?: SidePanelPresence;
   /**
@@ -97,6 +99,7 @@ export const SidePanel = ({
   onClose,
   children,
   footer,
+  footerTitle,
   presence,
   onResize,
 }: SidePanelProps) => (
@@ -134,7 +137,17 @@ export const SidePanel = ({
     <Scroller className={styles.body} casts>
       {children}
     </Scroller>
-    {footer ? <div className={styles.footer}>{footer}</div> : null}
+    {footer ? (
+      <div
+        className={styles.footer}
+        data-titled={footerTitle ? true : undefined}
+      >
+        {footerTitle ? (
+          <p className={styles.footerTitle}>{footerTitle}</p>
+        ) : null}
+        {footer}
+      </div>
+    ) : null}
   </aside>
 );
 

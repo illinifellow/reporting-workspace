@@ -2,13 +2,13 @@
 // problem and its explanation in the secondary tone, the "click to open" line quiet at the foot.
 .explainer {
   .title {
-    color: var(--secondaryTextColor);
+    color: var(--mutedTextColor);
     line-height: var(--leadSnug);
   }
 
   .body {
     margin: 0;
-    color: var(--secondaryTextColor);
+    color: var(--mutedTextColor);
 
     /* Fades in when it appears. */
     transition: opacity var(--motionEnter) var(--easeStandard);
@@ -18,8 +18,11 @@
     }
   }
 
+  /* The change itself: the brightest line of the note, the reason and the explanation quieter under it. */
   .proposal {
     margin: 0;
+    color: var(--textColor);
+    font-weight: 500;
     line-height: var(--leadSnug);
   }
 

@@ -82,9 +82,10 @@ describe("pane focus and states", () => {
     });
     const { store } = renderWithStore(<Rail />);
     const closed = store.getState().workstation.data.closed;
-    const microphone = screen.getByRole("button", {
-      name: "Listen for a command",
-    });
+    // Two rail items read "Voice": the pane and the microphone, which alone carries a pressed state.
+    const microphone = screen
+      .getAllByRole("button", { name: "Voice" })
+      .find((button) => button.hasAttribute("aria-pressed"))!;
     fireEvent.pointerDown(microphone, { button: 0 });
     fireEvent.pointerUp(microphone);
     expect(store.getState().workstation.ui.listening).toBe(true);

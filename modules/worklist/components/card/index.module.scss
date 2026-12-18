@@ -1,27 +1,13 @@
-/* A case card: a raised card in the pane, one radius family, the open case lit. One line per fact:
-   the name, the exam, the value chips, the status. The name's button stretches over the card (its
-   `::after`), the accession stands above it.
-
-   The card is a grid of seven columns: three for the value chips in their own row, a filling
-   column, and three for the same chips at the end of the name's row. As the card widens the chips
-   move up one by one, the last first (container queries on the card's own width); once all three
-   are up their row is gone and the status row takes its place, so the card is one row shorter.
-   Every card in a list shares one width, so the list keeps one rhythm; every row has a fixed
-   height, so a card and its sketch are always the same height. */
-
-/* Card widths at which the value chips move up beside the name (container conditions cannot read
-   custom properties). */
-$chipsUpPriors: 34rem;
-$chipsUpDate: 40rem;
-$chipsUpAll: 46rem;
+/* A case card: a raised card in the pane, one radius family, the open case lit: the case's head
+   (the shared case head grid, which moves its chips up as the card widens; the card is its size
+   container), then the status row. The name's button stretches over the card (its `::after`), the
+   accession stands above it. Every card in a list shares one width, so the list keeps one rhythm;
+   every row has a fixed height, so a card and its sketch are always the same height. */
 
 .card {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, auto) minmax(0, 1fr) repeat(3, auto);
-  grid-auto-rows: auto;
-  align-items: center;
-  column-gap: var(--chipGap);
+  grid-template-columns: minmax(0, 1fr);
   row-gap: var(--s2);
   width: 100%;
   min-width: 0;
@@ -40,7 +26,7 @@ $chipsUpAll: 46rem;
     background: var(--caseHoverColor);
   }
 
-  &:has(.name:focus-visible) {
+  &:has(.open:focus-visible) {
     box-shadow: var(--focusRingInset);
   }
 
@@ -62,7 +48,7 @@ $chipsUpAll: 46rem;
     box-shadow: none;
   }
 
-  &._open:has(.name:focus-visible) {
+  &._open:has(.open:focus-visible) {
     box-shadow: var(--focusRingInsetOpenBottom);
   }
 
@@ -74,23 +60,11 @@ $chipsUpAll: 46rem;
     }
   }
 
-  .top {
-    grid-row: 1;
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: baseline;
-    gap: var(--s2);
-    min-width: 0;
-    height: var(--caseCardLine);
-    line-height: var(--caseCardLine);
-  }
-
-  .name {
-    min-width: 0;
+  /* The name, as the button that opens the case: its `::after` stretches over the card. */
+  .open {
     padding: 0;
     border: none;
     background: none;
-    color: var(--textColor);
     font: inherit;
     font-weight: 600;
     text-align: left;
@@ -108,71 +82,8 @@ $chipsUpAll: 46rem;
     }
   }
 
-  /* Age and sex right after the name, quieter: who the patient is, in one line. */
-  .demo {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: var(--s1);
-    color: var(--mutedTextColor);
-    font-size: var(--textMeta);
-  }
-
-  .exam {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    display: block;
-    height: var(--caseCardLine);
-    color: var(--secondaryTextColor);
-    font-size: var(--textMeta);
-    line-height: var(--caseCardLine);
-  }
-
-  /* Accession, study date, priors: quiet value chips, in the order a case is named by. The
-     accession copies itself, above the name's stretched button. In their own row they stand whole:
-     a chip that does not fit wraps onto a clipped second line and is gone, the priors first, then
-     the date; only the accession, alone and still too wide, ends in an ellipsis. Once the card is
-     wide enough for chips to move up, each takes its own grid cell. */
-  .caseinfo {
-    grid-row: 3;
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s4) var(--chipGap);
-    min-width: 0;
-    height: var(--chipHeight);
-    overflow: clip;
-    overflow-clip-margin: var(--focusRingWidth);
-  }
-
-  .chipAccession,
-  .chipDate,
-  .chipPriors {
-    flex: none;
-    grid-row: 3;
-    min-width: 0;
-  }
-
-  .chipAccession {
-    position: relative;
-    z-index: 1;
-    flex-shrink: 1;
-    grid-column: 1;
-    --chipColor: var(--secondaryTextColor);
-  }
-
-  .chipDate {
-    grid-column: 2;
-  }
-
-  .chipPriors {
-    grid-column: 3;
-  }
-
   /* The status and how long the case has waited, then when it was last edited. */
   .bot {
-    grid-row: 4;
-    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     gap: var(--s2);
@@ -190,47 +101,6 @@ $chipsUpAll: 46rem;
   .time + .time::before {
     content: "·";
     margin-right: var(--s2);
-  }
-
-  @container (min-width: #{$chipsUpPriors}) {
-    .caseinfo {
-      display: contents;
-    }
-
-    .top {
-      grid-column: 1 / 7;
-    }
-
-    .chipPriors {
-      grid-row: 1;
-      grid-column: 7;
-    }
-  }
-
-  @container (min-width: #{$chipsUpDate}) {
-    .top {
-      grid-column: 1 / 6;
-    }
-
-    .chipDate {
-      grid-row: 1;
-      grid-column: 6;
-    }
-  }
-
-  @container (min-width: #{$chipsUpAll}) {
-    .top {
-      grid-column: 1 / 5;
-    }
-
-    .chipAccession {
-      grid-row: 1;
-      grid-column: 5;
-    }
-
-    .bot {
-      grid-row: 3;
-    }
   }
 
   @container (max-width: 12rem) {

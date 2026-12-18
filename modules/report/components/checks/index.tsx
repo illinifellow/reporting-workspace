@@ -188,6 +188,7 @@ export const ChecksPanel = ({ presence }: { presence?: SidePanelPresence }) => {
       title={strings.panels.checks}
       closeLabel={strings.panels.close}
       onClose={() => dispatch(reportActions.SET_PANEL(null))}
+      footerTitle={strings.panels.legendHeading}
       footer={
         kinds.length || markSamples.length ? (
           <div

@@ -1,0 +1,140 @@
+/* A case's head: a grid of seven columns, three for the value chips in their own row, a filling
+   column, and three for the same chips at the end of the name's row. As the nearest size container
+   (the host) widens the chips move up one by one, the last first; once all three are up their row
+   is gone, so the head is one row shorter. Every row has a fixed height, so a head and its sketch
+   are always the same height. */
+
+/* Container widths at which the value chips move up beside the name (container conditions cannot
+   read custom properties). */
+$chipsUpPriors: 34rem;
+$chipsUpDate: 40rem;
+$chipsUpAll: 46rem;
+
+.casehead {
+  /* One text line of the head; with the chip height it fixes every row of a head and of its
+     sketch, so a loaded head replaces its sketch without a jump. */
+  --caseHeadLine: calc(var(--u) * 9); /* 18 */
+
+  display: grid;
+  grid-template-columns: repeat(3, auto) minmax(0, 1fr) repeat(3, auto);
+  grid-auto-rows: auto;
+  align-items: center;
+  column-gap: var(--chipGap);
+  row-gap: var(--s2);
+  min-width: 0;
+
+  .top {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: var(--s2);
+    min-width: 0;
+    height: var(--caseHeadLine);
+    line-height: var(--caseHeadLine);
+  }
+
+  .name {
+    min-width: 0;
+    color: var(--textColor);
+    font-weight: 600;
+  }
+
+  /* Age and sex right after the name, quieter: who the patient is, in one line. */
+  .demo {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s1);
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .exam {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: block;
+    height: var(--caseHeadLine);
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    line-height: var(--caseHeadLine);
+  }
+
+  /* Accession, study date, priors: quiet value chips, in the order a case is named by. The
+     accession copies itself, above the name's stretched button. In their own row they stand whole:
+     a chip that does not fit wraps onto a clipped second line and is gone, the priors first, then
+     the date; only the accession, alone and still too wide, ends in an ellipsis. Once the card is
+     wide enough for chips to move up, each takes its own grid cell. */
+  .caseinfo {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s4) var(--chipGap);
+    min-width: 0;
+    height: var(--chipHeight);
+    overflow: clip;
+    overflow-clip-margin: var(--focusRingWidth);
+  }
+
+  .chipAccession,
+  .chipDate,
+  .chipPriors {
+    flex: none;
+    grid-row: 3;
+    min-width: 0;
+  }
+
+  .chipAccession {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 1;
+    grid-column: 1;
+    --chipColor: var(--secondaryTextColor);
+  }
+
+  .chipDate {
+    grid-column: 2;
+  }
+
+  .chipPriors {
+    grid-column: 3;
+  }
+
+  @container (min-width: #{$chipsUpPriors}) {
+    .caseinfo {
+      display: contents;
+    }
+
+    .top {
+      grid-column: 1 / 7;
+    }
+
+    .chipPriors {
+      grid-row: 1;
+      grid-column: 7;
+    }
+  }
+
+  @container (min-width: #{$chipsUpDate}) {
+    .top {
+      grid-column: 1 / 6;
+    }
+
+    .chipDate {
+      grid-row: 1;
+      grid-column: 6;
+    }
+  }
+
+  @container (min-width: #{$chipsUpAll}) {
+    .top {
+      grid-column: 1 / 5;
+    }
+
+    .chipAccession {
+      grid-row: 1;
+      grid-column: 5;
+    }
+  }
+}

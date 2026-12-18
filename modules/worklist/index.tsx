@@ -38,9 +38,8 @@ import { selectOpenCaseId } from "@/modules/case/selectors";
 import { commandMark, useInvoke } from "@/modules/command/useCommand";
 import { formatUiString, useStrings } from "@/modules/i18n";
 import { PatientSheet } from "@/modules/patient";
-import { logger } from "@/modules/logger";
-import { noticesActions } from "@/modules/notices/reducer";
 import { CaseCard, CaseCardSketch } from "@/modules/worklist/components/card";
+import { useAccessionCopyFailed } from "@/modules/worklist/components/casehead";
 import { StatusChip } from "@/modules/worklist/components/statusChip";
 import {
   WORKLIST_COLUMNS,
@@ -183,12 +182,7 @@ export const Worklist = () => {
   }, [cursorShown, dispatch]);
   // A press opens the case, or closes it when it is the open one.
   const open = (id: string) => dispatch(worklistActions.TOGGLE_CASE(id));
-  const copyFailed = (error: unknown) => {
-    logger.error("accession copy failed", {}, error);
-    dispatch(
-      noticesActions.SHOW({ kind: "error", message: strings.copyFailed }),
-    );
-  };
+  const copyFailed = useAccessionCopyFailed();
   const sortHeader = (key: SortKey) => () => (
     <button
       type={"button"}

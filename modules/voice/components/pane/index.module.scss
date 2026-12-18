@@ -9,11 +9,13 @@
   min-height: 0;
   padding: 0 var(--panePadding) var(--panePadding);
 
+  /* The size container of the case head, so its chips move up as the pane widens. */
   .header {
     display: flex;
     align-items: center;
     gap: var(--s2);
     min-width: 0;
+    container-type: inline-size;
   }
 
   .case {
@@ -27,12 +29,6 @@
     color: var(--textColor);
     font-size: var(--textBody);
     font-weight: 600;
-  }
-
-  .study {
-    margin: 0;
-    color: var(--secondaryTextColor);
-    font-size: var(--textMeta);
   }
 
   /* The line at the log's top while earlier phrases are read. */

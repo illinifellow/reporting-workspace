@@ -1,7 +1,7 @@
 /**
  * The Voice pane: what the workspace heard, how it understood it and what it did.
  *
- * At the top the active session: the open case (its patient and study), or "General" with no case
+ * At the top the active session: the open case (its head, as on the worklist card), or "General" with no case
  * open; sessions switch with the case by themselves. Then the log (its latest phrases; scrolling to
  * its top reads the ones said before, under a small loading line), kept scrolled to its newest line; at the bottom the composer. The pane lies on the
  * base layer (the dock draws it flush); clickable are only the microphone, the
@@ -12,6 +12,10 @@ import { Presence } from "@/components/presence";
 import { useLayoutEffect, useRef } from "react";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { useStrings } from "@/modules/i18n";
+import {
+  CaseHead,
+  useAccessionCopyFailed,
+} from "@/modules/worklist/components/casehead";
 import { selectCaseById } from "@/modules/worklist/selectors";
 import { Composer } from "@/modules/voice/components/composer";
 import { HelpButton } from "@/modules/voice/components/helpbutton";
@@ -25,7 +29,6 @@ import {
   selectVoiceHasMore,
   selectVoiceOlderLoading,
   selectVoiceQuestion,
-  selectVoiceSession,
 } from "@/modules/voice/selectors";
 import { VOICE_CONFIG } from "@/modules/voice/config";
 import { resolveVoiceStrings } from "@/modules/voice/strings";
@@ -42,7 +45,6 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 export const VoicePane = () => {
   const dispatch = useAppDispatch();
   const strings = useStrings(resolveVoiceStrings);
-  const session = useAppSelector(selectVoiceSession);
   const home = useAppSelector(selectPlateHome);
   const question = useAppSelector(selectVoiceQuestion);
   const planning = usePlanningLine();
@@ -56,6 +58,7 @@ export const VoicePane = () => {
   const composer = useComposerProps();
   const hasMore = useAppSelector(selectVoiceHasMore);
   const olderLoading = useAppSelector(selectVoiceOlderLoading);
+  const copyFailed = useAccessionCopyFailed();
   const scroller = useRef<HTMLDivElement>(null);
   // While earlier phrases are read and put in front, the reader's distance from the log's bottom
   // is kept, so the lines in view stay where they are.
@@ -90,14 +93,13 @@ export const VoicePane = () => {
     <section className={styles.pane}>
       <header className={styles.header}>
         <div className={styles.case}>
-          <p className={`${styles.title} truncate`}>
-            {openCase
-              ? (session?.title ?? openCase.patientName)
-              : strings.session.general}
-          </p>
           {openCase ? (
-            <p className={`${styles.study} truncate`}>{openCase.description}</p>
-          ) : null}
+            <CaseHead item={openCase} onCopyFailed={copyFailed} />
+          ) : (
+            <p className={`${styles.title} truncate`}>
+              {strings.session.general}
+            </p>
+          )}
         </div>
       </header>
       <div ref={scroller} className={styles.scroller} onScroll={onScroll}>

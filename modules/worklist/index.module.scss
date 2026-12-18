@@ -4,10 +4,6 @@
  * row), the row under the keyboard cursor outlined, the open case lit.
  */
 .worklist {
-  /* One text line of a case card; with the chip height it fixes every row of a card and of its
-     placeholder, so a loaded card replaces its placeholder without a jump. */
-  --caseCardLine: calc(var(--u) * 9); /* 18 */
-
   display: flex;
   flex-direction: column;
   height: 100%;

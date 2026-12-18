@@ -3,11 +3,10 @@
  * at the control height. The icons are the shared icon buttons, the same as the toolbar's.
  */
 .footer {
-  /* Always casts over the whole body above it, the side panel and the strip included, above
-     everything in it. */
+  /* Casts over the whole body above it, the side panel and the strip included, above everything in
+     it, while more of the report text lies below (the text's scroll publishes `--paneScroll`). */
   composes: castsAbove from global;
-  --castFade: none;
-  --castRestOpacity: 1;
+  --castTimeline: --paneScroll;
   --castLayer: var(--layerPaneCast);
   display: flex;
   align-items: center;
