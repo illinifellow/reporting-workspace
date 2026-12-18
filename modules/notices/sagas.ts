@@ -1,6 +1,6 @@
 /**
  * @file The life of one notice: added, shown for a while (or until its key settles, or until hidden
- * when sticky), faded, removed.
+ * when sticky; `longestMs` at the latest), faded, removed.
  */
 import type { SagaIterator } from "redux-saga";
 import { delay, put, race, take } from "redux-saga/effects";

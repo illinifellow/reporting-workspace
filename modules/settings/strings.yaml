@@ -34,7 +34,7 @@ en:
       large: Large
     bionic: Bionic reading
     resetSection: Display settings
-    resetSectionDescription: Puts the text size, bionic reading and the report theme back to their defaults.
+    resetSectionDescription: Puts the text size and bionic reading back to their defaults.
     bionicDescription: Sets the start of each word in bold so the eye moves faster through the report.
   workflow:
     pinActiveCase: Pin the active case

@@ -41,9 +41,9 @@ export interface NoticePost {
   link?: NoticeLink;
   button?: NoticeAction;
   detail?: NoticeDetail;
-  /** Keeps the notice until this key is settled (`SETTLE`) instead of the usual time. */
+  /** Keeps the notice until this key is settled (`SETTLE`) instead of the usual time; it still closes by itself after `longestMs`. */
   key?: string;
-  /** Stays until hidden explicitly and is never pushed out by newer notices. */
+  /** Stays until hidden explicitly (it still closes by itself after `longestMs`) and is never pushed out by newer notices. */
   sticky?: boolean;
 }
 

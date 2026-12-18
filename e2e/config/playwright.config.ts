@@ -1,20 +1,22 @@
 /**
  * @file Playwright configuration of the end-to-end suite (`yarn e2e`).
  *
- * Purpose: prove that a radiologist's ordinary day works end to end, and that a failure anywhere
- * else never blocks the core chain: opening a task (`case.spec`), reading the case (`viewer.spec`),
- * editing and preparing the report (`report.spec`, `history.spec`, `assist.spec`) and signing it
- * (`sign.spec`). Resilience specs impose one degraded condition each (no network in `offline.spec`,
- * no planner in `voicecontrol.spec`, a stand-in instead of the language model everywhere) and
- * require the chain to complete anyway. The tools, voice and exclusive specs cover what sits around
- * the chain. Not covered: the server's own logic beyond what the screen shows, the clinic's side of
- * a delivered report, real speech and real model output, browsers other than Chrome.
+ * Purpose: prove the radiologist's core chain end to end, and that a break anywhere else never
+ * blocks it: open a task (`case.spec`: worklist to case), read the case (`viewer.spec`: patient,
+ * priors, images), edit and prepare the report (`report.spec`, `history.spec`, `assist.spec`:
+ * typing, versions, the AI helpers, `keyimage.spec`: key images) and sign it (`sign.spec`).
+ * `offline.spec` and `resilience.spec` are the resilience checks: they take the network, the AI
+ * helpers or the viewer's images away and require the chain to complete anyway, and the language
+ * model is replaced by deterministic stand-ins everywhere. Nothing else is tested here: voice is
+ * covered by its own unit tests and the phrase corpus, and statistics, the palette, settings, the
+ * dock layout, sign-in refusals and the demo reset are outside this suite. Not covered: the server's
+ * own logic beyond what the screen shows, the clinic's side of a delivered report, real model
+ * output, browsers other than Chrome.
  *
  * Data rules: the workspace under test may share its database and file storage with a live
  * server, so every write is real. Tests work only in the cases `e2e.yaml` assigns them
  * (`cases`); every request naming a case under `protectedCases` is aborted by the fixtures;
- * the demo reset, which rewrites every case and every user's settings, runs only with
- * `E2E_RESET=1`.
+ * a test never resets the demo data.
  *
  * Workers: the ordered runs use one worker (`--workers=1`). Tests of one user share the server's
  * settings, presence and the next-unread order, and a slow machine turns parallel waits into
@@ -22,14 +24,11 @@
  *
  * Sign-in: the server allows a limited number of sign-ins per address and period. The global setup
  * signs each role in once, from an address of its own, and stores the session as a storage state;
- * every test starts from it (as `defaultRole`), and only `signin.spec` signs in for real.
+ * every test starts from it (as `defaultRole`).
  *
  * Drives the running workspace (`e2e.yaml` → `baseUrl`, or `E2E_BASE_URL`) in headless Chrome.
- * The global setup waits for the sign-in page and signs every role in once (the demo reset only
- * with `E2E_RESET=1`). Three projects: `parallel` holds the tests that own their case and
- * may run side by side; `voice` runs the voice specs one at a time beside them; `exclusive` holds
- * the tests that change what every test shares (the user's settings, the layout, the demo data) and
- * runs after both, one test at a time. Results of a run land in
+ * The global setup waits for the sign-in page and signs every role in once. One project, `parallel`,
+ * holds the tests; each owns its case, so they may run side by side. Results of a run land in
  * `e2e-results/<run stamp>/`: the HTML report, a trace and screenshot of every failure, and
  * `summary.md` with every test's result, steps, console errors and failed requests.
  */
@@ -45,12 +44,8 @@ import {
 
 const { timeouts } = E2E_CONFIG;
 
-/** The specs that show the voice pane and speak into it. */
-const VOICE_SPECS = /voice(control)?\.spec\.ts$/;
-
 /**
- * The Playwright run: browser settings and base address, then three projects: the parallel specs,
- * the voice specs one at a time, and the exclusive specs alone after both.
+ * The Playwright run: browser settings and base address, then the one project of parallel specs.
  */
 export default defineConfig({
   testDir: path.join(__dirname, "..", "specs"),
@@ -80,31 +75,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     launchOptions: { args: E2E_CONFIG.chromeArgs },
-    permissions: ["microphone", "clipboard-read", "clipboard-write"],
+    permissions: ["clipboard-read", "clipboard-write"],
     locale: "en-US",
   },
-  projects: [
-    {
-      name: "parallel",
-      testIgnore: [/exclusive/, VOICE_SPECS],
-      teardown: "exclusive",
-    },
-    // The voice pane is one for every browser of the user and its rail button toggles it, so two
-    // voice tests side by side close each other's pane: they run one at a time, beside the rest.
-    {
-      name: "voice",
-      testMatch: VOICE_SPECS,
-      workers: 1,
-      fullyParallel: false,
-      teardown: "exclusive",
-    },
-    // Runs after the parallel project whatever its result (a teardown project has no
-    // dependencies to fail), alone and in file order.
-    {
-      name: "exclusive",
-      testMatch: /exclusive\.spec\.ts$/,
-      workers: 1,
-      fullyParallel: false,
-    },
-  ],
+  projects: [{ name: "parallel" }],
 });

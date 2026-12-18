@@ -111,9 +111,6 @@ export const RUN_DIR = (() => {
 export const storageStatePath = (role: E2eRole): string =>
   path.join(RUN_DIR, "auth", `${role}.json`);
 
-/** Every case's status when the run started, by patient name, written by the global setup. */
-export const seedStatusPath = (): string => path.join(RUN_DIR, "seed.json");
-
 /**
  * Parallel browsers for this machine: bounded by `maxWorkers`, by the cores and by the load above
  * the core count, never below one. `E2E_WORKERS` overrides it.

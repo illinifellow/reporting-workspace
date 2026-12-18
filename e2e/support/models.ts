@@ -8,8 +8,6 @@
  *   puts `CONCLUSION_TEXT` under the Conclusion heading (replacing what was there, or adding the
  *   section at the end) and saves that through the ordinary version route, then answers in the
  *   conclusion route's shape.
- * - `POST /api/voice/plan` answers what the test scripted with `ModelStandIns.planNext` (in order,
- *   one answer per call), else an empty plan (nothing understood).
  */
 import { randomUUID } from "node:crypto";
 import type { BrowserContext, Route } from "@playwright/test";
@@ -35,31 +33,6 @@ interface DocNode {
   text?: string;
   attrs?: Record<string, unknown>;
   content?: DocNode[];
-}
-
-/** A planned voice step as `/api/voice/plan` answers it. */
-export interface PlannedStep {
-  commandId: string;
-  args: Record<string, unknown>;
-}
-
-/** One answer of the voice planner. */
-export interface PlanAnswer {
-  steps: PlannedStep[];
-  question?: {
-    text: string;
-    choices: { label: string; steps: PlannedStep[] }[];
-  };
-}
-
-/** The stand-ins of one context: what the next plan calls answer. */
-export interface ModelStandIns {
-  /**
-   * Queues the planner's next answer.
-   *
-   * @param answer - Steps, and a question with choices when the request is ambiguous.
-   */
-  planNext: (answer: PlanAnswer) => void;
 }
 
 const textOf = (node: DocNode): string =>
@@ -130,12 +103,10 @@ const uniqueSentence = (document: DocNode): string | null => {
  * Installs the stand-ins on a context.
  *
  * @param context - The browser context.
- * @returns The handle for scripting the planner.
  */
 export const installModelStandIns = async (
   context: BrowserContext,
-): Promise<ModelStandIns> => {
-  const plans: PlanAnswer[] = [];
+): Promise<void> => {
   const request = context.request;
   const versionDocument = async (
     caseId: string,
@@ -214,17 +185,4 @@ export const installModelStandIns = async (
       },
     });
   });
-  await context.route("**/api/voice/plan", async (route) => {
-    const answer = plans.shift() ?? { steps: [] };
-    await route.fulfill({
-      status: 200,
-      json: {
-        steps: answer.steps,
-        question: answer.question ?? null,
-        provider: "fake",
-        model: "e2e",
-      },
-    });
-  });
-  return { planNext: (answer) => plans.push(answer) };
 };

@@ -11,14 +11,13 @@ import { E2E_CONFIG } from "@/e2e/config";
 import type { CaseRow, WorkspaceApi } from "@/e2e/support/api";
 
 /** A dock pane of the workstation. */
-export type PaneId = "worklist" | "viewer" | "report" | "voice";
+export type PaneId = "worklist" | "viewer" | "report";
 
 /** Title of each pane as its header shows it. */
 const PANE_TITLES: Record<PaneId, string> = {
   worklist: "Worklist",
   viewer: "Viewer",
   report: "Report",
-  voice: "Voice",
 };
 
 /** Narrower than this, a pane is folded to a strip, px. */
@@ -220,19 +219,6 @@ export class Workspace {
     await expect(this.statusBar).toContainText(/Report saved/, {
       timeout: E2E_CONFIG.timeouts.navigation,
     });
-  }
-
-  /**
-   * Shows the Voice pane and presses Start listening; again when the user's synced layout, still
-   * settling from another browser's last write, closes the pane on the way.
-   */
-  async startListening(): Promise<void> {
-    await expect(async () => {
-      await this.showPane("voice");
-      await this.paneBody("voice")
-        .getByRole("button", { name: "Start listening" })
-        .click({ timeout: SETTLE_TIMEOUT });
-    }).toPass({ timeout: E2E_CONFIG.timeouts.expect });
   }
 
   /**

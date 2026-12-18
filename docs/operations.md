@@ -160,15 +160,17 @@ The server suites (`server/test/`) call the real route handlers through `server/
 ```bash
 export RW_PASSWORD_RADIOLOGIST=… RW_PASSWORD_ADMIN=… RW_PASSWORD_TESTER=…
 yarn e2e                                  # the whole suite
-yarn e2e e2e/specs/viewer.spec.ts --no-deps   # one spec, without the exclusive tests after it
+yarn e2e e2e/specs/viewer.spec.ts         # one spec
 E2E_BASE_URL=https://r.illinifellow.com yarn e2e   # against a deployed stand
 ```
 
-Before the first test the global setup waits until the sign-in page answers, signs every role in once (each from its own client address, so the server's per-address sign-in limit never slows a test), writes down every case's status, and with `E2E_RESET=1` first resets the demo data with settings (the demo-reset test runs only then). The reset is off by default because it rewrites every case and every user's settings on the server; the cases listed under `protectedCases` in `e2e.yaml` are never opened by a test browser, every request naming one is aborted. A reset is limited to five an hour per user on the server, so a full run spends one at the start and one in the demo-reset test.
+The suite covers only the radiologist's core chain: open a task (`case.spec`), read the case (`viewer.spec`), edit and prepare the report (`report.spec`, `history.spec`, `assist.spec`, `keyimage.spec`), sign it (`sign.spec`), and complete it with the network, the AI helpers or the viewer's images away (`offline.spec`, `resilience.spec`). Voice has its own unit tests and the phrase corpus; statistics, the command palette, settings, the dock layout, sign-in refusals and the demo reset are not tested end to end.
 
-What is configurable lives in `e2e/config/e2e.yaml`: the address, timeouts, the window size, the worker count (at most two, fewer when the machine is busy; `E2E_WORKERS` fixes it), the case each test owns, the Chrome flags of the fake microphone, and the console messages a page may show. The tests run in two Playwright projects: `parallel` holds the tests that each own a case and run side by side; `exclusive` (`e2e/specs/exclusive.spec.ts`, which runs the modules under `e2e/specs/exclusive/` in order: worklist view, settings, dock, demo reset) changes what every browser of the user shares, so it runs as the parallel project's teardown, after every parallel test whatever their result, one test at a time, the demo reset last.
+Before the first test the global setup waits until the sign-in page answers and signs every role in once (each from its own client address, so the server's per-address sign-in limit never slows a test). No test resets the demo data; the cases listed under `protectedCases` in `e2e.yaml` are never opened by a test browser, every request naming one is aborted.
 
-Every test fails on an unexpected console error, page error or failed request. The routes backed by a language model (conclusion, review, the voice planner) are answered by deterministic stand-ins in the browser (`e2e/support/models.ts`), so a run neither depends on the model's wording nor spends its quota; the conclusion stand-in still saves the new version through the server. Voice runs on a scripted recogniser that stands in for the browser's speech recognition (`e2e/support/speech.ts`).
+What is configurable lives in `e2e/config/e2e.yaml`: the address, timeouts, the window size, the worker count (at most two, fewer when the machine is busy; `E2E_WORKERS` fixes it), the case each test owns, extra Chrome flags, and the console messages a page may show. All tests run in one Playwright project; each owns its case, so they run side by side.
+
+Every test fails on an unexpected console error, page error or failed request. The routes backed by a language model (conclusion, review) are answered by deterministic stand-ins in the browser (`e2e/support/models.ts`), so a run neither depends on the model's wording nor spends its quota; the conclusion stand-in still saves the new version through the server.
 
 Each run writes into `e2e-results/<run stamp>/` (ignored by git): `summary.md` with every test's result, steps and durations, console and page errors and failed requests; the HTML report in `report/`; and a trace and screenshot of every failure in `artifacts/` (`npx playwright show-trace <trace.zip>`).
 

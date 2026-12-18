@@ -38,7 +38,7 @@ roles:
   radiologist: RW_PASSWORD_RADIOLOGIST
   admin: RW_PASSWORD_ADMIN
   tester: RW_PASSWORD_TESTER
-# The role most tests read as; it may reset the demo data.
+# The role most tests read as; it reads and writes the cases it owns.
 defaultRole: tester
 
 # The client address every sign-in is attributed to (the server limits sign-ins per address). Each
@@ -46,29 +46,26 @@ defaultRole: tester
 # slow another one's sign-in.
 clientAddressPrefix: "198.18."
 
-# Chrome flags: a fake microphone that the workspace may use without asking.
-chromeArgs:
-  - --use-fake-ui-for-media-stream
-  - --use-fake-device-for-media-stream
+# Extra Chrome flags.
+chromeArgs: []
 # Browser channel: the installed Google Chrome.
 channel: chrome
 
 # Cases each test owns, by patient name, so tests that change a case never meet in one case.
-# Names come from the demo seed that every demo reset restores.
+# Names come from the demo seed.
 cases:
   viewer: Cate Blanchett
-  keyImage: Hugh Jackman
   report: Tom Cruise
   history: Julia Roberts
   conflict: Keanu Reeves
   tabLock: Harrison Ford
   sign: Arnold Schwarzenegger
-  autoNextFirst: Meryl Streep
   validation: Natalie Portman
   assist: Natalie Portman
-  pdf: Cate Blanchett
   offline: Emma Stone
-  voice: Scarlett Johansson
+  keyImage: Hugh Jackman
+  aiDown: Scarlett Johansson
+  imagesDown: Meryl Streep
   worklist: Cate Blanchett
 
 # Cases no test may open or write, by id: people work in them on this server. Every request a

@@ -27,7 +27,7 @@ import {
   storageStatePath,
 } from "@/e2e/config";
 import { WorkspaceApi } from "@/e2e/support/api";
-import { installModelStandIns, type ModelStandIns } from "@/e2e/support/models";
+import { installModelStandIns } from "@/e2e/support/models";
 import { Workspace } from "@/e2e/support/workspace";
 
 /** A pattern a message or URL is matched against: a substring or a regular expression. */
@@ -63,8 +63,8 @@ interface Fixtures {
   /** Patterns this test may produce on top of the configured ones. */
   allowErrors: AllowedPattern[];
   guard: Guard;
-  /** The language-model stand-ins of the test's own context. */
-  models: ModelStandIns;
+  /** Installs the language-model stand-ins on the test's own context. */
+  models: void;
   api: WorkspaceApi;
   workspace: Workspace;
   /**
@@ -220,7 +220,8 @@ export const test = base.extend<Fixtures>({
   ],
   models: [
     async ({ context }, use) => {
-      await use(await installModelStandIns(context));
+      await installModelStandIns(context);
+      await use();
     },
     { auto: true },
   ],
@@ -238,7 +239,7 @@ export const test = base.extend<Fixtures>({
         ignoreHTTPSErrors: true,
         viewport: E2E_CONFIG.viewport,
         storageState: storageStatePath(role),
-        permissions: ["microphone", "clipboard-read", "clipboard-write"],
+        permissions: ["clipboard-read", "clipboard-write"],
         locale: "en-US",
       });
       opened.push(context);

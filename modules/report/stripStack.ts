@@ -81,8 +81,9 @@ export interface StripStackInput {
  *   refused text is settled for the reader); the lock row offers "Edit here
  *   instead" when a case is open; the version row offers Restore (not for a signed or reopened
  *   version, a record only) and Back to the latest and opens History; the check row opens Checks
- *   and, while it counts open checks, offers Fix all, Dismiss all and Review (opens Checks, as a
- *   click on the text does).
+ *   and, while it counts open checks, offers Dismiss all and Review (opens Checks, as a click on
+ *   the text does), and Fix all only while a check has one clear edit; with one open check the
+ *   actions read Fix and Dismiss.
  */
 export const stripStackOf = (
   input: StripStackInput,

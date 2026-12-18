@@ -6,9 +6,9 @@
  * a click focuses it (shows a closed pane, expands a collapsed one, raises a popped one's
  * window). Expanded, each row carries its state in words and its actions (collapse or expand,
  * close or show, own window or return); collapsed, the same actions open from the icon's
- * context menu. Below — Search (the command palette), Stats, the microphone (the voice pane), Sync
- * (the sync centre, with a badge only when something waits), Settings and the reader's avatar
- * (the avatar menu of `modules/user/menu/config.yaml`). Every action goes through its command. A slim handle on the right edge,
+ * context menu. Below — Search (the command palette), Stats, Voice (the microphone and the voice pane), Sync
+ * (the sync centre, with a badge only when something waits), Settings, the theme switch at the
+ * bottom of the rail, and the reader's avatar (the avatar menu of `modules/user/menu/config.yaml`). Every action goes through its command. A slim handle on the right edge,
  * shown while the pointer is over the side bar, toggles it on a click and, dragged, follows the
  * pointer between the two widths and snaps to the nearer one on release.
  */

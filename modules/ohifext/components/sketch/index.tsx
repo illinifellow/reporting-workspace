@@ -2,8 +2,8 @@
  * The viewer pane's loading sketch: the shape of the embedded OHIF viewer, drawn over the pane from
  * the moment it opens until the viewer's first hanging is on screen, then faded out.
  *
- * Element for element it follows the viewer as it lands at the pane's width: the toolbar ("Add key
- * image", the view toggles while a prior can be compared, the configured tools, and the fold mark
+ * Element for element it follows the viewer as it lands at the pane's width: the toolbar (the view
+ * toggles while a prior can be compared, the configured tools, and the fold mark
  * taking what the row has no width for), the series panel (its header row and one block per study,
  * each a header and the series grid at the panel's width; absent while a narrow viewer keeps it
  * closed), the image area divided into the grid the viewer will hang, and the collapsed right
@@ -21,7 +21,7 @@ import styles from "@/modules/ohifext/components/sketch/index.module.scss";
  */
 export const SERIES_SKETCH_COUNT = 4;
 
-/** The view toggles the toolbar adds after "Add key image" while a prior can be compared. */
+/** The view toggles the toolbar leads with while a prior can be compared. */
 export const VIEW_TOGGLE_COUNT = Object.keys(OHIFEXT_CONFIG.viewTools).length;
 
 /** Inputs of {@link sketchShapeOf}. */
@@ -81,7 +81,7 @@ export interface ViewerSketchProps extends ViewerSketchInput {
   revealed: boolean;
   /** Whether the viewer's series panel is closed (a narrow viewer): nothing is drawn for it. */
   panelClosed?: boolean;
-  /** Whether a prior can be compared: the view toggles stand after "Add key image". */
+  /** Whether a prior can be compared: the toolbar leads with the view toggles. */
   comparable?: boolean;
   /** Extra class from the host, for its layout. */
   className?: string;
