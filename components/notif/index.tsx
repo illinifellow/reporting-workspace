@@ -18,7 +18,7 @@
  */
 import { useRef } from "react";
 import classnames from "classnames";
-import { LuCopy, LuExternalLink } from "react-icons/lu";
+import { LuCopy, LuExternalLink, LuX } from "react-icons/lu";
 import Button, { COMPACT } from "@/components/button";
 import FloatingScrollbar from "@/components/scrollbar";
 import styles from "@/components/notif/index.module.scss";
@@ -102,6 +102,17 @@ interface NotifProps {
   /** Called with the toast's `id` when its `command` button is pressed. */
   onCommand?: (id: string) => void;
   /**
+   * Called with the toast's `id` when its close button is pressed. Absent: no toast carries a
+   * close button.
+   */
+  onClose?: (id: string) => void;
+  /** Label and hover hint of the close button; required for it to be drawn with `onClose`. */
+  closeLabel?: string;
+  /** Called with the toast's `id` when the pointer enters it (the consumer pauses its countdown). */
+  onPointerIn?: (id: string) => void;
+  /** Called with the toast's `id` when the pointer leaves it (the consumer resumes its countdown). */
+  onPointerOut?: (id: string) => void;
+  /**
    * When `true` the whole stack is suppressed and nothing is rendered — not even
    * the live region. The consumer owns the suppression rule (routes, request state,
    * a focused modal…). Defaults to `false`.
@@ -167,13 +178,22 @@ const NotifDetail = ({ detail }: { detail: NotifEntryDetail }) => {
  *
  * Performs no filtering, ordering, de-duplication or auto-dismissal: what it is
  * given is what it draws, in the order given. Dismissal timing and removal are the
- * consumer's responsibility.
+ * consumer's responsibility; the stack only reports presses of the close button and the
+ * pointer entering and leaving a toast.
  *
  * @param props - See {@link NotifProps}.
  * @returns The polite live region containing one element per notification, or
  *   `null` when `hidden` is `true`.
  */
-const Notif = ({ notifications, hidden = false, onCommand }: NotifProps) => {
+const Notif = ({
+  notifications,
+  hidden = false,
+  onCommand,
+  onClose,
+  closeLabel,
+  onPointerIn,
+  onPointerOut,
+}: NotifProps) => {
   if (hidden) return null;
   return (
     <div aria-live={"polite"} aria-atomic={false} className={styles.notif}>
@@ -184,6 +204,8 @@ const Notif = ({ notifications, hidden = false, onCommand }: NotifProps) => {
             [styles._active]: notification.isVisible,
             [styles[`_${notification.type}`]]: notification.type,
           })}
+          onPointerEnter={() => onPointerIn?.(notification.id)}
+          onPointerLeave={() => onPointerOut?.(notification.id)}
         >
           <span className={styles.message}>{notification.message}</span>
           {notification.link ? (
@@ -206,6 +228,17 @@ const Notif = ({ notifications, hidden = false, onCommand }: NotifProps) => {
             >
               {notification.command.label}
             </Button>
+          ) : null}
+          {onClose && closeLabel ? (
+            <Button
+              variant={"icon"}
+              size={COMPACT}
+              Icon={LuX}
+              className={styles.close}
+              aria-label={closeLabel}
+              data-hint={closeLabel}
+              onClick={() => onClose(notification.id)}
+            />
           ) : null}
           {notification.detail ? (
             <NotifDetail detail={notification.detail} />

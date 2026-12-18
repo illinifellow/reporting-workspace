@@ -1,8 +1,8 @@
 /**
  * The status bar at the bottom of the workstation.
  *
- * On the LEFT, after the host's `leading` segment at the edge (the voice state), ONE status line
- * holding the freshest thing: while anything runs, the activity started or updated last, with a
+ * On the LEFT, ONE status slot: the host's `leading` segment (the voice state) while the host gives
+ * one, which then stands alone; otherwise the status line holding the freshest thing: while anything runs, the activity started or updated last, with a
  * spinner; else what just happened (the last activity's outcome, or the latest message of the
  * focused pane or open screen, else of any source, with a tone dot that is never its only meaning),
  * for a moment while a case is open; else changes waiting offline; else the report's saving state.
@@ -134,7 +134,10 @@ const Slot = ({
 export interface StatusBarProps {
   /** Extra segments at the right end (e.g. the worklist counts). */
   trailing?: ReactNode;
-  /** A segment at the left edge, before the free space (e.g. the voice state). */
+  /**
+   * A segment at the left edge (e.g. the voice state). While given (not `null`), it takes the one
+   * status slot and the status line is not drawn, so two statuses never stand side by side.
+   */
   leading?: ReactNode;
   /** A layer drawn behind the whole bar (e.g. the listening glow). */
   backdrop?: ReactNode;
@@ -232,7 +235,7 @@ export const StatusBar = ({ trailing, leading, backdrop }: StatusBarProps) => {
       <span className={styles.left}>
         <Slot className={styles.leading}>{leading}</Slot>
         <Slot className={styles.status} slot={"context"}>
-          {line}
+          {leading ? null : line}
         </Slot>
       </span>
     </footer>

@@ -93,6 +93,42 @@ describe("runNotice", () => {
     await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.fadeMs);
     expect(notices()).toEqual([]);
   });
+
+  /** The countdown stands still under the pointer; fails when a hovered notice leaves while read. */
+  it("pauses the countdown while the notice is hovered", async () => {
+    const { notices, send } = startNotice({ kind: "info", message: "Saved" });
+    const id = notices()[0].id;
+    await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.shownMs - 100);
+    send(noticesActions.PAUSE({ id }));
+    await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.longestMs);
+    expect(notices()[0].shown).toBe(true);
+    send(noticesActions.RESUME({ id }));
+    await jest.advanceTimersByTimeAsync(99);
+    expect(notices()[0].shown).toBe(true);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(notices()[0].shown).toBe(false);
+  });
+
+  /** A notice with a button counts twice as long; fails when its button vanishes at the plain time. */
+  it("shows a notice with a button twice as long", async () => {
+    const { notices } = startNotice({
+      kind: "info",
+      message: "Removed",
+      button: { label: "Undo", action: { type: "undo" } },
+    });
+    await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.shownMs * 2 - 1);
+    expect(notices()[0].shown).toBe(true);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(notices()[0].shown).toBe(false);
+  });
+
+  /** Closing a plain notice ends it at once; fails when a closed notice stays in the store. */
+  it("removes a closed plain notice after its fade", async () => {
+    const { notices, send } = startNotice({ kind: "info", message: "Saved" });
+    send(noticesActions.HIDE({ id: notices()[0].id }));
+    await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.fadeMs);
+    expect(notices()).toEqual([]);
+  });
 });
 
 describe("notices reducer", () => {

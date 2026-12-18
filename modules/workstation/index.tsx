@@ -21,6 +21,10 @@ import { useKeyboardLayer } from "@/modules/shortcuts/useKeyboardLayer";
 import { StatsScreen } from "@/modules/stats";
 import { StatusBar } from "@/modules/status/statusBar";
 import { VoiceFloating, VoiceGlow, VoiceStatus } from "@/modules/voice";
+import {
+  selectListeningSince,
+  selectVoiceListen,
+} from "@/modules/voice/selectors";
 import { Rail } from "@/modules/workstation/components/rail";
 import { WorkspaceDock } from "@/modules/workstation/components/workspaceDock";
 import type { PaneId } from "@/modules/workstation/panes";
@@ -101,6 +105,10 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
   const readerFailed = useAppSelector(selectReaderFailed);
   const strings = useStrings(resolveWorkstationStrings);
   const caseOpen = useAppSelector(selectOpenCaseId) !== null;
+  // The voice state takes the status slot exactly while it draws something: listening, with a start.
+  const voiceListen = useAppSelector(selectVoiceListen);
+  const listeningSince = useAppSelector(selectListeningSince);
+  const voiceListening = voiceListen === "listening" && listeningSince !== null;
   const dockRef = useRef<HTMLDivElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   useKeyboardLayer();
@@ -151,7 +159,7 @@ const Shell = ({ contents, statusSegments, titleFacts }: WorkstationProps) => {
       </main>
       <StatusBar
         trailing={statusSegments}
-        leading={<VoiceStatus />}
+        leading={voiceListening ? <VoiceStatus /> : null}
         backdrop={<VoiceGlow />}
       />
       <VoiceFloating />

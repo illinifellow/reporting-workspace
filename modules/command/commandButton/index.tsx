@@ -5,7 +5,9 @@
  */
 import Button from "@/components/button";
 import { useHoverHint } from "@/components/hoverHint";
+import { resolveCommandStrings } from "@/modules/command/strings";
 import { useCommand } from "@/modules/command/useCommand";
+import { useStrings } from "@/modules/i18n";
 
 /** Props of {@link CommandButton}. */
 export interface CommandButtonProps {
@@ -22,6 +24,11 @@ export interface CommandButtonProps {
   /** Toggled-on look. */
   active?: boolean;
   className?: string;
+  /**
+   * A reason key (`strings.reasons`) the caller knows the command cannot run for; it disables the
+   * button and its hint says why when the command itself is not blocked already. Absent: none.
+   */
+  blockedBy?: string;
 }
 
 /**
@@ -37,9 +44,15 @@ export const CommandButton = ({
   label,
   active,
   className,
+  blockedBy,
 }: CommandButtonProps) => {
   const view = useCommand(id, args);
-  const hintHandlers = useHoverHint(view.hint);
+  const strings = useStrings(resolveCommandStrings);
+  const callerBlock =
+    view.blocked === null && blockedBy ? strings.reasons[blockedBy] : null;
+  const hintHandlers = useHoverHint(
+    callerBlock ? `${view.title} — ${callerBlock}` : view.hint,
+  );
   return (
     <Button
       {...hintHandlers}
@@ -49,7 +62,7 @@ export const CommandButton = ({
       active={active}
       className={className}
       state={view.pending ? "loading" : null}
-      disabled={view.blocked !== null}
+      disabled={view.blocked !== null || callerBlock !== null}
       aria-label={view.title}
       data-command={id}
       onClick={() => view.invoke("pointer")}

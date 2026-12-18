@@ -102,6 +102,10 @@ export const noticesSlice = createSlice({
     },
     /** Ends the notice posted under `key`; handled by the saga. */
     SETTLE: (_state, _action: PayloadAction<{ key: string }>) => undefined,
+    /** Stops the countdown of one notice while the pointer is over it; handled by the saga. */
+    PAUSE: (_state, _action: PayloadAction<{ id: string }>) => undefined,
+    /** Lets the countdown of a paused notice run on; handled by the saga. */
+    RESUME: (_state, _action: PayloadAction<{ id: string }>) => undefined,
   },
 });
 

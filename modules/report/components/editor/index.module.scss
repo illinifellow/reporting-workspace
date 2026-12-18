@@ -1,6 +1,7 @@
 /*
  * The report editor: toolbar row, then the document across the pane's full width that scrolls. A
- * read-only report (on hold, signed) has no toolbar and its text is slightly dimmed.
+ * read-only report (on hold, signed) keeps the whole toolbar, its editing buttons disabled, and its
+ * text is slightly dimmed.
  */
 .editor {
   position: relative;
@@ -75,6 +76,12 @@
 
   p {
     margin: 0 0 var(--s2);
+  }
+
+  /* The last block ends on the scroller's inset, the same as the first starts under the toolbar:
+     the footer's cast falls on the text's foot, never on a blank band below it. */
+  > :last-child {
+    margin-bottom: 0;
   }
 
   /* Headings: bold, in the text colour with a slight brand violet in it. */

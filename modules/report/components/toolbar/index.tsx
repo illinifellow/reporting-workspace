@@ -16,11 +16,12 @@ import styles from "@/modules/report/components/toolbar/index.module.scss";
 import { isDiffShown } from "@/modules/report/editor/diff";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { resolveReportStrings } from "@/modules/report/strings";
+import { resolveCommandStrings } from "@/modules/command/strings";
 import { selectReportPanel } from "@/modules/report/selectors";
 import { useAppSelector } from "@/store/hooks";
 
-/** The toolbar of a read-only report: only the pinned groups (the History and Checks panels). */
-const READ_ONLY_TOOLBAR = REPORT_CONFIG.toolbar.filter(({ pinned }) => pinned);
+/** Why an editing button of a read-only report is off when its command itself is not blocked. */
+const READ_ONLY_REASON = "reportReadOnly";
 /** Every command id of the toolbar, in display order. */
 const TOOLBAR_COMMANDS = REPORT_CONFIG.toolbar.flatMap(
   ({ commands }) => commands,
@@ -48,7 +49,9 @@ const PANEL_COMMANDS: Readonly<Record<string, string>> = {
 
 /**
  * @param props.editor - The editor, or `null` while it starts.
- * @param props.formatting - Whether the formatting groups show (the report is editable).
+ * @param props.formatting - Whether the editing groups work (the report is editable). A read-only
+ *   report keeps every group in place, its editing buttons disabled with the reason in their hint;
+ *   the pinned groups (diff, checks, history, theme) stay on.
  * @returns The toolbar.
  */
 export const ReportToolbar = ({
@@ -81,7 +84,8 @@ export const ReportToolbar = ({
       Object.entries(PANEL_COMMANDS).map(([id, name]) => [id, panel === name]),
     ),
   };
-  const controls = (formatting ? REPORT_CONFIG.toolbar : READ_ONLY_TOOLBAR).map(
+  const commandStrings = useStrings(resolveCommandStrings);
+  const controls = REPORT_CONFIG.toolbar.map(
     ({ commands, foldRank, pinned }): BarControl => {
       const id = commands.join();
       const node = (
@@ -94,6 +98,7 @@ export const ReportToolbar = ({
               id={command}
               size={"small"}
               active={active[command]}
+              blockedBy={formatting || pinned ? undefined : READ_ONLY_REASON}
             />
           ))}
         </>
@@ -112,12 +117,16 @@ export const ReportToolbar = ({
                 hint,
                 invoke,
               } = viewOf(command);
+              const readOnly =
+                !formatting && blocked === null
+                  ? commandStrings.reasons[READ_ONLY_REASON]
+                  : null;
               return {
                 id: command,
                 label: title,
                 icon: Icon && <Icon aria-hidden={"true"} />,
-                disabled: blocked !== null,
-                hint,
+                disabled: blocked !== null || readOnly !== null,
+                hint: readOnly ? `${title} — ${readOnly}` : hint,
                 onSelect: () => invoke("pointer"),
               };
             }),

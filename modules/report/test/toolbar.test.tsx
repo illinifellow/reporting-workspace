@@ -1,6 +1,7 @@
 /**
  * The report toolbar built from `config.yaml` → `toolbar`: every configured command reaches the
- * bar in the editable report, and only the pinned groups in a read-only one. Breaks when the
+ * bar in the editable report and in a read-only one, where the editing buttons are disabled and
+ * the pinned ones stay on. Breaks when the
  * toolbar and its config disagree on a group's shape (the toolbar then throws while it folds).
  */
 import { ReportToolbar } from "@/modules/report/components/toolbar";
@@ -23,14 +24,21 @@ describe("ReportToolbar", () => {
     );
   });
 
-  it("keeps only the pinned groups of a read-only report", () => {
+  /** Controls are disabled, never hidden: fails when a read-only report drops or enables an editing button. */
+  it("keeps every group of a read-only report, its editing buttons disabled", () => {
     const { container } = renderWithStore(
       <ReportToolbar editor={null} formatting={false} />,
     );
     expect(drawnCommands(container)).toEqual(
-      REPORT_CONFIG.toolbar
-        .filter(({ pinned }) => pinned)
-        .flatMap(({ commands }) => commands),
+      REPORT_CONFIG.toolbar.flatMap(({ commands }) => commands),
+    );
+    const editing = REPORT_CONFIG.toolbar
+      .filter(({ pinned }) => !pinned)
+      .flatMap(({ commands }) => commands);
+    editing.forEach((command) =>
+      expect(
+        container.querySelector(`button[data-command="${command}"]`),
+      ).toBeDisabled(),
     );
   });
 });

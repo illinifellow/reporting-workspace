@@ -286,16 +286,19 @@ export function* failSaveSaga(caseId: string, error: unknown) {
       return;
     }
   }
+  // A key image the server does not know yet is still on its way up: the journal sends the save
+  // again once it has arrived, so this is an expected retry, not a failure.
+  if (error instanceof ApiRequestError && error.code === "UNKNOWN_KEY_IMAGE") {
+    logger.info("report save waits for a key image upload", { caseId });
+    return;
+  }
   const offline = error instanceof ApiRequestError && error.status === 0;
-  // A key image the server does not know yet is still on its way up: the save comes back.
-  const waitingForImage =
-    error instanceof ApiRequestError && error.code === "UNKNOWN_KEY_IMAGE";
   const status = error instanceof ApiRequestError ? error.status : 0;
   const reason = offline
     ? "network"
     : status >= 500 || status === 429
       ? "server"
-      : status >= 400 && !waitingForImage
+      : status >= 400
         ? "rejected"
         : "unknown";
   if (!offline) logger.error("report save failed", { caseId, status }, error);

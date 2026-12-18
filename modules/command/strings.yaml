@@ -301,6 +301,7 @@ en:
     noViewer: The viewer is still starting. Please wait a moment.
     reportLoading: The report is still loading.
     reportSigned: The report is signed, so it can't be changed.
+    reportReadOnly: This version of the report is read-only, so it can't be changed.
     captionNoImage: Select text in the paragraph right below a key image first.
     captionManyParagraphs: Select text within one paragraph.
     captionEmpty: Select the text that should become the caption.

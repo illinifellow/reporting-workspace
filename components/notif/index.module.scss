@@ -188,6 +188,13 @@
       }
     }
 
+    // The close button: a bare glyph at the end of the first row, whatever the toast carries.
+    .close {
+      flex: none;
+      margin-inline-start: auto;
+      color: inherit;
+    }
+
     // A toast's actions (its link, its in-app button, the detail's copy) are small buttons on a
     // plate of the toast's own text colour, so they read on every toast colour in both themes.
     .action {

@@ -300,6 +300,8 @@ export function* writeRetryingSaga(
 ) {
   const { item, error } = action.payload;
   if (item.kind !== REPORT_WRITE_KINDS.version || !item.caseId) return;
+  // A key image still on its way up: the version goes on its own once it has arrived.
+  if (error.code === "UNKNOWN_KEY_IMAGE") return;
   yield put(
     reportActions.POST_VERSION_FAILED({
       caseId: item.caseId,
