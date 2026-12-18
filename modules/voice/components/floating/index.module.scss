@@ -34,7 +34,7 @@
   /* Near-opaque over the viewer, so nothing under it shows through; the glow is the composer's
      own, swelling with the voice. */
   .composer {
-    max-height: calc(100vh - var(--statusBarHeight) - var(--s6) * 2);
+    max-height: calc(100dvh - var(--statusBarHeight) - var(--s6) * 2);
     overflow-y: auto;
     background: var(--floatingColor);
     backdrop-filter: var(--floatingBlur);

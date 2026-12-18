@@ -1001,7 +1001,7 @@
   .relative.flex.w-full.flex-row.flex-nowrap.items-stretch.overflow-hidden.bg-black[style*="100vh"],
 :where(.ohifViewer)
   .relative.flex.w-full.flex-row.flex-nowrap.items-stretch.overflow-hidden.bg-background[style*="100vh"] {
-  height: calc(100vh - var(--viewerHeadHeight)) !important;
+  height: calc(100dvh - var(--viewerHeadHeight)) !important;
 }
 :where(.ohifViewer) .bg-secondary-dark.z-20 button,
 :where(.ohifViewer) .bg-popover.z-20 button {
@@ -2950,7 +2950,7 @@
   box-shadow: var(--viewerDepthLg) !important;
   padding: var(--viewerSpacingXl) !important;
   gap: 17.5px !important;
-  max-height: calc(100vh - 28px) !important;
+  max-height: calc(100dvh - 28px) !important;
   overflow-y: auto !important;
   font-family: var(--viewerTypeFont) !important;
 }

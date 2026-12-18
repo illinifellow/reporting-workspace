@@ -2,7 +2,7 @@
    Page mode: the status drawn large and faint, the heading at display size,
    one sentence, the actions in a row and a small reference for support. Tokens only. */
 .error {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: var(--s4);

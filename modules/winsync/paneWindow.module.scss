@@ -1,6 +1,6 @@
 /* A pane window: the base layer with the bezel on every side and one pane tile on it. */
 .window {
-  height: 100vh;
+  height: 100dvh;
   padding: var(--bezel);
   background: var(--groundColor);
 
