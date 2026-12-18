@@ -71,6 +71,35 @@ describe("i18n", () => {
     ]);
   });
 
+  /** An exact form names its own value ("nothing to change" for 0), the rule picks the rest. */
+  it("picks an exact plural form before the rule", () => {
+    const template =
+      "Review done · {count, plural, =0 {nothing to change} one {# check} other {# checks}}";
+    expect(formatUiString(template, { count: 0 })).toBe(
+      "Review done · nothing to change",
+    );
+    expect(formatUiString(template, { count: 1 })).toBe(
+      "Review done · 1 check",
+    );
+    expect(formatUiString(template, { count: 3 })).toBe(
+      "Review done · 3 checks",
+    );
+  });
+
+  /** A plural block the reader cannot read would show on screen as written: the load stops. */
+  it("refuses a plural block it cannot read", () => {
+    expect(() =>
+      defineStrings(
+        {
+          en: { waiting: "{count, plural, one {# {kind}} other {# changes}}" },
+        },
+        "unreadable.yaml",
+      ),
+    ).toThrow(
+      /unreadable.yaml: en.waiting holds a plural block that cannot be read/,
+    );
+  });
+
   /** A locale's string missing a form its rules need stops the load, naming file and key. */
   it("refuses a plural string without the forms the locale needs", () => {
     expect(() =>

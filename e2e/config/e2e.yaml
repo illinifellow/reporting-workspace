@@ -71,6 +71,13 @@ cases:
   # taken by another test or protected, so it shares the viewer's case, which the viewer and
   # worklist tests only read; it signs and then reopens the case, and puts the compare setting back.
   journey: Cate Blanchett
+  # The features branch (`specs/features/`) runs apart from the core chain, so it reuses the core
+  # tests' cases: each feature takes the case of the core test nearest to it.
+  featureVoice: Tom Cruise
+  featureHistory: Julia Roberts
+  featureChecks: Natalie Portman
+  featureKeyImage: Hugh Jackman
+  featurePdf: Arnold Schwarzenegger
 
 # Cases no test may open or write, by id: people work in them on this server. Every request a
 # test browser makes to one of them is aborted, so a stray click or Auto Next never reaches them.

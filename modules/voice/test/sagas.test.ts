@@ -10,11 +10,14 @@
  * receives every phrase through the window family's channel), a phrase delivered twice runs
  * twice, "undo" with nothing to take back reads as not understood, or a phrase cancelled while it
  * is being planned is marked as not understood, or a phrase that opened a case whose log loads
- * slowly is missing from that case's log.
+ * slowly is missing from that case's log, or a phrase said on a page loaded with no case open
+ * starts a second General session instead of joining the one the server keeps (the server refuses
+ * it, and every phrase logged in it).
  */
 import { waitFor } from "@testing-library/react";
 import { listRows } from "@/modules/outbox";
 import { createStore } from "@/store/configureStore";
+import { userActions, type MeResponse } from "@/modules/user/reducer";
 import { voiceActions } from "@/modules/voice/reducer";
 import { winsyncActions } from "@/modules/winsync/reducer";
 import { workstationActions } from "@/modules/workstation/reducer";
@@ -301,5 +304,43 @@ describe("voice sagas", () => {
       commandId: "worklist.openCase",
       status: "done",
     });
+  });
+  it("joins the General session the server keeps on a page loaded with no case open", async () => {
+    const general = {
+      id: "01a287bc-a359-73af-9e83-a23b8a86d6ab",
+      caseId: null,
+      title: "General",
+      startedAt: "2026-12-18T06:00:16.444Z",
+      endedAt: "2026-12-18T06:00:30.000Z",
+    };
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (!url.includes("/api/voice/sessions")) throw new TypeError("offline");
+      const body = JSON.stringify(
+        url.includes(general.id)
+          ? { session: general, utterances: [], hasMore: false }
+          : { sessions: [general] },
+      );
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        text: async () => body,
+      } as unknown as Response;
+    }) as typeof fetch;
+    const store = createStore();
+    store.dispatch(
+      userActions.GET_ME_SUCCESS({
+        user: { id: "u1", displayName: "Reader" },
+        role: "radiologist",
+        capabilities: [],
+      } as unknown as MeResponse),
+    );
+    await waitFor(() =>
+      expect(store.getState().voice.data.session?.id).toBe(general.id),
+    );
+    store.dispatch(heard("undo that"));
+    await waitFor(() => expect(logOf(store)).toHaveLength(1));
+    expect(store.getState().voice.data.session?.id).toBe(general.id);
   });
 });

@@ -229,7 +229,7 @@ Read before changing a module: [docs/architecture.md](docs/architecture.md), [do
 - Everything else goes to the planner (`POST /api/voice/plan`), which acts like a person at the workstation: it gets the commands available now as tools, a small snapshot of the workspace (listed cases, open case and studies, screen, focused pane, mode, text before the caret), the live map of controls on screen (`modules/uimap/snapshot.ts`) and the map of every reachable place (`modules/uimap/appmap.ts`, built from the app's own declarative sources). It answers ordered steps or a question. When a control is not on screen it opens the place first and returns the rest; the next round carries the fresh screen. Steps and rounds are capped in config.
 - Steps are checked on the server against the offered tools and again on the client. Nothing beyond that snapshot leaves the browser.
 - Sessions follow the case: one voice session per case, reused on every open, and one general session without a case. Utterances and steps are logged through the outbox and shown in the Voice pane with their status; a floating transcript glides into the pane and back.
-- Voice is tested by its phrase corpus (`modules/voice/test/eval/corpus.yaml`, evaluated by `eval.test.ts`) and unit tests for grammar, dictation and sagas, never by end-to-end runs. Every misunderstood phrase found becomes a corpus entry.
+- Voice is tested by its phrase corpus (`modules/voice/test/eval/corpus.yaml`, evaluated by `eval.test.ts`), unit tests for grammar, dictation and sagas, and the end-to-end features branch (`e2e/specs/features/voice.spec.ts`: the microphone fed a recorded clip, a recogniser stand-in for the words, only phrases known without the planner). Every misunderstood phrase found becomes a corpus entry.
 
 ## 6. Code style
 
@@ -278,7 +278,7 @@ Read before changing a module: [docs/architecture.md](docs/architecture.md), [do
 - Client suites run on jsdom with `test/renderWithStore.tsx`: dock layout algebra, merge, laterality, validator, outbox drain and journal, state sync, keymap, command layer, caption builder, history, components.
 - The language model is the `fake` provider in jest and deterministic stand-ins (`e2e/support/models.ts`) in end-to-end runs. The review has its own evaluation corpus (`server/test/reviewEval/corpus.yaml`).
 - Every bug fixed gets a regression test that fails before the fix. A test broken by an intended change is rewritten in the same commit; a test that caught an unintended regression is a bug signal, never a reason to edit the test.
-- End-to-end (`e2e/specs`, Playwright, headless Chrome against the running server) covers the radiologist chain only: open a case (`case.spec`), read it (`viewer.spec`), prepare the report including a key image and the AI helpers (`report.spec`, `history.spec`, `assist.spec`, `keyimage.spec`), sign (`sign.spec`), the whole journey (`journey.spec`), and resilience: reload, second tab, failed save, offline, bad input, missing viewer images (`offline.spec`, `resilience.spec`).
+- End-to-end (`e2e/specs`, Playwright, headless Chrome against the running server) has two branches, one Playwright project each (`yarn e2e:core`, `yarn e2e:features`). `core` is the radiologist chain, what must never break: open a case (`case.spec`), read it (`viewer.spec`), prepare the report including a key image and the AI helpers (`report.spec`, `history.spec`, `assist.spec`, `keyimage.spec`), sign (`sign.spec`), the whole journey (`journey.spec`), and resilience: reload, second tab, failed save, offline, bad input, missing viewer images (`offline.spec`, `resilience.spec`). `features` (`e2e/specs/features/`) covers important features beside the chain: voice in Control and Dictate, the version history with diff and restore, the report checks, moving and removing key images across a reload, the report PDF before and after signing.
 - Every end-to-end test owns its case, fails on any unexpected console error, page error or failed request, never resets the demo data and never opens the cases listed under `protectedCases` in `e2e/config/e2e.yaml`.
 - Run only tests related to the change: `NODE_OPTIONS=--experimental-vm-modules npx jest --maxWorkers=2 --findRelatedTests <changed files>`. The full suite and the end-to-end suite run only when explicitly requested. At most two workers.
 
@@ -338,7 +338,7 @@ Read before changing a module: [docs/architecture.md](docs/architecture.md), [do
 
 - `yarn local` installs dependencies and starts the HTTPS dev server on port 3000; `yarn start` starts it alone.
 - `yarn typecheck`, `yarn lint`, `yarn test` run the checks; `yarn test --findRelatedTests <files>` runs the related suites.
-- `yarn e2e` runs the end-to-end suite against a running server; run it only when asked.
+- `yarn e2e` runs the end-to-end suite (both branches) against a running server, `yarn e2e:core` and `yarn e2e:features` one branch each; run it only when asked.
 - `yarn db:schema` brings the database in line with `server/db/schema.ts`; `yarn db:generate` writes a SQL migration.
 - `yarn hash-password <role>` prints a password hash for `.env`.
 - `yarn desktop`, `yarn build:desktop` run and package the desktop shell.

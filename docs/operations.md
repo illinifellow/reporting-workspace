@@ -159,18 +159,22 @@ The server suites (`server/test/`) call the real route handlers through `server/
 
 ```bash
 export RW_PASSWORD_RADIOLOGIST=… RW_PASSWORD_ADMIN=… RW_PASSWORD_TESTER=…
-yarn e2e                                  # the whole suite
+yarn e2e                                  # the whole suite, both branches
+yarn e2e:core                             # the critical chain only
+yarn e2e:features                         # the features beside it only
 yarn e2e e2e/specs/viewer.spec.ts         # one spec
 E2E_BASE_URL=https://r.illinifellow.com yarn e2e   # against a deployed stand
 ```
 
-The suite covers only the radiologist's core chain: open a task (`case.spec`), read the case (`viewer.spec`), edit and prepare the report (`report.spec`, `history.spec`, `assist.spec`, `keyimage.spec`), sign it (`sign.spec`), and complete it with the network, the AI helpers or the viewer's images away (`offline.spec`, `resilience.spec`). Voice has its own unit tests and the phrase corpus; statistics, the command palette, settings, the dock layout, sign-in refusals and the demo reset are not tested end to end.
+The suite has two branches, one Playwright project each. `core` is the critical chain, what must hold for a radiologist to get through the day: open a task (`case.spec`), read the case (`viewer.spec`), edit and prepare the report (`report.spec`, `history.spec`, `assist.spec`, `keyimage.spec`), sign it (`sign.spec`), and complete it with the network, the AI helpers or the viewer's images away (`offline.spec`, `resilience.spec`). `features` (`e2e/specs/features/`) covers what is important but not critical, so a failure there names a broken feature rather than a blocked day: voice in Control and Dictate (`voice.spec`), the version history with its diff and restore (`history.spec`), the report checks (`checks.spec`), moving and removing key images across a reload (`keyimage.spec`) and the report PDF before and after signing (`pdf.spec`). The voice planner has its own unit tests and the phrase corpus; statistics, the command palette, settings, the dock layout, sign-in refusals and the demo reset are not tested end to end.
+
+The features branch hears a recorded clip as its microphone (`e2e/fixtures/voice/phrase.wav`, speech followed by silence, fed through Chrome's fake capture device), so the level meter and the end of each phrase run as with a person speaking. Headless Chrome's speech service recognises nothing, so the browser's recogniser is replaced by a stand-in that delivers the words the test says (`e2e/support/speech.ts`); every phrase of the voice spec is one the workspace knows without the planner, and a planner request fails the test. The PDF spec reads the downloaded files with a small reader of its own (`e2e/support/pdf.ts`): header, page count, the text of the pages.
 
 Before the first test the global setup waits until the sign-in page answers and signs every role in once (each from its own client address, so the server's per-address sign-in limit never slows a test). No test resets the demo data; the cases listed under `protectedCases` in `e2e.yaml` are never opened by a test browser, every request naming one is aborted.
 
-What is configurable lives in `e2e/config/e2e.yaml`: the address, timeouts, the window size, the worker count (at most two, fewer when the machine is busy; `E2E_WORKERS` fixes it), the case each test owns, extra Chrome flags, and the console messages a page may show. All tests run in one Playwright project; each owns its case, so they run side by side.
+What is configurable lives in `e2e/config/e2e.yaml`: the address, timeouts, the window size, the worker count (at most two, fewer when the machine is busy; `E2E_WORKERS` fixes it), the case each test owns, extra Chrome flags, and the console messages a page may show. Each test owns its case, so the tests of one project run side by side; the features branch reuses the core tests' cases and runs apart from them.
 
-Every test fails on an unexpected console error, page error or failed request. The routes backed by a language model (conclusion, review) are answered by deterministic stand-ins in the browser (`e2e/support/models.ts`), so a run neither depends on the model's wording nor spends its quota; the conclusion stand-in still saves the new version through the server.
+Every test fails on an unexpected console error, page error or failed request. The routes backed by a language model (conclusion, review) are answered by deterministic stand-ins in the browser (`e2e/support/models.ts`), so a run neither depends on the model's wording nor spends its quota; the conclusion stand-in still saves the new version through the server. One test makes a real call: `features/checks.spec` runs one real review per run and checks only that it finishes.
 
 Each run writes into `e2e-results/<run stamp>/` (ignored by git): `summary.md` with every test's result, steps and durations, console and page errors and failed requests; the HTML report in `report/`; and a trace and screenshot of every failure in `artifacts/` (`npx playwright show-trace <trace.zip>`).
 

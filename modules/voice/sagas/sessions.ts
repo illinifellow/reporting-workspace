@@ -1,9 +1,11 @@
 /**
  * Log sessions: which session the Voice pane shows and new phrases join. Sessions switch by
  * themselves: every case has one session of its own, kept for good and continued each time the case
- * opens again; with no case open the user's one General session (no case) is active. Opening or
- * closing a case reads that session's whole log; a session never stored yet starts empty and is
- * stored with its first phrase.
+ * opens again; with no case open the user's one General session (no case) is active. Loading the
+ * page (once the reader is known), opening or closing a case reads that session's whole log; a
+ * session never stored yet starts empty and is stored with its first phrase. The server keeps one
+ * session per case and one General session per user, so a session made while the server holds
+ * one would be refused, and every phrase logged in it with it.
  */
 import type { SagaIterator } from "redux-saga";
 import {
@@ -26,6 +28,7 @@ import {
   selectCaseInfoRequest,
 } from "@/modules/patient/selectors";
 import type { CaseInfo } from "@/modules/patient/types";
+import { userActions } from "@/modules/user/reducer";
 import { toRequestError } from "@/modules/user/sagas";
 import type { RequestState } from "@/store/types";
 import { selectCases } from "@/modules/worklist/selectors";
@@ -278,12 +281,23 @@ function* caseChangedSaga(
   yield put(voiceActions.GET_SESSIONS({ caseId }));
 }
 
+/**
+ * Reads the sessions of what is open once the reader is known. A page loaded with no case open
+ * gets no `case/OPENED` or `case/CLOSED`, and without this read its General session stays
+ * unknown, so the first phrase would start a second one.
+ */
+function* readerKnownSaga(): SagaIterator {
+  const caseId: string | null = yield select(selectOpenCaseId);
+  yield put(voiceActions.GET_SESSIONS({ caseId }));
+}
+
 /** @returns The session watchers. */
 export const sessionEffects = () => [
   takeLatest(
     [caseActions.OPENED.type, caseActions.CLOSED.type],
     caseChangedSaga,
   ),
+  takeLatest(userActions.GET_ME_SUCCESS.type, readerKnownSaga),
   takeLatest(voiceActions.GET_SESSIONS.type, getSessionsSaga),
   takeLatest(voiceActions.GET_SESSION.type, getSessionSaga),
   takeLeading(voiceActions.GET_OLDER.type, getOlderSaga),

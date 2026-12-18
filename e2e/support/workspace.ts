@@ -76,6 +76,25 @@ export class Workspace {
     });
   }
 
+  /**
+   * Scrolls the worklist until a patient's case is listed (the list loads a page at a time as it
+   * is scrolled), as a reader does before naming the patient.
+   *
+   * @param patientName - Patient's display name.
+   */
+  async scrollToCase(patientName: string): Promise<void> {
+    const button = this.openButton(patientName);
+    await expect(async () => {
+      if (!(await button.count())) {
+        await this.caseButtons.last().scrollIntoViewIfNeeded();
+        await this.worklist.hover();
+        await this.page.mouse.wheel(0, 2000);
+      }
+      await expect(button).toBeAttached({ timeout: SETTLE_TIMEOUT });
+    }).toPass({ timeout: E2E_CONFIG.timeouts.expect });
+    await button.scrollIntoViewIfNeeded();
+  }
+
   /** Every case's open button, in the list's order. */
   get caseButtons(): Locator {
     return this.page.getByRole("button", { name: /^Open the case of / });
@@ -237,9 +256,24 @@ export class Workspace {
    * @param text - What to type.
    */
   async typeAtEnd(text: string): Promise<void> {
-    await this.editor.getByRole("paragraph").last().click();
-    await this.page.keyboard.press("End");
+    await this.caretAtEnd();
     await this.page.keyboard.type(text);
+  }
+
+  /**
+   * Places the caret at the end of the report's last paragraph. End would stop at the end of the
+   * paragraph's first wrapped line, so the selection is set on the paragraph itself.
+   */
+  async caretAtEnd(): Promise<void> {
+    const last = this.editor.getByRole("paragraph").last();
+    await last.click();
+    await last.evaluate((paragraph) => {
+      const range = document.createRange();
+      range.selectNodeContents(paragraph);
+      range.collapse(false);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+    });
   }
 
   /** Waits until the status bar says the latest change reached the server. */

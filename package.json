@@ -1,6 +1,6 @@
 {
   "name": "reporting-workspace",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Reporting Workspace — the radiologist reporting workstation.",
   "author": {
     "name": "Ivan Novikov",
@@ -31,7 +31,9 @@
     "desktop": "COMMIT_HASH=$(git rev-parse --short HEAD) npx -y electron@34 .",
     "dev:desktop": "WORKSPACE_APP_URL=https://localhost:3000 yarn desktop",
     "build:desktop": "node electron/set-target.js && npx -y electron-builder@26 --config electron-builder.yml",
-    "e2e": "playwright test -c e2e/config/playwright.config.ts"
+    "e2e": "playwright test -c e2e/config/playwright.config.ts",
+    "e2e:core": "playwright test -c e2e/config/playwright.config.ts --project=core",
+    "e2e:features": "playwright test -c e2e/config/playwright.config.ts --project=features"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

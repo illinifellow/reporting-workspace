@@ -198,7 +198,7 @@ yarn test
 
 `yarn test` runs jest with `NODE_OPTIONS=--experimental-vm-modules` and two workers. The flag is needed because PGlite, `@react-pdf/renderer` and the avatar library are ES modules only; started without it, the jest config stops at once and says so. Two projects share the config: `client` (jsdom: components, modules, store) and `server` (Node: the route layer and the services on an in-memory PGlite database). The server suites call the real route handlers, so they cover the API end to end: malformed, huge and deeply nested input, extra fields, a foreign id, XSS in text, a forged image, 409, 423, 429 and the hold. See [operations.md](operations.md#tests).
 
-`yarn e2e` walks the radiologist's ordinary case in headless Chrome against the running development server, as one chain of six steps; `journey.spec` runs the whole chain in a single test, and each numbered spec tests the edges of its step:
+`yarn e2e` drives the running development server in headless Chrome in two branches, two Playwright projects that also run apart: `yarn e2e:core` is the critical chain, the radiologist's ordinary case as one chain of six steps that must never break; `yarn e2e:features` covers the important features beside it, whose failure breaks a feature but does not stop the day. In the core branch `journey.spec` runs the whole chain in a single test, and each numbered spec tests the edges of its step:
 
 | #   | Step of the chain                  | Spec                              |
 | --- | ---------------------------------- | --------------------------------- |
@@ -210,6 +210,16 @@ yarn test
 | 5   | check the report (AI helpers)      | `assist.spec`                     |
 | 6   | sign, go to the next case          | `sign.spec`                       |
 | R   | no network; helpers or images fail | `offline.spec`, `resilience.spec` |
+
+The features branch (`e2e/specs/features/`):
+
+| Feature    | What it proves                                                               | Spec                     |
+| ---------- | ---------------------------------------------------------------------------- | ------------------------ |
+| Voice      | Control opens a case and the history, Dictate writes at the caret            | `features/voice.spec`    |
+| History    | each save is a version, a version shows its change, Restore brings it back   | `features/history.spec`  |
+| Checks     | the laterality check and the AI review mark the text, a fix rewrites it      | `features/checks.spec`   |
+| Key images | add, move with Alt+↑, remove, kept after a reload                            | `features/keyimage.spec` |
+| PDF        | the draft's PDF and the signed one, with its Signature ID and verify address | `features/pdf.spec`      |
 
 It runs only on the owner's word: the development server shares its database and file storage with the stand, so every write is real. Tests work only in the cases `e2e/config/e2e.yaml` assigns them, every request to a case under `protectedCases` is aborted, and the demo data is never reset. It needs `RW_PASSWORD_RADIOLOGIST`, `RW_PASSWORD_ADMIN` and `RW_PASSWORD_TESTER` and leaves its report, traces and screenshots in `e2e-results/`; the arrangement is in [operations.md](operations.md#end-to-end-suite).
 

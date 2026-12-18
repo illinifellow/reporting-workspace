@@ -7,9 +7,10 @@
  * as its own name, so a gap is visible on screen instead of blank.
  *
  * A count is said with plural forms: `{count, plural, one {# change} other {# changes}}` picks the
- * form of the locale's plural rule for the value of `count`, and `#` stands for the value. The forms
- * a locale must give come from `config/app.yaml` (`pluralForms`); a string of that locale missing
- * one stops the load with the file and key.
+ * form of the locale's plural rule for the value of `count`, and `#` stands for the value; an exact
+ * form (`=0 {nothing}`) wins over the rule for its value. The forms a locale must give come from
+ * `config/app.yaml` (`pluralForms`); a string of that locale missing one, or holding a plural block
+ * that cannot be read, stops the load with the file and key.
  */
 import { APP_CONFIG } from "@/config";
 
@@ -53,14 +54,17 @@ const withFallback = (active: Dictionary, fallback: Dictionary): Dictionary =>
       Reflect.has(target, key) || Reflect.has(fallback, key),
   });
 
-/** Plural categories a form may name. */
-const PLURAL_CATEGORIES = "zero|one|two|few|many|other";
+/** What a plural form may be named: a plural category, or an exact value (`=0`). */
+const PLURAL_CATEGORIES = "zero|one|two|few|many|other|=\\d+";
 
 /** A plural block: `{name, plural, one {...} other {...}}` (forms hold no braces). */
 const PLURAL_BLOCK = new RegExp(
   `\\{(\\w+), plural,((?:\\s*(?:${PLURAL_CATEGORIES}) \\{[^{}]*\\})+)\\s*\\}`,
   "g",
 );
+
+/** The start of any plural block, read or not. */
+const PLURAL_START = /\{\w+, plural,/g;
 
 /** One form of a plural block. */
 const PLURAL_FORM = new RegExp(`(${PLURAL_CATEGORIES}) \\{([^{}]*)\\}`, "g");
@@ -102,8 +106,9 @@ const expandPlurals = (
       pluralRules.set(locale, rules);
     }
     const forms = pluralForms(body);
-    const category = rules.select(Number(values[name]));
-    const form = forms[category] ?? forms.other;
+    const value = Number(values[name]);
+    const category = rules.select(value);
+    const form = forms[`=${value}`] ?? forms[category] ?? forms.other;
     if (form === undefined)
       throw new Error(
         `Plural of {${name}} has no "${category}" or "other" form: ${template}`,
@@ -118,7 +123,8 @@ const expandPlurals = (
  * @param locale - The locale.
  * @param path - Key path so far, for the message.
  * @param fileName - File name, for the message.
- * @throws Error naming the file, the key and the missing forms.
+ * @throws Error naming the file, the key and the missing forms, or a plural block that cannot be
+ *   read (it would show as written).
  */
 const checkPluralForms = (
   block: Dictionary,
@@ -134,7 +140,12 @@ const checkPluralForms = (
       continue;
     }
     if (typeof value !== "string") continue;
-    for (const [, , body] of value.matchAll(PLURAL_BLOCK)) {
+    const blocks = [...value.matchAll(PLURAL_BLOCK)];
+    if (blocks.length !== [...value.matchAll(PLURAL_START)].length)
+      throw new Error(
+        `Strings file ${fileName}: ${locale}.${where} holds a plural block that cannot be read: ${value}`,
+      );
+    for (const [, , body] of blocks) {
       const forms = pluralForms(body);
       const missing = needed.filter((category) => !(category in forms));
       if (missing.length)
