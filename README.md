@@ -177,7 +177,7 @@ The full description is in [docs/architecture.md](docs/architecture.md#voice) an
 - **Status bar.** One status on the left, counts on the right.
 - **Shadows.** The report pane's top and bottom shadows show only while the text is scrolled under them.
 - **Level labels.** Spine level labels in the viewer come from each series' own level map (`series_level_maps`, in patient coordinates), so a series is labelled by what it shows; the demo seed carries maps for sagittal series.
-- **Organization and signature.** Every user belongs to an organization whose logo, address and email head the PDF. A signed report prints its name with title, the Signature ID and the digest; `/api/signatures/<id>` checks them and shows no patient data.
+- **Organization and signature.** Every user belongs to an organization whose logo, address and email head the PDF. A signed report prints its name with title, the Signature ID, the digest and a QR code of the public page `/verify/<id>`, which checks them without sign-in and shows no patient data (`/api/signatures/<id>` answers the same as JSON).
 
 ## How it is built, in short
 

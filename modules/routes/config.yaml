@@ -5,7 +5,8 @@
 #   case         the address of an open case: `<case>/<id>` is the workspace with that case open
 #   legacyCase   an older address of an open case; `<legacyCase>/<id>` redirects permanently to
 #                `<case>/<id>`, query kept, so saved links and bookmarks still open their case
-#   public       path prefixes served without a session: the sign-in page, the error pages, the API
+#   public       path prefixes served without a session: the sign-in page, the signature verification
+#                page, the error pages, the API
 #                and DICOMweb (they answer 401 themselves), fonts, the tab icons, the brand mark, the service worker and the
 #                framework's own assets. A prefix ending in `/` covers everything under it; any other
 #                entry matches that exact path.
@@ -15,6 +16,7 @@ case: /cases
 legacyCase: /case
 public:
   - /login
+  - /verify/
   - /404
   - /500
   - /_error

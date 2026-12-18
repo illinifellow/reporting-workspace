@@ -3,16 +3,18 @@
  * and the signer block of the PDF. Breaks if the same facts stop giving the same id, if a changed
  * document keeps a valid id, if the verification leaks patient data or accepts a forged or tampered
  * signature, or if the PDF drops the signing moment with its zone, the signature id or where to
- * verify it.
+ * verify it, or if the QR code stops encoding the public verification address.
  */
 import { inflateSync } from "node:zlib";
 import { hash } from "@node-rs/argon2";
 import { and, eq } from "drizzle-orm";
+import jsQR from "jsqr";
 import { sessionEndpoint } from "@/server/auth/routes";
 import { signEndpoint, versionsEndpoint } from "@/server/cases/routes";
 import type { Database } from "@/server/db";
 import { cases, patients, reportVersions, studies } from "@/server/db/schema";
 import { seedPhantomIfEmpty } from "@/server/demo/bootstrap";
+import { qrPath } from "@/server/pdf/qr";
 import { renderReportPdf } from "@/server/pdf/service";
 import { signatureEndpoint } from "@/server/signatures/routes";
 import {
@@ -77,6 +79,29 @@ const verify = (id: string) =>
  * Text drawn on the pages of a PDF: every Flate stream inflated, the hex strings of its text
  * operators decoded (the base fonts draw one byte per character), one line per operator.
  */
+const PUBLIC_BASE = "https://public.workspace.test";
+
+/**
+ * Text a phone reads from the QR code the PDF draws for `text`: the code's path rasterised at
+ * 4 px per module with a 4-module quiet zone and decoded.
+ */
+const decodeQr = (text: string): string | undefined => {
+  const { size, d } = qrPath(text);
+  const scale = 4;
+  const side = (size + 8) * scale;
+  const pixels = new Uint8ClampedArray(side * side * 4).fill(255);
+  for (const [, x, y, width] of d.matchAll(/M(\d+) (\d+)h(\d+)/g))
+    for (let row = 0; row < scale; row += 1)
+      for (let column = 0; column < Number(width) * scale; column += 1) {
+        const offset =
+          ((Number(y) + 4) * scale + row) * side +
+          (Number(x) + 4) * scale +
+          column;
+        pixels.fill(0, offset * 4, offset * 4 + 3);
+      }
+  return jsQR(pixels, side, side)?.data;
+};
+
 const pdfText = (bytes: Buffer): string => {
   const raw = bytes.toString("latin1");
   const lines: string[] = [];
@@ -294,13 +319,34 @@ describe("PDF signer block", () => {
     expect(text).toMatch(
       /Electronically signed \d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} \S+/,
     );
-    expect(text).toMatch(/May be reopened until \d{2}:\d{2} \S+/);
+    expect(text).toMatch(
+      /May be reopened until \d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} \S+/,
+    );
     expect(text).toContain(`Signature ID: ${signatureId}`);
     expect(text).toContain(
       `Document digest: ${digestDocument(document).slice(0, 16)}`,
     );
-    expect(text).toContain(
-      `Verify at ${TEST_ORIGIN}/api/signatures/${signatureId}`,
-    );
+    expect(text).toContain(`Verify at ${TEST_ORIGIN}/verify/${signatureId}`);
+    expect(text).toContain("Scan to verify");
+  });
+
+  /**
+   * Local runs and the public site share one database, so a PDF made anywhere must print and
+   * encode the public verification address once `SIGNATURE_VERIFY_BASE_URL` is set.
+   */
+  it("prints the public verify address and encodes it in the QR code", async () => {
+    process.env.SIGNATURE_VERIFY_BASE_URL = `${PUBLIC_BASE}/`;
+    try {
+      const { bytes } = await renderReportPdf(
+        database,
+        { caseId, userId, origin: TEST_ORIGIN },
+        new Date(),
+      );
+      const url = `${PUBLIC_BASE}/verify/${signatureId}`;
+      expect(pdfText(bytes)).toContain(`Verify at ${url}`);
+      expect(decodeQr(url)).toBe(url);
+    } finally {
+      delete process.env.SIGNATURE_VERIFY_BASE_URL;
+    }
   });
 });

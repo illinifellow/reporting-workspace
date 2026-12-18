@@ -20,6 +20,7 @@ const VERDICT_SCHEMA = z.union([
       signedAt: z.string(),
       organization: z.string().nullable(),
       seq: z.number().int(),
+      digest: z.string(),
     })
     .strict(),
   z.object({ valid: z.literal(false) }).strict(),
@@ -31,7 +32,7 @@ export const getSignatureRoute = defineRoute({
   method: "GET",
   path: "/api/signatures/{id}",
   summary:
-    "Verify a report signature id (XXXX-XXXX-XXXX-XXXX), public: valid with the signer, signing moment, organization and version, or not valid. No patient data.",
+    "Verify a report signature id (XXXX-XXXX-XXXX-XXXX), public: valid with the signer, signing moment, organization, version and the first 16 hex digits of the document digest, or not valid. No patient data.",
   tags: ["signatures"],
   access: { kind: "public" },
   rateLimit: { routeClass: "read", by: "ip" },

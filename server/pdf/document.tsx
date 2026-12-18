@@ -8,7 +8,8 @@
  * patient, accession and page numbers. Variants: draft (diagonal "DRAFT — NOT SIGNED" watermark and
  * a red footer note), on hold and signed (signature block with the radiologist's portrait, name, the
  * signing moment with its zone, on hold also until when it may be reopened, and the signature id,
- * document digest and verification address in small Courier). Fonts: the PDF base fonts Helvetica,
+ * document digest and verification address in small Courier, with a QR code of that address on
+ * the right). Fonts: the PDF base fonts Helvetica,
  * Times and Courier. The product's Decima Mono X is not embedded: the renderer draws its
  * WOFF2 files (the only form in `public/fonts`) as blank glyphs.
  */
@@ -17,13 +18,16 @@ import {
   Font,
   Image,
   Page,
+  Path,
   StyleSheet,
+  Svg,
   Text,
   View,
 } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import { SERVER_CONFIG } from "@/server/config";
 import type { DocumentNode } from "@/server/report/document";
+import { qrPath } from "@/server/pdf/qr";
 
 // Report text is not hyphenated: words break only at spaces.
 Font.registerHyphenationCallback((word) => [word]);
@@ -39,6 +43,10 @@ const PALETTE = SERVER_CONFIG.report.pdfPalette;
 const INK = PALETTE.ink;
 const MUTED = PALETTE.muted;
 const PANEL = PALETTE.panel;
+/** Side of the signer's portrait in the signature block, pt; the name line is centred on it. */
+const SIGNATURE_AVATAR = 22;
+/** Side of the verification QR code, pt: the height of the signature block's text. */
+const SIGNATURE_QR = 59;
 const DRAFT_RED = PALETTE.draft;
 
 const styles = StyleSheet.create({
@@ -149,27 +157,45 @@ const styles = StyleSheet.create({
   caption: { fontFamily: "Helvetica", fontSize: 7, color: MUTED, marginTop: 3 },
   signature: {
     marginTop: 26,
-    paddingTop: 12,
+    paddingTop: 10,
     borderTopWidth: 0.5,
     borderTopColor: PALETTE.rule,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
   },
-  avatar: { width: 30, height: 30, borderRadius: 15, marginRight: 10 },
-  signer: { fontFamily: "Helvetica-Bold", fontSize: 11 },
+  avatar: {
+    width: SIGNATURE_AVATAR,
+    height: SIGNATURE_AVATAR,
+    borderRadius: SIGNATURE_AVATAR / 2,
+    marginRight: 8,
+  },
+  signatureText: { flex: 1 },
+  signer: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 11,
+    lineHeight: 1.2,
+    marginTop: (SIGNATURE_AVATAR - 11 * 1.2) / 2,
+  },
   signedLine: {
     fontFamily: "Helvetica",
     fontSize: 8,
+    lineHeight: 1.25,
     color: PALETTE.signed,
-    marginTop: 1,
   },
+  proof: { marginTop: 5 },
   proofLine: {
     fontFamily: "Courier",
-    fontSize: 6.5,
+    fontSize: 6,
+    lineHeight: 1.3,
     color: MUTED,
-    marginTop: 1,
   },
-  proofFirst: { marginTop: 4 },
+  qr: { marginLeft: 12, alignItems: "center" },
+  qrCaption: {
+    fontFamily: "Helvetica",
+    fontSize: 5.5,
+    color: MUTED,
+    marginTop: 2,
+  },
   footer: {
     position: "absolute",
     top: PAGE.height - 38,
@@ -220,7 +246,7 @@ export interface ReportPdfProps {
   document: DocumentNode;
   images: Record<string, PdfImage>;
   signer: { name: string; portrait: Buffer | null } | null;
-  /** Lines under the name: "Electronically signed 16 Dec 2026, 14:32 CET", on hold also "May be reopened until 14:42 CET". */
+  /** Lines under the name: "Electronically signed 16 Dec 2026, 14:32 CET", on hold also "May be reopened until 16 Dec 2026, 14:42 CET". */
   signedLines: string[];
   /** Proof lines under the signed lines: signature id, digest and where to verify; `null`: unsigned or none stored. */
   signature: { id: string; digest: string; verifyUrl: string } | null;
@@ -359,6 +385,28 @@ const block = (
 };
 
 /**
+ * QR code of the signature's verification address with the caption "Scan to verify", drawn as
+ * vector at the right of the signature block.
+ *
+ * @param props.url - Verification address the code encodes.
+ */
+export const VerifyCode = (props: { url: string }) => {
+  const code = qrPath(props.url);
+  return (
+    <View style={styles.qr}>
+      <Svg
+        width={SIGNATURE_QR}
+        height={SIGNATURE_QR}
+        viewBox={`0 0 ${code.size} ${code.size}`}
+      >
+        <Path d={code.d} fill={INK} />
+      </Svg>
+      <Text style={styles.qrCaption}>Scan to verify</Text>
+    </View>
+  );
+};
+
+/**
  * The report PDF.
  *
  * @param props - {@link ReportPdfProps}.
@@ -437,7 +485,7 @@ export const ReportPdf = (props: ReportPdfProps) => {
                 style={styles.avatar}
               />
             ) : null}
-            <View>
+            <View style={styles.signatureText}>
               <Text style={styles.signer}>{props.signer.name}</Text>
               {props.signedLines.map((line) => (
                 <Text key={line} style={styles.signedLine}>
@@ -445,19 +493,22 @@ export const ReportPdf = (props: ReportPdfProps) => {
                 </Text>
               ))}
               {props.signature ? (
-                <>
-                  <Text
-                    style={[styles.proofLine, styles.proofFirst]}
-                  >{`Signature ID: ${props.signature.id}`}</Text>
-                  <Text
-                    style={styles.proofLine}
-                  >{`Document digest: ${props.signature.digest}`}</Text>
-                  <Text
-                    style={styles.proofLine}
-                  >{`Verify at ${props.signature.verifyUrl}`}</Text>
-                </>
+                <View style={styles.proof}>
+                  <Text style={styles.proofLine}>
+                    {`Signature ID: ${props.signature.id}`}
+                  </Text>
+                  <Text style={styles.proofLine}>
+                    {`Document digest: ${props.signature.digest}`}
+                  </Text>
+                  <Text style={styles.proofLine}>
+                    {`Verify at ${props.signature.verifyUrl}`}
+                  </Text>
+                </View>
               ) : null}
             </View>
+            {props.signature ? (
+              <VerifyCode url={props.signature.verifyUrl} />
+            ) : null}
           </View>
         ) : null}
         <View style={styles.footer} fixed>

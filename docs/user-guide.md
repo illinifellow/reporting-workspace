@@ -154,7 +154,7 @@ Press **Sign** (violet, in the bottom bar). Sign waits for the last save, checks
 
 With "Open the next case automatically" on (Settings → Workflow), the next unread case opens a moment after you sign; the signed case stays on screen with its hold and Reopen until then.
 
-Every signature is sealed: the server computes a signature ID from the case, the version, a fingerprint of the text (the document digest), the signer and the signing moment, with a secret key only the server holds. The PDF of a signed report prints your name with your title ("John Doe, MD"), the Signature ID, the digest and an address to check it. Anyone can open `/api/signatures/<id>` to see whether the signature is valid, who signed and when; it shows no patient data. A changed text no longer matches its ID.
+Every signature is sealed: the server computes a signature ID from the case, the version, a fingerprint of the text (the document digest), the signer and the signing moment, with a secret key only the server holds. The PDF of a signed report prints your name with your title ("John Doe, MD"), the Signature ID, the digest, an address to check it and a QR code of that address. Anyone can scan the code or open `/verify/<id>` without signing in to see whether the signature is valid, who signed, for which organization and when; the page shows no patient data. A changed text no longer matches its ID.
 
 ## Working without a network
 

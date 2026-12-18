@@ -1,0 +1,98 @@
+/* Public signature verification: the sign-in page's card on its ground, a verdict in place of the form. */
+.verify {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--s6) + var(--s3));
+  padding: var(--s4);
+
+  .card {
+    width: min(100%, calc(var(--u) * 210));
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    padding: var(--s6);
+    background: var(--plateColor);
+    backdrop-filter: var(--surfaceBlur);
+    border-radius: var(--radiusTile);
+    box-shadow:
+      inset 0 0 0 1px var(--lineColor),
+      var(--elevationMd);
+  }
+
+  // The verdict: its mark over the heading and one sentence, centred like the sign-in person.
+  .verdict {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s2);
+    text-align: center;
+  }
+
+  .mark {
+    width: calc(var(--u) * 20);
+    height: calc(var(--u) * 20);
+    margin-bottom: var(--s1);
+    color: var(--infoColor);
+  }
+
+  &._invalid .mark {
+    color: var(--errorColor);
+  }
+
+  .heading {
+    margin: 0;
+    font-size: var(--textTitle);
+    font-weight: 600;
+  }
+
+  .lead {
+    margin: 0;
+    color: var(--secondaryTextColor);
+  }
+
+  // Facts as label over value, one step apart, on one left edge.
+  .facts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    margin: 0;
+    padding-top: var(--s4);
+    border-top: 1px solid var(--lineColor);
+  }
+
+  .fact {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+  }
+
+  .label {
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+  }
+
+  .value {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .code {
+    font-family: var(--monoFont);
+    font-size: var(--textMeta);
+  }
+
+  .note {
+    margin: 0;
+    color: var(--mutedTextColor);
+    font-size: var(--textMeta);
+    text-align: center;
+  }
+}
+
+// Top level for `composes` (refused under a nested selector): the same lit ground as the sign-in page.
+.grounded {
+  composes: uiGround from global;
+}

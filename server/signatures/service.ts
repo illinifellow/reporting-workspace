@@ -203,6 +203,8 @@ export type SignatureVerdict =
       signedAt: string;
       organization: string | null;
       seq: number;
+      /** First 16 hex digits of the signed document digest, as the PDF prints them. */
+      digest: string;
     }
   | { valid: false };
 
@@ -249,6 +251,7 @@ export const verifySignature = async (
         signedAt: payload.signedAt,
         organization: row.organization ?? null,
         seq: payload.seq,
+        digest: payload.documentDigest.slice(0, 16),
       }
     : { valid: false };
 };

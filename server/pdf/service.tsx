@@ -7,7 +7,7 @@
  * until when it may be reopened) or draft; an older version is always a draft. A signed or on-hold
  * page prints the signer as "name, title", the signing moment in the reader's zone and the
  * version's signature: its id, the first 16 hex digits of the document digest and the public
- * verification address on `origin`. Key images are read from storage, converted to PNG (the PDF
+ * verification page (`/verify/<id>`) on `SIGNATURE_VERIFY_BASE_URL` (else `origin`). Key images are read from storage, converted to PNG (the PDF
  * format has no WebP) and drawn at their natural size (one pixel = 0.75 pt, CSS pixels on paper)
  * scaled down to the column width; a landscape or square image fills the column. The portrait is
  * the profile's DiceBear avatar rasterised to PNG.
@@ -65,6 +65,16 @@ const formatDate = (moment: Date | string, timeZone = "UTC"): string =>
  */
 const formatTime = (moment: Date, timeZone: string): string =>
   formatDateTime(moment, "pdfTime", { timeZone });
+
+/**
+ * Base of the public signature verification address printed in the PDF.
+ *
+ * @param origin - Origin the request reached the server on; used when
+ *   `SIGNATURE_VERIFY_BASE_URL` is unset or empty.
+ * @returns `SIGNATURE_VERIFY_BASE_URL` without trailing slashes, else `origin`.
+ */
+export const verifyBaseUrl = (origin: string): string =>
+  process.env.SIGNATURE_VERIFY_BASE_URL?.trim().replace(/\/+$/, "") || origin;
 
 /**
  * Reads a stored object fully.
@@ -182,7 +192,7 @@ export const renderReportPdf = async (
   const signedAt = payload ? new Date(payload.signedAt) : detail.case.signedAt;
   const holdLine =
     variant === "onHold" && detail.case.holdUntil
-      ? `May be reopened until ${formatTime(detail.case.holdUntil, timeZone)}`
+      ? `May be reopened until ${formatDate(detail.case.holdUntil, timeZone)}, ${formatTime(detail.case.holdUntil, timeZone)}`
       : null;
   const signedLines =
     variant !== "draft" && signedAt
@@ -196,7 +206,7 @@ export const renderReportPdf = async (
       ? {
           id: version.signatureId,
           digest: payload.documentDigest.slice(0, 16),
-          verifyUrl: `${input.origin}/api/signatures/${version.signatureId}`,
+          verifyUrl: `${verifyBaseUrl(input.origin)}/verify/${version.signatureId}`,
         }
       : null;
   // Loaded on use: the avatar library is ES-module only and the PDF is the one server user of it.
