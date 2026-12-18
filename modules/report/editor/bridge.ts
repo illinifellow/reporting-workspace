@@ -922,12 +922,76 @@ const deleteLastSentence = (editor: Editor): boolean => {
     .run();
 };
 
+/**
+ * Puts the caret in a section of the report: at its start in a new empty paragraph right under the
+ * section heading, or at the end of its last paragraph. The section is the first top-level heading
+ * of the section level whose words begin with the words said (or the other way round), up to the
+ * next heading of that level or higher.
+ *
+ * @param editor - Editor.
+ * @param heading - The section's name as said ("findings", "conclusion"); case and punctuation do
+ *   not matter.
+ * @param to - `top` for the start, `bottom` for the end.
+ * @returns Whether the section exists and the caret was placed.
+ */
+const placeCaretInSection = (
+  editor: Editor,
+  heading: string,
+  to: string,
+): boolean => {
+  const words = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  const wanted = words(heading);
+  if (!wanted) return false;
+  const { doc } = editor.state;
+  const level = REPORT_CONFIG.headings.section;
+  const isSectionHeading = (index: number) => {
+    const node = doc.child(index);
+    return node.type.name === "heading" && node.attrs.level <= level;
+  };
+  let start = -1;
+  for (let index = 0; index < doc.childCount && start < 0; index += 1) {
+    if (!isSectionHeading(index)) continue;
+    const name = words(doc.child(index).textContent);
+    if (name && (name.startsWith(wanted) || wanted.startsWith(name)))
+      start = index;
+  }
+  if (start < 0) return false;
+  let end = start + 1;
+  while (end < doc.childCount && !isSectionHeading(end)) end += 1;
+  if (to === "bottom")
+    for (let index = end - 1; index > start; index -= 1) {
+      const node = doc.child(index);
+      if (!node.isTextblock || node.type.name === "heading") continue;
+      const caret = positionOfChild(doc, index) + node.nodeSize - 1;
+      return editor
+        .chain()
+        .focus()
+        .setTextSelection(caret)
+        .scrollIntoView()
+        .run();
+    }
+  const position = positionOfChild(doc, start + 1 <= end ? start + 1 : end);
+  return editor
+    .chain()
+    .focus()
+    .insertContentAt(position, { type: "paragraph" })
+    .setTextSelection(position + 1)
+    .scrollIntoView()
+    .run();
+};
+
 /** Editor actions by name, for the toolbar, chords, the palette and voice. */
 const EDITOR_COMMANDS: Readonly<
   Record<string, (editor: Editor, args: Record<string, string>) => boolean>
 > = {
   "diff.toggle": (editor) => editor.commands.toggleDiff(),
   "text.insert": (editor, args) => insertDictation(editor, args.text ?? ""),
+  "text.caret": (editor, args) =>
+    placeCaretInSection(editor, args.heading ?? "", args.to ?? "bottom"),
   "text.newLine": (editor) => editor.chain().focus().setHardBreak().run(),
   "text.newParagraph": (editor) => editor.chain().focus().splitBlock().run(),
   "text.deleteLastSentence": (editor) => deleteLastSentence(editor),

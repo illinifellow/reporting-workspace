@@ -65,6 +65,7 @@ en:
     default: "{title}"
     worklist.openCase: "Opening case {name}"
     report.text.insert: "Writing {words, plural, one {# word} other {# words}}"
+    report.text.caret: "Cursor to {heading}"
     report.text.select: "Selecting “{quote}”"
     report.text.selectAndDelete: "Deleting “{quote}”"
     report.text.replace: "Replacing “{quote}” with “{with}”"

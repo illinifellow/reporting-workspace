@@ -26,7 +26,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--s4);
-    padding: var(--s2) var(--panePadding) var(--s6);
+    /* The editor's text column: the pane's inset at the start, the copy button's gutter at the
+       end (the field's own token, from its class on this element). */
+    padding: var(--s2) var(--fieldAffordanceGutter) var(--s6) var(--panePadding);
     overflow: hidden;
   }
 

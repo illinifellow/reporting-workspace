@@ -70,6 +70,7 @@ en:
     report.pdf: Download PDF
     report.copy: Copy the report text
     report.text.insert: Write text at the cursor
+    report.text.caret: Put the cursor at the start or end of a report section
     report.text.newLine: Start a new line
     report.text.newParagraph: Start a new paragraph
     report.text.deleteLastSentence: Delete the last sentence
@@ -209,6 +210,7 @@ en:
     report.pdf: PDF
     report.copy: Copy text
     report.text.insert: Write
+    report.text.caret: Cursor to section
     report.text.newLine: New line
     report.text.newParagraph: New paragraph
     report.text.deleteLastSentence: Delete sentence

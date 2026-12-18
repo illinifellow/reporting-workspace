@@ -553,6 +553,7 @@ examples:
   to: top
   quote: mild stenosis
   caseId: Jane Doe
+  heading: findings
   text: no fracture
 
 # What commands are called, besides their own title and short name (modules/command/strings.yaml).
@@ -896,6 +897,14 @@ commands:
   report.heading.section: [section heading, make it a heading, heading]
   report.heading.subsection: [subsection heading, subheading]
   report.clearFormatting: [clear formatting, plain text, remove formatting]
+  report.text.caret:
+    [
+      "put the cursor at the {to} of the {heading}",
+      "put the cursor at the {to} of {heading}",
+      "cursor to the {to} of the {heading}",
+      "go to the {to} of the {heading} section",
+      "jump to the {to} of the {heading} section",
+    ]
   report.text.insert:
     [
       "write down {text}",

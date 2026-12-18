@@ -5,10 +5,12 @@
  * the text across the pane's full width in the template's rhythm (a heading bar and
  * its lines per section), and the footer (the helpers' squares, the Sign button's shape).
  */
+import classnames from "classnames";
 import FoldingBar, { type BarControl } from "@/components/foldbar";
 import { Skeleton } from "@/components/skeleton";
 import { REPORT_CONFIG } from "@/modules/report/config";
 import { FOOTER_HELPERS } from "@/modules/report/components/footer";
+import fieldStyles from "@/components/field/index.module.scss";
 import styles from "@/modules/report/components/sketch/index.module.scss";
 
 /** Props of {@link ReportSketch}. */
@@ -45,7 +47,14 @@ export const ReportSketch = ({ label }: ReportSketchProps) => (
         },
       )}
     />
-    <div className={styles.text}>
+    {/* The multi-line field's own tokens give the column the copy button's end gutter. */}
+    <div
+      className={classnames(
+        fieldStyles.field,
+        fieldStyles._textarea,
+        styles.text,
+      )}
+    >
       {REPORT_CONFIG.sketchSections.map((lines, section) => (
         <div key={section} className={styles.section}>
           <Skeleton shape={"bar"} className={styles.heading} />

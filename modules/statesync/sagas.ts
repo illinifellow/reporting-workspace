@@ -4,7 +4,16 @@
  */
 import type { UnknownAction } from "@reduxjs/toolkit";
 import { eventChannel, type EventChannel, type SagaIterator } from "redux-saga";
-import { call, fork, put, select, take, takeEvery } from "redux-saga/effects";
+import {
+  call,
+  delay,
+  fork,
+  put,
+  race,
+  select,
+  take,
+  takeEvery,
+} from "redux-saga/effects";
 import { selectOpenCaseId } from "@/modules/case/selectors";
 import { apiRequest, ApiRequestError } from "@/modules/http";
 import { DEFAULT_LOCALE, defineStrings, formatUiString } from "@/modules/i18n";
@@ -219,19 +228,25 @@ export function* hydrateSaga(): SagaIterator {
 /**
  * Reads the server's keys again while the app runs, so a change made on another computer (or a
  * settings reset) shows here without a reload. Failures leave the local values standing.
+ *
+ * @returns `false` when the server answered with an error (worth trying again); `true` when the read
+ *   ran, was not due (no IndexedDB, not hydrated yet) or found no connection (the `online` event
+ *   brings the next one).
  */
-export function* pullSaga(): SagaIterator {
-  if (!isIndexedDbAvailable()) return;
+export function* pullSaga(): SagaIterator<boolean> {
+  if (!isIndexedDbAvailable()) return true;
   const hydrated: boolean = yield select(
     (state: { statesync?: { data: { hydrated: boolean } } }) =>
       state.statesync?.data.hydrated ?? false,
   );
-  if (!hydrated) return;
+  if (!hydrated) return true;
   try {
     yield call(reconcileSaga, true);
+    return true;
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 0) return;
+    if (error instanceof ApiRequestError && error.status === 0) return true;
     logger.error("state pull failed", {}, error);
+    return false;
   }
 }
 
@@ -253,7 +268,9 @@ const pullTriggers = (): EventChannel<true> =>
   });
 
 /**
- * Pulls on every trigger, at most once per `pullIntervalMs`, one pull at a time.
+ * Pulls on every trigger, at most once per `pullIntervalMs`, one pull at a time. A pull the server
+ * failed is tried again after `pullIntervalMs` (or at the next trigger, if sooner), up to
+ * `pullRetries` times, so a change made elsewhere is not missed until the next focus.
  */
 export function* pullLoopSaga(): SagaIterator {
   if (typeof window === "undefined") return;
@@ -263,8 +280,15 @@ export function* pullLoopSaga(): SagaIterator {
     while (true) {
       yield take(channel);
       if (Date.now() - lastPullAt < STATESYNC_CONFIG.pullIntervalMs) continue;
-      lastPullAt = Date.now();
-      yield call(pullSaga);
+      for (let attempt = 0; ; attempt += 1) {
+        lastPullAt = Date.now();
+        const pulled: boolean = yield call(pullSaga);
+        if (pulled || attempt >= STATESYNC_CONFIG.pullRetries) break;
+        yield race({
+          trigger: take(channel),
+          wait: delay(STATESYNC_CONFIG.pullIntervalMs),
+        });
+      }
     }
   } finally {
     channel.close();

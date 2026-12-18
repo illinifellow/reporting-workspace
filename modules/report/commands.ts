@@ -17,6 +17,7 @@ import {
   LuRefreshCcw,
   LuPenLine,
   LuRotateCcw,
+  LuTextCursor,
   LuShieldCheck,
   LuWandSparkles,
   LuArrowDown,
@@ -171,6 +172,16 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
     "text.insert",
     LuPenLine,
     z.object({ text: z.string().min(1).max(5000) }).strict(),
+  ),
+  textCommand(
+    "text.caret",
+    LuTextCursor,
+    z
+      .object({
+        heading: z.string().trim().min(1).max(80),
+        to: z.enum(["top", "bottom"]),
+      })
+      .strict(),
   ),
   textCommand("text.newLine", LuCornerDownLeft),
   textCommand("text.newParagraph", LuPilcrow),

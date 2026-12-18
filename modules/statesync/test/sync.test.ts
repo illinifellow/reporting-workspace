@@ -18,6 +18,7 @@ import {
 } from "@/modules/statesync";
 import {
   hydrateSaga,
+  pullSaga,
   reconcileSaga,
   stateSentSaga,
 } from "@/modules/statesync/sagas";
@@ -309,6 +310,35 @@ describe("while running", () => {
     expect(await readSetting(PREFS)).toBeUndefined();
     expect(await readSetting(revisionKeyOf(PREFS))).toBeUndefined();
     expect(await waitingChanges()).toEqual([]);
+  });
+  /**
+   * A read the server failed (a 500 from a dropped database connection) must be reported as worth
+   * repeating, or a change made on another computer stays unseen until the next focus.
+   */
+  it("reports a server failure so the read is tried again, and a lost connection as settled", async () => {
+    const hydrated = async () => {
+      let result: unknown;
+      await runSaga(
+        {
+          dispatch: () => undefined,
+          getState: () => ({ statesync: { data: { hydrated: true } } }),
+        },
+        function* () {
+          result = yield* pullSaga();
+        },
+      ).toPromise();
+      return result;
+    };
+    apiRequest.mockRejectedValueOnce(
+      new http.ApiRequestError(500, "INTERNAL_ERROR", null, null, null),
+    );
+    expect(await hydrated()).toBe(false);
+    apiRequest.mockRejectedValueOnce(
+      new http.ApiRequestError(0, null, null, null, null),
+    );
+    expect(await hydrated()).toBe(true);
+    apiRequest.mockResolvedValueOnce({ entries: [] });
+    expect(await hydrated()).toBe(true);
   });
 });
 
