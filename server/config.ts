@@ -45,6 +45,7 @@ export const RATE_LIMIT_CLASSES = [
   "upload",
   "reset",
   "dicom",
+  "verify",
   "llm",
   "llmDaily",
   "voicePlan",

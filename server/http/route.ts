@@ -203,7 +203,7 @@ const createRequestId = (): string =>
  * @param request - Incoming request.
  * @returns The IP text, or `unknown`.
  */
-const readClientIp = (request: IncomingMessage): string => {
+export const readClientIp = (request: IncomingMessage): string => {
   const forwarded = request.headers["x-forwarded-for"];
   const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)
     ?.split(",")[0]

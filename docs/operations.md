@@ -27,7 +27,7 @@ Open [https://localhost:3000](https://localhost:3000).
 
 With `DATABASE_URL` unset, the server opens PGlite in `.data/pglite` (`server/config.yaml` → `database.pgliteDataDir`), creates the tables straight from `server/db/schema.ts`, and, because `database.seedPhantomWhenEmpty` is on and `seed_cases` is empty, fills it with generated phantom data:
 
-- six fictional patients (Jane Doe, Sherlock Holmes, Ellen Ripley, Marty McFly, Sarah Connor, Atticus Finch) with lumbar or cervical spine MR studies, some with priors (`server/demo/phantom.yaml`);
+- eight fictional patients (Jane Doe, Sherlock Holmes, Ellen Ripley, Marty McFly, Sarah Connor, Atticus Finch, Hercule Poirot, Mary Poppins) with lumbar or cervical spine MR studies, some with priors (`server/demo/phantom.yaml`);
 - for every study a sagittal and an axial T2 series of synthetic slices, written as static DICOMweb files (series list, metadata, frames) into `.data/storage/dicom-web/` (`storage.localDir`);
 - level maps for every series, a prefilled report per case, and six months of generated statistics history.
 

@@ -103,7 +103,7 @@ describe("cases", () => {
     const rows = (
       list.json as { cases: { status: string; latestSeq: number }[] }
     ).cases;
-    expect(rows.length).toBe(6);
+    expect(rows.length).toBe(8);
     expect(
       rows.every((row) => row.status === "unread" && row.latestSeq === 1),
     ).toBe(true);

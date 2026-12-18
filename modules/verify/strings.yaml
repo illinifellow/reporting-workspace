@@ -5,6 +5,8 @@ en:
   validLead: The report was signed electronically and has not changed since.
   invalidHeading: This signature could not be verified
   invalidLead: We are sorry, but no signed report matches this ID, or the report has changed since it was signed. Please check the ID against the one printed on the report.
+  limitedHeading: Too many checks for now
+  limitedLead: We are sorry, but this address has checked many signatures in a short time. Please wait a minute and open the link again.
   signedBy: Signed by
   organization: Organization
   signedAt: Signed

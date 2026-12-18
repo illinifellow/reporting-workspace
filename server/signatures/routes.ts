@@ -35,7 +35,7 @@ export const getSignatureRoute = defineRoute({
     "Verify a report signature id (XXXX-XXXX-XXXX-XXXX), public: valid with the signer, signing moment, organization, version and the first 16 hex digits of the document digest, or not valid. No patient data.",
   tags: ["signatures"],
   access: { kind: "public" },
-  rateLimit: { routeClass: "read", by: "ip" },
+  rateLimit: { routeClass: "verify", by: "ip" },
   params: z
     .object({
       id: z

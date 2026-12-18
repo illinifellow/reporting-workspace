@@ -105,6 +105,9 @@ rateLimits:
   upload: { limit: 120, windowSeconds: 60 }
   reset: { limit: 5, windowSeconds: 3600 }
   dicom: { limit: 6000, windowSeconds: 60 }
+  # Public signature verification (the page and its API), per IP: enough for a reader
+  # checking a few reports, too few to walk through signature IDs.
+  verify: { limit: 30, windowSeconds: 60 }
   # Language-model calls (conclusion, review) per user, and the daily cap of the whole deployment
   # (keyed by one shared counter) that keeps the free provider tier from running out.
   llm: { limit: 10, windowSeconds: 600 }

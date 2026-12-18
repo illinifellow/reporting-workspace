@@ -21,6 +21,8 @@ interface VerifyStrings {
   validLead: string;
   invalidHeading: string;
   invalidLead: string;
+  limitedHeading: string;
+  limitedLead: string;
   signedBy: string;
   organization: string;
   signedAt: string;
@@ -34,7 +36,7 @@ const resolveVerifyStrings = defineStrings<VerifyStrings>(
   "modules/verify/strings.yaml",
 );
 
-/** What the page shows for one id: the public facts of a valid signature, or only the id. */
+/** What the page shows for one id: the public facts of a valid signature, or only the id; `limited` when this address checked too many signatures in a short time. */
 export type VerifyVerdict =
   | {
       valid: true;
@@ -47,7 +49,7 @@ export type VerifyVerdict =
       digest: string;
       seq: number;
     }
-  | { valid: false; id: string };
+  | { valid: false; id: string; limited?: boolean };
 
 /**
  * @param props.verdict - The verdict to show.
@@ -87,10 +89,18 @@ export const Verify = ({ verdict }: { verdict: VerifyVerdict }) => {
         <div className={styles.verdict}>
           <Mark className={styles.mark} aria-hidden={"true"} />
           <h1 className={styles.heading}>
-            {verdict.valid ? strings.validHeading : strings.invalidHeading}
+            {verdict.valid
+              ? strings.validHeading
+              : verdict.limited
+                ? strings.limitedHeading
+                : strings.invalidHeading}
           </h1>
           <p className={styles.lead}>
-            {verdict.valid ? strings.validLead : strings.invalidLead}
+            {verdict.valid
+              ? strings.validLead
+              : verdict.limited
+                ? strings.limitedLead
+                : strings.invalidLead}
           </p>
         </div>
         <dl className={styles.facts}>

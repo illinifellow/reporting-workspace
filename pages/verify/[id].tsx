@@ -36,8 +36,26 @@ export const getServerSideProps: GetServerSideProps<VerifyPageProps> = async (
   const { getDatabase } = await import("@/server/db");
   const { SIGNATURE_ID_PATTERN, verifySignature } =
     await import("@/server/signatures/service");
+  const { consumeRateLimit, hashKey } = await import("@/server/http/rateLimit");
+  const { readClientIp } = await import("@/server/http/route");
+  const database = await getDatabase();
+  try {
+    await consumeRateLimit(
+      database,
+      "verify",
+      `ip:${hashKey(readClientIp(context.req))}`,
+      new Date(),
+    );
+  } catch (error) {
+    const { ApiError } = await import("@/server/http/errors");
+    if (!(error instanceof ApiError) || error.status !== 429) throw error;
+    context.res.statusCode = 429;
+    const retryAfter = error.options.headers?.["Retry-After"];
+    if (retryAfter) context.res.setHeader("Retry-After", retryAfter);
+    return { props: { verdict: { valid: false, limited: true, id } } };
+  }
   const verdict = SIGNATURE_ID_PATTERN.test(id)
-    ? await verifySignature(await getDatabase(), id)
+    ? await verifySignature(database, id)
     : ({ valid: false } as const);
   return { props: { verdict: { ...verdict, id } } };
 };

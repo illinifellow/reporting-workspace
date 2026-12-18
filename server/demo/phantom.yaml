@@ -95,3 +95,30 @@ cases:
     conclusion:
       Severe C4-C5 central canal stenosis with cord flattening and T2 signal change,
       compatible with myelopathy.
+  - patient: Hercule Poirot
+    sex: M
+    ageYears: 67
+    weightKg: 76
+    region: lumbar
+    history: Right buttock and thigh pain for 3 months, worse when standing.
+    studyDate: 2026-12-14
+    priorDates: [2025-12-01]
+    findings:
+      - Mild degenerative levoscoliosis.
+      - "L3-L4: right foraminal protrusion with moderate right foraminal stenosis contacting the
+        exiting right L3 nerve root."
+      - "L4-L5: mild facet arthropathy without canal stenosis."
+    conclusion: Right L3-L4 foraminal protrusion with moderate foraminal stenosis, slightly larger than on the prior study.
+  - patient: Mary Poppins
+    sex: F
+    ageYears: 39
+    weightKg: 61
+    region: cervical
+    history: Neck stiffness after a fall from a bicycle, no neurological symptoms.
+    studyDate: 2026-12-15
+    priorDates: []
+    findings:
+      - Normal cervical alignment. No fracture or bone marrow oedema.
+      - "C5-C6: small central disc bulge without canal or foraminal stenosis."
+      - The spinal cord has normal signal and calibre.
+    conclusion: No traumatic injury. Minor C5-C6 disc bulge without stenosis.

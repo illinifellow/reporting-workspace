@@ -83,7 +83,7 @@ You need a Mac, Linux or Windows computer with a terminal. No database server, D
 
 7. Open [https://localhost:3000](https://localhost:3000), type your password and press Enter.
 
-Without `DATABASE_URL`, on the first request the server creates the embedded database in `.data/pglite`, creates the tables from `server/db/schema.ts` and fills it with six generated phantom cases (synthetic lumbar and cervical spine MR studies, some with priors, with fictional patients and prefilled reports). Their image files go to `.data/storage`. Both folders are ignored by git. Delete `.data/` to start over from nothing.
+Without `DATABASE_URL`, on the first request the server creates the embedded database in `.data/pglite`, creates the tables from `server/db/schema.ts` and fills it with eight generated phantom cases (synthetic lumbar and cervical spine MR studies, some with priors, with fictional patients and prefilled reports). Their image files go to `.data/storage`. Both folders are ignored by git. Delete `.data/` to start over from nothing.
 
 Other commands:
 
