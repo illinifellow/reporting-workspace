@@ -1,13 +1,13 @@
 /**
- * @file Working without a network: edits and a signature made offline wait on this computer (the
- * Sync popover lists them), survive a reload, and reach the server once the connection returns.
+ * @file Working without a network: an edit and a signature made offline reach the server later.
  *
- * Resilience: the network is cut in the middle of the chain. The condition imposed is an offline
- * browser; the chain must still complete, the edit and the signature delivered once the connection
- * returns, nothing lost on the way.
- *
- * Breaks when an offline edit or signature is lost, the Sync popover stops showing the real queue,
- * the workspace no longer opens offline, or the queue does not drain when the network is back.
+ * Step of the chain: resilience · steps 3 to 6 without a network.
+ * Degraded condition: the browser goes offline in the middle of the chain, after the case is open.
+ * The chain still completes because edits and the signature wait in this computer's queue (the
+ * Sync popover lists them), survive a reload, and are delivered once the connection returns.
+ * What breaks this test: an offline edit or signature lost, a Sync popover that no longer shows the
+ * real queue, a workspace that does not open offline, a queue that does not drain when the network
+ * is back.
  */
 import { caseOwnedBy } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";

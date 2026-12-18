@@ -1,14 +1,15 @@
 /**
- * @file Signing: a signed report goes on hold with a countdown on Reopen, reopens into an editable
- * draft, signs again, and the next unread case opens by itself; a report failing the sign checks
- * cannot be signed and the reader is told why.
+ * @file Signing: the hold, Reopen, the next case, and the sign checks.
  *
- * Chain step: signing, the last one. The signature is what the clinic receives; a report that
- * cannot be signed, or that can be signed while it fails the sign checks, breaks the whole chain.
- *
- * Breaks when Sign stops putting the case on hold, the countdown or Reopen disappear, a reopened
- * report stays locked, the next case stops opening after a signature, or a report without its
- * required sections can be signed.
+ * Step of the chain: 6 · sign.
+ * What the radiologist does: presses Sign, has second thoughts during the hold and presses Reopen,
+ * signs again and goes on to the next case; tries to sign a report that lost its sections.
+ * What must hold: Sign puts the case on hold with a countdown on Reopen, Reopen gives back an
+ * editable draft, the next unread case opens by itself; a report failing the sign checks cannot be
+ * signed and the reader is told why. The signature is what the clinic receives.
+ * What breaks this test: a Sign that no longer holds the case, a countdown or Reopen gone, a
+ * reopened report that stays locked, no next case after a signature, a report without its required
+ * sections that can be signed.
  */
 import { caseOwnedBy } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";

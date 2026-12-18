@@ -1,13 +1,14 @@
 /**
- * @file Breaks away from the chain: the AI conclusion and review routes answer 500, or every
- * image request of the viewer fails. The radiologist still edits the report and signs it.
+ * @file Breaks beside the chain: the AI helpers fail, or the viewer gets no images.
  *
- * Resilience: each test imposes one degraded condition on the chain's middle (the AI helpers, the
- * images) and requires the report to be edited, saved and signed anyway. Each signed case is
- * reopened at the end so the case stays usable for the next run.
- *
- * Breaks when a failing helper blocks typing, saving or Sign, or when a viewer without images
- * leaves the report read-only or unsignable.
+ * Step of the chain: resilience · steps 3 and 6 with a helper or the images gone.
+ * Degraded condition: the conclusion and review routes answer 500 (first test); every image
+ * request of the viewer that reaches the network fails (second test).
+ * The chain still completes because the helpers and the images sit beside the report, never in
+ * front of it: the radiologist types, the text is saved and Sign works without them. Each signed
+ * case is reopened at the end so it stays usable for the next run.
+ * What breaks this test: a failing helper that blocks typing, saving or Sign; a viewer without
+ * images that leaves the report read-only or unsignable.
  */
 import type { Page } from "@playwright/test";
 import { caseOwnedBy } from "@/e2e/config";
@@ -83,13 +84,23 @@ test.describe("degraded chain", () => {
    * editor stays locked or Sign stays unavailable without images.
    */
   test("edits and signs while the viewer cannot load images", async ({
+    context,
     page,
     workspace,
     api,
   }) => {
-    await page.route("**/api/dicom-web/**", (route) => route.abort("failed"));
+    // The viewer asks for `/dicom-web/…` (the server rewrites it to its API route), partly through
+    // the service worker: a context route catches the page's requests and the worker's alike.
+    // Images the worker already keeps from an earlier visit never reach the network; the count
+    // proves the requests that did were refused.
+    let refused = 0;
+    await context.route("**/dicom-web/**", (route) => {
+      refused += 1;
+      return route.abort("failed");
+    });
     const patient = caseOwnedBy("imagesDown");
     await workspace.openCase(patient);
+    await expect.poll(() => refused).toBeGreaterThan(0);
     await expect(workspace.editor).toHaveAttribute("contenteditable", "true");
     await editSignAndReopen(page, workspace, api, patient);
   });

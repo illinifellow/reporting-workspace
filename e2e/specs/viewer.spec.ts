@@ -1,13 +1,14 @@
 /**
- * @file The viewer of an open case: it shows the target and offers its priors, steps through slices
- * and puts the prior beside the study or takes it away.
+ * @file The viewer of an open case: the target, its priors, slice by slice.
  *
- * Chain step: reading the case. The viewer is where the radiologist forms the findings the report
- * states; a study that does not load, or a prior that cannot be put beside it, leaves the report
- * without its basis.
- *
- * Breaks when the viewer stops loading a case's studies, the slice counter stops following the
- * keyboard, or compare stops showing the prior.
+ * Step of the chain: 2 · read the images.
+ * What the radiologist does: looks at the target study, steps through its slices from the keyboard
+ * and puts the latest prior beside it to see what changed.
+ * What must hold: the viewports show the target study, the slice counter follows the keys, and
+ * compare shows the prior and takes it away. The findings the report states are formed here.
+ * What breaks this test: a viewer that loads another study or none, hides that priors exist, a
+ * slice counter that stops following the keyboard, a compare that shows no prior or cannot be
+ * turned off.
  */
 import { caseOwnedBy } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";

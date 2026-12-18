@@ -1,13 +1,16 @@
 /**
- * @file The report editor: the prefilled draft, saving as the reader types (each save a version on
- * the server), the Latin-only filter, section headings and bold from the keyboard and the palette.
+ * @file The report editor: the prefilled draft, saving as the reader types, the Latin-only
+ * filter, headings and bold.
  *
- * Chain step: editing the report. The draft opens prefilled and every keystroke ends up as a
- * version on the server; this is the text the radiologist signs.
- *
- * Breaks when a case stops opening with its prefilled report, typed text stops reaching the server
- * as a new version, letters outside Latin get into the report, or formatting stops changing the
- * document's structure.
+ * Step of the chain: 3 · write the report.
+ * What the radiologist does: edits the prefilled draft, types findings without ever pressing Save,
+ * adds a section heading from the palette and makes a word bold.
+ * What must hold: the draft opens with its sections, every change reaches the server as a new
+ * version, letters outside Latin are refused with a reason, formatting changes the document's
+ * structure. This is the text the radiologist signs.
+ * What breaks this test: a case that opens with an empty or foreign text, typed text that never
+ * becomes a version, a stray keyboard layout getting letters into the report, formatting that
+ * stays on screen only.
  */
 import { caseOwnedBy } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";

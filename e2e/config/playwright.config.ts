@@ -1,17 +1,31 @@
 /**
  * @file Playwright configuration of the end-to-end suite (`yarn e2e`).
  *
- * Purpose: prove the radiologist's core chain end to end, and that a break anywhere else never
- * blocks it: open a task (`case.spec`: worklist to case), read the case (`viewer.spec`: patient,
- * priors, images), edit and prepare the report (`report.spec`, `history.spec`, `assist.spec`:
- * typing, versions, the AI helpers, `keyimage.spec`: key images) and sign it (`sign.spec`).
- * `offline.spec` and `resilience.spec` are the resilience checks: they take the network, the AI
- * helpers or the viewer's images away and require the chain to complete anyway, and the language
- * model is replaced by deterministic stand-ins everywhere. Nothing else is tested here: voice is
- * covered by its own unit tests and the phrase corpus, and statistics, the palette, settings, the
- * dock layout, sign-in refusals and the demo reset are outside this suite. Not covered: the server's
- * own logic beyond what the screen shows, the clinic's side of a delivered report, real model
- * output, browsers other than Chrome.
+ * Purpose: prove the radiologist's ordinary day works from the first case to the signature, and
+ * that a break beside that path never blocks it. The suite is one chain of six steps; each spec
+ * owns a step and opens with the same header (step, what the radiologist does, what must hold,
+ * what breaks it; resilience specs name the degraded condition and why the chain still completes).
+ *
+ * | #   | Step of the chain             | Spec                              |
+ * | --- | ----------------------------- | --------------------------------- |
+ * | 1   | open the case                 | `case.spec`                       |
+ * | 2   | read the images, the priors   | `viewer.spec`                     |
+ * | 3   | write the report              | `report.spec`, `history.spec`     |
+ * | 4   | add key images                | `keyimage.spec`                   |
+ * | 5   | check the report (AI helpers) | `assist.spec`                     |
+ * | 6   | sign, go to the next case     | `sign.spec`                       |
+ * | 1–6 | the whole chain in one pass   | `journey.spec`                    |
+ * | R1  | no network                    | `offline.spec`                    |
+ * | R2  | AI helpers or images fail     | `resilience.spec`                 |
+ *
+ * `journey.spec` walks one ordinary case through steps 1 to 6 in a single test, each step named
+ * in the radiologist's words; the numbered specs test each step's edges. The language model is
+ * replaced by deterministic stand-ins everywhere (`support/models.ts`). Outside this suite: voice
+ * (its own unit tests and phrase corpus), statistics, the palette, settings, the dock layout,
+ * sign-in refusals, the demo reset, the server's logic beyond what the screen shows, the clinic's
+ * side of a delivered report, real model output, browsers other than Chrome.
+ *
+ * Runs only on the owner's word.
  *
  * Data rules: the workspace under test may share its database and file storage with a live
  * server, so every write is real. Tests work only in the cases `e2e.yaml` assigns them

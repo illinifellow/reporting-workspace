@@ -1,15 +1,15 @@
 /**
- * @file The report's helpers: Generate conclusion writes the Conclusion section from the latest
- * version, Review with AI lists remarks in Checks and Apply puts a remark's replacement into the
- * text. The language model is replaced by
- * the suite's deterministic stand-ins (`support/models.ts`).
+ * @file The report's helpers: the written conclusion and the review's fixes.
  *
- * Chain step: preparing the report. The helpers save time and sit beside the chain, never in it:
- * the radiologist can type the same text and sign without them, so the language model is replaced
- * by stand-ins and these tests prove only that a helper's result reaches the report.
- *
- * Breaks when the conclusion stops reaching the report or the server's history, a review remark
- * cannot be applied.
+ * Step of the chain: 5 · check the report before signing.
+ * What the radiologist does: presses Generate conclusion, then Review with AI, reads the remark in
+ * Checks and presses Apply.
+ * What must hold: the conclusion lands in the Conclusion section and on the server; the remark is
+ * listed and Apply writes its replacement into the text and on the server. The helpers save time
+ * beside the chain, never in it, so the language model is replaced by the suite's deterministic
+ * stand-ins (`support/models.ts`) and only the path of a helper's result into the report is tested.
+ * What breaks this test: a conclusion that never reaches the report or the server, a remark that
+ * is not listed, an Apply that leaves the text or the saved version unchanged.
  */
 import { caseOwnedBy } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";

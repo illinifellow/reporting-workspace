@@ -14,6 +14,8 @@ The application is one Next.js project: the pages and the API live together, the
 - [Passwords and roles](#passwords-and-roles)
 - [Configuration](#configuration)
 - [How the open questions are answered](#how-the-open-questions-are-answered)
+- [Voice](#voice)
+- [Reading the report on screen](#reading-the-report-on-screen)
 - [How it is built, in short](#how-it-is-built-in-short)
 - [Tests](#tests)
 - [Deployment](#deployment)
@@ -31,7 +33,7 @@ The application is one Next.js project: the pages and the API live together, the
 | Saving      | autosave, its state in the status bar's one status line, exact restore after a reload                   |
 | Two windows | one editing tab per case (the first, or the one that takes over), a merge or a choice on a conflict     |
 | Sign        | sign checks, a 10-minute hold with Reopen, then the report is signed for good and read-only             |
-| Checks      | sign checks, a laterality check, AI review remarks; Fix for one clear edit, Dismiss, Fix all            |
+| Checks      | sign checks, a laterality check, AI review remarks; Fix, Dismiss, Fix all; a Legend of the marks shown  |
 | AI helpers  | Generate conclusion and Review with AI through a language model (Claude Haiku 5.5 on the stand)         |
 | History     | every saved version with its time, characters added and removed, an excerpt, its difference and Restore |
 | Offline     | every write waits in an IndexedDB journal and is sent in order when the server answers again            |
@@ -39,7 +41,7 @@ The application is one Next.js project: the pages and the API live together, the
 | PDF         | Download PDF of the report, with patient panel, key images and signature block                          |
 | Stats       | the reader's own reading statistics: Today, Speed, Second looks, Reporting, Workload                    |
 | Layout      | a dock of panes to resize, move, fold, close and pop out; the theme switch sits on the side rail        |
-| Voice       | dictation into the report, and anything a mouse can do, said in your own words                          |
+| Voice       | dictation into the report, and anything a mouse can do, said in your own words (see [Voice](#voice))    |
 | Desktop     | an optional Electron window around the same web app (`electron/`)                                       |
 
 The full walk-through for a reader is in [docs/user-guide.md](docs/user-guide.md).
@@ -157,6 +159,26 @@ Secrets never live in YAML. They are environment variables, all listed with an e
 
 **API shape and data model.** A REST API under `/api`, one definition per route that drives validation, access, rate limits and the OpenAPI document together. Every error has one shape, `{ error: { code, debug, requestId, issues? } }`. The report is not a field of the case: every save appends a row to `report_versions`, and the case keeps the latest `seq` and its status. See [docs/api.md](docs/api.md) and [docs/data-model.md](docs/data-model.md).
 
+## Voice
+
+Voice has two modes, Control and Dictate, and a composer at the bottom of the Voice pane: the heard text, one state line, the CONTROL / DICTATE switch and a breathing glow while it listens. A floating copy with the full information appears only while the Voice pane is closed.
+
+- **Fast path.** Phrases the grammar knows (`modules/voice/grammar.yaml`) and every command's own name run at once, without the network. Examples: close the open case, remove the last key image or all of them, put the cursor at the start or the end of a section.
+- **Planner.** Anything else goes to `POST /api/voice/plan` with a snapshot of the visible controls and an app map built from the settings sections, the panes and the menus (`modules/uimap`), so a control that is not on screen is reached through the place that shows it. The model answers with ordered steps (at most `maxSteps`), either registered commands or the generic `ui.*` actions: click, type, select, key, scroll, focus, drag. The registered commands are only a fast shortcut; everything a click could do, voice can do.
+- **Step loop.** After every step the screen is read again. A step is marked done only when the screen or the state changed; a step that changed nothing is failed and shows its reason, with Retry, or Reopen when the report is signed.
+
+The full description is in [docs/architecture.md](docs/architecture.md#voice) and [docs/user-guide.md](docs/user-guide.md#voice).
+
+## Reading the report on screen
+
+- **Second tab.** A second tab on an open case is read-only and says so, with "Edit here instead"; the first tab keeps editing. A read-only report (another tab, a signed report, a hold) keeps the whole toolbar in place, disabled.
+- **Checks.** The Checks panel carries a "Legend" that lists only the marks present in the report now.
+- **Toasts.** Every toast closes by itself, at the latest after 15 seconds (`modules/notices/config.yaml`); hovering pauses it, and × closes it at once.
+- **Status bar.** One status on the left, counts on the right.
+- **Shadows.** The report pane's top and bottom shadows show only while the text is scrolled under them.
+- **Level labels.** Spine level labels in the viewer come from each series' own level map (`series_level_maps`, in patient coordinates), so a series is labelled by what it shows; the demo seed carries maps for sagittal series.
+- **Organization and signature.** Every user belongs to an organization whose logo, address and email head the PDF. A signed report prints its name with title, the Signature ID and the digest; `/api/signatures/<id>` checks them and shows no patient data.
+
 ## How it is built, in short
 
 - **Frontend:** Next.js 16 (Pages Router), React 18, Redux Toolkit with redux-saga, CSS Modules (Sass), TipTap (ProseMirror) for the report, OHIF Viewer 3.13.19 embedded as a module (not an iframe), Dexie over IndexedDB (the only browser storage of the workspace; `localStorage` holds only the viewer libraries' own keys), a service worker for opening offline.
@@ -176,7 +198,20 @@ yarn test
 
 `yarn test` runs jest with `NODE_OPTIONS=--experimental-vm-modules` and two workers. The flag is needed because PGlite, `@react-pdf/renderer` and the avatar library are ES modules only; started without it, the jest config stops at once and says so. Two projects share the config: `client` (jsdom: components, modules, store) and `server` (Node: the route layer and the services on an in-memory PGlite database). The server suites call the real route handlers, so they cover the API end to end: malformed, huge and deeply nested input, extra fields, a foreign id, XSS in text, a forged image, 409, 423, 429 and the hold. See [docs/operations.md](docs/operations.md#tests).
 
-`yarn e2e` walks through the radiologist's core chain in headless Chrome against the running development server: opening a task from the worklist, reading the case (patient, priors, images in the viewer), editing and preparing the report (typing, versions, the AI helpers), signing it, and finishing that chain with the network, the AI helpers or the images away. Voice, statistics, settings, the dock layout and the demo reset are outside it. It needs the three passwords in `RW_PASSWORD_RADIOLOGIST`, `RW_PASSWORD_ADMIN` and `RW_PASSWORD_TESTER`, works only in the cases `e2e/config/e2e.yaml` gives it, never resets the demo data, and leaves its report, traces and screenshots in `e2e-results/`. How it is arranged is in [docs/operations.md](docs/operations.md#end-to-end-suite).
+`yarn e2e` walks the radiologist's ordinary case in headless Chrome against the running development server, as one chain of six steps; `journey.spec` runs the whole chain in a single test, and each numbered spec tests the edges of its step:
+
+| #   | Step of the chain                  | Spec                              |
+| --- | ---------------------------------- | --------------------------------- |
+| 1–6 | the whole chain in one pass        | `journey.spec`                    |
+| 1   | open the case                      | `case.spec`                       |
+| 2   | read the images, the priors        | `viewer.spec`                     |
+| 3   | write the report                   | `report.spec`, `history.spec`     |
+| 4   | add key images                     | `keyimage.spec`                   |
+| 5   | check the report (AI helpers)      | `assist.spec`                     |
+| 6   | sign, go to the next case          | `sign.spec`                       |
+| R   | no network; helpers or images fail | `offline.spec`, `resilience.spec` |
+
+It runs only on the owner's word: the development server shares its database and file storage with the stand, so every write is real. Tests work only in the cases `e2e/config/e2e.yaml` assigns them, every request to a case under `protectedCases` is aborted, and the demo data is never reset. It needs `RW_PASSWORD_RADIOLOGIST`, `RW_PASSWORD_ADMIN` and `RW_PASSWORD_TESTER` and leaves its report, traces and screenshots in `e2e-results/`; the arrangement is in [docs/operations.md](docs/operations.md#end-to-end-suite).
 
 ## Deployment
 

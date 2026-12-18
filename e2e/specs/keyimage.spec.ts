@@ -1,12 +1,13 @@
 /**
- * @file Key images: the "Add key image" button inside the viewport (bottom centre of the image)
- * puts the slice on screen into the report as an image block, and the block survives the save.
+ * @file Key images: the slice on screen goes into the report from its viewport.
  *
- * Chain step: preparing the report. A key image is the picture the finding refers to; one that
- * appears on screen but is not saved is missing from the report the clinic receives.
- *
- * Breaks when the button disappears from the viewport, a press adds no image block to the report,
- * or the block never reaches the version the server keeps.
+ * Step of the chain: 4 · add key images.
+ * What the radiologist does: presses "Add key image" at the bottom centre of a viewport.
+ * What must hold: the report gets an image block of that slice and the server's latest version
+ * holds it. A key image is the picture a finding refers to; one shown but not saved is missing
+ * from the report the clinic receives.
+ * What breaks this test: the button gone from the viewport, a press that adds no image block, a
+ * block that never reaches the version the server keeps.
  */
 import { caseOwnedBy } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";

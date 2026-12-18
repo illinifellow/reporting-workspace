@@ -1,15 +1,15 @@
 /**
- * @file Report versions across windows: the history shows what each save added and restores an
- * older version; a report changed in two browsers merges or asks which text to keep; a case open in
- * two tabs of one browser is editable in one tab at a time, the first unless the other takes over.
+ * @file Report versions across windows: the history, a second browser, a second tab.
  *
- * Chain step: editing the report, under the conditions that threaten the text: a second browser, a
- * second tab, an older version brought back. The core chain holds when no edit is lost and only one
- * place writes at a time.
- *
- * Breaks when the history stops showing a version's added text, a restore keeps text of a later
- * version, edits made in two places lose either one silently, or two tabs can both write the same
- * report.
+ * Step of the chain: 3 · write the report, where the text is most at risk.
+ * What the radiologist does: brings an older version back from the history, edits the same report
+ * on two computers, opens the case in a second tab of one browser.
+ * What must hold: the history shows what each save added and a restore takes later text out;
+ * edits made in two places merge or the reader chooses which text to keep; of two tabs only one
+ * writes, the first unless the other takes over. No edit is lost on the way to the signature.
+ * What breaks this test: a version that no longer shows its added text, a restore that keeps text
+ * of a later version, an edit lost without a word when two places write, two tabs both writing
+ * the same report.
  */
 import { caseOwnedBy } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";

@@ -1,14 +1,15 @@
 /**
- * @file Opening and closing a case: the card's name toggles the case and the address follows
- * (`/cases/<id>` while open, the workspace when closed), a `/cases/<id>` link opens that case
- * directly, and the open card unfolds the patient's details, clinical history and studies.
+ * @file Opening and closing a case from the worklist or a shared link, with the patient sheet.
  *
- * Chain step: opening the task. Every later step starts here: a radiologist who cannot open a case
- * from its card or a shared link cannot read or report it at all.
- *
- * Breaks when a card stops opening its case, a second press no longer closes it, the address and
- * the open case disagree, a shared link opens another case or none, or the patient sheet misses a
- * fact the server holds.
+ * Step of the chain: 1 · open the case.
+ * What the radiologist does: presses the patient's name on a worklist card (and again to close
+ * it), or follows a `/cases/<id>` link a colleague shared, then reads the patient sheet.
+ * What must hold: the case opens under its own address with its report; the card and the sheet
+ * show the patient's name, age, sex, date of birth, weight, clinical history and studies as the
+ * server holds them. Every later step starts here.
+ * What breaks this test: a card that stops opening its case, a second press that no longer closes
+ * it, an address that disagrees with the open case, a shared link that opens another case or none,
+ * a patient sheet that misses a fact the server holds.
  */
 import { caseOwnedBy } from "@/e2e/config";
 import { expect, test } from "@/e2e/support/fixtures";

@@ -67,6 +67,10 @@ cases:
   aiDown: Scarlett Johansson
   imagesDown: Meryl Streep
   worklist: Cate Blanchett
+  # The whole chain in one test (`journey.spec`): a target with priors. Every case of the seed is
+  # taken by another test or protected, so it shares the viewer's case, which the viewer and
+  # worklist tests only read; it signs and then reopens the case, and puts the compare setting back.
+  journey: Cate Blanchett
 
 # Cases no test may open or write, by id: people work in them on this server. Every request a
 # test browser makes to one of them is aborted, so a stray click or Auto Next never reaches them.
