@@ -10,7 +10,9 @@
  * the `command` mode (shown as Control) — a phrase
  * that corrects itself ("open case five, no, six") is read as corrected when only that reading
  * matches whole; a phrase pointing at a control by its name ("click drafts") runs that control's
- * command, or clicks it.
+ * command, or clicks it. A phrase opening a case by its patient's name ("open tom cruise") opens
+ * the one fitting listed case before anything else is tried; when several patients fit, or none,
+ * and nothing else matches, it is refused with the candidates' names (`casename.ts`).
  */
 import { normaliseDictation } from "@/modules/voice/dictation";
 import {
@@ -28,7 +30,12 @@ import {
   type MatchSources,
 } from "@/modules/voice/matcher";
 import type { VoiceMode } from "@/modules/voice/config";
-import type { PlannedStep, VoiceQuestion } from "@/modules/voice/types";
+import { matchCaseName } from "@/modules/voice/casename";
+import type {
+  PlannedStep,
+  VoiceMissReason,
+  VoiceQuestion,
+} from "@/modules/voice/types";
 
 /** Where a phrase goes. */
 export type VoiceRoute =
@@ -43,6 +50,8 @@ export type VoiceRoute =
   | { kind: "cancel" }
   | { kind: "undo" }
   | { kind: "plan" }
+  /** A phrase opening a case by a name that fits several patients or none: refused, with names. */
+  | { kind: "miss"; reason: VoiceMissReason; suggestions: string[] }
   | { kind: "nothing" };
 
 /**
@@ -88,7 +97,8 @@ export const editSteps = (edit: EditIntent): PlannedStep[] => {
  *   the report holds a phrase (absent: always), so a command-mode phrase quoting words the report
  *   lacks is read as a command.
  * @returns The route: steps (with their source, whether they answer the question, and the words
- *   after them left for the planner), a cancel, an undo of the last phrase, the planner, or nothing
+ *   after them left for the planner), a cancel, an undo of the last phrase, a refused case name
+ *   with candidates, the planner, or nothing
  *   (dictation that normalised to no text).
  */
 export const routeUtterance = (input: {
@@ -152,6 +162,11 @@ export const routeUtterance = (input: {
       ? fast([{ commandId: "report.text.insert", args: { text: written } }])
       : { kind: "nothing" };
   }
+  const byName = matchCaseName(text, sources.cases);
+  if (byName?.kind === "one")
+    return fast([
+      { commandId: "worklist.openCase", args: { caseId: byName.caseId } },
+    ]);
   const said = matchSeries(text, sources);
   if (said.steps.length && !said.rest) return fast(said.steps);
   for (const reading of selfCorrections(text)) {
@@ -161,5 +176,12 @@ export const routeUtterance = (input: {
   if (said.steps.length) return fast(said.steps, said.rest);
   const pointed =
     matchScreenControl(text, sources) ?? matchMeaning(text, sources);
-  return pointed ? fast([pointed]) : { kind: "plan" };
+  if (pointed) return fast([pointed]);
+  if (byName)
+    return {
+      kind: "miss",
+      reason: byName.kind === "many" ? "manyCases" : "noCase",
+      suggestions: byName.candidates.map((name) => `open ${name}`),
+    };
+  return { kind: "plan" };
 };

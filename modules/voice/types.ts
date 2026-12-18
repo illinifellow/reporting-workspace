@@ -43,7 +43,8 @@ export interface VoiceUtterance {
   /**
    * Set in this window when nothing was made of the phrase: why (`unclear`: nobody understood it;
    * `unreachable`: it needed the assistant, which could not be reached; `nothingToUndo`: "undo"
-   * found nothing to take back) and phrases close to what was said. Never stored on the server.
+   * found nothing to take back; `noCase` / `manyCases`: a case named by its patient fits none or
+   * several listed cases) and phrases close to what was said. Never stored on the server.
    */
   notUnderstood?: { suggestions: string[]; reason: VoiceMissReason };
   /**
@@ -54,7 +55,8 @@ export interface VoiceUtterance {
 }
 
 /** Why nothing was made of a phrase. */
-export type VoiceMissReason = "unclear" | "unreachable" | "nothingToUndo";
+export type VoiceMissReason =
+  "unclear" | "unreachable" | "nothingToUndo" | "noCase" | "manyCases";
 
 /** A log session: utterances of one case in one sitting. */
 export interface VoiceSession {

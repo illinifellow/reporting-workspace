@@ -436,19 +436,24 @@ function* planRoundsSaga(
  * @param utterance - The utterance.
  * @param tell - Whether to say so in the status bar (not when it already says why: offline).
  * @param reason - Why: `unreachable` when the planner was needed and could not be reached or
- *   refused, `nothingToUndo` when "undo" found nothing to take back; `unclear` by default.
+ *   refused, `nothingToUndo` when "undo" found nothing to take back, `noCase` / `manyCases` when a
+ *   case named by its patient fits none or several; `unclear` by default.
+ * @param candidates - Phrases to offer instead of the ones close to what was said (the fitting
+ *   patients' "open <name>"); absent: the close phrases.
  */
 function* notUnderstoodSaga(
   utterance: VoiceUtterance,
   tell = true,
   reason: VoiceMissReason = "unclear",
+  candidates?: string[],
 ): SagaIterator {
   const sources: MatchSources = yield call(sourcesSaga);
   yield put(
     voiceActions.NOT_UNDERSTOOD({
       utteranceId: utterance.id,
-      suggestions:
-        reason === "nothingToUndo"
+      suggestions: candidates
+        ? candidates
+        : reason === "nothingToUndo"
           ? []
           : suggestPhrases(
               utterance.text,
@@ -710,7 +715,15 @@ function* carryOutSaga(
   // A phrase "cancel" stopped while it was being planned was not misunderstood: it was cancelled.
   const stoppedAt: string | null = yield select(selectVoiceCancelledAt);
   const stopped = Boolean(stoppedAt && stoppedAt > heard.endedAt);
-  if (!produced && !begun && !stopped && route.kind !== "nothing")
+  if (route.kind === "miss")
+    yield call(
+      notUnderstoodSaga,
+      utterance,
+      true,
+      route.reason,
+      route.suggestions,
+    );
+  else if (!produced && !begun && !stopped && route.kind !== "nothing")
     yield call(
       notUnderstoodSaga,
       utterance,

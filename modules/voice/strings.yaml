@@ -133,6 +133,8 @@ en:
     unclear: What was heard is unclear, and nothing on screen fits it.
     unreachable: This needs the assistant, which could not be reached just now. Please say it again in a moment.
     nothingToUndo: There is nothing voice can take back.
+    noCase: No case on the worklist belongs to a patient by that name.
+    manyCases: More than one case on the worklist fits that name. Please say the full name.
     try: "Try saying:"
   help:
     title: How to use voice control

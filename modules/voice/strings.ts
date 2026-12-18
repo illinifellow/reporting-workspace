@@ -66,6 +66,8 @@ export interface VoiceStrings {
     unclear: string;
     unreachable: string;
     nothingToUndo: string;
+    noCase: string;
+    manyCases: string;
     try: string;
   };
   /** The "What can I say?" list. */
