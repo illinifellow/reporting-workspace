@@ -659,6 +659,7 @@ commands:
     - "sort by {column} {order}"
     - "sort the list by {column} {order}"
     - "order by {column} {order}"
+    - "{column} {order}"
     - { say: "oldest patients first", args: { column: ageYears, order: desc } }
     - { say: "older patients first", args: { column: ageYears, order: desc } }
     - { say: "eldest patients first", args: { column: ageYears, order: desc } }
@@ -811,6 +812,7 @@ commands:
     [
       maximize the viewport,
       one up the active viewport,
+      one up,
       fill the viewer,
       enlarge the viewport,
     ]
@@ -839,6 +841,7 @@ commands:
       "(add|enter|insert|put|attach|include|save|mark) (it|this|that|this image|this slice|the current image|the current slice) as [a] key image",
       "(make|mark) (it|this|that|this image|this slice) [a] key image",
       "key image (this|it|this one|that) [please]",
+      "(mark|flag) (it|this|that|this image|this slice|this frame) as [a] key [image|slice|frame]",
     ]
   viewer.reset:
     [
@@ -892,7 +895,14 @@ commands:
   report.bold: [bold, make it bold, bold that]
   report.italic: [italic, italics, make it italic]
   report.underline: [underline, underline that]
-  report.bulletList: [bullet list, bulleted list, bullets, start a list]
+  report.bulletList:
+    [
+      bullet list,
+      bulleted list,
+      bullets,
+      start a list,
+      "(press|click|tap) [the] bullets [button] [in the toolbar]",
+    ]
   report.orderedList: [numbered list, numbers, ordered list]
   report.heading.section: [section heading, make it a heading, heading]
   report.heading.subsection: [subsection heading, subheading]
@@ -960,7 +970,14 @@ commands:
       dark report,
     ]
   report.panel.close:
-    [close the panel, close history, close checks, hide the panel]
+    [
+      close the panel,
+      close history,
+      close checks,
+      hide the panel,
+      "(click|press|tap) close on the (history|checks) panel",
+      "close the (history|checks) panel",
+    ]
   report.history.restore:
     [
       restore this version,
@@ -1091,6 +1108,8 @@ commands:
       "undock the {pane}",
       "open the {pane} in a new window",
       "move the {pane} to its own window",
+      "open the {pane} in its own window",
+      "put the {pane} in its own window",
       "tear off the {pane}",
       "{pane} in a separate window",
       pop it out,
@@ -1236,9 +1255,52 @@ commands:
       what are the commands,
       how do i use voice,
       "(close|hide|dismiss|show|open) [the] (help|what you can say|what i can say|list of commands)",
+      "(press|click|tap) the help button [in the voice pane]",
     ]
   commands.palette: [show all commands, command palette, open the palette]
   settings.open: [settings, open settings, show settings, preferences]
+  # Switches and choices said whole: the preference and its value come with the phrase.
+  settings.set:
+    - {
+        say: turn off auto next,
+        args: { preference: workflow.autoNext, value: false },
+      }
+    - {
+        say: turn on auto next,
+        args: { preference: workflow.autoNext, value: true },
+      }
+    - {
+        say: "(stop|don't) (opening|open) the next case automatically",
+        args: { preference: workflow.autoNext, value: false },
+      }
+    - {
+        say: "turn on open the next case automatically",
+        args: { preference: workflow.autoNext, value: true },
+      }
+    - {
+        say: "turn off open the next case automatically",
+        args: { preference: workflow.autoNext, value: false },
+      }
+    - {
+        say: "open the next case (on its own|automatically) after signing",
+        args: { preference: workflow.autoNext, value: true },
+      }
+    - {
+        say: "(turn on|enable|switch on) [the] multiviewer",
+        args: { preference: viewer.multiviewer, value: true },
+      }
+    - {
+        say: "(turn off|disable|switch off) [the] multiviewer",
+        args: { preference: viewer.multiviewer, value: false },
+      }
+    - {
+        say: "start in (command|control) mode by default",
+        args: { preference: voice.mode, value: command },
+      }
+    - {
+        say: "start in (dictation|dictate) mode by default",
+        args: { preference: voice.mode, value: dictation },
+      }
   settings.close:
     [
       close settings,
@@ -1419,6 +1481,7 @@ commands:
     ]
   stats.section:
     [
+      "(press|click|tap) the {section} section",
       "show the {section} stats",
       "{section} stats",
       "open {section} stats",
@@ -1436,6 +1499,7 @@ commands:
       "last {range}",
       "over the {range}",
       "for the past {range}",
+      "(click|press|tap) {range} on the right",
     ]
   sync.open:
     [
