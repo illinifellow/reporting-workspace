@@ -18,7 +18,8 @@
  * (`bargeInSaga`), the step waiting to start included. "Undo that" takes back the last phrase that
  * changed something (`modules/voice/undo.ts`). Without the planner (offline, or the assistant not
  * answering) the local phrases keep working and a phrase only the planner knows is marked not
- * understood, with the reason in the status bar. User Timing marks (`voice:heard`,
+ * understood, with the reason in the status bar. Retry on a refused step (`voice/STEP_RETRIED`)
+ * puts its phrase back in the executor's queue, which runs the step again. User Timing marks (`voice:heard`,
  * `voice:step`) measure how soon the first step starts after the phrase ended.
  */
 import type { Action } from "@reduxjs/toolkit";
@@ -934,6 +935,61 @@ function* alternativeSaga(
 }
 
 /**
+ * What a step can change: the workspace's slices (the ones any running step touches left out) and
+ * the controls on screen.
+ *
+ * @returns Saga iterator yielding the slices and the screen map's text.
+ */
+function* effectPrintSaga(): SagaIterator<{
+  slices: unknown[];
+  screen: string;
+}> {
+  const state: Record<string, unknown> = yield select();
+  const ignored = new Set(VOICE_CONFIG.executor.effectIgnores);
+  return {
+    slices: [
+      ...Object.keys(state)
+        .filter((key) => !ignored.has(key))
+        .map((key) => state[key]),
+      ...VOICE_CONFIG.executor.effectAlso.map((path) =>
+        path
+          .split(".")
+          .reduce<unknown>(
+            (value, key) =>
+              (value as Record<string, unknown> | undefined)?.[key],
+            state,
+          ),
+      ),
+    ],
+    screen: JSON.stringify(readScreen()?.controls ?? null),
+  };
+}
+
+/**
+ * Whether a step changed anything within `effectMs` of its command's answer.
+ *
+ * @param before - The print taken before the step ran.
+ * @returns Saga iterator yielding true once a slice or the screen changed.
+ */
+function* tookEffectSaga(before: {
+  slices: unknown[];
+  screen: string;
+}): SagaIterator<boolean> {
+  const { effectMs, pollMs } = VOICE_CONFIG.executor;
+  for (let waited = 0; ; waited += pollMs) {
+    const now: { slices: unknown[]; screen: string } =
+      yield call(effectPrintSaga);
+    if (
+      now.slices.some((slice, index) => slice !== before.slices[index]) ||
+      now.screen !== before.screen
+    )
+      return true;
+    if (waited >= effectMs) return false;
+    yield delay(pollMs);
+  }
+}
+
+/**
  * Carries out one step.
  *
  * @param utteranceId - Its utterance.
@@ -971,6 +1027,8 @@ function* runStepSaga(utteranceId: string, step: VoiceStep) {
     );
     return false;
   }
+  const before: { slices: unknown[]; screen: string } =
+    yield call(effectPrintSaga);
   yield put(
     commandActions.INVOKE({
       id: commandId,
@@ -980,7 +1038,16 @@ function* runStepSaga(utteranceId: string, step: VoiceStep) {
     }),
   );
   const outcome: CommandOutcome | null = yield call(outcomeSaga, step.id);
-  const reason = outcome ? outcome.reason : "noAnswer";
+  const popped: PaneId[] = yield select(
+    (state: RootState) => state.workstation.data.popped,
+  );
+  // A step that answered but changed nothing did not do what was asked: it is refused, with why.
+  const reason = !outcome
+    ? "noAnswer"
+    : (outcome.reason ??
+      ((pane && popped.includes(pane)) || (yield call(tookEffectSaga, before))
+        ? null
+        : "noEffect"));
   yield put(
     voiceActions.STEP_UPDATED({
       utteranceId,
@@ -1156,6 +1223,7 @@ export function* understandWatcherSaga(): SagaIterator {
       voiceActions.PARTIAL.type,
       voiceActions.HEARD.type,
       voiceActions.ANSWERED.type,
+      voiceActions.STEP_RETRIED.type,
     ],
     buffers.expanding(32),
   );
@@ -1167,8 +1235,14 @@ export function* understandWatcherSaga(): SagaIterator {
     const action:
       | ReturnType<typeof voiceActions.PARTIAL>
       | ReturnType<typeof voiceActions.HEARD>
-      | ReturnType<typeof voiceActions.ANSWERED> = yield take(incoming);
+      | ReturnType<typeof voiceActions.ANSWERED>
+      | ReturnType<typeof voiceActions.STEP_RETRIED> = yield take(incoming);
     if (!(yield select(isMainWindow))) continue;
+    if (voiceActions.STEP_RETRIED.match(action)) {
+      // The step is pending again (the reducer); the executor runs it in its turn.
+      queue.put(action.payload.utteranceId);
+      continue;
+    }
     if (
       voiceActions.HEARD.match(action) &&
       !(yield call(carriesOutSaga, action, true))

@@ -105,7 +105,7 @@ test("keeps the local phrases working when the planner is unreachable", async ({
   );
   await say(page, "move the picture along a little");
   const voice = workspace.paneBody("voice");
-  await expect(voice).toContainText("We didn't understand this.");
+  await expect(voice).toContainText("What was heard is unclear");
   await expect(page.getByText(/can't be reached right now/)).toBeVisible();
   const before = await sliceOf(workspace);
   await say(page, "next slice");

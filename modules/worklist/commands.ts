@@ -17,8 +17,10 @@ import {
   LuSearchX,
   LuTable,
   LuListPlus,
+  LuX,
 } from "react-icons/lu";
 import { z } from "zod";
+import { caseActions } from "@/modules/case/reducer";
 import type { CommandDescriptor } from "@/modules/command/types";
 import { SORT_KEYS, WORKLIST_CONFIG } from "@/modules/worklist/config";
 import { worklistActions } from "@/modules/worklist/reducer";
@@ -121,6 +123,14 @@ export const WORKLIST_COMMANDS: readonly CommandDescriptor[] = [
     icon: LuArrowLeft,
     surface: () => "pane.worklist",
     run: () => worklistActions.BACK_TO_LIST(),
+  },
+  {
+    id: "worklist.closeCase",
+    area: "worklist",
+    icon: LuX,
+    surface: () => "pane.worklist",
+    when: (context) => (context.openCaseId ? null : "noCase"),
+    run: () => caseActions.CLOSED(),
   },
   {
     id: "worklist.refresh",

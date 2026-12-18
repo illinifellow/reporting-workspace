@@ -26,6 +26,7 @@ import {
   select,
   take,
   takeEvery,
+  takeLatest,
 } from "redux-saga/effects";
 import { caseActions } from "@/modules/case/reducer";
 import { selectOpenCaseId } from "@/modules/case/selectors";
@@ -405,7 +406,9 @@ function* paneSaga(channel: WinsyncChannel, pane: PaneId) {
 }
 
 /**
- * Runs this window's role once the page names it.
+ * Runs this window's role once the page names it. A later start (the shell mounted again) replaces
+ * the running one and closes its channel, so the window keeps one channel: a second one would hear
+ * every action this window mirrors and apply it here again as if another window had sent it.
  *
  * @param action - `winsync/START`.
  */
@@ -415,10 +418,14 @@ export function* startSaga(action: ReturnType<typeof winsyncActions.START>) {
     logger.warn("window family unavailable: no BroadcastChannel");
     return;
   }
-  const role: WindowRole = action.payload;
-  yield fork(mirrorOutSaga, channel);
-  if (role.kind === "main") yield call(mainSaga, channel);
-  else yield call(paneSaga, channel, role.pane);
+  try {
+    const role: WindowRole = action.payload;
+    yield fork(mirrorOutSaga, channel);
+    if (role.kind === "main") yield call(mainSaga, channel);
+    else yield call(paneSaga, channel, role.pane);
+  } finally {
+    channel.close();
+  }
 }
 
 /**
@@ -439,5 +446,5 @@ export const returnFromPaneWindow = (pane: PaneId): void => {
  * @returns The watchers.
  */
 export const winsyncEffects = () => [
-  takeEvery(winsyncActions.START.type, startSaga),
+  takeLatest(winsyncActions.START.type, startSaga),
 ];

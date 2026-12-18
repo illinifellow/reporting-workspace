@@ -7,6 +7,9 @@ levels:
   maxPlaneDistanceMm: 40
   # Labels that land closer than this on screen keep only the one nearest the plane, px.
   mergeDistancePx: 14
+  # A map whose labels all lie within this distance of one line holds axial slice centres and
+  # labels only its own series, mm.
+  sliceCentreLineToleranceMm: 2
   # Label text size and weight, the marker's radius and the text's inset from its marker, CSS px.
   fontSizePx: 11
   fontWeight: 600

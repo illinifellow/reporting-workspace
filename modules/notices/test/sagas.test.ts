@@ -59,11 +59,24 @@ describe("runNotice", () => {
       message: "Kept locally",
       key: "save",
     });
-    await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.shownMs * 3);
+    await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.shownMs * 2);
     expect(notices()[0].shown).toBe(true);
     send(noticesActions.SETTLE({ key: "save" }));
     expect(notices()[0].shown).toBe(false);
     await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.fadeMs);
+    expect(notices()).toEqual([]);
+  });
+
+  /** No notice stays forever: a sticky one leaves after `longestMs`; fails when it hangs on. */
+  it("closes a sticky notice after the longest time", async () => {
+    const { notices } = startNotice({
+      kind: "error",
+      message: "Voice stopped",
+      sticky: true,
+    });
+    await jest.advanceTimersByTimeAsync(
+      NOTICES_CONFIG.longestMs + NOTICES_CONFIG.fadeMs,
+    );
     expect(notices()).toEqual([]);
   });
 
@@ -74,7 +87,7 @@ describe("runNotice", () => {
       message: "Offline",
       sticky: true,
     });
-    await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.shownMs * 3);
+    await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.shownMs * 2);
     expect(notices()).toHaveLength(1);
     send(noticesActions.HIDE({ id: notices()[0].id }));
     await jest.advanceTimersByTimeAsync(NOTICES_CONFIG.fadeMs);

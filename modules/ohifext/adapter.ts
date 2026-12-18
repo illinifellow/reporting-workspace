@@ -17,6 +17,7 @@ import {
   StackViewport,
 } from "@cornerstonejs/core";
 import { buildCaptureMeta } from "@/modules/ohifext/captureMeta";
+import { OHIFEXT_CONFIG } from "@/modules/ohifext/config";
 import {
   encodeWebp,
   renderNaturalFrame,
@@ -597,6 +598,7 @@ export const createInstanceHandle = ({
             context.levelMaps,
             facts.seriesInstanceUid,
             facts.studyInstanceUid || displaySet?.StudyInstanceUID || "",
+            OHIFEXT_CONFIG.levels.sliceCentreLineToleranceMm,
           ),
         }),
       };

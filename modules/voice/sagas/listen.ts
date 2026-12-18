@@ -77,24 +77,66 @@ export const microphoneErrorOf = (error: unknown): RecognitionErrorCode => {
   return "failed";
 };
 
+/** Whether a `getUserMedia` failure means the asked device is not there (as opposed to refused). */
+const isMissingDevice = (error: unknown): boolean => {
+  const name = (error as { name?: string } | null)?.name;
+  return name === "NotFoundError" || name === "OverconstrainedError";
+};
+
 /**
- * Opens the microphone for the meter.
+ * Opens a microphone stream: the chosen device, or the system's default one when the chosen device
+ * is not connected (its id is gone, as a phone microphone's is after it reconnects). The stored
+ * choice is left as it is, so it applies again once that device is back.
  *
  * @param deviceId - The chosen device, `default` for the system's.
- * @returns The analyser graph, or `null` when Web Audio cannot run (the stream is then stopped:
- *   recognition works without a meter).
- * @throws The `getUserMedia` rejection (no permission, no device).
+ * @returns The stream, and whether the default device stands in for a missing chosen one.
+ * @throws The `getUserMedia` rejection (no permission, no device at all).
  */
-export const openMicrophone = async (
+export const requestMicrophoneStream = async (
   deviceId: string,
-): Promise<MicrophoneGraph | null> => {
+): Promise<{ stream: MediaStream; fallback: boolean }> => {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia)
     throw Object.assign(new Error("No microphone access in this browser"), {
       name: "NotFoundError",
     });
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: deviceId === "default" ? true : { deviceId: { exact: deviceId } },
-  });
+  if (deviceId === "default")
+    return {
+      stream: await navigator.mediaDevices.getUserMedia({ audio: true }),
+      fallback: false,
+    };
+  try {
+    return {
+      stream: await navigator.mediaDevices.getUserMedia({
+        audio: { deviceId: { exact: deviceId } },
+      }),
+      fallback: false,
+    };
+  } catch (error) {
+    if (!isMissingDevice(error)) throw error;
+    logger.warn("voice: the chosen microphone is missing, using the default", {
+      deviceId,
+      reason: (error as { name?: string }).name,
+    });
+    return {
+      stream: await navigator.mediaDevices.getUserMedia({ audio: true }),
+      fallback: true,
+    };
+  }
+};
+
+/**
+ * Opens the microphone for the meter.
+ *
+ * @param deviceId - The chosen device, `default` for the system's; a missing one gives way to the
+ *   default ({@link requestMicrophoneStream}).
+ * @returns The analyser graph (`null` when Web Audio cannot run: the stream is then stopped and
+ *   recognition works without a meter), and whether the default device stands in for the chosen.
+ * @throws The `getUserMedia` rejection (no permission, no device).
+ */
+export const openMicrophone = async (
+  deviceId: string,
+): Promise<{ graph: MicrophoneGraph | null; fallback: boolean }> => {
+  const { stream, fallback } = await requestMicrophoneStream(deviceId);
   const context = audioContextProvider.primeOnGesture();
   if (context) await context.resume();
   if (!context || context.state !== "running") {
@@ -102,9 +144,9 @@ export const openMicrophone = async (
     logger.warn("voice meter unavailable: audio context not running", {
       state: context?.state ?? "none",
     });
-    return null;
+    return { graph: null, fallback };
   }
-  return createMicrophoneGraph(stream, context);
+  return { graph: createMicrophoneGraph(stream, context), fallback };
 };
 
 /**
@@ -163,7 +205,16 @@ export function* listenSessionSaga(): SagaIterator {
   let failed: RecognitionErrorCode | null = null;
   try {
     try {
-      graph = yield call(openMicrophone, preferences.voice.microphone);
+      const opened: { graph: MicrophoneGraph | null; fallback: boolean } =
+        yield call(openMicrophone, preferences.voice.microphone);
+      graph = opened.graph;
+      if (opened.fallback)
+        yield put(
+          noticesActions.SHOW({
+            kind: "warning",
+            message: resolveVoiceStrings(DEFAULT_LOCALE).microphoneFallback,
+          }),
+        );
     } catch (error) {
       failed = microphoneErrorOf(error);
       return;

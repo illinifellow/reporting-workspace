@@ -7,42 +7,22 @@
  *
  * Impersonal: entries, words and handlers come through props; the log knows nothing of commands.
  */
-import type { ComponentType, SVGProps } from "react";
-import {
-  LuBan,
-  LuCheck,
-  LuCircleDashed,
-  LuListChecks,
-  LuLoaderCircle,
-  LuSparkles,
-  LuX,
-} from "react-icons/lu";
+import type { KeyboardEvent } from "react";
+import { LuListChecks, LuSparkles, LuX } from "react-icons/lu";
 import { Presence } from "@/components/presence";
 import styles from "@/modules/voice/components/log/index.module.scss";
+import {
+  busyStep,
+  StepRow,
+  type StepRowData,
+  type StepState,
+} from "@/modules/voice/components/steprow";
 
 /** A step's state. */
-export type LogStepState =
-  "pending" | "running" | "done" | "failed" | "cancelled";
+export type LogStepState = StepState;
 
-/** One step row. */
-export interface LogStep {
-  id: string;
-  /** The step's words. */
-  label: string;
-  state: LogStepState;
-  /** The state in words (for assistive technology and the title). */
-  stateLabel: string;
-  /** The step's glyph. */
-  Icon?: ComponentType<SVGProps<SVGSVGElement>>;
-  /** Source and duration, as quiet words ("instant", "0.3 s"). */
-  facts: string[];
-  /** Whether the details are unfolded. */
-  expanded: boolean;
-  /** The details: label and value per line. */
-  details: { label: string; value: string }[];
-  /** Why a refused step did not run, shown under its words; `null` otherwise. */
-  reason: string | null;
-}
+/** One step row (the shared step row's data). */
+export type LogStep = StepRowData;
 
 /** One phrase with its steps. */
 export interface LogEntry {
@@ -80,20 +60,25 @@ export interface VoiceLogProps {
   /** Words of the details toggle. */
   showLabel: string;
   hideLabel: string;
+  /** Accessible name of a detail row's copy button, with `{label}`. */
+  copyLabel: string;
   onToggle: (stepId: string) => void;
+  /** Runs a refused step's way out (Retry, Reopen). */
+  onAction: (stepId: string) => void;
   onAnswer: (choice: number) => void;
 }
 
-/** The state marks. */
-const STATE_ICONS: Record<
-  LogStepState,
-  ComponentType<SVGProps<SVGSVGElement>>
-> = {
-  pending: LuCircleDashed,
-  running: LuLoaderCircle,
-  done: LuCheck,
-  failed: LuX,
-  cancelled: LuBan,
+/**
+ * Mod+A inside the log selects the log's text only.
+ *
+ * @param event - The key press on the log.
+ */
+const selectAllInside = (event: KeyboardEvent<HTMLOListElement>) => {
+  if (event.key.toLowerCase() !== "a" || !(event.metaKey || event.ctrlKey))
+    return;
+  event.preventDefault();
+  const selection = window.getSelection();
+  selection?.selectAllChildren(event.currentTarget);
 };
 
 /**
@@ -106,10 +91,17 @@ export const VoiceLog = ({
   busy,
   showLabel,
   hideLabel,
+  copyLabel,
   onToggle,
+  onAction,
   onAnswer,
 }: VoiceLogProps) => (
-  <ol className={styles.log}>
+  <ol
+    className={`${styles.log} selectable`}
+    // Focusable by a click, so Mod+A selects the log's text and not the page.
+    tabIndex={-1}
+    onKeyDown={selectAllInside}
+  >
     {entries.map((entry) => (
       <li key={entry.id} className={styles.entry}>
         <div className={styles.said}>
@@ -139,32 +131,27 @@ export const VoiceLog = ({
           </div>
         ) : null}
         {entry.summary ? (
-          <div className={styles.step} data-state={"done"}>
-            <div className={styles.stepRow}>
-              <LuCheck
-                className={styles.stateIcon}
-                aria-label={entry.summary.label}
-                role={"img"}
-              />
-              <LuListChecks className={styles.stepIcon} aria-hidden={"true"} />
-              <span className={`${styles.label} wrap`}>
-                {entry.summary.label}
-              </span>
-              {entry.summary.facts.map((fact) => (
-                <span key={fact} className={`${styles.fact} mono`}>
-                  {fact}
-                </span>
-              ))}
-              <button
-                type={"button"}
-                className={styles.toggle}
-                aria-expanded={entry.summary.expanded}
-                onClick={() => onToggle(entry.id)}
-              >
-                {entry.summary.expanded ? hideLabel : showLabel}
-              </button>
-            </div>
-          </div>
+          <ol className={styles.steps}>
+            <StepRow
+              step={{
+                id: entry.id,
+                label: entry.summary.label,
+                state: "done",
+                stateLabel: entry.summary.label,
+                Icon: LuListChecks,
+                facts: entry.summary.facts,
+                expanded: entry.summary.expanded,
+                details: [],
+                reason: null,
+                action: null,
+              }}
+              showLabel={showLabel}
+              copyLabel={copyLabel}
+              hideLabel={hideLabel}
+              onToggle={onToggle}
+              onAction={onAction}
+            />
+          </ol>
         ) : null}
         {/* The steps unfold under a folded summary and fold back before they unmount. */}
         <Presence<HTMLOListElement>
@@ -174,74 +161,27 @@ export const VoiceLog = ({
         >
           {({ ref, exitProps }) => (
             <ol ref={ref} className={styles.steps} {...exitProps}>
-              {entry.steps.map((step) => {
-                const StateIcon = STATE_ICONS[step.state];
-                const StepIcon = step.Icon;
-                return (
-                  <li
-                    key={step.id}
-                    className={styles.step}
-                    data-state={step.state}
-                    data-expanded={step.expanded || undefined}
-                  >
-                    <div className={styles.stepRow}>
-                      <StateIcon
-                        className={styles.stateIcon}
-                        aria-label={step.stateLabel}
-                        role={"img"}
-                      />
-                      {StepIcon ? (
-                        <StepIcon
-                          className={styles.stepIcon}
-                          aria-hidden={"true"}
-                        />
-                      ) : (
-                        <span className={styles.stepIcon} />
-                      )}
-                      <span className={`${styles.label} wrap`}>
-                        {step.label}
-                      </span>
-                      {step.facts.map((fact) => (
-                        <span key={fact} className={`${styles.fact} mono`}>
-                          {fact}
-                        </span>
-                      ))}
-                      <button
-                        type={"button"}
-                        className={styles.toggle}
-                        aria-expanded={step.expanded}
-                        onClick={() => onToggle(step.id)}
-                      >
-                        {step.expanded ? hideLabel : showLabel}
-                      </button>
-                    </div>
-                    {step.reason ? (
-                      <p className={`${styles.reason} wrap`}>{step.reason}</p>
-                    ) : null}
-                    <Presence<HTMLDListElement> open={step.expanded}>
-                      {({ ref, exitProps }) => (
-                        <dl ref={ref} className={styles.details} {...exitProps}>
-                          {step.details.map((detail) => (
-                            <div key={detail.label} className={styles.detail}>
-                              <dt>{detail.label}</dt>
-                              <dd className={"wrap"}>{detail.value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                    </Presence>
-                  </li>
-                );
-              })}
+              {entry.steps.map((step) => (
+                <StepRow
+                  key={step.id}
+                  step={step}
+                  showLabel={showLabel}
+                  copyLabel={copyLabel}
+                  hideLabel={hideLabel}
+                  onToggle={onToggle}
+                  onAction={onAction}
+                />
+              ))}
             </ol>
           )}
         </Presence>
       </li>
     ))}
     {busy ? (
-      <li className={styles.busy}>
-        <LuLoaderCircle className={styles.stateIcon} aria-hidden={"true"} />
-        <span>{busy}</span>
+      <li className={styles.entry}>
+        <ol className={styles.steps}>
+          <StepRow step={busyStep(busy)} onAction={onAction} />
+        </ol>
       </li>
     ) : null}
     {question ? (

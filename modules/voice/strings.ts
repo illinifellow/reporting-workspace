@@ -19,6 +19,7 @@ export interface VoiceStrings {
     micOn: string;
     micOff: string;
     floating: string;
+    modeHint: string;
   };
   statuses: Record<VoiceStepStatus, string>;
   sources: Record<VoiceStepSource, string>;
@@ -48,7 +49,12 @@ export interface VoiceStrings {
   /** The row a phrase's finished steps fold into, and its total time. */
   summary: string;
   summaryTime: string;
-  planning: string;
+  /** Words of a refused step's way out. */
+  stepActions: { retry: string; reopen: string };
+  /** A step's time under a tenth of a second. */
+  instant: string;
+  plannedIn: string;
+  copyDetail: string;
   older: string;
   status: { listening: string };
   /** Step labels by command id, `default` for the rest, `unknown` for a command without copy. */
@@ -65,9 +71,14 @@ export interface VoiceStrings {
   /** The "What can I say?" list. */
   help: { title: string; lead: string };
   /** The microphone test's button, by phase. */
-  micTest: Record<"idle" | "recording" | "playing" | "blocked", string>;
+  micTest: Record<
+    "idle" | "recording" | "playing" | "blocked" | "denied",
+    string
+  >;
   /** Why listening stopped, by recognition error code. */
   notices: Record<RecognitionErrorCode, string>;
+  /** Said when the chosen microphone is missing and the default one is used instead. */
+  microphoneFallback: string;
 }
 
 /** Resolver of the voice copy. */

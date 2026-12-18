@@ -14,6 +14,7 @@ en:
     micOn: Stop listening
     micOff: Start listening
     floating: What voice hears. Drag it anywhere.
+    modeHint: "Control does what you ask; Dictate writes into the report. Or say 'dictate' or 'control'."
   statuses:
     pending: Waiting
     running: Running
@@ -45,7 +46,16 @@ en:
     hint: Say "yes" or "no", or click
   summary: "{count, plural, one {# step} other {# steps}} done"
   summaryTime: "in {seconds} s"
-  planning: Understanding…
+  # The small button on a refused step that offers the way out.
+  stepActions:
+    retry: Retry
+    reopen: Reopen
+  # A step that took less than a tenth of a second.
+  instant: "<0.1 s"
+  # The time from the end of a phrase to the plan its step came from.
+  plannedIn: "planned in {time}"
+  # The copy button at the end of a detail row.
+  copyDetail: Copy {label}
   older: Loading earlier phrases…
   status:
     listening: Listening
@@ -119,21 +129,23 @@ en:
     receivedAt: arrival
     keyImagesCount: key images
   notUnderstood:
-    unclear: We didn't understand this.
+    unclear: What was heard is unclear, and nothing on screen fits it.
     unreachable: This needs the assistant, which could not be reached just now. Please say it again in a moment.
     nothingToUndo: There is nothing voice can take back.
     try: "Try saying:"
   help:
     title: How to use voice control
-    lead: Speak naturally. The phrases below are only examples, and any wording that means the same works too. You can give several commands in one sentence, and they run in order.
+    lead: Say what you want done, the way you'd do it with the mouse — open things, press buttons, change settings, add or remove key images, edit the report. If it isn't on screen, voice opens it first. Actions that delete or sign still ask you to confirm. The phrases below are only examples; several requests in one sentence run in order.
   micTest:
-    idle: Test the microphone
-    recording: Recording — say a few words
+    idle: Test microphone
+    recording: Listening…
     playing: Playing it back
-    blocked: Allow the microphone, then try again
+    blocked: Allow microphone access
+    denied: Microphone access is blocked for this site. Click the site settings icon left of the address bar, allow the microphone, then press here again.
   notices:
     unsupported: This browser can't recognise speech. Please open the workspace in Chrome to use voice.
     notAllowed: The workspace may not use your microphone. Allow it with the icon left of the address bar, then try again.
     network: Voice needs a connection to recognise speech. Please check your network and try again.
     noMicrophone: We couldn't find a microphone. Please connect one, or pick another in Settings → Voice, and try again.
     failed: Voice stopped working. We're sorry — please press the microphone to try again.
+  microphoneFallback: The microphone chosen in Settings → Voice isn't connected right now, so the workspace is listening to your computer's default microphone. Your choice stays saved and comes back once that microphone is connected.

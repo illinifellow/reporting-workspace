@@ -64,6 +64,10 @@ export const attachKeyImageButton = (
   const host = document.createElement("div");
   host.className = styles.action;
   element.appendChild(host);
+  // The viewport's overlays (corner text, tools) are siblings of its element, so the pointer over
+  // them leaves the element: the whole viewport frame is what counts as over the viewport.
+  const frame = element.parentElement ?? element;
+  frame.classList.add(styles.actionFrame);
   const root = createRoot(host);
   const label =
     resolveCommandStrings(DEFAULT_LOCALE).short[KEY_IMAGE_COMMAND_ID];

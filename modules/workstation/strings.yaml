@@ -34,8 +34,8 @@ en:
     sync: Sync
     settings: Settings
     theme: Theme
-    listen: Listen for a command
-    listening: Listening — press to stop
+    listen: Voice
+    listening: Listening
     syncStates:
       saved: All your changes are saved
       sending: Sending your changes to the server

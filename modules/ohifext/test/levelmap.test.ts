@@ -5,6 +5,7 @@
  */
 import {
   clearOfText,
+  isSliceCentreLine,
   labelsOfImage,
   nearestLevelLabel,
   placeLevelLabels,
@@ -80,16 +81,24 @@ describe("nearestLevelLabel", () => {
   });
 });
 
+// Sagittal labels on a lordotic spine: the discs bow forward of the line through the ends.
+const SPINE: LevelLabel[] = [
+  { label: "L3", kind: "vertebra", position: [0, 30, 60] },
+  { label: "L4", kind: "vertebra", position: [0, 40, 30] },
+  { label: "L5", kind: "vertebra", position: [0, 38, 0] },
+  { label: "S1", kind: "vertebra", position: [0, 20, -30] },
+];
+
 describe("labelsOfImage", () => {
   const map: LevelMap = {
     studyInstanceUid: "1.1",
     seriesInstanceUid: "1.1.1",
-    labels: LABELS,
+    labels: SPINE,
   };
   it("reads the series' own map, else its study's, never another study's", () => {
-    expect(labelsOfImage({ "1.1.1": map }, "1.1.1", "1.1")).toBe(LABELS);
-    expect(labelsOfImage({ "1.1.1": map }, "1.1.2", "1.1")).toEqual(LABELS);
-    expect(labelsOfImage({ "1.1.1": map }, "2.2.1", "2.2")).toEqual([]);
+    expect(labelsOfImage({ "1.1.1": map }, "1.1.1", "1.1", 2)).toBe(SPINE);
+    expect(labelsOfImage({ "1.1.1": map }, "1.1.2", "1.1", 2)).toEqual(SPINE);
+    expect(labelsOfImage({ "1.1.1": map }, "2.2.1", "2.2", 2)).toEqual([]);
   });
 
   // Two sagittal maps of one study place the same levels a little apart; read together they drew
@@ -98,20 +107,62 @@ describe("labelsOfImage", () => {
     const shifted: LevelMap = {
       studyInstanceUid: "1.1",
       seriesInstanceUid: "1.1.0",
-      labels: LABELS.slice(0, 3).map((entry) => ({
+      labels: SPINE.slice(0, 3).map((entry) => ({
         ...entry,
         position: [entry.position[0] + 1, entry.position[1], entry.position[2]],
       })),
     };
     const maps = { "1.1.0": shifted, "1.1.1": map };
-    expect(labelsOfImage(maps, "1.1.9", "1.1")).toBe(LABELS);
+    expect(labelsOfImage(maps, "1.1.9", "1.1", 2)).toBe(SPINE);
     expect(
       labelsOfImage(
         { ...maps, "1.1.2": { ...map, seriesInstanceUid: "1.1.2" } },
         "1.1.9",
         "1.1",
+        2,
       ),
-    ).toBe(LABELS);
+    ).toBe(SPINE);
+  });
+});
+
+// A sagittal series of a study whose only map came from its axial stack drew T12…L3 in front of the
+// vertebral bodies and nothing below L3: the axial labels are slice centres, not the anatomy.
+describe("axial slice-centre maps", () => {
+  const axial: LevelMap = {
+    studyInstanceUid: "1.1",
+    seriesInstanceUid: "1.1.5",
+    labels: [
+      { label: "T12", kind: "vertebra", position: [6.2, -2, 160.7] },
+      { label: "T12-L1", kind: "level", position: [6.9, -4.3, 144.1] },
+      { label: "L1", kind: "vertebra", position: [7.6, -6.6, 127.5] },
+      { label: "L2-L3", kind: "level", position: [9.7, -13.9, 75.2] },
+      { label: "L3", kind: "vertebra", position: [10.3, -15.9, 61] },
+    ],
+  };
+  it("tells a line of slice centres from labels on a bending spine", () => {
+    expect(isSliceCentreLine(axial.labels, 2)).toBe(true);
+    expect(isSliceCentreLine(SPINE, 2)).toBe(false);
+  });
+  it("labels the axial series itself and no other series of the study", () => {
+    expect(labelsOfImage({ "1.1.5": axial }, "1.1.5", "1.1", 2)).toBe(
+      axial.labels,
+    );
+    expect(labelsOfImage({ "1.1.5": axial }, "1.1.2", "1.1", 2)).toEqual([]);
+    expect(
+      labelsOfImage(
+        {
+          "1.1.5": axial,
+          "1.1.1": {
+            studyInstanceUid: "1.1",
+            seriesInstanceUid: "1.1.1",
+            labels: SPINE,
+          },
+        },
+        "1.1.2",
+        "1.1",
+        2,
+      ),
+    ).toBe(SPINE);
   });
 });
 

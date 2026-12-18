@@ -37,6 +37,8 @@ olderEdgePx: 48
 # How long the composer shows the danger cue (a shake, the glow in the danger tint) after a phrase
 # came to nothing or a step was refused, ms.
 cueMs: 1500
+# A phrase whose steps all succeeded leaves the floating composer this long after it finished, ms.
+clearMs: 1500
 
 # The workspace answering: the focus ring on the pane a step acts on stays this long after the
 # last step, ms.
@@ -82,6 +84,7 @@ confirm:
       report.sign,
       report.reopen,
       report.clear,
+      report.keyImage.removeAll,
       report.history.restore,
       profile.signOut,
     ]
@@ -122,6 +125,8 @@ undo:
     report.text.selectAndDelete: { command: report.undo, args: none }
     report.text.deleteSelection: { command: report.undo, args: none }
     report.text.deleteLastSentence: { command: report.undo, args: none }
+    report.keyImage.removeLast: { command: report.undo, args: none }
+    report.keyImage.removeAll: { command: report.undo, args: none }
     report.undo: { command: report.redo, args: none }
     report.redo: { command: report.undo, args: none }
 
@@ -129,6 +134,22 @@ undo:
 # the viewer still loading its series) waits up to `waitMs`, looking again every `pollMs`, while
 # its reason is one of `waitFor`; any other reason fails it at once.
 executor:
+  # Reasons a refused step may run on a second try (its row offers Retry); a signed report offers
+  # Reopen instead.
+  retryable:
+    [
+      noAnswer,
+      paneWindowSilent,
+      needsConnection,
+      noViewer,
+      noCase,
+      reportLoading,
+      reportBusy,
+      reportWritingConclusion,
+      reportSigning,
+      reportOpenElsewhere,
+      notAvailableYet,
+    ]
   waitMs: 10000
   pollMs: 250
   waitFor:
@@ -154,6 +175,13 @@ executor:
     # Dictated text the editor changed since (a capital, a fixed letter) is taken back by the
     # editor's own undo.
     report.text.scratch: [report.undo]
+  # A step is done only when it changed something: the workspace's state or the controls on
+  # screen, within this long after its command answered (a pane in its own window is not checked
+  # here; its window answers for it). Slices that change because a step runs at all are left out.
+  effectMs: 1500
+  effectIgnores: [voice, status, command, uimap]
+  # Paths inside the left-out slices that a step may be meant to change (the voice mode).
+  effectAlso: [voice.data.mode]
 
 # The loudness meter: frames of the analyser are smoothed (fast attack, slow release) and split
 # into three bands (low, mid, high) by these bin fractions; the status-bar glow and the floating

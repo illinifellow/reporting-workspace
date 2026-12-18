@@ -16,6 +16,7 @@ export const OHIFEXT_CONFIG = parseConfig(
         .object({
           maxPlaneDistanceMm: z.number().positive(),
           mergeDistancePx: z.number().nonnegative(),
+          sliceCentreLineToleranceMm: z.number().nonnegative(),
           fontSizePx: z.number().positive(),
           fontWeight: z.number().int().min(100).max(900),
           markerRadiusPx: z.number().positive(),

@@ -1,6 +1,5 @@
-/* The chain of a phrase's steps: one wrapping line of arrows, labels and state marks, the marks on
-   the text's optical centre; steps rise in, a running mark turns, a done check draws itself, a
-   refused step shakes once in the danger tint. */
+/* The steps of the newest phrase, one shared step row each, and the row of a phrase nothing was
+   made of. */
 .chain {
   display: grid;
   gap: var(--s1);
@@ -18,65 +17,11 @@
   }
 
   .steps {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s1) var(--s2);
+    display: grid;
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--textMeta);
-  }
-
-  .step {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s1);
-    color: var(--secondaryTextColor);
-    animation: chainEnter var(--motionEnter) var(--easeStandard) both;
-
-    &::before {
-      content: "→";
-      color: var(--mutedTextColor);
-    }
-
-    &[data-state="running"] {
-      color: var(--textColor);
-
-      .mark {
-        color: var(--accentColor);
-        animation: chainSpin var(--durationSpin) linear infinite;
-      }
-    }
-
-    &[data-state="done"] .mark {
-      color: var(--infoColor);
-
-      path,
-      polyline {
-        stroke-dasharray: 24;
-        animation: chainDraw var(--durationBase) var(--easeStandard) both;
-      }
-    }
-
-    &[data-state="failed"] {
-      color: var(--errorColor);
-      animation:
-        chainEnter var(--motionEnter) var(--easeStandard) both,
-        chainShake var(--durationBase) var(--easeStandard);
-    }
-
-    &[data-state="cancelled"] .label {
-      text-decoration: line-through;
-      color: var(--mutedTextColor);
-    }
-  }
-
-  .mark {
-    width: var(--iconSize);
-    height: var(--iconSize);
-    flex: none;
-    color: var(--mutedTextColor);
   }
 
   .missed {
@@ -108,32 +53,5 @@
   from {
     opacity: 0;
     transform: translateY(var(--motionRise));
-  }
-}
-
-@keyframes chainSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes chainDraw {
-  from {
-    stroke-dashoffset: 24;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes chainShake {
-  25% {
-    transform: translateX(calc(var(--s1) * -1));
-  }
-  50% {
-    transform: translateX(var(--s1));
-  }
-  75% {
-    transform: translateX(calc(var(--s1) * -0.5));
   }
 }

@@ -183,8 +183,8 @@ en:
       words: "{sign}{count, plural, one {# word} other {# words}}"
       added: "+{count}"
       removed: "−{count}"
-      addedTitle: "{count, plural, one {# word added} other {# words added}}"
-      removedTitle: "{count, plural, one {# word removed} other {# words removed}}"
+      addedHint: "{count, plural, one {# character added} other {# characters added}}"
+      removedHint: "{count, plural, one {# character removed} other {# characters removed}}"
       imageAdded: 1 image added
       imagesAdded: "{count, plural, one {# image} other {# images}} added"
       imageRemoved: 1 image removed

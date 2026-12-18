@@ -57,6 +57,8 @@ en:
     report.setCaption: Set as caption
     report.keyImage.moveUp: Move the key image up
     report.keyImage.moveDown: Move the key image down
+    report.keyImage.removeLast: Remove the last key image
+    report.keyImage.removeAll: Remove all key images
     report.history: Version history
     report.checks.toggle: Show or hide the report checks
     report.theme.toggle: Show the report in the other theme, light or dark, while the rest of the workspace keeps its own
@@ -80,7 +82,8 @@ en:
     worklist.previous: Previous case in the list
     worklist.open: Open the selected case
     worklist.openFirstUnread: Open first unread case
-    worklist.back: Back to worklist
+    worklist.back: Show the worklist; the open case stays open
+    worklist.closeCase: Close the open case, so no case is open
     worklist.openCase: Open a case of the worklist
     worklist.openAt: Open a case by its place in the worklist
     worklist.refresh: Refresh the worklist
@@ -193,6 +196,8 @@ en:
     report.setCaption: Caption
     report.keyImage.moveUp: Image up
     report.keyImage.moveDown: Image down
+    report.keyImage.removeLast: Remove last image
+    report.keyImage.removeAll: Remove all images
     report.history: History
     report.checks.toggle: Checks
     report.theme.toggle: Report theme
@@ -217,6 +222,7 @@ en:
     worklist.open: Open case
     worklist.openFirstUnread: First unread
     worklist.back: Worklist
+    worklist.closeCase: Close case
     worklist.openCase: Open case
     worklist.openAt: Open case at
     worklist.refresh: Refresh
@@ -310,8 +316,10 @@ en:
     quoteNotFound: The report has no such phrase.
     nothingSelected: Select some text in the report first.
     nothingDictated: There is no dictated text to take back.
+    noKeyImages: The report has no key images.
     caseNotListed: The worklist does not show this case.
     noAnswer: The command did not answer in time.
+    noEffect: Nothing changed, so this did not do what was asked.
     noSuchSlice: The series on screen has no slice with this number.
     noSuchSeries: The study on screen has no such series.
     noPrior: This case has no prior studies.

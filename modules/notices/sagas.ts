@@ -3,7 +3,7 @@
  * when sticky), faded, removed.
  */
 import type { SagaIterator } from "redux-saga";
-import { delay, put, take } from "redux-saga/effects";
+import { delay, put, race, take } from "redux-saga/effects";
 import { NOTICES_CONFIG } from "@/modules/notices/config";
 import { noticesActions } from "@/modules/notices/reducer";
 
@@ -30,16 +30,19 @@ export function* runNotice({
   const hides = (action: { type: string; payload?: unknown }) =>
     noticesActions.HIDE.match(action) &&
     (!action.payload?.id || action.payload.id === id);
-  if (notice.sticky) {
-    const ending = yield take(
-      (action: { type: string; payload?: unknown }) =>
-        hides(action) || settles(action),
-    );
-    if (noticesActions.SETTLE.match(ending))
+  if (notice.sticky || key !== undefined) {
+    // Closed, settled or, at the latest, timed out: no notice stays forever.
+    const { ending } = yield race({
+      ending: take(
+        (action: { type: string; payload?: unknown }) =>
+          (notice.sticky && hides(action)) || settles(action),
+      ),
+      timeout: delay(NOTICES_CONFIG.longestMs),
+    });
+    if (!ending || !noticesActions.HIDE.match(ending))
       yield put(noticesActions.HIDE({ id }));
   } else {
-    if (key !== undefined) yield take(settles);
-    else yield delay(NOTICES_CONFIG.shownMs);
+    yield delay(NOTICES_CONFIG.shownMs);
     yield put(noticesActions.HIDE({ id }));
   }
   yield delay(NOTICES_CONFIG.fadeMs);

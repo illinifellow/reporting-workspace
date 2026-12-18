@@ -402,6 +402,22 @@ export const voiceSlice = createSlice({
       );
       if (step) Object.assign(step, action.payload.patch);
     },
+    /** The reader pressed Retry on a refused step: it waits to run again (the executor takes it). */
+    STEP_RETRIED: (
+      state,
+      action: PayloadAction<{ utteranceId: string; stepId: string }>,
+    ) => {
+      const step = utteranceOf(state, action.payload.utteranceId)?.steps.find(
+        (candidate) => candidate.id === action.payload.stepId,
+      );
+      if (step?.status !== "failed") return;
+      Object.assign(step, {
+        status: "pending",
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      });
+    },
     /** The planner asks which one was meant. */
     QUESTION_ASKED: (state, action: PayloadAction<VoiceQuestion>) => {
       state.data.question = action.payload;

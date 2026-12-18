@@ -39,7 +39,7 @@ The application is one Next.js project: the pages and the API live together, the
 | PDF         | Download PDF of the report, with patient panel, key images and signature block                          |
 | Stats       | the reader's own reading statistics: Today, Speed, Second looks, Reporting, Workload                    |
 | Layout      | a dock of panes to resize, move, fold, close and pop out; the theme switch sits on the side rail        |
-| Voice       | dictation into the report and spoken commands in the Voice pane                                         |
+| Voice       | dictation into the report, and anything a mouse can do, said in your own words                          |
 | Desktop     | an optional Electron window around the same web app (`electron/`)                                       |
 
 The full walk-through for a reader is in [docs/user-guide.md](docs/user-guide.md).

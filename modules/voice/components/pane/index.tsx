@@ -24,7 +24,6 @@ import {
   selectVoiceHelpOpen,
   selectVoiceHasMore,
   selectVoiceOlderLoading,
-  selectVoicePlanning,
   selectVoiceQuestion,
   selectVoiceSession,
 } from "@/modules/voice/selectors";
@@ -34,6 +33,7 @@ import {
   useComposerProps,
   useHelpGroups,
   useLogEntries,
+  usePlanningLine,
   useLogHandlers,
 } from "@/modules/voice/useVoiceView";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -45,7 +45,7 @@ export const VoicePane = () => {
   const session = useAppSelector(selectVoiceSession);
   const home = useAppSelector(selectPlateHome);
   const question = useAppSelector(selectVoiceQuestion);
-  const planning = useAppSelector(selectVoicePlanning);
+  const planning = usePlanningLine();
   const openCase = useAppSelector(
     selectCaseById(useAppSelector(selectOpenCaseId)),
   );
@@ -134,10 +134,12 @@ export const VoicePane = () => {
                   }
                 : null
             }
-            busy={planning ? strings.planning : null}
+            busy={planning}
             showLabel={strings.show}
             hideLabel={strings.hide}
+            copyLabel={strings.copyDetail}
             onToggle={handlers.onToggle}
+            onAction={handlers.onAction}
             onAnswer={handlers.onAnswer}
           />
         )}

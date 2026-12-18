@@ -16,7 +16,8 @@
   display: contents;
 }
 
+.actionFrame:hover .action,
 :hover > .action {
-  --viewportActionOpacity: 0.8;
+  --viewportActionOpacity: 0.75;
   --viewportActionColor: var(--accentSoftColor);
 }

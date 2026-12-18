@@ -38,7 +38,7 @@
     margin: 0 calc(var(--s3) / -2) calc(var(--s2) / -2) 0;
     color: var(--mutedTextColor);
     opacity: var(--opacityQuiet);
-    font-size: var(--textMeta);
+    font-size: calc(var(--textChip) - 1px);
     text-transform: uppercase;
   }
 
@@ -48,12 +48,8 @@
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  /* The steps under a summary and a step's details unfold to their height and fold back to
-     nothing before they unmount. */
-  .steps,
-  .details {
+    /* The steps under a summary unfold to their height and fold back to nothing before they
+       unmount. */
     interpolate-size: allow-keywords;
     height: auto;
     overflow-y: clip;
@@ -74,68 +70,11 @@
     }
   }
 
-  .step {
-    display: grid;
-    gap: var(--s1);
-    border-radius: var(--radiusControl);
-    animation: logEnter var(--motionEnter) var(--easeStandard) both;
-
-    &[data-state="failed"] {
-      animation: logShake var(--durationBase) var(--easeStandard);
-    }
-
-    &[data-expanded] {
-      padding-bottom: var(--s2);
-      background: var(--sunkenCardColor);
-    }
-  }
-
-  /* In a narrow pane the facts and Show drop under the words, which keep a readable width and
-     break between words only. */
-  .stepRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s1) var(--s2);
-    min-width: 0;
-    padding: var(--s1) 0;
-    color: var(--secondaryTextColor);
-    font-size: var(--textBody);
-  }
-
   .stateIcon,
   .stepIcon {
     width: var(--iconSize);
     height: var(--iconSize);
     flex: none;
-  }
-
-  .stateIcon {
-    color: var(--mutedTextColor);
-  }
-
-  .step[data-state="done"] .stateIcon {
-    color: var(--infoColor);
-  }
-
-  .step[data-state="running"] .stateIcon,
-  .busy .stateIcon {
-    color: var(--accentColor);
-    animation: logSpin var(--durationSpin) linear infinite;
-  }
-
-  .step[data-state="failed"] .stateIcon {
-    color: var(--errorColor);
-  }
-
-  .step[data-state="failed"] .label {
-    color: var(--errorColor);
-  }
-
-  .step[data-state="done"] .stateIcon path,
-  .step[data-state="done"] .stateIcon polyline {
-    stroke-dasharray: 24;
-    animation: logDraw var(--durationBase) var(--easeStandard) both;
   }
 
   .missed {
@@ -188,74 +127,14 @@
     word-spacing: var(--monoWordSpacing);
   }
 
-  .step[data-state="cancelled"] .label {
-    text-decoration: line-through;
-    color: var(--mutedTextColor);
-  }
-
   .stepIcon {
     color: var(--mutedTextColor);
-  }
-
-  .label {
-    flex: 1 1 calc(var(--u) * 50);
-    min-width: calc(var(--u) * 40);
-    overflow-wrap: break-word;
-    color: var(--textColor);
   }
 
   .fact {
     flex: none;
     color: var(--mutedTextColor);
     font-size: var(--textMeta);
-  }
-
-  .toggle {
-    flex: none;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--accentColor);
-    font: inherit;
-    font-size: var(--textMeta);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--accentHoverColor);
-    }
-  }
-
-  // The label column is as wide as the longest label, shared by every row through subgrid.
-  .details {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--s1) var(--s2);
-    margin: 0;
-    padding: 0 var(--s2) 0 calc(var(--iconSize) * 2 + var(--s2) * 2);
-    font-size: var(--textMeta);
-  }
-
-  .detail {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-
-    dt {
-      color: var(--mutedTextColor);
-    }
-
-    dd {
-      margin: 0;
-      color: var(--textColor);
-    }
-  }
-
-  .busy {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    color: var(--secondaryTextColor);
-    font-size: var(--textBody);
   }
 
   .question {
@@ -288,13 +167,6 @@
     font-size: var(--textCaption);
   }
 
-  .reason {
-    margin: 0;
-    padding-left: calc(var(--iconSize) * 2 + var(--s2) * 2);
-    color: var(--errorColor);
-    font-size: var(--textMeta);
-  }
-
   .choices {
     display: flex;
     flex-wrap: wrap;
@@ -323,14 +195,8 @@
   }
 }
 
-/* Top level: `@keyframes` cannot sit inside a selector. The running mark turns, a row rises in,
-   a refused row shakes once, a done check draws itself. */
-@keyframes logSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+/* Top level: `@keyframes` cannot sit inside a selector. A row rises in, a refused one shakes
+   once. */
 @keyframes logEnter {
   from {
     opacity: 0;
@@ -347,14 +213,5 @@
   }
   75% {
     transform: translateX(calc(var(--s1) * -0.5));
-  }
-}
-
-@keyframes logDraw {
-  from {
-    stroke-dashoffset: 24;
-  }
-  to {
-    stroke-dashoffset: 0;
   }
 }

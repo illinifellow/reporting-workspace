@@ -10,6 +10,7 @@
  * and descriptions, so "the prior from March" names one), the screen, the focused pane, the mode,
  * the report text before the cursor and that map. Nothing else leaves the browser.
  */
+import { appMap } from "@/modules/uimap/appmap";
 import { z } from "zod";
 import { COMMANDS, findCommand } from "@/modules/command/catalog";
 import { commandBlockOf } from "@/modules/command/selectors";
@@ -210,6 +211,7 @@ export const planContext = (input: {
       -VOICE_CONFIG.planner.textChars,
     ),
     ...(input.ui ? { ui: input.ui } : {}),
+    app: appMap(),
   };
 };
 

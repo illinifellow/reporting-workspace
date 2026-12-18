@@ -126,25 +126,80 @@ export const nearestLevelLabel = (
     .sort((a, b) => a.distance - b.distance)[0]?.label;
 
 /**
- * The labels an image is read against: its own series' map, else ONE map of its study (labels are
- * patient positions of the study's frame of reference, so one sagittal map serves the study). Maps
- * of different series of one study place the same levels a little apart, so their union would draw
- * every label twice; the study's map with the most labels is read, the lowest series UID breaking a
- * tie, so every image of the study reads the same one.
+ * Whether a map's labels all lie on one line: the map of an axial stack, whose labels are the
+ * centres of the slices naming each level. Such a label says only how high a level is; its point is
+ * the middle of the axial field of view (in front of the spine), not a vertebra or a disc. Labels of
+ * sagittal slices sit on the vertebrae and discs, which bend away from any line by centimetres.
+ *
+ * @param labels - The map's labels.
+ * @param toleranceMm - Farthest a label may lie from the line through the two labels farthest
+ *   apart and still count as on it.
+ * @returns True for fewer than three labels (no bend to see) or when every label is on the line.
+ */
+export const isSliceCentreLine = (
+  labels: readonly LevelLabel[],
+  toleranceMm: number,
+): boolean => {
+  if (labels.length < 3) return true;
+  const points = labels.map((entry) => entry.position);
+  let ends: [Vec3, Vec3] = [points[0], points[1]];
+  let span = 0;
+  points.forEach((first, index) =>
+    points.slice(index + 1).forEach((second) => {
+      const length = Math.hypot(
+        ...first.map((value, axis) => value - second[axis]),
+      );
+      if (length > span) {
+        span = length;
+        ends = [first, second];
+      }
+    }),
+  );
+  if (span === 0) return true;
+  const [start, end] = ends;
+  const direction = start.map((value, axis) => (end[axis] - value) / span);
+  return points.every((point) => {
+    const offset = point.map((value, axis) => value - start[axis]);
+    const along = offset.reduce(
+      (sum, value, axis) => sum + value * direction[axis],
+      0,
+    );
+    return (
+      Math.hypot(
+        ...offset.map((value, axis) => value - along * direction[axis]),
+      ) <= toleranceMm
+    );
+  });
+};
+
+/**
+ * The labels an image is read against: its own series' map, else ONE map of its study whose labels
+ * sit on the anatomy (labels are patient positions of the study's frame of reference, so one
+ * sagittal map serves the study). A map of axial slice centres ({@link isSliceCentreLine}) serves
+ * only its own series: drawn on another series it would put every label in front of the spine and
+ * stop where the axial stack stops. Maps of different series of one study place the same levels a
+ * little apart, so their union would draw every label twice; the study's map with the most labels
+ * is read, the lowest series UID breaking a tie, so every image of the study reads the same one.
  *
  * @param maps - Level maps by SeriesInstanceUID.
  * @param seriesInstanceUid - The image's series.
  * @param studyInstanceUid - The image's study.
- * @returns The labels; empty when the study has no map.
+ * @param lineToleranceMm - Tolerance of {@link isSliceCentreLine}, mm.
+ * @returns The labels; empty when the study has no map that sits on the anatomy.
  */
 export const labelsOfImage = (
   maps: Readonly<Record<string, LevelMap>>,
   seriesInstanceUid: string,
   studyInstanceUid: string,
+  lineToleranceMm: number,
 ): readonly LevelLabel[] =>
   maps[seriesInstanceUid]?.labels ??
   Object.values(maps)
-    .filter((map) => map.studyInstanceUid === studyInstanceUid)
+    .filter(
+      (map) =>
+        map.studyInstanceUid === studyInstanceUid &&
+        !isSliceCentreLine(map.labels, lineToleranceMm),
+    )
     .sort(
       (a, b) =>
         b.labels.length - a.labels.length ||

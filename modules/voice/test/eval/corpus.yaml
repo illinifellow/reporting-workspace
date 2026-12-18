@@ -9016,7 +9016,7 @@
       [
         {
           "command": "ui.activate",
-          "args": { "id": "settings/button/Test the microphone" },
+          "args": { "id": "settings/button/Test microphone" },
         },
       ],
   }
@@ -9028,7 +9028,7 @@
       [
         {
           "command": "ui.activate",
-          "args": { "id": "settings/button/Test the microphone" },
+          "args": { "id": "settings/button/Test microphone" },
         },
       ],
   }
@@ -9040,7 +9040,7 @@
       [
         {
           "command": "ui.activate",
-          "args": { "id": "settings/button/Test the microphone" },
+          "args": { "id": "settings/button/Test microphone" },
         },
       ],
   }

@@ -29,6 +29,8 @@ import { VoiceChain } from "@/modules/voice/components/chain";
 import {
   useComposerProps,
   useCurrentChain,
+  useVoiceSettled,
+  useLogHandlers,
 } from "@/modules/voice/useVoiceView";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
@@ -62,6 +64,8 @@ export const VoiceFloating = () => {
   const question = useAppSelector(selectVoiceQuestion);
   const composer = useComposerProps();
   const chain = useCurrentChain();
+  const settled = useVoiceSettled();
+  const { onAction } = useLogHandlers();
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const [dragSpot, setDragSpot] = useState<{ x: number; y: number } | null>(
@@ -130,16 +134,18 @@ export const VoiceFloating = () => {
       <Composer
         {...composer}
         hintAction={<HelpButton />}
-        {...(composer.prompt && chain
+        {...(composer.prompt && chain && !settled
           ? { text: chain.text, prompt: false }
           : {})}
         className={styles.composer}
       >
         {/* Always drawn, empty while there is no chain, so the chain fades out when it goes. */}
         <VoiceChain
-          steps={chain && !partial ? chain.props.steps : []}
-          missed={chain && !partial ? chain.props.missed : null}
+          steps={chain && !partial && !settled ? chain.props.steps : []}
+          busy={null}
+          missed={null}
           label={chain?.props.label ?? ""}
+          onAction={onAction}
         />
         <Presence<HTMLDivElement, typeof question> value={question}>
           {({ ref, exitProps }, shownQuestion) => (

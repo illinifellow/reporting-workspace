@@ -35,8 +35,10 @@ import { pendingDropPos, settleDrop } from "@/modules/report/editor/dropZone";
 import {
   KEY_IMAGE_NODE,
   keyImageFallbackPoint,
+  keyImageIdsOf,
   keyImageInsertPoint,
   moveKeyImage,
+  removeKeyImages,
   setSelectionAsCaption,
 } from "@/modules/report/editor/keyImageRules";
 import { highlightsOf } from "@/modules/report/editor/highlights";
@@ -828,6 +830,14 @@ export const hasSelection = (): boolean =>
     !current.editor.state.selection.empty,
   );
 
+/** @returns Whether the registered editor's report holds a key image. */
+export const hasKeyImages = (): boolean =>
+  Boolean(
+    current &&
+    !current.editor.isDestroyed &&
+    keyImageIdsOf(current.editor.state.doc).length,
+  );
+
 /** @returns Whether the text dictated last can still be taken back. */
 export const canScratchDictation = (): boolean => {
   if (!lastDictation || !current || current.editor.isDestroyed) return false;
@@ -989,6 +999,16 @@ const EDITOR_COMMANDS: Readonly<
   },
   "keyImage.moveDown": (editor) => {
     const tr = moveKeyImage(editor.state, 1);
+    if (tr) editor.view.dispatch(tr);
+    return Boolean(tr);
+  },
+  "keyImage.removeLast": (editor) => {
+    const tr = removeKeyImages(editor.state, "last");
+    if (tr) editor.view.dispatch(tr);
+    return Boolean(tr);
+  },
+  "keyImage.removeAll": (editor) => {
+    const tr = removeKeyImages(editor.state, "all");
     if (tr) editor.view.dispatch(tr);
     return Boolean(tr);
   },

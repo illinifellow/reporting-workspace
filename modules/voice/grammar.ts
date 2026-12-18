@@ -42,6 +42,7 @@ export const VOICE_GRAMMAR = parseConfig(
       clickVerbs: PHRASES,
       controlWords: PHRASES,
       plainWords: PHRASES,
+      actionWords: PHRASES,
       pointing: z.record(
         z.string().min(1),
         z

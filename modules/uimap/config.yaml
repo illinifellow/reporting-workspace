@@ -24,7 +24,7 @@ roles:
   ]
 
 # The most controls, scroll regions and seams one request carries, and the longest name kept.
-maxControls: 150
+maxControls: 300
 maxRegions: 16
 maxSeams: 8
 maxNameChars: 60

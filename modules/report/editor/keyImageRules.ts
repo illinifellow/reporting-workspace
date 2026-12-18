@@ -164,6 +164,61 @@ export const keyImageIdsOf = (doc: ProseMirrorNode): string[] => {
   return ids;
 };
 
+/** A UUIDv7 in canonical form: its first 48 bits are the creation time in milliseconds. */
+const UUID_V7 =
+  /^([0-9a-f]{8})-([0-9a-f]{4})-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * @param id - Key image id.
+ * @returns When it was made (milliseconds since the epoch), `-1` for an id that is not a UUIDv7.
+ */
+const madeAt = (id: string): number => {
+  const parts = UUID_V7.exec(id);
+  return parts ? parseInt(parts[1] + parts[2], 16) : -1;
+};
+
+/**
+ * The key image added last: the one whose UUIDv7 id is newest; between ids that carry no time (or
+ * the same time), the one further down the report.
+ *
+ * @param doc - Document node.
+ * @returns Its id, or `null` when the report has no key image.
+ */
+export const lastKeyImageId = (doc: ProseMirrorNode): string | null => {
+  let last: { id: string; at: number } | null = null;
+  for (const id of keyImageIdsOf(doc)) {
+    const at = madeAt(id);
+    if (!last || at >= last.at) last = { id, at };
+  }
+  return last?.id ?? null;
+};
+
+/**
+ * Removes key images in one transaction (one step of the editor's undo).
+ *
+ * @param state - Editor state.
+ * @param which - `last`: the image added last ({@link lastKeyImageId}); `all`: every image.
+ * @returns The transaction, or `null` when the report has no key image.
+ */
+export const removeKeyImages = (
+  state: EditorState,
+  which: "last" | "all",
+): Transaction | null => {
+  const lastId = which === "last" ? lastKeyImageId(state.doc) : null;
+  const ranges: { from: number; to: number }[] = [];
+  state.doc.forEach((node, offset) => {
+    if (
+      node.type.name === KEY_IMAGE_NODE &&
+      (which === "all" || node.attrs.id === lastId)
+    )
+      ranges.push({ from: offset, to: offset + node.nodeSize });
+  });
+  if (!ranges.length) return null;
+  const tr = state.tr;
+  for (const { from, to } of ranges.reverse()) tr.delete(from, to);
+  return tr.scrollIntoView();
+};
+
 /**
  * Why "Set as caption" cannot apply to the selection.
  *

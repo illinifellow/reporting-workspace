@@ -115,14 +115,15 @@ export const drawLevelLabels = (
   const imageId = viewport.getCurrentImageId?.();
   if (!source.visible() || !imageId) return;
   const facts = readImageFacts(imageId);
+  const { levels } = OHIFEXT_CONFIG;
   const labels = labelsOfImage(
     source.levelMaps(),
     facts.seriesInstanceUid,
     facts.studyInstanceUid,
+    levels.sliceCentreLineToleranceMm,
   );
   const camera = viewport.getCamera();
   if (!labels.length || !camera.focalPoint || !camera.viewPlaneNormal) return;
-  const { levels } = OHIFEXT_CONFIG;
   const placed = placeLevelLabels({
     labels,
     planePoint: camera.focalPoint,

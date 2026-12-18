@@ -22,9 +22,9 @@
     border-color: color-mix(in srgb, var(--accentColor) 60%, transparent);
     background: color-mix(in srgb, var(--accentColor) 8%, var(--fieldColor));
     box-shadow:
-      0 0 calc(var(--s3) + var(--meterLevel) * var(--s6) * 2)
-        calc(var(--meterLevel) * var(--s2)) var(--composerGlow),
-      inset 0 0 calc(var(--s2) + var(--meterLevel) * var(--s6) * 2)
+      0 0 calc(var(--s3) + var(--meterLevel) * var(--s6) * 3)
+        calc(var(--meterLevel) * var(--s3)) var(--composerGlow),
+      inset 0 0 calc(var(--s2) + var(--meterLevel) * var(--s6) * 3)
         var(--composerWash);
   }
 
@@ -34,9 +34,9 @@
     --composerWash: color-mix(in srgb, var(--errorColor) 22%, transparent);
     border-color: var(--errorColor);
     box-shadow:
-      0 0 calc(var(--s4) + var(--meterLevel) * var(--s6) * 2)
-        calc(var(--meterLevel) * var(--s2)) var(--composerGlow),
-      inset 0 0 calc(var(--s3) + var(--meterLevel) * var(--s6) * 2)
+      0 0 calc(var(--s4) + var(--meterLevel) * var(--s6) * 3)
+        calc(var(--meterLevel) * var(--s3)) var(--composerGlow),
+      inset 0 0 calc(var(--s3) + var(--meterLevel) * var(--s6) * 3)
         var(--composerWash);
     animation: composerShake var(--durationBase) var(--easeStandard);
   }
@@ -46,10 +46,10 @@
   }
 
   .text {
-    min-height: calc(var(--textBody) * var(--lineHeight) * 2);
+    min-height: calc(var(--textTitle) * var(--lineHeight) * 2);
     margin: 0;
     color: var(--textColor);
-    font-size: var(--textBody);
+    font-size: var(--textTitle);
     /* Its cap top stands on the plate's inset, as the sides do. */
     text-box: trim-start cap alphabetic;
 
@@ -73,6 +73,38 @@
     }
   }
 
+  .state {
+    min-height: calc(var(--textCaption) * var(--lineHeight));
+    margin: 0;
+    overflow: hidden;
+    color: var(--secondaryTextColor);
+    font-size: var(--textCaption);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .stateText {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    min-width: 0;
+    animation: composerWord var(--motionEnter) var(--easeStandard) both;
+
+    &[data-tone="failed"] {
+      color: var(--errorColor);
+    }
+  }
+
+  .stateGlyph {
+    flex: none;
+    width: 1em;
+    height: 1em;
+  }
+
+  .stateText[data-tone="running"] .stateGlyph {
+    animation: composerSpin 1s linear infinite;
+  }
+
   .row {
     display: flex;
     align-items: center;
@@ -80,21 +112,49 @@
     min-width: 0;
   }
 
-  .waveform {
-    --waveformBarWidth: 0.125rem;
-    --waveformBarGap: 0.125rem;
-    width: calc(var(--u) * 18);
-    height: var(--s4);
+  .mode {
+    display: flex;
     flex: none;
-    color: var(--accentColor);
+    gap: var(--s1);
+    margin-inline-end: auto;
+    font-size: var(--textChip);
+    text-transform: uppercase;
+
+    /* "CONTROL / DICTATE": the slash sits between the two words at full strength. */
+    &::before {
+      content: "/";
+      order: 1;
+      color: var(--mutedTextColor);
+    }
+
+    .modeOption:last-child {
+      order: 2;
+    }
   }
 
-  .mode {
-    flex: 1 1 auto;
-    min-width: 0;
-    color: var(--mutedTextColor);
-    font-size: var(--textMeta);
-    text-transform: uppercase;
+  /* Both modes are named; the chosen one is plain, the other dimmed and still pressable. */
+  .modeOption {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--textColor);
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    opacity: var(--opacityDimmed);
+    transition: opacity var(--motionEnter) var(--easeStandard);
+
+    &:hover,
+    &:focus-visible {
+      opacity: var(--opacityQuiet);
+    }
+
+    &[aria-checked="true"] {
+      color: var(--accentColor);
+      opacity: 1;
+      cursor: default;
+    }
   }
 
   .mic {
@@ -187,5 +247,12 @@
   }
   75% {
     transform: translateX(calc(var(--s1) * -0.5));
+  }
+}
+
+/* Top level: `@keyframes` cannot sit inside a selector. The working glyph turns. */
+@keyframes composerSpin {
+  to {
+    transform: rotate(360deg);
   }
 }

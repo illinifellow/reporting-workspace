@@ -10,6 +10,7 @@ export const NOTICES_CONFIG = parseConfig(
   z
     .object({
       shownMs: z.number().int().positive(),
+      longestMs: z.number().int().positive(),
       fadeMs: z.number().int().nonnegative(),
       maxShown: z.number().int().positive(),
     })

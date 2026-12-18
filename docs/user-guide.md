@@ -171,7 +171,15 @@ Every change you make (report text, key images, Sign, Reopen, settings) is writt
 
 Voice lets you dictate into the report and run the workspace by speaking. It has two modes:
 
-- **Control** — what you say runs commands: "open the first unread case", "next series", "click drafts", a series of steps in one phrase. Phrases the workspace knows run at once without the network; anything else goes to the AI, which can only do what a click could.
+- **Control** — say what you want done, the way you'd do it with the mouse: open things, press buttons, change settings, add or remove key images, edit the report. If it isn't on screen, voice opens it first (a pane, a settings section, a menu, a case) and closes what it opened only to get there. Actions that delete or sign still ask you to confirm. Phrases the workspace knows by heart run at once without the network; anything else goes to the AI, which looks at the screen and acts through the same buttons a click would. For example:
+  - "open the first unread case"
+  - "show axial T2 and go to slice 12"
+  - "turn on bionic reading" (Settings › Display, without leaving the worklist)
+  - "switch to the light theme"
+  - "test my microphone" (opens Settings › Voice and presses the test)
+  - "remove the key images"
+  - "click drafts in the worklist"
+  - "make the report pane wider"
 - **Dictate** — what you say becomes report text at the caret. Spoken punctuation and breaks are written as such, and spine levels are written the usual way ("L four five" becomes "L4–L5").
 
 Say "control" or "dictate" to switch. Start listening with the microphone in the side bar, or use **push-to-talk**: hold `Alt+Space` (even while typing) or hold `Space` outside a text field; listening stops when you let go. The chord can be changed in Settings → Shortcuts. The Voice pane keeps a log per case, plus one general log for what you said with no case open; a floating transcript shows what was heard while the pane is closed.

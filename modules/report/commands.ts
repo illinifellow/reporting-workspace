@@ -1,5 +1,5 @@
 /**
- * Commands of the report: the formatting toolbar's actions and key image moves (each through
+ * Commands of the report: the formatting toolbar's actions, key image moves and removals (each through
  * `report/EDITOR_COMMAND { name }`, which the report saga hands to the editor, see `editor/bridge`),
  * the History and Checks panels (open, close, restore the version shown), Sign and Reopen, saving
  * again after a failed save, and the bottom bar's helpers (Generate conclusion,
@@ -32,6 +32,8 @@ import {
   LuHeading1,
   LuHeading2,
   LuHistory,
+  LuImageMinus,
+  LuImageOff,
   LuItalic,
   LuList,
   LuListOrdered,
@@ -46,6 +48,7 @@ import { assistActions } from "@/modules/assist/reducer";
 import { historyActions } from "@/modules/history/reducer";
 import {
   canScratchDictation,
+  hasKeyImages,
   hasQuote,
   hasSelection,
 } from "@/modules/report/editor/bridge";
@@ -116,6 +119,10 @@ const quoteBlock = (args: unknown): string | null =>
   hasQuote((args as { quote?: string } | undefined)?.quote ?? "")
     ? null
     : "quoteNotFound";
+
+/** @returns `noKeyImages` when the report holds no key image, else `null`. */
+const keyImagesBlock = (): string | null =>
+  hasKeyImages() ? null : "noKeyImages";
 
 /**
  * Builds a text command: an editor action with arguments, for voice (not listed in the palette).
@@ -194,6 +201,8 @@ export const REPORT_COMMANDS: readonly CommandDescriptor[] = [
   ),
   editorCommand("keyImage.moveUp", LuArrowUp),
   editorCommand("keyImage.moveDown", LuArrowDown),
+  editorCommand("keyImage.removeLast", LuImageMinus, keyImagesBlock),
+  editorCommand("keyImage.removeAll", LuImageOff, keyImagesBlock),
   actionCommand("report.history", "panels", LuHistory, () =>
     reportActions.TOGGLE_PANEL("history"),
   ),

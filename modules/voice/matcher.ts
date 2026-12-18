@@ -638,37 +638,68 @@ export const phrasesOf = (commandId: string): string[] =>
 const PLAIN_WORDS = new Set(VOICE_GRAMMAR.plainWords.map(phraseKey));
 
 /**
+ * @param word - A word in {@link phraseKey} form.
+ * @returns The word without a plural `s` ("images" → "image"; "class", "is" kept), so a phrase
+ *   counts as naming the thing whether it was said once or many times.
+ */
+const singular = (word: string): string =>
+  word.length > 3 && word.endsWith("s") && !word.endsWith("ss")
+    ? word.slice(0, -1)
+    : word;
+
+/**
  * @param text - Words.
- * @returns Its words that name something: {@link matchForm}, plain words left out.
+ * @returns Its words that name something: {@link matchForm}, plain words left out, each
+ *   {@link singular}.
  */
 const meaningfulWords = (text: string): string[] =>
   matchForm(text)
     .split(" ")
-    .filter((word) => word && !PLAIN_WORDS.has(word));
+    .filter((word) => word && !PLAIN_WORDS.has(word))
+    .map(singular);
+
+/** Words that say what to do rather than what to do it to (`actionWords`), {@link singular}. */
+const ACTION_WORDS = new Set(
+  VOICE_GRAMMAR.actionWords.map((word) => singular(phraseKey(word))),
+);
+
+/** How close a grammar phrase is to what was said ({@link closeness}). */
+interface Closeness {
+  /** Twice the phrase's parts found in the words, over the parts and the words together, 0 to 1. */
+  score: number;
+  /** The meaningful words said that the phrase holds. */
+  used: ReadonlySet<string>;
+  /** Whether the phrase as shown holds an action word (`actionWords`): it reads as an instruction. */
+  instructs: boolean;
+  /** The phrase as one would say it to come closest. */
+  phrase: string;
+}
 
 /**
  * How close a grammar phrase is to what was said, and the phrase as one would say it to come
- * closest: twice the phrase's parts found in the words, over the parts and the words together. A
- * part is a word, a `{slot}` (never found) or a group, found when one of its choices was said as
- * written (each meaningful word said is found once); a group shows the choice said, an optional
- * group counts only when found and is shown only when said.
+ * closest. A part is a word, a `{slot}` (never found) or a group, found when one of its choices was
+ * said as written (each meaningful word said is found once; plural and singular are the same word);
+ * a group shows the choice said, an optional group counts only when found and is shown only when
+ * said.
  *
  * @param say - The phrase as written in the grammar.
- * @param form - What was said, in {@link matchForm}.
+ * @param form - What was said, in {@link matchForm}, each word {@link singular}.
  * @param said - The meaningful words said.
- * @returns The closeness, from 0 (nothing shared) to 1, and the phrase to show.
+ * @returns Its {@link Closeness}.
  */
 const closeness = (
   say: string,
   form: string,
   said: ReadonlySet<string>,
-): { score: number; phrase: string } => {
+): Closeness => {
   const used = new Set<string>();
   const finds = (words: string[]) =>
     words.length > 0 &&
     words.every((word) => said.has(word) && !used.has(word));
   const spoken = (choice: string) =>
-    ` ${form} `.includes(` ${phraseKey(choice)} `);
+    ` ${form} `.includes(
+      ` ${phraseKey(choice).split(" ").map(singular).join(" ")} `,
+    );
   const shown: string[] = [];
   let parts = 0;
   let found = 0;
@@ -701,15 +732,38 @@ const closeness = (
       shown.push(part);
     }
   }
+  const phrase = examplePhrase(shown.join(" "));
   return {
     score: parts + said.size ? (2 * found) / (parts + said.size) : 0,
-    phrase: examplePhrase(shown.join(" ")),
+    used,
+    instructs: meaningfulWords(phrase).some((word) => ACTION_WORDS.has(word)),
+    phrase,
   };
 };
 
 /**
- * Phrases close to what was said, for an utterance nothing was made of: for each offered command,
- * its grammar phrase sharing the most meaningful words with what was said ({@link closeness}).
+ * Compares two candidates, larger first: each key in turn decides, the first that differs wins.
+ *
+ * @param left - Keys of one.
+ * @param right - Keys of the other.
+ * @returns Below zero when `left` comes first.
+ */
+const byKeys = (left: number[], right: number[]): number => {
+  for (let index = 0; index < left.length; index += 1)
+    if (left[index] !== right[index]) return right[index] - left[index];
+  return 0;
+};
+
+/**
+ * Phrases close to what was said, for an utterance nothing was made of, one per offered command
+ * that shares a meaningful word with it.
+ *
+ * What was said splits into the things it names and its action words (`actionWords`). Commands
+ * whose phrases hold more of the things named come first, then those that also hold the action
+ * ("remove key images": the key image removals, then adding a key image, then other removals). A
+ * command is shown by its first phrase holding the most of the things named, the action said and a
+ * verb, in that order; equal commands are ordered by {@link closeness}, then as the grammar lists
+ * them. Without a thing named, by closeness alone.
  *
  * @param text - What was said.
  * @param sources - Which commands are offered.
@@ -721,22 +775,45 @@ export const suggestPhrases = (
   sources: MatchSources,
   count: number,
 ): string[] => {
-  const form = matchForm(text);
+  const form = matchForm(text).split(" ").map(singular).join(" ");
   const said = new Set(meaningfulWords(text));
-  const best = new Map<string, { phrase: string; score: number }>();
+  const things = [...said].filter((word) => !ACTION_WORDS.has(word));
+  const actions = [...said].filter((word) => ACTION_WORDS.has(word));
+  const share = (words: string[], used: ReadonlySet<string>) =>
+    words.length
+      ? words.filter((word) => used.has(word)).length / words.length
+      : 0;
+  const best = new Map<string, { close: Closeness; keys: number[] }>();
   for (const [commandId, entries] of Object.entries(VOICE_GRAMMAR.commands)) {
     if (sources.schemaOf(commandId) === undefined) continue;
     for (const entry of entries) {
-      const say = typeof entry === "string" ? entry : entry.say;
-      const close = closeness(say, form, said);
-      if (close.score > (best.get(commandId)?.score ?? 0))
-        best.set(commandId, close);
+      const close = closeness(
+        typeof entry === "string" ? entry : entry.say,
+        form,
+        said,
+      );
+      if (close.score === 0) continue;
+      const keys = things.length
+        ? [
+            share(things, close.used),
+            share(actions, close.used),
+            Number(close.instructs),
+          ]
+        : [close.score];
+      const kept = best.get(commandId);
+      if (!kept || byKeys(keys, kept.keys) < 0)
+        best.set(commandId, { close, keys });
     }
   }
   return [...best.values()]
-    .sort((left, right) => right.score - left.score)
+    .sort((left, right) =>
+      byKeys(
+        [...left.keys, left.close.score],
+        [...right.keys, right.close.score],
+      ),
+    )
     .slice(0, count)
-    .map(({ phrase }) => phrase);
+    .map(({ close }) => close.phrase);
 };
 
 /** Self-correction markers, as word lists, longest first. */

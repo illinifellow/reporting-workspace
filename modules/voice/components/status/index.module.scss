@@ -58,19 +58,19 @@
   opacity: 0;
   background:
     radial-gradient(
-      ellipse calc(20% + var(--meterLow) * 30%)
+      ellipse calc(20% + var(--meterLow) * 40%)
         calc(120% + var(--meterLow) * 200%) at 18% 100%,
       color-mix(in srgb, var(--accentColor) 55%, transparent),
       transparent
     ),
     radial-gradient(
-      ellipse calc(16% + var(--meterMid) * 34%)
+      ellipse calc(16% + var(--meterMid) * 44%)
         calc(100% + var(--meterMid) * 220%) at 52% 100%,
       color-mix(in srgb, var(--accentColor) 45%, transparent),
       transparent
     ),
     radial-gradient(
-      ellipse calc(14% + var(--meterHigh) * 30%)
+      ellipse calc(14% + var(--meterHigh) * 40%)
         calc(90% + var(--meterHigh) * 200%) at 84% 100%,
       color-mix(in srgb, var(--accentHoverColor) 40%, transparent),
       transparent

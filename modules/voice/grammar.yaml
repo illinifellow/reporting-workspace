@@ -225,6 +225,65 @@ plainWords:
     again,
   ]
 
+# Words that say what to do rather than what to do it to. A phrase nothing was made of is offered
+# the commands that name the same things first ("remove key images" → the key image commands, not
+# every command that removes something); these words only decide between those.
+actionWords:
+  [
+    add,
+    remove,
+    delete,
+    erase,
+    clear,
+    take,
+    show,
+    hide,
+    open,
+    close,
+    move,
+    go,
+    jump,
+    turn,
+    set,
+    make,
+    mark,
+    put,
+    insert,
+    enter,
+    bring,
+    start,
+    stop,
+    sign,
+    reopen,
+    download,
+    restore,
+    select,
+    undo,
+    redo,
+    save,
+    retry,
+    toggle,
+    flip,
+    focus,
+    play,
+    pause,
+    zoom,
+    scroll,
+    reset,
+    refresh,
+    change,
+    apply,
+    generate,
+    read,
+    write,
+    minimize,
+    maximize,
+    pop,
+    return,
+    find,
+    capture,
+  ]
+
 # Words that take back what was just said and put new words in their place, in one phrase ("open
 # case five, no, six"; "slice twelve, I mean fourteen"): the words after the marker replace as many
 # words before it, or the whole clause when they make a command on their own.
@@ -569,6 +628,15 @@ commands:
       open the first unread case,
       start the next case,
     ]
+  worklist.closeCase:
+    [
+      close the case,
+      close this case,
+      close current case,
+      close the current case,
+      close the open case,
+      done with this case,
+    ]
   worklist.refresh:
     [
       get the latest cases,
@@ -756,8 +824,8 @@ commands:
     ]
   viewer.keyImage:
     [
-      add key image,
       add a key image,
+      add key image,
       add this image to the report,
       key image,
       save this image,
@@ -895,6 +963,22 @@ commands:
     [save again, try saving again, retry saving, save the report]
   report.keyImage.moveUp: [move the image up, move the key image up]
   report.keyImage.moveDown: [move the image down, move the key image down]
+  report.keyImage.removeLast:
+    [
+      remove the last key image,
+      "(remove|delete|erase|take out) the (last|latest|newest|most recent|last added) [key] (image|picture)",
+      "(remove|delete|erase|take out) the (key image|key picture) [I] [just] added",
+      "(remove|delete|erase|take out) (last|latest|newest) [key] image",
+    ]
+  report.keyImage.removeAll:
+    [
+      remove all key images,
+      "(remove|delete|erase|clear|take out) (all|every|each of) [the|of the|my] [key] (images|pictures)",
+      "(remove|delete|erase|clear|take out) every key image",
+      "(remove|delete|erase|clear|take out) [the|my] key images",
+      "(remove|delete|erase|clear|take out) (all|the) images from the report",
+      clear the key images,
+    ]
   dock.show:
     [
       "show the {pane}",

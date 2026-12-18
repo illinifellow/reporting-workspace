@@ -16,7 +16,10 @@ import { useListenPress } from "@/modules/workstation/useListenPress";
 import { selectListening } from "@/modules/workstation/selectors";
 import { meter } from "@/modules/voice/audio/meter";
 import { audioContextProvider } from "@/modules/voice/audio/context";
-import type { ComposerProps } from "@/modules/voice/components/composer";
+import type {
+  ComposerProps,
+  ComposerState,
+} from "@/modules/voice/components/composer";
 import type { VoiceChainProps } from "@/modules/voice/components/chain";
 import type { HelpGroup } from "@/modules/voice/components/help";
 import { VOICE_CONFIG } from "@/modules/voice/config";
@@ -29,14 +32,17 @@ import {
   selectVoiceListen,
   selectVoiceMode,
   selectVoicePartial,
+  selectVoicePlanning,
   selectVoiceUtterances,
 } from "@/modules/voice/selectors";
+import { commandActions } from "@/modules/command/reducer";
 import { resolveCommandStrings } from "@/modules/command/strings";
+import { resolveStatusStrings } from "@/modules/status/strings";
 import {
   resolveVoiceStrings,
   type VoiceStrings,
 } from "@/modules/voice/strings";
-import type { VoiceStep } from "@/modules/voice/types";
+import type { VoiceStep, VoiceUtterance } from "@/modules/voice/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 /**
@@ -45,10 +51,84 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
  * @param step - The step.
  * @returns "0.3 s", or `null` before it finished.
  */
-const durationOf = (step: VoiceStep): string | null =>
-  step.startedAt && step.finishedAt
-    ? `${((Date.parse(step.finishedAt) - Date.parse(step.startedAt)) / 1000).toFixed(1)} s`
-    : null;
+const durationOf = (step: VoiceStep, instant: string): string | null => {
+  if (!step.startedAt || !step.finishedAt) return null;
+  const ms = Date.parse(step.finishedAt) - Date.parse(step.startedAt);
+  return ms < INSTANT_MS ? instant : `${(ms / 1000).toFixed(1)} s`;
+};
+
+/** Below this many milliseconds a time reads as "under a tenth of a second". */
+const INSTANT_MS = 100;
+
+/**
+ * A step's time as the log shows it: for a step the assistant planned, from the end of the phrase
+ * to the plan's answer (the planner's steps start as soon as it answers); for a fast-path step, how
+ * long it ran.
+ *
+ * @param step - The step.
+ * @param utterance - Its phrase.
+ * @param instant - Words of a time under a tenth of a second.
+ * @returns "1.4 s", the instant words, or `null` while unknown.
+ */
+const timeOf = (
+  step: VoiceStep,
+  utterance: VoiceUtterance,
+  instant: string,
+): string | null => {
+  const planned =
+    step.source === "ai"
+      ? Math.min(
+          ...utterance.steps
+            .filter((candidate) => candidate.source === "ai")
+            .map((candidate) => Date.parse(candidate.startedAt ?? "")),
+        )
+      : NaN;
+  const [from, to] =
+    step.source === "ai"
+      ? [Date.parse(utterance.endedAt), planned]
+      : [Date.parse(step.startedAt ?? ""), Date.parse(step.finishedAt ?? "")];
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
+  const ms = Math.max(0, to - from);
+  return ms < INSTANT_MS ? instant : `${(ms / 1000).toFixed(1)} s`;
+};
+
+/** Reasons a refused step may succeed on a second try. */
+const RETRYABLE = new Set(VOICE_CONFIG.executor.retryable);
+
+/** The reason a step is refused on a signed report; its way out is Reopen. */
+const SIGNED_REASON = "reportSigned";
+
+/** Command id of Reopen. */
+const REOPEN_COMMAND_ID = "report.reopen";
+
+/**
+ * The way out of a refused step, and its reason in plain words.
+ *
+ * @param step - The step.
+ * @param reopenBlock - Why Reopen is unavailable now, `null` when it is available.
+ * @param strings - Voice copy.
+ * @returns The button's words (`null` without one) and the reason line.
+ */
+const wayOutOf = (
+  step: VoiceStep,
+  reopenBlock: string | null,
+  strings: VoiceStrings,
+): { action: string | null; reason: string | null } => {
+  if (step.status !== "failed" || !step.errorCode)
+    return { action: null, reason: null };
+  const reason = failureText(step.errorCode) ?? step.errorCode;
+  if (step.errorCode === SIGNED_REASON)
+    return reopenBlock
+      ? {
+          action: null,
+          reason: `${reason} ${failureText(reopenBlock) ?? ""}`.trim(),
+        }
+      : { action: strings.stepActions.reopen, reason };
+  return {
+    action: RETRYABLE.has(step.errorCode) ? strings.stepActions.retry : null,
+    reason,
+  };
+};
 
 /**
  * The row a phrase's steps fold into once every one ran.
@@ -98,6 +178,7 @@ export const useComposerProps = (): ComposerProps => {
   const partial = useAppSelector(selectVoicePartial);
   const mode = useAppSelector(selectVoiceMode);
   const press = useListenPress(listening);
+  const dispatch = useAppDispatch();
   const subscribeMeter = useCallback(meter.subscribe, []);
   const prompt = !partial;
   const listenChord = useAppSelector(selectListenBinding)?.chord;
@@ -119,7 +200,20 @@ export const useComposerProps = (): ComposerProps => {
           ? strings.composer.listening
           : formatUiString(strings.composer.idle, talkKey)),
     prompt,
-    mode: strings.modes[mode],
+    mode: {
+      options: Object.fromEntries(
+        Object.entries(strings.modes).map(([key, label]) => [key, { label }]),
+      ),
+      value: mode,
+      hint: strings.composer.modeHint,
+      onChange: (next) =>
+        dispatch(
+          commandActions.INVOKE({
+            id: `voice.mode.${next}`,
+            source: "pointer",
+          }),
+        ),
+    },
     hint: formatUiString(strings.composer.hint, talkKey),
     listening: listen === "listening",
     micLabel: listening ? strings.composer.micOn : strings.composer.micOff,
@@ -133,6 +227,30 @@ export const useComposerProps = (): ComposerProps => {
     },
     subscribeMeter,
     cue: useVoiceCue(),
+    state: useLiveStateLine(),
+  };
+};
+
+/**
+ * The live state of the newest phrase that no step row shows yet, as the composer shows it under
+ * the heard words: working out what was said (the status bar's own words) before any step
+ * arrived, or why nothing was made of the phrase with the closest phrases to try. Steps show as
+ * their own rows, never here.
+ *
+ * @returns The line and its tone, or `null` when the step rows (or nothing) carry the state.
+ */
+export const useLiveStateLine = (): ComposerState | null => {
+  const planning = usePlanningLine();
+  const last = useLogEntries().at(-1);
+  if (last?.steps.length) return null;
+  if (planning) return { text: planning, tone: "running" };
+  if (!last?.notUnderstood) return null;
+  const { title, tryLabel, suggestions } = last.notUnderstood;
+  return {
+    text: suggestions.length
+      ? `${title} ${tryLabel} ${suggestions.join(" · ")}`
+      : title,
+    tone: "failed",
   };
 };
 
@@ -160,34 +278,64 @@ export const useVoiceCue = (): boolean => {
 };
 
 /**
+ * Whether the newest phrase finished well and its words and steps may leave the floating box: every
+ * step done, nothing refused or missed, `clearMs` after the last step finished. A failure stays
+ * until the next phrase.
+ *
+ * @returns True once the newest phrase settled well.
+ */
+export const useVoiceSettled = (): boolean => {
+  const last = useAppSelector(selectVoiceUtterances).at(-1);
+  const planning = useAppSelector(selectVoicePlanning);
+  const finished =
+    !planning &&
+    !last?.notUnderstood &&
+    Boolean(last?.steps.length) &&
+    last!.steps.every((step) => step.status === "done")
+      ? last!.id
+      : null;
+  const [settled, setSettled] = useState<string | null>(null);
+  useEffect(() => {
+    if (!finished) return;
+    const timer = window.setTimeout(
+      () => setSettled(finished),
+      VOICE_CONFIG.clearMs,
+    );
+    return () => window.clearTimeout(timer);
+  }, [finished]);
+  return finished !== null && settled === finished;
+};
+
+/**
  * @returns The newest phrase and its chain of steps for the floating box, `null` without one.
  */
 export const useCurrentChain = (): {
   text: string;
-  props: VoiceChainProps;
+  props: Omit<VoiceChainProps, "onAction">;
 } | null => {
   const entries = useLogEntries();
-  const strings = useStrings(resolveVoiceStrings);
+  const busy = usePlanningLine();
   const last = entries.at(-1);
   if (!last) return null;
   return {
     text: last.text,
     props: {
       label: last.text,
-      steps: last.steps.map((step) => ({
-        id: step.id,
-        label: step.label,
-        state: step.state,
-        hint:
-          step.state === "failed"
-            ? (step.details.find(
-                (detail) => detail.label === strings.details.result,
-              )?.value ?? step.stateLabel)
-            : step.stateLabel,
-      })),
+      steps: last.steps,
+      busy,
       missed: last.notUnderstood,
     },
   };
+};
+
+/**
+ * @returns The words of the status bar's activity while the planner works on a phrase (the same
+ *   state and the same words), `null` otherwise.
+ */
+export const usePlanningLine = (): string | null => {
+  const planning = useAppSelector(selectVoicePlanning);
+  const statusStrings = useStrings(resolveStatusStrings);
+  return planning ? statusStrings.activities.understandingVoice : null;
 };
 
 /**
@@ -198,6 +346,8 @@ export const useLogEntries = (): LogEntry[] => {
   const commandStrings = useStrings(resolveCommandStrings);
   const utterances = useAppSelector(selectVoiceUtterances);
   const expanded = useAppSelector(selectExpandedSteps);
+  const reopenBlock =
+    useAppSelector(selectCommandContext).reportActionBlocks.reopen ?? null;
   return useMemo(
     () =>
       utterances.map((utterance) => ({
@@ -220,7 +370,9 @@ export const useLogEntries = (): LogEntry[] => {
             }
           : null,
         steps: utterance.steps.map((step) => {
-          const duration = durationOf(step);
+          const duration = durationOf(step, strings.instant);
+          const time = timeOf(step, utterance, strings.instant);
+          const wayOut = wayOutOf(step, reopenBlock, strings);
           const args = step.args as Record<string, unknown> | null;
           const written =
             typeof args?.text === "string"
@@ -234,13 +386,17 @@ export const useLogEntries = (): LogEntry[] => {
             Icon: findCommand(step.commandId)?.icon,
             facts: [
               strings.sources[step.source],
-              ...(duration ? [duration] : []),
+              ...(time
+                ? [
+                    step.source === "ai"
+                      ? formatUiString(strings.plannedIn, { time })
+                      : time,
+                  ]
+                : []),
             ],
             expanded: expanded.includes(step.id),
-            reason:
-              step.status === "failed" && step.errorCode
-                ? failureText(step.errorCode)
-                : null,
+            reason: wayOut.reason,
+            action: wayOut.action,
             details: [
               ...written,
               {
@@ -253,12 +409,19 @@ export const useLogEntries = (): LogEntry[] => {
                 ? [
                     {
                       label: strings.details.arguments,
-                      value: JSON.stringify(args),
+                      value: JSON.stringify(args, null, 2),
+                      mono: true,
                     },
                   ]
                 : []),
               ...(duration
-                ? [{ label: strings.details.duration, value: duration }]
+                ? [
+                    {
+                      label: strings.details.duration,
+                      value: duration,
+                      mono: true,
+                    },
+                  ]
                 : []),
               {
                 label: strings.details.source,
@@ -276,7 +439,7 @@ export const useLogEntries = (): LogEntry[] => {
           };
         }),
       })),
-    [utterances, expanded, strings, commandStrings],
+    [utterances, expanded, strings, commandStrings, reopenBlock],
   );
 };
 
@@ -301,6 +464,20 @@ export const useLogHandlers = () => {
       if (surface) pulseSurface(surface);
     },
     onAnswer: (choice: number) => dispatch(voiceActions.ANSWERED({ choice })),
+    onAction: (stepId: string) => {
+      const utterance = utterances.find((candidate) =>
+        candidate.steps.some((step) => step.id === stepId),
+      );
+      const step = utterance?.steps.find(
+        (candidate) => candidate.id === stepId,
+      );
+      if (!utterance || step?.status !== "failed") return;
+      dispatch(
+        step.errorCode === SIGNED_REASON
+          ? commandActions.INVOKE({ id: REOPEN_COMMAND_ID, source: "pointer" })
+          : voiceActions.STEP_RETRIED({ utteranceId: utterance.id, stepId }),
+      );
+    },
   };
 };
 

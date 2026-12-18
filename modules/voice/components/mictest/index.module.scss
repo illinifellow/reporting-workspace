@@ -1,79 +1,52 @@
-/* The microphone test: a level bar that fills with the voice, the live waveform, and the test
-   button; one line, the button's width fixed so its words never move the row. */
+/* The microphone test: the live waveform and the test button on one line; the button's phases
+   share one reserved width, so the row never moves while they swap. */
 .test {
-  --meterLevel: 0;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: var(--s2);
+  gap: var(--s3);
   min-width: 0;
 
-  .level {
-    position: relative;
-    width: calc(var(--u) * 20);
-    height: var(--s1);
-    flex: none;
-    overflow: hidden;
-    border-radius: var(--radiusRound);
-    background: var(--fieldColor);
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: var(--accentColor);
-      transform: scaleX(min(1, calc(var(--meterLevel) * 2.5)));
-      transform-origin: left center;
-    }
-  }
-
+  // The same live wave as the floating composer's: flat dots at silence, rising with the level.
   .waveform {
     --waveformBarWidth: 0.125rem;
     --waveformBarGap: 0.125rem;
-    width: calc(var(--u) * 16);
+    width: calc(var(--u) * 18);
     height: var(--s4);
     flex: none;
     color: var(--accentColor);
   }
 
-  .button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s1);
-    height: var(--controlHeight);
-    padding: 0 var(--s3);
-    border: 1px solid var(--lineColor);
-    border-radius: var(--radiusControl);
-    background: var(--fieldColor);
-    color: var(--textColor);
-    font: inherit;
-    font-size: var(--textControl);
-    cursor: pointer;
-
-    svg {
-      width: var(--iconSize);
-      height: var(--iconSize);
-    }
-
-    &:hover:not(:disabled) {
-      background: var(--hoverColor);
-    }
-
-    &:disabled {
-      cursor: default;
-    }
-  }
-
-  &[data-phase="recording"] .button {
-    border-color: var(--accentColor);
-    color: var(--accentColor);
+  // Playback runs to its end: the button keeps its look and takes no press meanwhile.
+  &[data-phase="playing"] .button {
+    pointer-events: none;
   }
 
   &[data-phase="blocked"] .button {
     color: var(--warnColor);
   }
 
+  // How to allow a microphone the browser refused for good: a line under the controls, as wide
+  // as they are (it never widens the row's control column), fading in.
+  .denied {
+    width: 0;
+    min-width: 100%;
+    margin: 0;
+    color: var(--secondaryTextColor);
+    font-size: var(--textMeta);
+    text-align: end;
+    animation: deniedEnter var(--motionEnter) var(--easeStandard);
+  }
+
   .player {
     display: none;
+  }
+}
+
+@keyframes deniedEnter {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--motionRise) * -1));
   }
 }

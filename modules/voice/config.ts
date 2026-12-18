@@ -40,6 +40,7 @@ export const VOICE_CONFIG = parseConfig(
         .strict(),
       focusHighlightMs: z.number().int().positive(),
       cueMs: z.number().int().positive(),
+      clearMs: z.number().int().positive(),
       planner: z
         .object({
           path: z.string().startsWith("/"),
@@ -74,10 +75,14 @@ export const VOICE_CONFIG = parseConfig(
         .strict(),
       executor: z
         .object({
+          retryable: z.array(z.string().min(1)),
           waitMs: z.number().int().nonnegative(),
           pollMs: z.number().int().positive(),
           waitFor: z.array(z.string().min(1)),
           alternatives: z.record(z.string().min(1), z.array(z.string().min(1))),
+          effectMs: z.number().int().nonnegative(),
+          effectIgnores: z.array(z.string().min(1)),
+          effectAlso: z.array(z.string().min(1)),
         })
         .strict(),
       meter: z

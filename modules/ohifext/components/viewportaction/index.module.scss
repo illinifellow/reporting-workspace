@@ -13,10 +13,10 @@
   border-radius: var(--radiusControl);
   font: 500 var(--textControl) var(--textFont);
   white-space: nowrap;
-  color: var(--viewportActionColor, var(--viewerInkOnImage));
-  background: rgb(0 0 0 / 0.45);
+  color: var(--viewportActionColor, #fff);
+  background: transparent;
   text-shadow: 0 0 var(--s1) var(--viewerLevelHalo);
-  opacity: var(--viewportActionOpacity, 0.16);
+  opacity: var(--viewportActionOpacity, 0.25);
   transform: translateX(-50%);
   cursor: pointer;
   transition:
