@@ -78,6 +78,8 @@ export interface OhifServices {
     getActiveDisplaySets: () => DisplaySetLike[];
     getDisplaySetsForSeries: (seriesInstanceUid: string) => DisplaySetLike[];
   };
+  /** Announces each of OHIF's own hanging protocol runs (`PROTOCOL_CHANGED`). */
+  hangingProtocolService: Subscribable;
   panelService: {
     getPanels: (position: "left" | "right") => { id: string }[];
     setPanels: (
@@ -472,6 +474,10 @@ export const createInstanceHandle = ({
               kind: "seriesLoaded",
               series: displaySetsAdded.map(toViewerSeries),
             }),
+        ),
+        services.hangingProtocolService.subscribe(
+          services.hangingProtocolService.EVENTS.PROTOCOL_CHANGED,
+          () => listener({ kind: "protocolApplied" }),
         ),
         services.viewportGridService.subscribe(
           services.viewportGridService.EVENTS.ACTIVE_VIEWPORT_ID_CHANGED,

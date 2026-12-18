@@ -22,7 +22,14 @@ const DEGRADED = [
   "ERR_FAILED",
   "report/conclusion",
   "report/review",
+  // The report module logs every failed helper call as an error.
+  "report: conclusion failed",
+  "report: review failed",
   "dicom-web",
+  // The viewer's DICOMweb client and OHIF's study loading log every refused request; the client
+  // also logs the refused request's empty response body, a bare `null`.
+  "request failed",
+  /^null \(/,
 ];
 
 /**

@@ -57,6 +57,13 @@ test("signs, reopens during the hold and signs again", async ({
   await expect(page).not.toHaveURL(new RegExp(`/cases/${row.id}$`));
   const openedId = page.url().split("/cases/")[1];
   expect(unreadBefore).toContain(openedId);
+  // Reopened during the hold, so the next run starts from an editable draft.
+  await page.goto(`/cases/${row.id}`);
+  await workspace.waitForReport();
+  await workspace.reportButton(/^Reopen · \d+:\d{2}$/).click();
+  await expect
+    .poll(async () => (await api.caseOf(patient)).status)
+    .toBe("draft");
 });
 
 /**
@@ -84,4 +91,12 @@ test("refuses to sign a report that fails the sign checks", async ({
   await workspace.reportButton("Undo").click();
   await expect(workspace.editor.getByRole("heading").first()).toBeVisible();
   await expect(sign).toBeEnabled();
+  // The restored report reaches the server before the browser closes, so the case keeps it.
+  await workspace.waitForSaved();
+  await expect
+    .poll(async () => {
+      const { id } = await api.caseOf(patient);
+      return JSON.stringify((await api.caseDetail(id)).report.document);
+    })
+    .toContain('"heading"');
 });

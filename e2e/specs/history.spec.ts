@@ -37,9 +37,10 @@ test("restores an older version from the history", async ({
     .toContain(added);
   const report = workspace.pane("report");
   await workspace.reportButton("Version history").click();
-  const rows = report.getByRole("button", { name: /\d+ words|Prefill/ });
-  await expect(rows.first()).toBeVisible();
-  await rows.first().click();
+  // The newest row of the history is marked Latest; its text is what the latest save added.
+  const latest = report.getByRole("button", { name: /Latest/ }).first();
+  await expect(latest).toBeVisible();
+  await latest.click();
   await expect(report).toContainText("Viewing the version of");
   await expect(
     report.locator('[class*="inserted"]', { hasText: "History check" }).first(),
@@ -135,19 +136,18 @@ test("keeps a case editable in one tab only", async ({
   const secondWorkspace = new Workspace(second, api);
   await second.goto(`/cases/${row.id}`);
   await secondWorkspace.waitForReport();
-  await expect(secondWorkspace.pane("report")).toContainText(
-    "This case is being edited in another tab, so it is read-only here.",
-  );
+  // The case's panes of the second tab go behind a veil whose card says why and offers the take-over.
+  const veil = secondWorkspace
+    .pane("report")
+    .getByRole("status")
+    .filter({ hasText: "Open in another tab" });
+  await expect(veil).toContainText("This case is being edited in another tab.");
   await expect(secondWorkspace.editor).toHaveAttribute(
     "contenteditable",
     "false",
   );
   await expect(workspace.editor).toHaveAttribute("contenteditable", "true");
-  await secondWorkspace
-    .pane("report")
-    .getByRole("button", { name: "Edit here instead" })
-    .first()
-    .click();
+  await veil.getByRole("button", { name: "Edit here instead" }).click();
   await expect(secondWorkspace.editor).toHaveAttribute(
     "contenteditable",
     "true",

@@ -5,7 +5,8 @@
  *   of the test's browser contexts. At the end of the test anything not allowed (`allowedConsole` /
  *   `allowedRequests` in `e2e.yaml`, the test's `allowErrors` option, or `guard.allow` during the
  *   test) fails it; everything recorded is attached to the report for `summary.md`.
- *   It also aborts every request naming a case under `protectedCases` in `e2e.yaml`.
+ *   It also aborts every request naming a case under `protectedCases` in `e2e.yaml`; what those aborts
+ *   leave in the console and the request log is expected.
  * - `models` (automatic): deterministic stand-ins of the routes backed by a language model, on the
  *   test's context and every context `openBrowser` opens (`support/models.ts`).
  * - `api`: the workspace's HTTP API with the page's session (cookies shared with the browser).
@@ -187,7 +188,7 @@ const settle = async (
 
 /**
  * Playwright's `test` with the guard fixture: every spec fails on a browser error or failed request
- * it did not list in `allowErrors`.
+ * it did not list in `allowErrors`, except those naming a protected case, which the shield aborts.
  */
 export const test = base.extend<Fixtures>({
   allowErrors: [[], { option: true }],
@@ -207,11 +208,14 @@ export const test = base.extend<Fixtures>({
         watch: (other) => watchContext(other, record),
         record,
       });
+      // A request the shield aborted, and what the page logs about it, name a protected case: the
+      // shield at work (Auto Next may open one), never a broken workspace.
+      const shielded = E2E_CONFIG.protectedCases;
       await settle(
         record,
         {
-          console: [...E2E_CONFIG.allowedConsole, ...extra],
-          requests: [...E2E_CONFIG.allowedRequests, ...extra],
+          console: [...E2E_CONFIG.allowedConsole, ...shielded, ...extra],
+          requests: [...E2E_CONFIG.allowedRequests, ...shielded, ...extra],
         },
         testInfo,
       );
@@ -222,6 +226,9 @@ export const test = base.extend<Fixtures>({
     async ({ context }, use) => {
       await installModelStandIns(context);
       await use();
+      // A stand-in may still be answering a request the page no longer waits for; its calls to the
+      // server end with the test, so the routes are dropped first.
+      await context.unrouteAll({ behavior: "ignoreErrors" });
     },
     { auto: true },
   ],
@@ -248,7 +255,10 @@ export const test = base.extend<Fixtures>({
       await installModelStandIns(context);
       return { context, page: await context.newPage() };
     });
-    for (const context of opened) await context.close();
+    for (const context of opened) {
+      await context.unrouteAll({ behavior: "ignoreErrors" });
+      await context.close();
+    }
   },
 });
 

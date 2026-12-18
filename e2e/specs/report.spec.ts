@@ -75,7 +75,10 @@ test.describe("report editor", () => {
    */
   test("formats headings and bold text", async ({ page, workspace, api }) => {
     const row = await workspace.openCase(PATIENT);
-    const title = `Addendum ${Date.now() % 100000}`;
+    const stamp = Date.now() % 100000;
+    const title = `Addendum ${stamp}`;
+    // Earlier runs left their words in the case's report: this run's word is its own.
+    const emphasis = `emphasis${stamp}`;
     await workspace.typeAtEnd("");
     await page.keyboard.press("Enter");
     await page.keyboard.type(title);
@@ -86,11 +89,11 @@ test.describe("report editor", () => {
     await workspace.editor.getByRole("heading", { name: title }).click();
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
-    await page.keyboard.type("emphasis");
+    await page.keyboard.type(emphasis);
     await page.keyboard.press("Shift+Home");
     await page.keyboard.press("ControlOrMeta+b");
     await expect(
-      workspace.editor.locator("strong", { hasText: "emphasis" }),
+      workspace.editor.locator("strong", { hasText: emphasis }),
     ).toBeVisible();
     await workspace.waitForSaved();
     await expect

@@ -18,6 +18,9 @@ test.use({
     "ERR_INTERNET_DISCONNECTED",
     "Failed to fetch",
     "ERR_NETWORK_CHANGED",
+    // Frames the service worker had not kept yet cannot load offline; the viewer reports each one.
+    "IMAGE_LOAD_FAILED",
+    "net::ERR_FAILED",
   ],
 });
 
@@ -82,4 +85,10 @@ test("queues an offline edit and signature, then delivers them", async ({
   ).toContain(offlineText);
   await sync.click();
   await expect(popover).toContainText("Everything is saved");
+  await page.keyboard.press("Escape");
+  // Reopened during the hold, so the next run starts from an editable draft.
+  await workspace.reportButton(/^Reopen · \d+:\d{2}$/).click();
+  await expect
+    .poll(async () => (await api.caseOf(patient)).status)
+    .toBe("draft");
 });

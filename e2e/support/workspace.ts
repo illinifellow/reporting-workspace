@@ -189,6 +189,34 @@ export class Workspace {
     });
   }
 
+  /** The viewer's compare toggle, "Show the prior beside the study". */
+  get compareToggle(): Locator {
+    return this.paneBody("viewer").getByRole("button", {
+      name: "Show the prior beside the study",
+    });
+  }
+
+  /**
+   * @returns Whether the viewer compares: "Scroll both series together" is enabled only while the
+   *   prior is set beside the study.
+   */
+  async comparing(): Promise<boolean> {
+    return this.paneBody("viewer")
+      .getByRole("button", { name: "Scroll both series together" })
+      .isEnabled();
+  }
+
+  /**
+   * Turns the compare setting on or off with the viewer's toggle and waits until the viewer shows it.
+   *
+   * @param on - The state wanted; a toggle already in it is left alone.
+   */
+  async setComparing(on: boolean): Promise<void> {
+    if ((await this.comparing()) === on) return;
+    await this.compareToggle.click();
+    await expect.poll(() => this.comparing()).toBe(on);
+  }
+
   /**
    * Gives the viewer the keyboard by clicking near the bottom of its first viewport, a quarter of
    * its width in from the left (a click without a drag changes nothing in the image, and Add key

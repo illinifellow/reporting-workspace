@@ -152,6 +152,11 @@ export const viewerSlice = createSlice({
       state.data.instances[action.payload.instanceId] = { ...EMPTY_INSTANCE };
       state.data.activeInstanceId ??= action.payload.instanceId;
     },
+    /** OHIF ran its own hanging protocol in an instance; the sagas lay the reader's hanging again. */
+    PROTOCOL_APPLIED: (
+      _state,
+      _action: PayloadAction<{ instanceId: string }>,
+    ) => undefined,
     /** The reader pressed a compare toggle; the reader's compare preference flips (sagas). */
     COMPARE_TOGGLED: (_state, _action: PayloadAction<{ instanceId: string }>) =>
       undefined,

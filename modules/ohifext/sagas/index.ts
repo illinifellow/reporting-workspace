@@ -8,9 +8,9 @@
  *   turned into `viewer/*` actions (series loaded, viewport activated, image changed, errors); an
  *   error also reaches the status bar and the log.
  * - Redux → OHIF: `viewer/RUN` runs on the named or the active viewer; a viewer's own study is hung
- *   by the reader's layout and series order once its series have settled; the case's studies are
- *   published to the viewers' series panels (`caseStudies.ts`); focusing a viewer pane makes its viewer the
- *   active one; the "Add key image" buttons over the viewports follow the command's availability;
+ *   by the reader's layout and series order once its series have settled, and again whenever OHIF
+ *   runs its own hanging protocol over it; the case's studies are published to the viewers' series
+ *   panels (`caseStudies.ts`); focusing a viewer pane makes its viewer the active one; the "Add key image" buttons over the viewports follow the command's availability;
  *   `keyImage/CAPTURE_REQUESTED` captures the named (pressed or dragged) or the active viewport and
  *   answers `keyImage/CAPTURED` or `keyImage/CAPTURE_FAILED`; `viewer/COMPARE_REQUESTED` (the
  *   `viewer.compare` commands) hangs the chosen prior beside the target, or stops comparing.
@@ -161,6 +161,8 @@ export const actionOfEvent = (
       });
     case "compareRequested":
       return viewerActions.COMPARE_TOGGLED({ instanceId });
+    case "protocolApplied":
+      return viewerActions.PROTOCOL_APPLIED({ instanceId });
     case "error":
       return viewerActions.ERROR({
         instanceId,
@@ -221,14 +223,35 @@ const hung = new Set<string>();
 
 /**
  * Hangs an instance's own study by the reader's layout and series order, once its series settled;
- * while the reader compares, the comparison prior hangs beside it instead (`comparison.ts`). Tells
- * the instance whether it can compare.
+ * while the reader compares, the comparison prior hangs beside it instead (`comparison.ts`), as soon
+ * as its series load. Tells the instance whether it can compare at once, before the series settle.
  *
  * @param instanceId - The instance (its pane id).
- * @param again - Hang a study already hung (the compare toggle changed), at once.
+ * @param again - Hang a study already hung (the compare toggle changed, or OHIF ran its own
+ *   hanging protocol over the grid), at once.
  */
 function* hangSaga(instanceId: string, again = false) {
-  if (!again) yield delay(OHIFEXT_CONFIG.hangingSettleMs);
+  if (!again) {
+    yield call(layHangingSaga, instanceId, false, true);
+    yield delay(OHIFEXT_CONFIG.hangingSettleMs);
+  }
+  yield call(layHangingSaga, instanceId, again, false);
+}
+
+/**
+ * The body of {@link hangSaga}: tells the instance whether it can compare and, unless asked for the
+ * toggle only, hangs its study.
+ *
+ * @param instanceId - The instance (its pane id).
+ * @param again - Hang a study already hung.
+ * @param toggleOnly - Only show the compare toggle's state, so a press while the series settle
+ *   acts on what the reader sees.
+ */
+function* layHangingSaga(
+  instanceId: string,
+  again: boolean,
+  toggleOnly: boolean,
+) {
   const handle = findInstance(instanceId);
   const studies: ViewerStudy[] = yield select(selectViewerStudies);
   const preferences: Preferences = yield select(selectPreferences);
@@ -259,6 +282,7 @@ function* hangSaga(instanceId: string, again = false) {
     available: prior !== null,
     active: prior !== null && comparing,
   });
+  if (toggleOnly) return;
   const seriesOf = (studyUid: string) =>
     instances[instanceId].series.filter(
       (entry) => entry.studyInstanceUid === studyUid,
@@ -266,12 +290,14 @@ function* hangSaga(instanceId: string, again = false) {
   const series = seriesOf(ownStudy);
   const key = `${instanceId}|${ownStudy}`;
   if (!ownStudy || (!again && hung.has(key)) || !series.length) return;
-  hung.add(key);
   const { seriesOrder } = preferences.viewer;
   const comparison =
     comparing && prior
       ? planComparison(series, seriesOf(prior.studyInstanceUid), seriesOrder)
       : null;
+  // While the reader compares and the prior's series have not loaded, the study is hung alone and
+  // stays open to the next series load, which brings the prior beside it.
+  if (!(comparing && prior && !comparison)) hung.add(key);
   handle.hang(
     comparison ??
       planHanging(
@@ -400,9 +426,15 @@ function* instanceSaga(handle: ViewerInstanceHandle) {
     while (true) {
       const event: ViewerEvent = yield take(events);
       yield put(actionOfEvent(instanceId, event));
-      if (event.kind === "seriesLoaded") {
+      // New series wait to settle before the hanging; OHIF's own hanging protocol run replaced the
+      // reader's hanging, so it is laid again at once.
+      if (event.kind === "seriesLoaded" || event.kind === "protocolApplied") {
         if (hanging) yield cancel(hanging);
-        const next: Task = yield fork(hangSaga, instanceId);
+        const next: Task = yield fork(
+          hangSaga,
+          instanceId,
+          event.kind === "protocolApplied",
+        );
         hanging = next;
       }
     }

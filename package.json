@@ -1,6 +1,6 @@
 {
   "name": "reporting-workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reporting Workspace — the radiologist reporting workstation.",
   "author": {
     "name": "Ivan Novikov",

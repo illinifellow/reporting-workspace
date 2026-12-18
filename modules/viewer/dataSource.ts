@@ -35,6 +35,12 @@ interface DataSourceLike {
     /** The DICOMweb client OHIF made in `initialize`. */
     getWadoDicomWebClient: () => { setVerbose: (verbose: boolean) => void };
   };
+  query: {
+    studies: {
+      /** QIDO study search; rejects when the request fails. */
+      search: (params: unknown) => Promise<unknown[]>;
+    };
+  };
   /** Added here: true for a study this data source loaded (see `createDataSource`). */
   ownsStudy?: (studyInstanceUid: string) => boolean;
 }
@@ -45,9 +51,10 @@ interface DataSourceLike {
  * @param configuration - DICOMweb configuration from the app config (`config.ts`).
  * @param servicesManager - OHIF services manager of the viewer instance.
  * @param extensionManager - OHIF extension manager of the viewer instance.
- * @returns OHIF's DICOMweb data source with `ownsStudy` added: OHIF's metadata store is page-wide,
- *   and each viewer instance's route takes only the studies its own data source loaded (an embedding
- *   edit of OHIF's `defaultRouteInit`).
+ * @returns OHIF's DICOMweb data source whose study search answers no studies when its request
+ *   fails (reported by the app config's error handler), with `ownsStudy` added: OHIF's
+ *   metadata store is page-wide, and each viewer instance's route takes only the studies its own
+ *   data source loaded (an embedding edit of OHIF's `defaultRouteInit`).
  * @throws {Error} When OHIF's default extension (the DICOMweb module) is not registered.
  */
 const createDataSource = (
@@ -74,6 +81,13 @@ const createDataSource = (
     dataSource.retrieve.getWadoDicomWebClient().setVerbose(false);
     return result;
   };
+  // OHIF's study panel awaits the study search without a catch: a failed search (no network,
+  // refused DICOMweb) answers no studies, so it never ends as an unhandled rejection. The app
+  // config's error handler has already reported the request, and every caller treats an empty
+  // answer as a study it cannot show.
+  const searchStudies = dataSource.query.studies.search;
+  dataSource.query.studies.search = (params) =>
+    searchStudies(params).catch(() => []);
   const loadedStudies = new Set<string>();
   const retrieveSeriesMetadata = dataSource.retrieve.series.metadata;
   dataSource.retrieve.series.metadata = (options) => {

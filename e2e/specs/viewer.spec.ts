@@ -59,10 +59,16 @@ test.describe("viewer", () => {
     page,
     workspace,
   }) => {
-    await workspace.focusViewer();
-    await expect(workspace.viewerTitle).toContainText(/image 1\//);
-    await page.keyboard.press("Shift+KeyJ");
-    await expect(workspace.viewerTitle).toContainText(/image 2\//);
+    // The grid may be laid again while the study settles, which takes the keyboard from the
+    // viewport: the first step is retried from a fresh focus until it lands.
+    await expect(async () => {
+      await workspace.focusViewer();
+      await expect(workspace.viewerTitle).toContainText(/image 1\//);
+      await page.keyboard.press("Shift+KeyJ");
+      await expect(workspace.viewerTitle).toContainText(/image 2\//, {
+        timeout: 3000,
+      });
+    }).toPass();
     await page.keyboard.press("Shift+KeyJ");
     await expect(workspace.viewerTitle).toContainText(/image 3\//);
     await page.keyboard.press("Shift+KeyU");
@@ -74,19 +80,16 @@ test.describe("viewer", () => {
    * is part of most reports; fails when compare shows no prior or cannot be turned off.
    */
   test("compares with the prior", async ({ workspace }) => {
-    const viewer = workspace.paneBody("viewer");
-    const compare = viewer.getByRole("button", {
-      name: "Show the prior beside the study",
-    });
-    const priorOnScreen = viewer
+    const priorOnScreen = workspace
+      .paneBody("viewer")
       .locator('[data-cy^="viewport-overlay-"]')
       .filter({ hasText: detail.priors[0].accession.slice(0, 7) });
-    const wasOn = (await priorOnScreen.count()) > 0;
-    await compare.click();
-    if (wasOn) await expect(priorOnScreen).toHaveCount(0);
-    else await expect(priorOnScreen.first()).toBeVisible();
-    await compare.click();
-    if (wasOn) await expect(priorOnScreen.first()).toBeVisible();
-    else await expect(priorOnScreen).toHaveCount(0);
+    // Compare is the reader's setting: both states are checked and it is put back as it was.
+    const wasOn = await workspace.comparing();
+    for (const on of [!wasOn, wasOn]) {
+      await workspace.setComparing(on);
+      if (on) await expect(priorOnScreen.first()).toBeVisible();
+      else await expect(priorOnScreen).toHaveCount(0);
+    }
   });
 });

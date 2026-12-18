@@ -34,6 +34,12 @@ test("opens and closes a case from its card", async ({
   await workspace.waitForReport();
   await expect(workspace.statusBar).toContainText(`Opened ${PATIENT}`);
   await workspace.openButton(PATIENT).click();
+  // A draft waits for this reader's signature: closing it asks first, and the reader leaves anyway.
+  if (row.status === "draft")
+    await page
+      .getByRole("dialog", { name: "Leave without signing?" })
+      .getByRole("button", { name: "Leave without signing" })
+      .click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
     page.getByRole("region", { name: "Patient details of the open case" }),
@@ -83,7 +89,12 @@ test("opens a shared case link with the patient sheet", async ({
     await expect(sheet).toContainText(`${detail.patient.weightKg} kg`);
   await expect(sheet).toContainText("Clinical history");
   await expect(sheet).toContainText(detail.target.accession);
-  await expect(sheet).toContainText(detail.target.studyInstanceUid);
+  // The Study UID is too long to show: the sheet names it and copies it on a press.
+  await expect(
+    sheet.getByRole("button", {
+      name: `Copy Study UID ${detail.target.studyInstanceUid}`,
+    }),
+  ).toBeVisible();
   const history = sheet.getByRole("button", {
     name: "Show or hide Clinical history",
   });

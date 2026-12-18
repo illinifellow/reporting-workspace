@@ -44,7 +44,12 @@ export type ViewerEvent =
   /** The reader pressed "Add key image" over a viewport. */
   | { kind: "keyImageRequested"; viewportId: string }
   /** The reader pressed the compare toggle of OHIF's toolbar. */
-  | { kind: "compareRequested" };
+  | { kind: "compareRequested" }
+  /**
+   * OHIF ran its own hanging protocol over the grid (once the studies' first series settle),
+   * replacing the reader's hanging; the bridge lays the reader's hanging again.
+   */
+  | { kind: "protocolApplied" };
 
 /** Discrete viewer actions the platform's `viewer.*` commands run. */
 export type ViewerAction =

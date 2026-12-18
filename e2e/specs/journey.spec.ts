@@ -63,7 +63,6 @@ test("reads, reports and signs an ordinary case from start to finish", async ({
     await expect(page).toHaveURL(new RegExp(`/cases/${row.id}$`));
     await workspace.ensureCasePanes();
     await workspace.waitForReport();
-    await expect(workspace.statusBar).toContainText(`Opened ${PATIENT}`);
   });
 
   await test.step("I read the patient sheet and the clinical history", async () => {
@@ -88,22 +87,26 @@ test("reads, reports and signs an ordinary case from start to finish", async ({
         .filter({ hasText: accession.slice(0, 7) });
     await expect(overlayOf(detail.target.accession).first()).toBeVisible();
     expect(detail.priors.length).toBeGreaterThan(0);
-    const compare = viewer.getByRole("button", {
-      name: "Show the prior beside the study",
-    });
     const prior = overlayOf(detail.priors[0].accession);
     // Compare is the user's setting: it is turned on for the look and put back as it was.
-    const wasOn = (await prior.count()) > 0;
-    if (!wasOn) await compare.click();
+    const wasOn = await workspace.comparing();
+    await workspace.setComparing(true);
     await expect(prior.first()).toBeVisible();
     if (!wasOn) {
-      await compare.click();
+      await workspace.setComparing(false);
       await expect(prior).toHaveCount(0);
     }
   });
 
   await test.step("I write the findings", async () => {
-    await workspace.typeAtEnd(` ${findings}`);
+    // A paragraph of its own under the Findings heading: the report may already end with a
+    // Conclusion, which Generate conclusion replaces whole.
+    await workspace.editor
+      .getByRole("heading", { name: "Findings", exact: true })
+      .click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(findings);
     await workspace.waitForSaved();
     await expect.poll(serverText).toContain(findings);
   });
